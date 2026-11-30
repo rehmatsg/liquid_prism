@@ -174,6 +174,51 @@ controller/focus ownership stay on the widget. A custom suffix replaces clearing
 Autocomplete hooks (`fieldBuilder`, `suffixBuilder`, `groupId`, `onTapOutside`,
 `onFocusChange`) are widget arguments; see [components](components.md#hosting-autocomplete).
 
+## Text fields: `PrismTextFieldStyle`
+
+| Fields | Default / meaning |
+| --- | --- |
+| `plain` | Null follows context: glass on its own, no surface inside a `PrismFormSection` |
+| `height` | 48 minimum for one line, expands for text |
+| `padding` | 16 horizontal on glass (plus 14 vertical when multiline) / zero when plain |
+| `textStyle`, `placeholderStyle` | 17-point label / tertiary label |
+| `cursorColor`, `clearColor` | Theme accent / secondary label |
+| `showClearButton` | False; when true, appears while focused with text |
+| `shape`, `glass`, `optics`, `blur` | Capsule, or 24-point corners when multiline, and material overrides |
+
+Apply through `PrismTextField.style` or theme `textField`. Input configuration
+(`obscureText`, `maxLines`, `maxLength`, keyboard, autofill, prefix and suffix)
+stays on the widget.
+
+## Forms: `PrismFormStyle`
+
+| Fields | Default / meaning |
+| --- | --- |
+| `margin`, `cornerRadius` | 20 on each side / 26 |
+| `backgroundColor` | White, or `#1C1C1E` in dark |
+| `rowMinHeight`, `rowPadding` | 52 / 20 horizontal and 15 vertical |
+| `showSeparators`, `separatorColor`, `separatorInset` | True / native hairline / 20 on both sides |
+| `headerStyle`, `footerStyle` | 17-point semibold secondary / 13-point secondary |
+| `labelStyle`, `errorStyle` | 17-point label / 13-point red |
+| `sectionSpacing` | 35 above a section that has no header |
+
+Apply through `PrismFormSection.style`, `PrismFormRow.style` or theme `form`.
+Defaults come from the SwiftUI `Form` capture in
+[native defaults](../research/specs/native_defaults.md).
+
+## Tooltips: `PrismTooltipStyle`
+
+| Fields | Default / meaning |
+| --- | --- |
+| `waitDuration`, `showDuration` | 500 ms hold or hover / 1500 ms after a touch ends |
+| `preferBelow`, `offset`, `margin` | Above the target / 8 gap / 12 from screen edges |
+| `maxWidth`, `padding` | 280 / 12 horizontal and 8 vertical |
+| `textStyle` | 15-point label, centred |
+| `shape`, `glass`, `optics`, `blur` | 14-point corners on regular glass |
+
+Apply through `PrismTooltip.style` or theme `tooltip`. iOS has no touch
+tooltip, so these defaults are chosen, not captured.
+
 ## Transitions: `PrismTransitionStyle`
 
 | Fields | Default / meaning |

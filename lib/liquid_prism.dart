@@ -9,6 +9,9 @@ export 'src/controls/prism_button_style.dart'
         PrismButtonVariant,
         PrismControlSize,
         PrismLabelPlacement;
+export 'src/controls/prism_form.dart'
+    show PrismFormRow, PrismFormSection, PrismTextFormField;
+export 'src/controls/prism_form_style.dart' show PrismFormStyle;
 export 'src/controls/prism_search_field.dart'
     show PrismSearchField, PrismSearchFieldBuilder, PrismSearchSuffixBuilder;
 export 'src/controls/prism_search_style.dart'
@@ -22,6 +25,10 @@ export 'src/controls/prism_stretch_widget.dart'
     show PrismStretch, PrismStretchBuilder;
 export 'src/controls/prism_switch.dart' show PrismSwitch;
 export 'src/controls/prism_switch_style.dart' show PrismSwitchStyle;
+export 'src/controls/prism_text_field.dart' show PrismTextField;
+export 'src/controls/prism_text_field_style.dart' show PrismTextFieldStyle;
+export 'src/controls/prism_tooltip.dart' show PrismTooltip, PrismTooltipState;
+export 'src/controls/prism_tooltip_style.dart' show PrismTooltipStyle;
 export 'src/core/prism_badge.dart' show PrismBadge;
 export 'src/core/prism_colors.dart' show PrismColors;
 export 'src/core/prism_glass.dart'

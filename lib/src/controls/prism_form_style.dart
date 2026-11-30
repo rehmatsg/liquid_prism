@@ -1,0 +1,169 @@
+import 'package:flutter/widgets.dart';
+
+/// Visual overrides for grouped form sections.
+@immutable
+class PrismFormStyle {
+  /// Creates overrides; null fields inherit.
+  const new({
+    this.backgroundColor,
+    this.margin,
+    this.cornerRadius,
+    this.rowMinHeight,
+    this.rowPadding,
+    this.separatorColor,
+    this.separatorInset,
+    this.showSeparators,
+    this.headerStyle,
+    this.footerStyle,
+    this.labelStyle,
+    this.errorStyle,
+    this.sectionSpacing,
+  }) : assert(
+         cornerRadius == null || cornerRadius >= 0,
+         'Corner radius must be non-negative.',
+       ),
+       assert(
+         rowMinHeight == null || rowMinHeight >= 0,
+         'Row height must be non-negative.',
+       ),
+       assert(
+         separatorInset == null || separatorInset >= 0,
+         'Separator inset must be non-negative.',
+       ),
+       assert(
+         sectionSpacing == null || sectionSpacing >= 0,
+         'Section spacing must be non-negative.',
+       );
+
+  /// Section fill; null uses the grouped cell color.
+  final Color? backgroundColor;
+
+  /// Space around the section; native default 20 points on each side.
+  final EdgeInsetsGeometry? margin;
+
+  /// Section corner radius; native default 26.
+  final double? cornerRadius;
+
+  /// Minimum row height; native default 52.
+  final double? rowMinHeight;
+
+  /// Padding inside each row; native default 20 by 15.
+  final EdgeInsetsGeometry? rowPadding;
+
+  /// Hairline color between rows.
+  final Color? separatorColor;
+
+  /// Leading and trailing separator inset; native default 20.
+  final double? separatorInset;
+
+  /// Whether hairlines separate rows.
+  final bool? showSeparators;
+
+  /// Header style merged over 17-point semibold secondary text.
+  final TextStyle? headerStyle;
+
+  /// Footer style merged over 13-point secondary text.
+  final TextStyle? footerStyle;
+
+  /// Row label style merged over 17-point primary text.
+  final TextStyle? labelStyle;
+
+  /// Validation message style merged over 13-point red text.
+  final TextStyle? errorStyle;
+
+  /// Space above a section without a header; native default 35.
+  final double? sectionSpacing;
+
+  /// Returns a copy with the given fields replaced.
+  PrismFormStyle copyWith({
+    Color? backgroundColor,
+    EdgeInsetsGeometry? margin,
+    double? cornerRadius,
+    double? rowMinHeight,
+    EdgeInsetsGeometry? rowPadding,
+    Color? separatorColor,
+    double? separatorInset,
+    bool? showSeparators,
+    TextStyle? headerStyle,
+    TextStyle? footerStyle,
+    TextStyle? labelStyle,
+    TextStyle? errorStyle,
+    double? sectionSpacing,
+  }) => PrismFormStyle(
+    backgroundColor: backgroundColor ?? this.backgroundColor,
+    margin: margin ?? this.margin,
+    cornerRadius: cornerRadius ?? this.cornerRadius,
+    rowMinHeight: rowMinHeight ?? this.rowMinHeight,
+    rowPadding: rowPadding ?? this.rowPadding,
+    separatorColor: separatorColor ?? this.separatorColor,
+    separatorInset: separatorInset ?? this.separatorInset,
+    showSeparators: showSeparators ?? this.showSeparators,
+    headerStyle: headerStyle ?? this.headerStyle,
+    footerStyle: footerStyle ?? this.footerStyle,
+    labelStyle: labelStyle ?? this.labelStyle,
+    errorStyle: errorStyle ?? this.errorStyle,
+    sectionSpacing: sectionSpacing ?? this.sectionSpacing,
+  );
+
+  /// Returns this style with non-null fields of [other] applied.
+  PrismFormStyle merge(PrismFormStyle? other) => other == null
+      ? this
+      : PrismFormStyle(
+          backgroundColor: other.backgroundColor ?? backgroundColor,
+          margin: other.margin ?? margin,
+          cornerRadius: other.cornerRadius ?? cornerRadius,
+          rowMinHeight: other.rowMinHeight ?? rowMinHeight,
+          rowPadding: other.rowPadding ?? rowPadding,
+          separatorColor: other.separatorColor ?? separatorColor,
+          separatorInset: other.separatorInset ?? separatorInset,
+          showSeparators: other.showSeparators ?? showSeparators,
+          headerStyle: other.headerStyle == null
+              ? headerStyle
+              : (headerStyle?.merge(other.headerStyle) ?? other.headerStyle),
+          footerStyle: other.footerStyle == null
+              ? footerStyle
+              : (footerStyle?.merge(other.footerStyle) ?? other.footerStyle),
+          labelStyle: other.labelStyle == null
+              ? labelStyle
+              : (labelStyle?.merge(other.labelStyle) ?? other.labelStyle),
+          errorStyle: other.errorStyle == null
+              ? errorStyle
+              : (errorStyle?.merge(other.errorStyle) ?? other.errorStyle),
+          sectionSpacing: other.sectionSpacing ?? sectionSpacing,
+        );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PrismFormStyle &&
+          other.backgroundColor == backgroundColor &&
+          other.margin == margin &&
+          other.cornerRadius == cornerRadius &&
+          other.rowMinHeight == rowMinHeight &&
+          other.rowPadding == rowPadding &&
+          other.separatorColor == separatorColor &&
+          other.separatorInset == separatorInset &&
+          other.showSeparators == showSeparators &&
+          other.headerStyle == headerStyle &&
+          other.footerStyle == footerStyle &&
+          other.labelStyle == labelStyle &&
+          other.errorStyle == errorStyle &&
+          other.sectionSpacing == sectionSpacing;
+
+  @override
+  int get hashCode => Object.hash(
+    backgroundColor,
+    margin,
+    cornerRadius,
+    rowMinHeight,
+    rowPadding,
+    separatorColor,
+    separatorInset,
+    showSeparators,
+    headerStyle,
+    footerStyle,
+    labelStyle,
+    errorStyle,
+    sectionSpacing,
+  );
+}

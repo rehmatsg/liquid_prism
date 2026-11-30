@@ -5,6 +5,7 @@ import 'package:liquid_prism/primitives.dart';
 
 import 'package:liquid_prism_example/showcase/conversation_page.dart';
 import 'package:liquid_prism_example/showcase/header_page.dart';
+import 'package:liquid_prism_example/showcase/input_demos.dart';
 import 'package:liquid_prism_example/showcase/model.dart';
 import 'package:liquid_prism_example/showcase/package_features_demo.dart';
 import 'package:liquid_prism_example/showcase/refresh_page.dart';
@@ -763,6 +764,9 @@ class _ComponentPreviewState extends State<ComponentPreview> {
                 child: const Text('Search Page'),
               ),
             ],
+            ComponentKind.textFields => const [TextFieldsDemo()],
+            ComponentKind.forms => const [FormsDemo()],
+            ComponentKind.tooltips => const [TooltipsDemo()],
             ComponentKind.surfaces || ComponentKind.stretchMerge => <Widget>[],
           },
           const SizedBox(height: 8),

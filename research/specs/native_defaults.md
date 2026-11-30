@@ -138,3 +138,24 @@ simulator for each pair and retain the setting reported by the native getter in
 its JSON. Launch arguments override that process's UIKit preference; they do not
 change the user's system setting. The core optical shader still owns refraction,
 sampling and lighting; the changes are material grading and configuration.
+
+## SwiftUI `Form` and text fields (November 2026)
+
+Captured with the `form-light` and `form-dark` modes of `research/probes/native_stretch_merge_probe/` on the unfolded iPhone Duo, iOS 27.1 (24A94232), default Dynamic Type. Frames are UIKit views; header, footer and corner radius are read from the screenshot.
+
+| Element | Value |
+| --- | --- |
+| Section margin | 20 pt on each side |
+| Section corner radius | 26 pt, continuous |
+| Section fill | White; `#1C1C1E` in dark |
+| Row | 52 pt minimum; content inset 20 pt horizontally, 15 pt vertically |
+| Separator | Hairline inset 20 pt on both sides; `#3C3C43` at 12% (light), `#545458` at 50% (dark) |
+| Field text | 17 pt regular, label colour |
+| Placeholder | 17 pt regular, `#3C3C43` at 29.8% (light), `#EBEBF5` at 29.8% (dark) |
+| Multiline field | 15 pt above and below the text; two lines make a 94.3 pt row |
+| Header | 17 pt semibold, secondary label, 40 pt from the screen edge, in a 40.3 pt row |
+| Footer | 13 pt regular, secondary label, in a 29.7 pt row |
+| Gap above a section without a header | 35 pt |
+| `.roundedBorder` field | 34 pt tall, 5 pt corners, 7 pt text inset |
+
+Liquid Prism applies these in `PrismFormSection`, `PrismFormRow` and a plain `PrismTextField`. The standalone glass `PrismTextField` has no native counterpart; it reuses the 48-point search capsule. Native secure fields draw larger bullets than Flutter's default obscuring character.

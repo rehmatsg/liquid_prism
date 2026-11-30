@@ -1,0 +1,149 @@
+import 'package:flutter/widgets.dart';
+
+import 'package:liquid_prism/src/core/prism_glass.dart';
+import 'package:liquid_prism/src/core/prism_optics.dart';
+
+/// Visual overrides for text fields.
+@immutable
+class PrismTextFieldStyle {
+  /// Creates overrides; null fields inherit.
+  const new({
+    this.plain,
+    this.height,
+    this.padding,
+    this.textStyle,
+    this.placeholderStyle,
+    this.cursorColor,
+    this.showClearButton,
+    this.clearColor,
+    this.shape,
+    this.glass,
+    this.optics,
+    this.blur,
+  }) : assert(height == null || height >= 34, 'Height must be at least 34.'),
+       assert(
+         blur == null || (blur >= 0 && blur <= 12),
+         'Blur must be between 0 and 12.',
+       );
+
+  /// Whether to draw no surface; null follows an enclosing form section.
+  final bool? plain;
+
+  /// Single-line field height in logical pixels; native default 48.
+  final double? height;
+
+  /// Padding around the editor inside the surface.
+  final EdgeInsetsGeometry? padding;
+
+  /// Editor text style merged over the 17-point default.
+  final TextStyle? textStyle;
+
+  /// Placeholder style merged over the editor style.
+  final TextStyle? placeholderStyle;
+
+  /// Cursor color; null uses the theme tint.
+  final Color? cursorColor;
+
+  /// Whether a clear action appears while the field has text.
+  final bool? showClearButton;
+
+  /// Clear glyph color; null uses the secondary label.
+  final Color? clearColor;
+
+  /// Surface contour; null uses a capsule, or rounded corners when multiline.
+  final PrismShape? shape;
+
+  /// Glass material of the surface.
+  final PrismGlass? glass;
+
+  /// Optical overrides for the surface.
+  final PrismOptics? optics;
+
+  /// Backdrop blur sigma from 0 to 12.
+  final double? blur;
+
+  /// Returns a copy with the given fields replaced.
+  PrismTextFieldStyle copyWith({
+    bool? plain,
+    double? height,
+    EdgeInsetsGeometry? padding,
+    TextStyle? textStyle,
+    TextStyle? placeholderStyle,
+    Color? cursorColor,
+    bool? showClearButton,
+    Color? clearColor,
+    PrismShape? shape,
+    PrismGlass? glass,
+    PrismOptics? optics,
+    double? blur,
+  }) => PrismTextFieldStyle(
+    plain: plain ?? this.plain,
+    height: height ?? this.height,
+    padding: padding ?? this.padding,
+    textStyle: textStyle ?? this.textStyle,
+    placeholderStyle: placeholderStyle ?? this.placeholderStyle,
+    cursorColor: cursorColor ?? this.cursorColor,
+    showClearButton: showClearButton ?? this.showClearButton,
+    clearColor: clearColor ?? this.clearColor,
+    shape: shape ?? this.shape,
+    glass: glass ?? this.glass,
+    optics: optics ?? this.optics,
+    blur: blur ?? this.blur,
+  );
+
+  /// Returns this style with non-null fields of [other] applied.
+  PrismTextFieldStyle merge(PrismTextFieldStyle? other) => other == null
+      ? this
+      : PrismTextFieldStyle(
+          plain: other.plain ?? plain,
+          height: other.height ?? height,
+          padding: other.padding ?? padding,
+          textStyle: other.textStyle == null
+              ? textStyle
+              : (textStyle?.merge(other.textStyle) ?? other.textStyle),
+          placeholderStyle: other.placeholderStyle == null
+              ? placeholderStyle
+              : (placeholderStyle?.merge(other.placeholderStyle) ??
+                    other.placeholderStyle),
+          cursorColor: other.cursorColor ?? cursorColor,
+          showClearButton: other.showClearButton ?? showClearButton,
+          clearColor: other.clearColor ?? clearColor,
+          shape: other.shape ?? shape,
+          glass: other.glass ?? glass,
+          optics: other.optics ?? optics,
+          blur: other.blur ?? blur,
+        );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PrismTextFieldStyle &&
+          other.plain == plain &&
+          other.height == height &&
+          other.padding == padding &&
+          other.textStyle == textStyle &&
+          other.placeholderStyle == placeholderStyle &&
+          other.cursorColor == cursorColor &&
+          other.showClearButton == showClearButton &&
+          other.clearColor == clearColor &&
+          other.shape == shape &&
+          other.glass == glass &&
+          other.optics == optics &&
+          other.blur == blur;
+
+  @override
+  int get hashCode => Object.hash(
+    plain,
+    height,
+    padding,
+    textStyle,
+    placeholderStyle,
+    cursorColor,
+    showClearButton,
+    clearColor,
+    shape,
+    glass,
+    optics,
+    blur,
+  );
+}

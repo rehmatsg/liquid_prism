@@ -1,0 +1,274 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/controls/prism_tooltip_style.dart';
+import 'package:liquid_prism/src/core/prism_glass.dart';
+import 'package:liquid_prism/src/rendering/prism_transition.dart';
+import 'package:liquid_prism/src/rendering/surface.dart';
+import 'package:liquid_prism/src/theme/prism_theme.dart';
+import 'package:liquid_prism/src/theme/typography.dart';
+
+/// Shows a glass bubble describing [child] on a hold or pointer hover.
+class PrismTooltip extends StatefulWidget {
+  /// Creates a tooltip with a plain [message].
+  const new({
+    super.key,
+    required String this.message,
+    required this.child,
+    this.enabled = true,
+    this.style,
+  }) : richMessage = null;
+
+  /// Creates a tooltip with custom [richMessage] content.
+  const new rich({
+    super.key,
+    required Widget this.richMessage,
+    required this.child,
+    this.message,
+    this.enabled = true,
+    this.style,
+  });
+
+  /// Text shown in the bubble and announced to assistive technology.
+  final String? message;
+
+  /// Custom bubble content shown instead of [message].
+  final Widget? richMessage;
+
+  /// Target the bubble describes.
+  final Widget child;
+
+  /// Whether a hold or hover shows the bubble.
+  final bool enabled;
+
+  /// Visual and timing overrides merged over the tooltip theme.
+  final PrismTooltipStyle? style;
+
+  @override
+  State<PrismTooltip> createState() => PrismTooltipState();
+}
+
+/// State that can show or hide its tooltip programmatically.
+class PrismTooltipState extends State<PrismTooltip> {
+  final _portal = OverlayPortalController();
+  Timer? _wait;
+  Timer? _dismiss;
+  int? _pointer;
+  Offset _down = Offset.zero;
+  bool _visible = false;
+  bool _hovering = false;
+
+  PrismTooltipStyle get _appearance =>
+      (PrismTheme.of(context).tooltip ?? const PrismTooltipStyle()).merge(
+        widget.style,
+      );
+
+  /// Shows the bubble now and keeps it until [hide] or the show duration.
+  void show({bool temporary = true}) {
+    if (!mounted) return;
+    _wait?.cancel();
+    _dismiss?.cancel();
+    if (!_portal.isShowing) _portal.show();
+    if (!_visible) setState(() => _visible = true);
+    if (temporary) {
+      _dismiss = Timer(
+        _appearance.showDuration ?? const Duration(milliseconds: 1500),
+        hide,
+      );
+    }
+  }
+
+  /// Hides the bubble with its exit transition.
+  void hide() {
+    _wait?.cancel();
+    _dismiss?.cancel();
+    if (mounted && _visible) setState(() => _visible = false);
+  }
+
+  void _schedule() {
+    _wait?.cancel();
+    _wait = Timer(
+      _appearance.waitDuration ?? const Duration(milliseconds: 500),
+      () => show(temporary: false),
+    );
+  }
+
+  void _pointerDown(PointerDownEvent event) {
+    if (!widget.enabled || event.kind == PointerDeviceKind.mouse) return;
+    _pointer = event.pointer;
+    _down = event.position;
+    _schedule();
+  }
+
+  void _pointerMove(PointerMoveEvent event) {
+    if (event.pointer != _pointer) return;
+    if ((event.position - _down).distance > kTouchSlop) {
+      _pointer = null;
+      _wait?.cancel();
+      if (_visible) hide();
+    }
+  }
+
+  void _pointerEnd(PointerEvent event) {
+    if (event.pointer != _pointer) return;
+    _pointer = null;
+    _wait?.cancel();
+    if (_visible) show();
+  }
+
+  void _hover(bool inside) {
+    if (!widget.enabled || _hovering == inside) return;
+    _hovering = inside;
+    if (inside) {
+      _schedule();
+    } else {
+      hide();
+    }
+  }
+
+  @override
+  void didUpdateWidget(PrismTooltip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.enabled) hide();
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    _dismiss?.cancel();
+    super.dispose();
+  }
+
+  Widget _bubble(BuildContext overlayContext) {
+    final appearance = _appearance;
+    final colors = PrismTheme.colorsOf(context);
+    final target = context.findRenderObject();
+    final overlay = Overlay.of(overlayContext).context.findRenderObject();
+    if (target is! RenderBox || overlay is! RenderBox || !target.attached) {
+      return const SizedBox.shrink();
+    }
+    final origin = target.localToGlobal(Offset.zero, ancestor: overlay);
+    final rect = origin & target.size;
+    final margin = appearance.margin ?? 12;
+    final gap = appearance.offset ?? 8;
+    final safe = MediaQuery.paddingOf(overlayContext);
+    final below = appearance.preferBelow ?? false;
+    final spaceAbove = rect.top - safe.top - margin;
+    final spaceBelow = overlay.size.height - safe.bottom - margin - rect.bottom;
+    final placeBelow = below
+        ? spaceBelow >= 44 || spaceBelow >= spaceAbove
+        : !(spaceAbove >= 44 || spaceAbove >= spaceBelow);
+    final content = DefaultTextStyle.merge(
+      style: prismTextStyle(
+        context,
+        TextStyle(fontSize: 15, height: 1.25, color: colors.label),
+      ).merge(appearance.textStyle),
+      textAlign: TextAlign.center,
+      child: widget.richMessage ?? Text(widget.message ?? ''),
+    );
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: CustomSingleChildLayout(
+          delegate: _TooltipLayout(
+            target: rect,
+            below: placeBelow,
+            gap: gap,
+            margin: margin,
+            safe: safe,
+          ),
+          child: PrismVisibility(
+            visible: _visible,
+            onEnd: () {
+              if (!_visible && _portal.isShowing) _portal.hide();
+            },
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: appearance.maxWidth ?? 280),
+              child: PrismSurface(
+                glass: appearance.glass ?? PrismGlass.regular,
+                optics: appearance.optics,
+                blur: appearance.blur,
+                shape:
+                    appearance.shape ?? const PrismShape.rect(cornerRadius: 14),
+                child: Padding(
+                  padding:
+                      appearance.padding ??
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: content,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    tooltip: widget.message,
+    child: OverlayPortal(
+      controller: _portal,
+      overlayChildBuilder: _bubble,
+      child: MouseRegion(
+        onEnter: (_) => _hover(true),
+        onExit: (_) => _hover(false),
+        child: Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: _pointerDown,
+          onPointerMove: _pointerMove,
+          onPointerUp: _pointerEnd,
+          onPointerCancel: _pointerEnd,
+          child: widget.child,
+        ),
+      ),
+    ),
+  );
+}
+
+class _TooltipLayout extends SingleChildLayoutDelegate {
+  const new({
+    required this.target,
+    required this.below,
+    required this.gap,
+    required this.margin,
+    required this.safe,
+  });
+
+  final Rect target;
+  final bool below;
+  final double gap;
+  final double margin;
+  final EdgeInsets safe;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints(
+        maxWidth: math.max(
+          0,
+          constraints.maxWidth - safe.horizontal - 2 * margin,
+        ),
+        maxHeight: constraints.maxHeight,
+      );
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final minX = safe.left + margin;
+    final maxX = math.max(
+      minX,
+      size.width - safe.right - margin - childSize.width,
+    );
+    final x = (target.center.dx - childSize.width / 2).clamp(minX, maxX);
+    final y = below ? target.bottom + gap : target.top - gap - childSize.height;
+    return Offset(x, y);
+  }
+
+  @override
+  bool shouldRelayout(_TooltipLayout old) =>
+      target != old.target ||
+      below != old.below ||
+      gap != old.gap ||
+      margin != old.margin ||
+      safe != old.safe;
+}
