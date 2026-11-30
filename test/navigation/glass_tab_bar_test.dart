@@ -322,6 +322,41 @@ void _motionTests() {
     }
   });
 
+  testWidgets('a cancelled pull and Reduce Motion both release the housing', (
+    tester,
+  ) async {
+    final state = await _mountTabs(tester);
+    state.update(() {
+      state.width = 274;
+    });
+    await tester.pump();
+    final housing = find.byWidgetPredicate(
+      (widget) => widget is RawPrismSurface && widget.role == PrismRole.tabBar,
+    );
+    PrismStretchTransform stretch() =>
+        PrismPressFeedback.stretchOf(tester.element(housing));
+    final start = tester.getCenter(_tab(_names[0]));
+
+    final finger = await tester.startGesture(start);
+    await tester.pumpAndSettle();
+    await finger.moveTo(start + const Offset(0, -180));
+    await tester.pumpAndSettle();
+    expect(stretch().scaleY, greaterThan(stretch().scaleX + .02));
+    await finger.cancel();
+    await tester.pumpAndSettle();
+    expect(stretch().isIdentity, isTrue);
+
+    final second = await tester.startGesture(start);
+    await tester.pumpAndSettle();
+    await second.moveTo(start + const Offset(0, -180));
+    await tester.pumpAndSettle();
+    state.update(() => state.reduced = true);
+    await tester.pump();
+    expect(stretch().isIdentity, isTrue);
+    await second.up();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('fast tab drag retains the researched stretch and stop recoil', (
     tester,
   ) async {

@@ -388,7 +388,7 @@ class PrismStretchPhysics {
     return cap.clamp(rawStrain, 0, knee);
   }
 
-  /// Evaluates the [PrismStretchTransform] for [size] and pointer [drag].
+  /// Evaluates [size] under [drag]; rubber-band physics ignore [origin].
   PrismStretchTransform evaluate(
     Size size,
     Offset drag, {
@@ -422,13 +422,15 @@ class PrismStretchPhysics {
     }
     final reachX = origin == null
         ? null
-        : (dx < 0 ? origin.dx : size.width - origin.dx).clamp(0.0, size.width);
+        : (dx < 0 ? origin.dx : size.width - origin.dx).clamp(0.0, size.width) *
+              baseScale;
     final reachY = origin == null
         ? null
         : (dy < 0 ? origin.dy : size.height - origin.dy).clamp(
-            0.0,
-            size.height,
-          );
+                0.0,
+                size.height,
+              ) *
+              baseScale;
     final ex = _axisStrain(
       dx,
       size.width,

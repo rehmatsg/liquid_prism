@@ -313,6 +313,10 @@ class _PrismTabBarState extends State<PrismTabBar>
       _lensScale.value = 1;
       _stretch.value = 0;
       _crossStretch.value = 0;
+      _pullScaleX.value = 1;
+      _pullScaleY.value = 1;
+      _pullDriftX.value = 0;
+      _pullDriftY.value = 0;
       _halo.value = 1;
       _glow.value = held ? 1 : 0;
       _cancelLensDwell();
@@ -539,7 +543,6 @@ class _PrismTabBarState extends State<PrismTabBar>
     _contacts.remove(event.pointer);
     if (_pointer != event.pointer) return;
     _pointer = null;
-    _updatePullStretch(null);
     _feedback(false, finishLift: event is PointerUpEvent && !_cancelled);
     if (event is PointerCancelEvent) {
       _cancelled = true;
@@ -560,27 +563,22 @@ class _PrismTabBarState extends State<PrismTabBar>
   Offset? _pullOrigin;
   Offset? _touch;
 
-  Offset _haloCentre(Offset lens, PrismStretchTransform housing, Size size) {
-    final touch = _touch;
-    return touch == null
-        ? lens
-        : MatrixUtils.transformPoint(housing.matrixFor(size), touch);
-  }
-
   void _updatePullStretch(Offset? location) {
     if (!_spatial || _barSize.isEmpty) return;
     final origin = _pullOrigin;
     final longest = _barSize.longestSide;
+    final resolved = _motion.resolveStretch();
     final physics =
-        (_motion.stretch ??
-                PrismStretchPhysics(
-                  insideRate: NativeMotion.barPullInsideRate * longest,
-                  outsideRate:
-                      (_vertical
-                          ? NativeMotion.railPullOutsideRate
-                          : NativeMotion.barPullOutsideRate) *
-                      longest,
-                ))
+        (_motion.stretch == null
+                ? resolved.copyWith(
+                    insideRate: NativeMotion.barPullInsideRate * longest,
+                    outsideRate:
+                        (_vertical
+                            ? NativeMotion.railPullOutsideRate
+                            : NativeMotion.barPullOutsideRate) *
+                        longest,
+                  )
+                : resolved)
             .copyWith(pressScale: 1);
     final pulled = location == null || origin == null
         ? PrismStretchTransform.identity
@@ -644,7 +642,6 @@ class _PrismTabBarState extends State<PrismTabBar>
   }
 
   void _dragEnd(DragEndDetails details) {
-    _updatePullStretch(null);
     if (_cancelled || !_dragging) {
       _settle();
       return;
@@ -982,6 +979,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                   scaleY: pullY,
                   offset: pullDrift,
                 );
+                final housingMatrix = barStretch.matrixFor(barSize);
                 final ripple = _halo.value;
                 final held = _pointer != null && !_cancelled;
                 final haloLevel = held ? 1.0 : (ripple < 1 ? 1 - ripple : 0.0);
@@ -1012,12 +1010,12 @@ class _PrismTabBarState extends State<PrismTabBar>
                           child: IgnorePointer(
                             child: CustomPaint(
                               painter: _LensHalo(
-                                _haloCentre(lens.center, barStretch, barSize),
+                                _touch ?? lens.center,
                                 NativeMotion.haloDiameter * haloScale,
                                 NativeMotion.haloOpacity * haloLevel,
                                 NativeMotion.haloBlurRadius * haloScale,
                                 housing: style.shape ?? PrismShape.capsule,
-                                housingTransform: barStretch.matrixFor(barSize),
+                                housingTransform: housingMatrix,
                               ),
                             ),
                           ),
