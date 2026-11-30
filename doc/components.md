@@ -379,6 +379,12 @@ PrismScaffold(
 )
 ```
 
+On a window with a side rail the scaffold insets every sliver so content clears
+the rail. Wrap a horizontal list in `PrismSliverEdgeToEdge.box` to let it rest
+inside that inset but scroll under the rail; read `MediaQuery.paddingOf` for
+the resting insets when you add your own page margin.
+
+
 With a compact title or accessory-only header, pulling scales and fades a circle
 into the gap below the entire header (including search, filters and tabs). The
 body holds that gap while refreshing and returns when the indicator disappears.

@@ -302,3 +302,17 @@ inlineLarge stays at y=63.67; the expanded large title moves from y=119.67 to
 y=232.33. Thus pinning compact titles during pull-down is native behavior.
 Changing Vance's compact header to travel with content would be an intentional
 app design choice, rather than a correction to this native default.
+
+## Scroll views under the rail (November 2026)
+
+Captured with the `rail-scroll` mode of `research/probes/native_stretch_merge_probe/` on the unfolded iPhone Duo (iOS 27.1, right safe area 84): five horizontal `ScrollView`s inside a vertical one in a `NavigationStack`.
+
+| Variant | Reaches the window edge under the rail |
+| --- | --- |
+| Plain nested horizontal `ScrollView` | Yes |
+| `.scrollClipDisabled()` | Yes |
+| Wrapped in `.padding(.horizontal, 20)` | No, clipped at the padded edge (x 847) |
+| `.contentMargins(.horizontal, 20, for: .scrollContent)` | Yes, resting 20 pt in |
+| `.ignoresSafeArea(.container, edges: .horizontal)` | Yes |
+
+A SwiftUI scroll view that touches the safe-area edge treats the safe area as a content inset rather than a clip. Liquid Prism's equivalent is `PrismSliverEdgeToEdge`: the scaffold skips its horizontal inset for that sliver, and a horizontal list inside it rests on `MediaQuery.paddingOf` and scrolls under the rail.

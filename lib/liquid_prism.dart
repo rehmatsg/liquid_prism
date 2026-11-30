@@ -81,6 +81,8 @@ export 'src/navigation/prism_scroll_edge_style.dart'
     show PrismScrollEdgeStyle, PrismScrollEdgeVariant;
 export 'src/navigation/prism_sidebar.dart' show PrismTabBarPlacement;
 export 'src/navigation/prism_sliver_app_bar.dart' show PrismSliverAppBar;
+export 'src/navigation/prism_sliver_edge_to_edge.dart'
+    show PrismSliverEdgeToEdge;
 export 'src/navigation/prism_tab_bar.dart' show PrismTab, PrismTabBar;
 export 'src/navigation/prism_tab_bar_style.dart'
     show PrismTabBarSizing, PrismTabBarStyle, PrismTabLabelBehavior;
