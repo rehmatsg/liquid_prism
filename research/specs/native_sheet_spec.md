@@ -7,7 +7,7 @@ Reference: SwiftUI `.sheet` containing a `NavigationStack` with `.navigationTitl
 | Posture | Window | Status |
 | --- | --- | --- |
 | iPhone Duo, folded | 466 × 678, compact width | Captured |
-| iPhone Duo, unfolded | 951 × 669 | Not captured: the simulator has no command-line fold control |
+| iPhone Duo, unfolded | 951 × 669, landscape | Captured (frames from the probe, screenshots with `simctl io screenshot --display=3`) |
 | Regular iPhone | 402 × 874 | Not captured: only the iOS 27.1 runtime is installed, and it accepts the Duo device type alone |
 
 ## iPhone Duo, folded
@@ -43,3 +43,41 @@ The navigation bar is (8, 24, 450 × 58) for a `.large` sheet and (8, 296, 450 �
 ### Scroll behaviour
 
 After the scroll the bar has moved up by its full 58 pt (row top 24 to −34) and the title alpha is 0 in every mode except the subtitle case, which was still mid-transition (row top 14, alpha 0.83). The bar hides with the content, as the page rail does.
+
+## iPhone Duo, unfolded
+
+### Sheet frame
+
+| Detent | Sheet frame | Safe area inside the sheet |
+| --- | --- | --- |
+| `.large` | (149, 8, 653 × 661) | bottom 34, right 0 |
+| `.medium` | (149, 276, 653 × 385) | bottom 26, right 0 |
+
+The sheet is a centred 653 pt form sheet, 8 pt below the top edge and flush with the bottom. It does not reach the sensor rail, so it has no right safe area and no rail: the close button sits in the bar's leading corner at (169, 28, 40 × 40), the confirm button in the trailing corner at (742, 28, 40 × 40), and a pushed page adds a 48 × 48 back button at (165, 24) with close beside it at x 229.
+
+### Navigation row and title
+
+The control row is (149, 24, 653 × 58). Modes with an expanded title add a 52 pt row below it (bar height 110, or 129.3 with a subtitle).
+
+| Configuration | Title at rest | Title frame | After scrolling |
+| --- | --- | --- | --- |
+| Automatic, root | 34 pt bold, expanded row, leading | (165, 85.7, 169.3 × 40.7) | 17 pt semibold, centred in the row |
+| `.large`, root | 34 pt bold, expanded row, leading | (165, 85.7, 169.3 × 40.7) | 17 pt semibold, centred |
+| Automatic, pushed | 34 pt bold, expanded row, leading | (165, 85.7, 169.3 × 40.7) | 17 pt semibold, centred |
+| Automatic, `.medium` detent | 34 pt bold, expanded row, leading | (165, 353.7, 169.3 × 40.7) | sheet expands to `.large` first |
+| Automatic, root, with subtitle | 34 pt bold over 11 pt medium | (165, 88.5, 169.3 × 40.7), subtitle at y 126.8 | 15 pt semibold over 12 pt regular, centred |
+| `.inlineLarge`, root | 34 pt bold in the control row, leading; both buttons trailing at x 682 and 742 | (165, 27.7, 169.3 × 40.7) | 17 pt semibold, centred |
+| `.inline`, root | 17 pt semibold, centred on the sheet | (432.7, 37.7, 85.3 × 20.7) | unchanged |
+| `.inline`, root, with subtitle | 15 pt semibold over 12 pt regular, centred | (437, 31.7, 77 × 18.3) | unchanged |
+
+- The control row stays pinned while scrolling; only the expanded row collapses.
+- These are the horizontal-bar page values (`iphoneDuo.horizontal`: large 34, compact 17), so here too a sheet uses the page's title rules.
+
+## Liquid Prism against native (November 2026)
+
+Captured with `research/benchmarks/sheet_title_main.dart`, which opens the scaffold lab in the showcase's `CupertinoSheetRoute`.
+
+| Posture | Native | Liquid Prism |
+| --- | --- | --- |
+| Folded | Sheet inset 8 pt on every edge; 28 pt title at y 31; rail buttons from y 170 | Sheet starts about 50 pt down and spans the full width; the same 28 pt title lands near y 100; rail buttons start about 50 pt lower |
+| Unfolded | Centred 653 pt form sheet without a rail; 34 pt expanded title; close and confirm in the bar corners | Full-width sheet that keeps the rail and the 28 pt in-row title |
