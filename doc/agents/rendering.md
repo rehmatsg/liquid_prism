@@ -260,7 +260,10 @@ takes it for the coverage it lacks, as native disperses glyphs already over the
 bar. Without it, those pixels paint the remaining channels at full alpha, which
 reads as black smears on light bars. Float 291, `u_wrapper`, carries the outer
 content-wrapper displacement. The shader evaluates the inner lens at the
-depth displaced by that wrapper.
+depth displaced by that wrapper. Over the outermost raster pixel the
+refracted result blends into the unrefracted input, whose clip edge is
+antialiased; a hard switch at the contour leaves a stepped edge wherever a
+glyph is displaced onto the rim.
 
 The touch glow paints between the housing and lens. Clip it to the housing
 including its flex expansion, so its inner edge cannot refract as a second rim.

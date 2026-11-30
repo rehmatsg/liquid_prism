@@ -74,6 +74,7 @@ void main() {
             } else {
                 result = green;
             }
+            result = mix(readContent(pixel), result, clamp(depth*u_geometry.x, 0., 1.));
         }
     }
     frag_color = result;
