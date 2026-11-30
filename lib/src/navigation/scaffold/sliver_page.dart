@@ -123,6 +123,32 @@ class _SliverPageState extends State<_SliverPage> {
     }
   }
 
+  static List<Widget> _inset(List<Widget> slivers, EdgeInsets padding) {
+    final result = <Widget>[];
+    var run = <Widget>[];
+    void flush() {
+      if (run.isEmpty && result.isNotEmpty) return;
+      result.add(
+        SliverPadding(
+          padding: padding,
+          sliver: SliverMainAxisGroup(slivers: run),
+        ),
+      );
+      run = <Widget>[];
+    }
+
+    for (final sliver in slivers) {
+      if (sliver is PrismSliverEdgeToEdge) {
+        if (run.isNotEmpty) flush();
+        result.add(sliver);
+      } else {
+        run.add(sliver);
+      }
+    }
+    if (run.isNotEmpty || result.isEmpty) flush();
+    return result;
+  }
+
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
@@ -137,21 +163,16 @@ class _SliverPageState extends State<_SliverPage> {
           pinned: true,
           delegate: _TopInset(padding.top, _ScaffoldScrollInset.of(context)),
         ),
-        SliverPadding(
-          padding: EdgeInsets.only(left: padding.left, right: padding.right),
-          sliver: SliverMainAxisGroup(
-            slivers: [
-              if (header != null)
-                SliverToBoxAdapter(
-                  child: _SizeReporter(
-                    onHeight: widget.onHeaderExtent,
-                    child: header,
-                  ),
-                ),
-              ...widget.slivers,
-            ],
-          ),
-        ),
+        ..._inset([
+          if (header != null)
+            SliverToBoxAdapter(
+              child: _SizeReporter(
+                onHeight: widget.onHeaderExtent,
+                child: header,
+              ),
+            ),
+          ...widget.slivers,
+        ], EdgeInsets.only(left: padding.left, right: padding.right)),
         SliverToBoxAdapter(child: SizedBox(height: padding.bottom)),
       ],
     );

@@ -105,6 +105,7 @@ class _RefreshFeedPageState extends State<RefreshFeedPage> {
       ],
       onRefresh: _refresh,
       slivers: [
+        PrismSliverEdgeToEdge.box(child: const _PinnedSenders()),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
           sliver: SliverToBoxAdapter(
@@ -145,6 +146,77 @@ class _RefreshFeedPageState extends State<RefreshFeedPage> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _PinnedSenders extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = PrismColors.of(context);
+    final insets = MediaQuery.paddingOf(context);
+    return SizedBox(
+      height: 96,
+      child: ListView.separated(
+        key: const ValueKey('refresh-pinned'),
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.fromLTRB(
+          16 + insets.left,
+          4,
+          16 + insets.right,
+          12,
+        ),
+        itemCount: _subjects.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 10),
+        itemBuilder: (context, index) {
+          final sender = _subjects[index].$1;
+          return Container(
+            width: 132,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: colors.brightness == Brightness.dark
+                  ? const Color(0xFF1C1C1E)
+                  : const Color(0xFFFFFFFF),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: _tints[index % _tints.length],
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    sender.substring(0, 1),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFFFFFFFF),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    sender,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

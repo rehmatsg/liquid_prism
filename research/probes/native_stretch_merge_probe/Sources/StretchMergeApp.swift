@@ -47,6 +47,8 @@ struct RootScene: View {
             SheetRubberBandView()
         case let name where name.hasPrefix("sheet-audit"):
             SheetAuditProbeView(options: Set(name.split(separator: "+").dropFirst().map(String.init)))
+        case "rail-scroll":
+            RailScrollProbeView()
         case "merge":
             MergeProbeView(spacing: spacing, gap: gap)
         case "merge-tint":
@@ -516,6 +518,46 @@ struct SheetAuditProbeView: View {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         if let data = try? JSONSerialization.data(withJSONObject: result, options: [.sortedKeys]) {
             try? data.write(to: dir.appendingPathComponent("sheet-audit-\(label.isEmpty ? "default" : label)-\(phase).json"))
+        }
+    }
+}
+struct RailScrollProbeView: View {
+    private func cards(_ label: String) -> some View {
+        HStack(spacing: 12) {
+            ForEach(0..<12, id: \.self) { index in
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(Color(hue: Double(index) / 12, saturation: 0.7, brightness: 0.8))
+                    .frame(width: 150, height: 84)
+                    .overlay(Text("\(label) \(index)").font(.caption).foregroundStyle(.white))
+            }
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("1 plain nested ScrollView").font(.caption)
+                    ScrollView(.horizontal) { cards("plain") }
+                    Text("2 scrollClipDisabled").font(.caption)
+                    ScrollView(.horizontal) { cards("unclipped") }
+                        .scrollClipDisabled()
+                    Text("3 padded parent, plain").font(.caption)
+                    ScrollView(.horizontal) { cards("padded") }
+                        .padding(.horizontal, 20)
+                    Text("4 padded parent, contentMargins instead").font(.caption)
+                    ScrollView(.horizontal) { cards("margins") }
+                        .contentMargins(.horizontal, 20, for: .scrollContent)
+                    Text("5 ignoresSafeArea horizontal + safeAreaPadding").font(.caption)
+                    ScrollView(.horizontal) { cards("edge") }
+                        .ignoresSafeArea(.container, edges: .horizontal)
+                }
+            }
+            .navigationTitle("Rail scroll")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { Button("One", systemImage: "star") {} }
+                ToolbarItem(placement: .topBarTrailing) { Button("Two", systemImage: "heart") {} }
+            }
         }
     }
 }

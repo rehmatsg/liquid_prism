@@ -17,6 +17,7 @@ import 'package:liquid_prism/src/navigation/prism_scaffold_style.dart';
 import 'package:liquid_prism/src/navigation/prism_scroll_edge.dart';
 import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/src/navigation/prism_sidebar.dart';
+import 'package:liquid_prism/src/navigation/prism_sliver_edge_to_edge.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_reselection.dart';
