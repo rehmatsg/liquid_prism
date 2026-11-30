@@ -154,6 +154,28 @@ final class StretchMergeTests: XCTestCase {
         }
     }
 
+    func testSheetAudit() {
+        let cases = [
+            "", "large", "inline", "inlineLarge", "subtitle", "bare", "bare+inline",
+            "push", "medium", "medium+inline", "subtitle+inline",
+        ]
+        for options in cases {
+            let app = XCUIApplication()
+            app.launchArguments = ["--mode", options.isEmpty ? "sheet-audit" : "sheet-audit+\(options)"]
+            app.launch()
+            sleep(3)
+            let name = options.isEmpty ? "default" : options
+            shot("sheet-audit-\(name)-rest")
+            let window = app.windows.firstMatch
+            let from = window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.8))
+            let to = window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.45))
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: 600, thenHoldForDuration: 0.1)
+            sleep(3)
+            shot("sheet-audit-\(name)-scrolled")
+            app.terminate()
+        }
+    }
+
     func testMergeOnset() {
         for gap in [36.0, 30, 26, 23, 21, 19, 17] {
             let app = XCUIApplication()

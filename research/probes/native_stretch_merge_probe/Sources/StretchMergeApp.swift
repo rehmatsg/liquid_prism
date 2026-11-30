@@ -45,6 +45,8 @@ struct RootScene: View {
             StretchProbeView()
         case "sheet":
             SheetRubberBandView()
+        case let name where name.hasPrefix("sheet-audit"):
+            SheetAuditProbeView(options: Set(name.split(separator: "+").dropFirst().map(String.init)))
         case "merge":
             MergeProbeView(spacing: spacing, gap: gap)
         case "merge-tint":
@@ -365,6 +367,155 @@ struct HorizontalTabProbeView: View {
             try? await Task.sleep(for: .milliseconds(500))
             DumpStretchMergeSpecs("tab-rest")
             StartStretchMergeMotionLog("tab-stretch", 60)
+        }
+    }
+}
+
+struct SheetAuditProbeView: View {
+    let options: Set<String>
+    @State private var shown = false
+    @State private var path: [Int] = []
+
+    private var label: String { options.sorted().joined(separator: "+") }
+
+    var body: some View {
+        Color(white: 0.9).ignoresSafeArea()
+            .task {
+                try? await Task.sleep(for: .milliseconds(400))
+                shown = true
+                if options.contains("push") {
+                    try? await Task.sleep(for: .milliseconds(900))
+                    path = [1]
+                }
+                try? await Task.sleep(for: .milliseconds(1600))
+                dump("rest")
+                try? await Task.sleep(for: .milliseconds(3500))
+                dump("scrolled")
+            }
+            .sheet(isPresented: $shown) {
+                NavigationStack(path: $path) {
+                    content
+                        .navigationDestination(for: Int.self) { _ in content }
+                }
+                .presentationDetents(options.contains("medium") ? [.medium, .large] : [.large])
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        let list = List(0..<40, id: \.self) { Text("Row \($0)") }
+            .accessibilityIdentifier("auditList")
+            .navigationTitle("Sheet Title")
+            .toolbar {
+                if !options.contains("bare") {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close", systemImage: "xmark") {}
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done", systemImage: "checkmark") {}
+                    }
+                }
+            }
+        let titled = Group {
+            if options.contains("subtitle") {
+                list.navigationSubtitle("Sheet subtitle")
+            } else {
+                list
+            }
+        }
+        if options.contains("large") {
+            titled.toolbarTitleDisplayMode(.large)
+        } else if options.contains("inline") {
+            titled.toolbarTitleDisplayMode(.inline)
+        } else if options.contains("inlineLarge") {
+            titled.toolbarTitleDisplayMode(.inlineLarge)
+        } else {
+            titled
+        }
+    }
+
+    private func dump(_ phase: String) {
+        var labels: [[String: Any]] = []
+        var bars: [[String: Any]] = []
+        var buttons: [[String: Any]] = []
+        var sheets: [[String: Any]] = []
+        func rect(_ view: UIView, _ window: UIWindow) -> [CGFloat] {
+            let frame = view.convert(view.bounds, to: window)
+            return [frame.minX, frame.minY, frame.width, frame.height]
+        }
+        func walk(_ view: UIView, _ window: UIWindow, inBar: Bool) {
+            let name = String(describing: type(of: view))
+            var insideBar = inBar
+            if let bar = view as? UINavigationBar {
+                insideBar = true
+                bars.append([
+                    "frame": rect(bar, window),
+                    "prefersLargeTitles": bar.prefersLargeTitles,
+                ])
+            }
+            if name.contains("DropShadow") {
+                sheets.append([
+                    "frame": rect(view, window),
+                    "cornerRadius": view.layer.cornerRadius,
+                    "subviewCornerRadius": view.subviews.first?.layer.cornerRadius ?? 0,
+                    "safeArea": [
+                        view.safeAreaInsets.top, view.safeAreaInsets.left,
+                        view.safeAreaInsets.bottom, view.safeAreaInsets.right,
+                    ],
+                ])
+            }
+            if let label = view as? UILabel,
+               label.text == "Sheet Title" || label.text == "Sheet subtitle" {
+                var visible = label.alpha
+                var ancestor = label.superview
+                while let current = ancestor {
+                    visible *= current.alpha
+                    if current.isHidden { visible = 0 }
+                    ancestor = current.superview
+                }
+                labels.append([
+                    "text": label.text ?? "",
+                    "pointSize": label.font.pointSize,
+                    "font": label.font.fontName,
+                    "frame": rect(label, window),
+                    "alpha": visible,
+                    "inBar": insideBar,
+                ])
+            }
+            if insideBar, name.contains("Platter") || name.contains("ButtonBarButton") {
+                buttons.append(["class": name, "frame": rect(view, window)])
+            }
+            view.subviews.forEach { walk($0, window, inBar: insideBar) }
+        }
+        var windowSize: [CGFloat] = []
+        var windowSafe: [CGFloat] = []
+        for scene in UIApplication.shared.connectedScenes {
+            guard let scene = scene as? UIWindowScene else { continue }
+            for window in scene.windows {
+                windowSize = [window.bounds.width, window.bounds.height]
+                windowSafe = [
+                    window.safeAreaInsets.top, window.safeAreaInsets.left,
+                    window.safeAreaInsets.bottom, window.safeAreaInsets.right,
+                ]
+                walk(window, window, inBar: false)
+            }
+        }
+        let result: [String: Any] = [
+            "options": label,
+            "phase": phase,
+            "window": windowSize,
+            "windowSafeArea": windowSafe,
+            "horizontalSizeClass": UIScreen.main.traitCollection.horizontalSizeClass.rawValue,
+            "labels": labels,
+            "navigationBars": bars,
+            "buttons": buttons,
+            "sheets": sheets,
+        ]
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("measurements")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        if let data = try? JSONSerialization.data(withJSONObject: result, options: [.sortedKeys]) {
+            try? data.write(to: dir.appendingPathComponent("sheet-audit-\(label.isEmpty ? "default" : label)-\(phase).json"))
         }
     }
 }
