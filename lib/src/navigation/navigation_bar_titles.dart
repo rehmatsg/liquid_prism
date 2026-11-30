@@ -15,6 +15,7 @@ class PrismNavigationTitles {
     required bool rail,
     required bool horizontalDuo,
     required bool customTitle,
+    bool sheet = false,
   }) {
     final mode = style.titleDisplayMode ?? PrismTitleDisplayMode.automatic;
     final automatic = mode == PrismTitleDisplayMode.automatic;
@@ -31,7 +32,9 @@ class PrismNavigationTitles {
         (mode == PrismTitleDisplayMode.inlineLarge ||
             rail &&
                 (mode == PrismTitleDisplayMode.large ||
-                    automatic && (!customTitle || largeTitle != null)));
+                    automatic &&
+                        !sheet &&
+                        (!customTitle || largeTitle != null)));
     largeInRow = usesLargeInRow ? preferred : null;
     compact = title ?? (automatic && !rail ? null : largeTitle);
     compactStyle = style.titleStyle;
