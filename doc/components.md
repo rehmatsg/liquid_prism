@@ -488,7 +488,7 @@ bars. The four values correspond to SwiftUI's toolbar title modes.
 
 | Mode | iPhone Duo with a vertical bar | Horizontal bar |
 | --- | --- | --- |
-| `automatic` | Large type in the control row | Uses the supplied title widgets. The Duo's horizontal layout also expands a single text title. |
+| `automatic` | Large type in the control row | Uses the supplied title widgets. The Duo's horizontal layout also expands a single `Text` title; any other title widget stays in the control row. |
 | `inline` | Compact type in the control row | Compact type in the control row |
 | `inlineLarge` | Large type in the control row | Large type in the control row |
 | `large` | Large type in the control row | Large type in a separate row beneath the controls |
