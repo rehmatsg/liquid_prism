@@ -66,14 +66,21 @@ class _PrismGroupState extends State<PrismGroup> {
 
 @internal
 class PrismGroupHost extends StatefulWidget {
-  const new({super.key, required this.child});
+  const new({super.key, required this.child, this.spacing = 0});
   final Widget child;
+  final double spacing;
   @override
   State<PrismGroupHost> createState() => _PrismGroupHostState();
 }
 
 class _PrismGroupHostState extends State<PrismGroupHost> {
-  final _data = PrismGroupData()..spacing = 0;
+  late final _data = PrismGroupData()..spacing = widget.spacing;
+  @override
+  void didUpdateWidget(PrismGroupHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.spacing != widget.spacing) _data.spacing = widget.spacing;
+  }
+
   @override
   Widget build(BuildContext context) => _PrismGroupHostScope(
     data: _data,

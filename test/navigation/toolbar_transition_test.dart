@@ -297,6 +297,61 @@ void main() {
     expect(tester.getSize(find.byType(PrismToolbar)).width, 152);
   });
 
+  testWidgets(
+    'an unkeyed icon action updates in place; only a changed glyph cross-fades',
+    (tester) async {
+      Widget group(String label, IconData glyph) => CupertinoApp(
+        home: Align(
+          alignment: Alignment.topRight,
+          child: PrismToolbar.group(
+            size: PrismToolbarSize.navigation,
+            items: [
+              PrismToolbarItem(
+                icon: Icon(glyph),
+                label: label,
+                onPressed: () {},
+              ),
+              item('Share'),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpWidget(group('Use a large title', CupertinoIcons.star));
+      await tester.pumpAndSettle();
+      final capsule = tester.getRect(find.byType(PrismToolbar));
+      final share = tester.getRect(find.bySemanticsLabel('Share'));
+
+      await tester.pumpWidget(
+        group('Use a compact title', CupertinoIcons.star),
+      );
+      for (var frame = 0; frame < 6; frame++) {
+        await tester.pump(const Duration(milliseconds: 40));
+        expect(tester.getRect(find.byType(PrismToolbar)), capsule);
+        expect(tester.getRect(find.bySemanticsLabel('Share')), share);
+        expect(find.byIcon(CupertinoIcons.star), findsNWidgets(2));
+        expect(
+          tester
+              .widgetList<ImageFiltered>(find.byType(ImageFiltered))
+              .where((filter) => filter.enabled),
+          isEmpty,
+        );
+      }
+      expect(find.bySemanticsLabel('Use a compact title'), findsOneWidget);
+      expect(find.bySemanticsLabel('Use a large title'), findsNothing);
+
+      await tester.pumpWidget(
+        group('Use a compact title', CupertinoIcons.heart),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.getRect(find.byType(PrismToolbar)), capsule);
+      expect(find.byIcon(CupertinoIcons.star), findsNWidgets(2));
+      expect(find.byIcon(CupertinoIcons.heart), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(CupertinoIcons.star), findsOneWidget);
+      expect(tester.getRect(find.byType(PrismToolbar)), capsule);
+    },
+  );
+
   test('toolbar style merges the transition and spacing fields', () {
     const base = PrismToolbarStyle(
       itemTransition: PrismTransition.identity,

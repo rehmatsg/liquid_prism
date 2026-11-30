@@ -373,7 +373,10 @@ class _PrismToolbarState extends State<PrismToolbar>
                     scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
                     child: layout,
                   );
-            return PrismGroup(spacing: 12, child: bar);
+            final shared = PrismGroupScope.of(context);
+            return shared != null && shared.spacing > 0
+                ? bar
+                : PrismGroup(spacing: 12, child: bar);
           },
         );
       },
@@ -394,8 +397,9 @@ class _ToolbarCapsule extends StatefulWidget {
 }
 
 class _ToolbarEntry {
-  new(this.key, this.item, this.presence);
+  new(this.key, this.item, this.presence) : identity = key;
   final Key key;
+  Key identity;
   PrismToolbarItem item;
   final RetargetablePrismSpring presence;
   bool leaving = false;
@@ -500,6 +504,40 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     return entry;
   }
 
+  static bool _morphs(PrismToolbarItem item) =>
+      item.key == null && item.icon != null && item.child == null;
+
+  Map<int, _ToolbarEntry> _replacements(
+    List<PrismToolbarItem> items,
+    List<Key> keys,
+    Map<Key, _ToolbarEntry> byKey,
+  ) {
+    final incoming = [
+      for (var i = 0; i < items.length; i++)
+        if (!byKey.containsKey(keys[i])) i,
+    ];
+    final outgoing = [
+      for (final entry in _entries)
+        if (!entry.leaving && !keys.contains(entry.identity)) entry,
+    ];
+    if (incoming.isEmpty || incoming.length != outgoing.length) return const {};
+    final pairs = <int, _ToolbarEntry>{};
+    for (var n = 0; n < incoming.length; n++) {
+      final item = items[incoming[n]];
+      final entry = outgoing[n];
+      if (!_morphs(item) ||
+          !_morphs(entry.item) ||
+          item.width != entry.item.width) {
+        return const {};
+      }
+      pairs[incoming[n]] = entry;
+    }
+    for (final entry in outgoing) {
+      byKey.remove(entry.identity);
+    }
+    return pairs;
+  }
+
   bool _hidden = true;
 
   void _sync({required bool animated}) {
@@ -529,12 +567,15 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
         );
     final used = <Key>{};
     final keys = [for (final item in items) _keyFor(item, used)];
-    final byKey = {for (final entry in _entries) entry.key: entry};
+    final byKey = {for (final entry in _entries) entry.identity: entry};
+    final replaced = _replacements(items, keys, byKey);
     final next = <_ToolbarEntry>[];
     for (var i = 0; i < items.length; i++) {
-      final existing = byKey.remove(keys[i]);
+      final existing = byKey.remove(keys[i]) ?? replaced[i];
       if (existing != null) {
-        existing.item = items[i];
+        existing
+          ..identity = keys[i]
+          ..item = items[i];
         if (existing.leaving) {
           existing.leaving = false;
           springPrism(existing.presence, 1, enter, immediate: immediate);
@@ -548,7 +589,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     }
     for (var index = 0; index < _entries.length; index++) {
       final entry = _entries[index];
-      if (!byKey.containsKey(entry.key)) continue;
+      if (!identical(byKey[entry.identity], entry)) continue;
       if (immediate) {
         entry.presence.dispose();
         continue;
@@ -831,6 +872,16 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     );
   }
 
+  Widget? _glyph(Widget? icon) => icon == null
+      ? null
+      : _ToolbarGlyph(
+          signature: switch (icon) {
+            Icon(:final icon?) => icon,
+            _ => (icon.runtimeType, icon.key),
+          },
+          child: icon,
+        );
+
   Widget _action(
     _ToolbarEntry entry,
     double left,
@@ -918,7 +969,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
                               size: appearance.iconSize ?? 25.5,
                             ),
                             child:
-                                item.icon ??
+                                _glyph(item.icon) ??
                                 DefaultTextStyle(
                                   style: prismToolbarTextStyle(
                                     context,
@@ -963,4 +1014,37 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     }
     return KeyedSubtree(key: entry.key, child: cell);
   }
+}
+
+class _ToolbarGlyph extends StatelessWidget {
+  const new({required this.signature, required this.child});
+  final Object signature;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 320),
+    reverseDuration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 200),
+    switchInCurve: const Cubic(.2, .9, .3, 1),
+    switchOutCurve: Curves.easeIn,
+    transitionBuilder: (child, animation) => AnimatedBuilder(
+      animation: animation,
+      child: child,
+      builder: (context, child) => animation.isCompleted
+          ? child!
+          : Transform.scale(
+              scale: .55 + .45 * animation.value,
+              child: PrismContentPresence(
+                presence: animation.value,
+                blur: 5,
+                child: child!,
+              ),
+            ),
+    ),
+    child: KeyedSubtree(key: ValueKey<Object>(signature), child: child),
+  );
 }

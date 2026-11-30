@@ -1368,6 +1368,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       onPointerUp: (event) => _endAppPointer(event.pointer),
       onPointerCancel: (event) => _endAppPointer(event.pointer),
       child: PrismGroupHost(
+        spacing: 12,
         child: Stack(
           children: [
             Positioned.fill(child: layout),
