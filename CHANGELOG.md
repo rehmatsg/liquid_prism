@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.1.0
+
 - Add rubber-band stretch physics (`PrismStretchPhysics`, `PrismRubberBand`) and liquid glass merging for grouped surfaces.
 - Stretch the tab bar housing with the measured native flex law: strain grows slowly while the finger is over the bar and faster past its edge, with cross-axis conservation, and the lifted pill rides the housing instead of scaling separately. `PrismStretchPhysics.evaluate` takes an optional `origin` for the touch-down point.
 - Scale the lifted lens rim light by the content behind it, so the pill no longer shows a bright outline over dark content, and keep the touch glow under the finger.
