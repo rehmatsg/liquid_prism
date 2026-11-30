@@ -66,14 +66,31 @@ class _PrismGroupState extends State<PrismGroup> {
 
 @internal
 class PrismGroupHost extends StatefulWidget {
-  const new({super.key, required this.child});
+  const new({
+    super.key,
+    required this.child,
+    this.spacing = 0,
+    this.mergeRoles,
+  });
   final Widget child;
+  final double spacing;
+  final Set<PrismRole>? mergeRoles;
   @override
   State<PrismGroupHost> createState() => _PrismGroupHostState();
 }
 
 class _PrismGroupHostState extends State<PrismGroupHost> {
-  final _data = PrismGroupData()..spacing = 0;
+  late final _data = PrismGroupData()
+    ..spacing = widget.spacing
+    ..mergeRoles = widget.mergeRoles;
+  @override
+  void didUpdateWidget(PrismGroupHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _data
+      ..spacing = widget.spacing
+      ..mergeRoles = widget.mergeRoles;
+  }
+
   @override
   Widget build(BuildContext context) => _PrismGroupHostScope(
     data: _data,
@@ -83,8 +100,10 @@ class _PrismGroupHostState extends State<PrismGroupHost> {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
+      ..add(DoubleProperty('spacing', widget.spacing, defaultValue: 0))
       ..add(IntProperty('batchedSurfaces', _data.prepared.length))
       ..add(IntProperty('opticalBatches', _data._batches.length))
+      ..add(IntProperty('mergedSurfaces', _data.merged.length))
       ..add(IntProperty('sharedBackdropSurfaces', _data.shared.length));
   }
 
@@ -514,6 +533,7 @@ class _PrismGroupGeometry {
 class PrismGroupData {
   double spacing = 8;
 
+  Set<PrismRole>? mergeRoles;
   final members = <RenderPrismSurface>{};
   final prepared = <RenderPrismSurface, PrismBatch>{};
   final merged = <RenderPrismSurface, PrismMergeCluster>{};
@@ -752,6 +772,7 @@ class PrismGroupData {
         for (final m in surfaces)
           if ((m.recipe.kind == 1 || m.recipe.kind == 2) &&
               m.recipe.role != PrismRole.tabBar &&
+              (mergeRoles?.contains(m.recipe.role) ?? true) &&
               surfaceClips[m] != null)
             m,
       ];

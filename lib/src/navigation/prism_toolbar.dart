@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show internal, listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_badge.dart';
@@ -19,6 +19,9 @@ import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/foreground.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
+
+@internal
+const double prismToolbarMergeSpacing = 12;
 
 /// A navigation capsule that pops the current route by default.
 class PrismBackButton extends StatelessWidget {
@@ -373,7 +376,14 @@ class _PrismToolbarState extends State<PrismToolbar>
                     scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
                     child: layout,
                   );
-            return PrismGroup(spacing: 12, child: bar);
+            final shared = PrismGroupScope.of(context);
+            final hosted =
+                shared != null &&
+                shared.spacing > 0 &&
+                (shared.mergeRoles?.contains(PrismRole.toolbar) ?? false);
+            return hosted
+                ? bar
+                : PrismGroup(spacing: prismToolbarMergeSpacing, child: bar);
           },
         );
       },
@@ -394,8 +404,11 @@ class _ToolbarCapsule extends StatefulWidget {
 }
 
 class _ToolbarEntry {
-  new(this.key, this.item, this.presence);
-  final Key key;
+  new(this.identity, this.item, this.presence) {
+    key = item.key == identity ? identity : ObjectKey(this);
+  }
+  late final Key key;
+  Key identity;
   PrismToolbarItem item;
   final RetargetablePrismSpring presence;
   bool leaving = false;
@@ -500,6 +513,44 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     return entry;
   }
 
+  static bool _morphs(PrismToolbarItem item) =>
+      item.key == null && item.icon != null && item.child == null;
+
+  Map<int, _ToolbarEntry> _replacements(
+    List<PrismToolbarItem> items,
+    List<Key> keys,
+    Map<Key, _ToolbarEntry> byKey,
+  ) {
+    final present = [
+      for (final entry in _entries)
+        if (!entry.leaving) entry,
+    ];
+    if (present.length != items.length) return const {};
+    final pairs = <int, _ToolbarEntry>{};
+    for (var i = 0; i < items.length; i++) {
+      final entry = present[i];
+      final stays = keys.contains(entry.identity);
+      final arrives = !byKey.containsKey(keys[i]);
+      if (!stays && !arrives) return const {};
+      if (stays && arrives) return const {};
+      if (stays) {
+        if (entry.identity != keys[i]) return const {};
+        continue;
+      }
+      if (!_morphs(items[i]) ||
+          !_morphs(entry.item) ||
+          items[i].width != entry.item.width) {
+        return const {};
+      }
+      pairs[i] = entry;
+    }
+    final outgoing = pairs.values;
+    for (final entry in outgoing) {
+      byKey.remove(entry.identity);
+    }
+    return pairs;
+  }
+
   bool _hidden = true;
 
   void _sync({required bool animated}) {
@@ -529,12 +580,15 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
         );
     final used = <Key>{};
     final keys = [for (final item in items) _keyFor(item, used)];
-    final byKey = {for (final entry in _entries) entry.key: entry};
+    final byKey = {for (final entry in _entries) entry.identity: entry};
+    final replaced = _replacements(items, keys, byKey);
     final next = <_ToolbarEntry>[];
     for (var i = 0; i < items.length; i++) {
-      final existing = byKey.remove(keys[i]);
+      final existing = byKey.remove(keys[i]) ?? replaced[i];
       if (existing != null) {
-        existing.item = items[i];
+        existing
+          ..identity = keys[i]
+          ..item = items[i];
         if (existing.leaving) {
           existing.leaving = false;
           springPrism(existing.presence, 1, enter, immediate: immediate);
@@ -548,7 +602,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     }
     for (var index = 0; index < _entries.length; index++) {
       final entry = _entries[index];
-      if (!byKey.containsKey(entry.key)) continue;
+      if (!identical(byKey[entry.identity], entry)) continue;
       if (immediate) {
         entry.presence.dispose();
         continue;
@@ -831,6 +885,19 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     );
   }
 
+  Widget? _glyph(Widget? icon, double blur, {required bool animated}) =>
+      icon == null
+      ? null
+      : _ToolbarGlyph(
+          signature: switch (icon) {
+            Icon(:final icon?) => icon,
+            _ => (icon.runtimeType, icon.key),
+          },
+          blur: blur,
+          animated: animated,
+          child: icon,
+        );
+
   Widget _action(
     _ToolbarEntry entry,
     double left,
@@ -918,7 +985,13 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
                               size: appearance.iconSize ?? 25.5,
                             ),
                             child:
-                                item.icon ??
+                                _glyph(
+                                  item.icon,
+                                  contentBlur,
+                                  animated:
+                                      appearance.itemTransition !=
+                                      PrismTransition.identity,
+                                ) ??
                                 DefaultTextStyle(
                                   style: prismToolbarTextStyle(
                                     context,
@@ -962,5 +1035,49 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
       );
     }
     return KeyedSubtree(key: entry.key, child: cell);
+  }
+}
+
+class _ToolbarGlyph extends StatelessWidget {
+  const new({
+    required this.signature,
+    required this.blur,
+    required this.animated,
+    required this.child,
+  });
+  final Object signature;
+  final double blur;
+  final bool animated;
+  final Widget child;
+
+  static const _enter = Duration(milliseconds: 320);
+  static const _exit = Duration(milliseconds: 200);
+  static const _enterCurve = Cubic(.2, .9, .3, 1);
+  static const _startScale = .55;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = !animated || MediaQuery.disableAnimationsOf(context);
+    return AnimatedSwitcher(
+      duration: still ? Duration.zero : _enter,
+      reverseDuration: still ? Duration.zero : _exit,
+      switchInCurve: _enterCurve,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, animation) => AnimatedBuilder(
+        animation: animation,
+        child: child,
+        builder: (context, child) => animation.isCompleted
+            ? child!
+            : Transform.scale(
+                scale: _startScale + (1 - _startScale) * animation.value,
+                child: PrismContentPresence(
+                  presence: animation.value,
+                  blur: blur,
+                  child: child!,
+                ),
+              ),
+      ),
+      child: KeyedSubtree(key: ValueKey<Object>(signature), child: child),
+    );
   }
 }

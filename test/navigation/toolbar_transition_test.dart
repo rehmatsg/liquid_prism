@@ -297,6 +297,164 @@ void main() {
     expect(tester.getSize(find.byType(PrismToolbar)).width, 152);
   });
 
+  testWidgets(
+    'an unkeyed icon action updates in place; only a changed glyph cross-fades',
+    (tester) async {
+      Widget group(String label, IconData glyph) => CupertinoApp(
+        home: Align(
+          alignment: Alignment.topRight,
+          child: PrismToolbar.group(
+            size: PrismToolbarSize.navigation,
+            items: [
+              PrismToolbarItem(
+                icon: Icon(glyph),
+                label: label,
+                onPressed: () {},
+              ),
+              item('Share'),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpWidget(group('Use a large title', CupertinoIcons.star));
+      await tester.pumpAndSettle();
+      final capsule = tester.getRect(find.byType(PrismToolbar));
+      final share = tester.getRect(find.bySemanticsLabel('Share'));
+
+      await tester.pumpWidget(
+        group('Use a compact title', CupertinoIcons.star),
+      );
+      for (var frame = 0; frame < 6; frame++) {
+        await tester.pump(const Duration(milliseconds: 40));
+        expect(tester.getRect(find.byType(PrismToolbar)), capsule);
+        expect(tester.getRect(find.bySemanticsLabel('Share')), share);
+        expect(find.byIcon(CupertinoIcons.star), findsNWidgets(2));
+        expect(
+          tester
+              .widgetList<ImageFiltered>(find.byType(ImageFiltered))
+              .where((filter) => filter.enabled),
+          isEmpty,
+        );
+      }
+      expect(find.bySemanticsLabel('Use a compact title'), findsOneWidget);
+      expect(find.bySemanticsLabel('Use a large title'), findsNothing);
+
+      await tester.pumpWidget(
+        group('Use a compact title', CupertinoIcons.heart),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.getRect(find.byType(PrismToolbar)), capsule);
+      expect(find.byIcon(CupertinoIcons.star), findsNWidgets(2));
+      expect(find.byIcon(CupertinoIcons.heart), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(CupertinoIcons.star), findsOneWidget);
+      expect(tester.getRect(find.byType(PrismToolbar)), capsule);
+    },
+  );
+
+  testWidgets('renamed, moved and re-added icon actions keep unique cells', (
+    tester,
+  ) async {
+    PrismToolbarItem action(String label, IconData glyph) =>
+        PrismToolbarItem(icon: Icon(glyph), label: label, onPressed: () {});
+    Widget group(List<PrismToolbarItem> items) => CupertinoApp(
+      home: Align(
+        alignment: Alignment.topRight,
+        child: PrismToolbar.group(
+          size: PrismToolbarSize.navigation,
+          items: items,
+        ),
+      ),
+    );
+    final edit = action('Edit', CupertinoIcons.pencil);
+    final done = action('Done', CupertinoIcons.pencil);
+    final share = action('Share', CupertinoIcons.share);
+    final trash = action('Trash', CupertinoIcons.trash);
+
+    await tester.pumpWidget(group([edit]));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(group([done]));
+    await tester.pump(const Duration(milliseconds: 40));
+    await tester.pumpWidget(group([done, edit]));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.bySemanticsLabel('Done'), findsOneWidget);
+    expect(find.bySemanticsLabel('Edit'), findsOneWidget);
+
+    await tester.pumpWidget(group([edit, share]));
+    await tester.pumpAndSettle();
+    final settled = tester.getRect(find.bySemanticsLabel('Share'));
+    await tester.pumpWidget(group([share, trash]));
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(tester.takeException(), isNull);
+    final moving = tester.getRect(find.bySemanticsLabel('Share'));
+    expect(moving.left, lessThan(settled.left));
+    expect(settled.left - moving.left, lessThan(30));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Edit'), findsNothing);
+    expect(find.bySemanticsLabel('Trash'), findsOneWidget);
+  });
+
+  testWidgets('an identity item transition swaps a changed glyph at once', (
+    tester,
+  ) async {
+    Widget group(IconData glyph) => CupertinoApp(
+      home: PrismToolbar.group(
+        style: const PrismToolbarStyle(
+          itemTransition: PrismTransition.identity,
+        ),
+        items: [
+          PrismToolbarItem(icon: Icon(glyph), label: 'Mode', onPressed: () {}),
+        ],
+      ),
+    );
+    await tester.pumpWidget(group(CupertinoIcons.star));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(group(CupertinoIcons.heart));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(find.byIcon(CupertinoIcons.star), findsNothing);
+    expect(find.byIcon(CupertinoIcons.heart), findsOneWidget);
+  });
+
+  testWidgets(
+    'scaffold toolbars share the chrome group; standalone ones own it',
+    (tester) async {
+      final content = [
+        PrismToolbarGroup(items: [item('Share')]),
+        PrismToolbarGroup(items: [item('Edit')]),
+      ];
+      await tester.pumpWidget(
+        CupertinoApp(home: PrismToolbar(content: content)),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(PrismToolbar),
+          matching: find.byType(PrismGroup),
+        ),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: PrismScaffold(
+            title: const Text('Title'),
+            toolbar: content,
+            body: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(PrismToolbar), findsWidgets);
+      expect(
+        find.descendant(
+          of: find.byType(PrismToolbar),
+          matching: find.byType(PrismGroup),
+        ),
+        findsNothing,
+      );
+    },
+  );
+
   test('toolbar style merges the transition and spacing fields', () {
     const base = PrismToolbarStyle(
       itemTransition: PrismTransition.identity,
