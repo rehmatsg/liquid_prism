@@ -2,10 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/controls/prism_button_style.dart';
+import 'package:liquid_prism/src/controls/prism_form_style.dart';
 import 'package:liquid_prism/src/controls/prism_search_style.dart';
 import 'package:liquid_prism/src/controls/prism_segmented_style.dart';
 import 'package:liquid_prism/src/controls/prism_slider_style.dart';
 import 'package:liquid_prism/src/controls/prism_switch_style.dart';
+import 'package:liquid_prism/src/controls/prism_text_field_style.dart';
+import 'package:liquid_prism/src/controls/prism_tooltip_style.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
@@ -48,6 +51,9 @@ class PrismThemeData {
     this.segmentedControl,
     this.toolbar,
     this.search,
+    this.textField,
+    this.form,
+    this.tooltip,
     this.controlMotion,
     this.transition,
     this.scrollEdge,
@@ -136,6 +142,15 @@ class PrismThemeData {
   /// Default search field styling.
   final PrismSearchStyle? search;
 
+  /// Default text field appearance.
+  final PrismTextFieldStyle? textField;
+
+  /// Default grouped form appearance.
+  final PrismFormStyle? form;
+
+  /// Default tooltip appearance.
+  final PrismTooltipStyle? tooltip;
+
   /// Default motion overrides for small controls.
   final PrismControlMotion? controlMotion;
 
@@ -171,6 +186,9 @@ class PrismThemeData {
     PrismSegmentedStyle? segmentedControl,
     PrismToolbarStyle? toolbar,
     PrismSearchStyle? search,
+    PrismTextFieldStyle? textField,
+    PrismFormStyle? form,
+    PrismTooltipStyle? tooltip,
     PrismControlMotion? controlMotion,
     PrismTransitionStyle? transition,
     PrismScrollEdgeStyle? scrollEdge,
@@ -199,6 +217,9 @@ class PrismThemeData {
     segmentedControl: segmentedControl ?? this.segmentedControl,
     toolbar: toolbar ?? this.toolbar,
     search: search ?? this.search,
+    textField: textField ?? this.textField,
+    form: form ?? this.form,
+    tooltip: tooltip ?? this.tooltip,
     controlMotion: controlMotion ?? this.controlMotion,
     transition: transition ?? this.transition,
     scrollEdge: scrollEdge ?? this.scrollEdge,
@@ -254,6 +275,15 @@ class PrismThemeData {
     search: search == null && other.search == null
         ? null
         : (search ?? const PrismSearchStyle()).merge(other.search),
+    textField: textField == null && other.textField == null
+        ? null
+        : (textField ?? const PrismTextFieldStyle()).merge(other.textField),
+    form: form == null && other.form == null
+        ? null
+        : (form ?? const PrismFormStyle()).merge(other.form),
+    tooltip: tooltip == null && other.tooltip == null
+        ? null
+        : (tooltip ?? const PrismTooltipStyle()).merge(other.tooltip),
     controlMotion: controlMotion == null && other.controlMotion == null
         ? null
         : (controlMotion ?? const PrismControlMotion()).merge(
@@ -295,6 +325,9 @@ class PrismThemeData {
           other.segmentedControl == segmentedControl &&
           other.toolbar == toolbar &&
           other.search == search &&
+          other.textField == textField &&
+          other.form == form &&
+          other.tooltip == tooltip &&
           other.controlMotion == controlMotion &&
           other.transition == transition &&
           other.scrollEdge == scrollEdge;
@@ -325,6 +358,9 @@ class PrismThemeData {
     segmentedControl,
     toolbar,
     search,
+    textField,
+    form,
+    tooltip,
     controlMotion,
     transition,
     scrollEdge,

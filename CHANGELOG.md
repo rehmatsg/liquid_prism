@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `PrismTextField`: a glass text editor with secure, multiline, length-limited and clearable input, styled through `PrismTextFieldStyle` and the theme's `textField`.
+- Add `PrismFormSection`, `PrismFormRow` and `PrismTextFormField`: inset grouped forms with the native row metrics, working with Flutter's `Form` validation, styled through `PrismFormStyle` and the theme's `form`.
+- Add `PrismTooltip`: a glass bubble on hold or pointer hover, styled through `PrismTooltipStyle` and the theme's `tooltip`.
+
 - Restore the constant rim light on a held segmented or tab pill. 1.1.0 scaled it by the content behind the pill, which removed the pill's outline over dark content.
 
 ## 1.1.1

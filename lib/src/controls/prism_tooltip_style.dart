@@ -1,0 +1,147 @@
+import 'package:flutter/widgets.dart';
+
+import 'package:liquid_prism/src/core/prism_glass.dart';
+import 'package:liquid_prism/src/core/prism_optics.dart';
+
+/// Visual and timing overrides for tooltips.
+@immutable
+class PrismTooltipStyle {
+  /// Creates overrides; null fields inherit.
+  const new({
+    this.glass,
+    this.optics,
+    this.blur,
+    this.shape,
+    this.padding,
+    this.margin,
+    this.maxWidth,
+    this.offset,
+    this.preferBelow,
+    this.textStyle,
+    this.waitDuration,
+    this.showDuration,
+  }) : assert(
+         blur == null || (blur >= 0 && blur <= 12),
+         'Blur must be between 0 and 12.',
+       ),
+       assert(margin == null || margin >= 0, 'Margin must be non-negative.'),
+       assert(maxWidth == null || maxWidth > 0, 'Max width must be positive.');
+
+  /// Glass material of the bubble.
+  final PrismGlass? glass;
+
+  /// Optical overrides for the bubble.
+  final PrismOptics? optics;
+
+  /// Backdrop blur sigma from 0 to 12.
+  final double? blur;
+
+  /// Bubble contour; null uses a 14-point rounded rectangle.
+  final PrismShape? shape;
+
+  /// Padding around the message; default 12 by 8.
+  final EdgeInsetsGeometry? padding;
+
+  /// Minimum distance from the screen edges; default 12.
+  final double? margin;
+
+  /// Widest bubble in logical pixels; default 280.
+  final double? maxWidth;
+
+  /// Gap between the target and the bubble; default 8.
+  final double? offset;
+
+  /// Whether the bubble prefers the space below its target.
+  final bool? preferBelow;
+
+  /// Message style merged over 15-point primary text.
+  final TextStyle? textStyle;
+
+  /// Hold or hover time before the bubble appears; default 500 ms.
+  final Duration? waitDuration;
+
+  /// Time the bubble stays after a touch ends; default 1500 ms.
+  final Duration? showDuration;
+
+  /// Returns a copy with the given fields replaced.
+  PrismTooltipStyle copyWith({
+    PrismGlass? glass,
+    PrismOptics? optics,
+    double? blur,
+    PrismShape? shape,
+    EdgeInsetsGeometry? padding,
+    double? margin,
+    double? maxWidth,
+    double? offset,
+    bool? preferBelow,
+    TextStyle? textStyle,
+    Duration? waitDuration,
+    Duration? showDuration,
+  }) => PrismTooltipStyle(
+    glass: glass ?? this.glass,
+    optics: optics ?? this.optics,
+    blur: blur ?? this.blur,
+    shape: shape ?? this.shape,
+    padding: padding ?? this.padding,
+    margin: margin ?? this.margin,
+    maxWidth: maxWidth ?? this.maxWidth,
+    offset: offset ?? this.offset,
+    preferBelow: preferBelow ?? this.preferBelow,
+    textStyle: textStyle ?? this.textStyle,
+    waitDuration: waitDuration ?? this.waitDuration,
+    showDuration: showDuration ?? this.showDuration,
+  );
+
+  /// Returns this style with non-null fields of [other] applied.
+  PrismTooltipStyle merge(PrismTooltipStyle? other) => other == null
+      ? this
+      : PrismTooltipStyle(
+          glass: other.glass ?? glass,
+          optics: other.optics ?? optics,
+          blur: other.blur ?? blur,
+          shape: other.shape ?? shape,
+          padding: other.padding ?? padding,
+          margin: other.margin ?? margin,
+          maxWidth: other.maxWidth ?? maxWidth,
+          offset: other.offset ?? offset,
+          preferBelow: other.preferBelow ?? preferBelow,
+          textStyle: other.textStyle == null
+              ? textStyle
+              : (textStyle?.merge(other.textStyle) ?? other.textStyle),
+          waitDuration: other.waitDuration ?? waitDuration,
+          showDuration: other.showDuration ?? showDuration,
+        );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PrismTooltipStyle &&
+          other.glass == glass &&
+          other.optics == optics &&
+          other.blur == blur &&
+          other.shape == shape &&
+          other.padding == padding &&
+          other.margin == margin &&
+          other.maxWidth == maxWidth &&
+          other.offset == offset &&
+          other.preferBelow == preferBelow &&
+          other.textStyle == textStyle &&
+          other.waitDuration == waitDuration &&
+          other.showDuration == showDuration;
+
+  @override
+  int get hashCode => Object.hash(
+    glass,
+    optics,
+    blur,
+    shape,
+    padding,
+    margin,
+    maxWidth,
+    offset,
+    preferBelow,
+    textStyle,
+    waitDuration,
+    showDuration,
+  );
+}

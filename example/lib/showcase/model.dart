@@ -132,6 +132,15 @@ enum ComponentKind {
 
   /// Search fields and suggestions.
   search,
+
+  /// Glass text fields.
+  textFields,
+
+  /// Grouped forms with validation.
+  forms,
+
+  /// Tooltips on hold or hover.
+  tooltips,
 }
 
 /// Display metadata for a showcase component category.
@@ -359,6 +368,52 @@ const components = [
     details: [
       ('PrismSearchField', 'Owned or borrowed controller'),
       ('Cancel', 'Appears while focused'),
+    ],
+  ),
+  ComponentInfo(
+    ComponentKind.textFields,
+    'Text Fields',
+    'Say it in your own words.',
+    CupertinoIcons.textformat,
+    Color(0xFF5856D6),
+    description:
+        'A glass capsule for a line, a passphrase or a few paragraphs. '
+        'Inside a form section the same field drops its surface and sits in '
+        'the row.',
+    details: [
+      ('PrismTextField', 'Single line, secure, multiline'),
+      ('PrismTextFieldStyle', 'Surface, height, clear action'),
+    ],
+  ),
+  ComponentInfo(
+    ComponentKind.forms,
+    'Forms',
+    'Grouped rows that check your work.',
+    CupertinoIcons.list_bullet_below_rectangle,
+    Color(0xFF34C759),
+    description:
+        'Inset grouped sections with the native row height, margins and '
+        'separators. Fields validate with Flutter’s Form and show what '
+        'needs fixing in the row.',
+    details: [
+      ('PrismFormSection', 'Header, rows, footer'),
+      ('PrismTextFormField', 'Validator, onSaved, reset'),
+      ('PrismFormRow', 'Label, content, trailing control'),
+    ],
+  ),
+  ComponentInfo(
+    ComponentKind.tooltips,
+    'Tooltips',
+    'A quiet hint, right where you hold.',
+    CupertinoIcons.text_bubble_fill,
+    Color(0xFFFF9500),
+    description:
+        'Hold a control, or hover with a pointer, and a glass bubble names '
+        'it. It stays clear of the screen edges and leaves the control’s '
+        'own tap alone.',
+    details: [
+      ('PrismTooltip', 'Message or rich content'),
+      ('PrismTooltipStyle', 'Placement, timing, surface'),
     ],
   ),
 ];

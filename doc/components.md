@@ -1059,6 +1059,85 @@ This snippet omits app state: `query`, `focus`, `loading` and `suggestions`
 belong to your widget. Read `link.leaderSize` for the anchor's size, or measure
 the capsule with a key placed through `fieldBuilder`.
 
+## Text fields
+
+`PrismTextField` is a general editor on a glass capsule. It owns its controller
+and focus node unless you pass your own.
+
+```dart
+PrismTextField(
+  placeholder: 'Your name',
+  textInputAction: TextInputAction.next,
+  style: const PrismTextFieldStyle(showClearButton: true),
+  onChanged: (value) => setState(() => name = value),
+)
+```
+
+Use `obscureText` for secrets, `maxLines` and `minLines` for multiline input
+(the capsule becomes a rounded rectangle), and `maxLength`, `keyboardType`,
+`autofillHints`, `prefix` and `suffix` as on any editor.
+
+## Forms
+
+`PrismFormSection` is an inset grouped section with the native row height,
+margins, corner radius and separators. A `PrismTextField` placed in a section
+drops its glass surface and lays itself out as a row.
+
+```dart
+Form(
+  key: formKey,
+  child: PrismFormSection(
+    header: const Text('Account'),
+    footer: const Text('We only use this to say hello.'),
+    children: [
+      PrismTextFormField(
+        placeholder: 'Name',
+        validator: (value) =>
+            value == null || value.isEmpty ? 'Add a name' : null,
+        onSaved: (value) => name = value,
+      ),
+      PrismTextFormField(
+        rowLabel: const Text('Email'),
+        placeholder: 'you@example.com',
+        keyboardType: TextInputType.emailAddress,
+      ),
+      PrismFormRow(
+        label: const Text('Send updates'),
+        trailing: PrismSwitch(value: updates, onChanged: setUpdates),
+      ),
+    ],
+  ),
+)
+```
+
+`PrismTextFormField` is a `FormField<String>`: it works with Flutter's `Form`,
+`validator`, `onSaved`, `autovalidateMode` and `reset`, and shows its message
+inside the row. Outside a section it is a glass field with the message below.
+`PrismFormRow` takes a `leading` widget, a `label`, a `child`, a `trailing`
+control and an `onTap`.
+
+## Tooltips
+
+`PrismTooltip` shows a glass bubble after a hold, or a pointer hover, and
+reports its message to assistive technology.
+
+```dart
+PrismTooltip(
+  message: 'Check for anything new',
+  child: PrismButton.icon(
+    label: 'Refresh',
+    icon: const Icon(CupertinoIcons.arrow_clockwise),
+    onPressed: refresh,
+  ),
+)
+```
+
+The bubble sits above its target unless `PrismTooltipStyle.preferBelow` is set
+or there is no room, and keeps clear of the screen edges. It listens without
+joining the gesture arena, so the control underneath still receives its own
+tap when the finger lifts. Use `PrismTooltip.rich` for custom content, and a
+`GlobalKey<PrismTooltipState>` to call `show` and `hide` yourself.
+
 ## Native menus
 
 ```dart

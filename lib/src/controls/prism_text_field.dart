@@ -1,0 +1,329 @@
+import 'dart:math' as math;
+
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:liquid_prism/src/controls/prism_form.dart';
+import 'package:liquid_prism/src/controls/prism_pressable.dart';
+import 'package:liquid_prism/src/controls/prism_text_field_style.dart';
+import 'package:liquid_prism/src/core/prism_glass.dart';
+import 'package:liquid_prism/src/rendering/chrome_material.dart';
+import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/theme/prism_theme.dart';
+import 'package:liquid_prism/src/theme/typography.dart';
+
+/// A text editor on a glass surface, or plain inside a form section.
+class PrismTextField extends StatefulWidget {
+  /// Creates a text field with optional borrowed editing resources.
+  const new({
+    super.key,
+    this.controller,
+    this.focusNode,
+    this.placeholder,
+    this.label,
+    this.onChanged,
+    this.onSubmitted,
+    this.onEditingComplete,
+    this.onTap,
+    this.onTapOutside,
+    this.onFocusChange,
+    this.enabled = true,
+    this.readOnly = false,
+    this.autofocus = false,
+    this.obscureText = false,
+    this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
+    this.keyboardType,
+    this.textInputAction,
+    this.inputFormatters,
+    this.textCapitalization = TextCapitalization.none,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.autofillHints,
+    this.textAlign = TextAlign.start,
+    this.prefix,
+    this.suffix,
+    this.clearLabel = 'Clear text',
+    this.style,
+  }) : assert(maxLines == null || maxLines > 0, 'maxLines must be positive.'),
+       assert(minLines == null || minLines > 0, 'minLines must be positive.'),
+       assert(
+         maxLines == null || minLines == null || maxLines >= minLines,
+         'minLines cannot exceed maxLines.',
+       ),
+       assert(
+         !obscureText || maxLines == 1,
+         'Obscured fields must be single-line.',
+       ),
+       assert(
+         maxLength == null || maxLength > 0,
+         'maxLength must be positive.',
+       );
+
+  /// Borrowed editor controller; null uses an owned controller.
+  final TextEditingController? controller;
+
+  /// Borrowed focus node; null uses an owned node.
+  final FocusNode? focusNode;
+
+  /// Placeholder displayed while the editor is empty.
+  final String? placeholder;
+
+  /// Accessible name; null falls back to the placeholder.
+  final String? label;
+
+  /// Called when the user edits text.
+  final ValueChanged<String>? onChanged;
+
+  /// Called when the user submits text.
+  final ValueChanged<String>? onSubmitted;
+
+  /// Called when the user finishes editing.
+  final VoidCallback? onEditingComplete;
+
+  /// Called when the editor is tapped.
+  final VoidCallback? onTap;
+
+  /// Handles pointer contact outside the editor.
+  final TapRegionCallback? onTapOutside;
+
+  /// Reports editor focus changes after they occur.
+  final ValueChanged<bool>? onFocusChange;
+
+  /// Whether editing is enabled.
+  final bool enabled;
+
+  /// Whether the editor prevents text changes.
+  final bool readOnly;
+
+  /// Whether to request focus when mounted.
+  final bool autofocus;
+
+  /// Whether to hide the entered text.
+  final bool obscureText;
+
+  /// Maximum visible lines; null grows without limit.
+  final int? maxLines;
+
+  /// Minimum visible lines.
+  final int? minLines;
+
+  /// Maximum number of characters accepted.
+  final int? maxLength;
+
+  /// Keyboard layout requested by the editor.
+  final TextInputType? keyboardType;
+
+  /// Action displayed by the software keyboard.
+  final TextInputAction? textInputAction;
+
+  /// Formatters applied to user edits.
+  final List<TextInputFormatter>? inputFormatters;
+
+  /// Keyboard capitalization behavior.
+  final TextCapitalization textCapitalization;
+
+  /// Whether to enable automatic text correction.
+  final bool autocorrect;
+
+  /// Whether to show text suggestions.
+  final bool enableSuggestions;
+
+  /// Autofill hints passed to the platform.
+  final Iterable<String>? autofillHints;
+
+  /// Alignment of editor text.
+  final TextAlign textAlign;
+
+  /// Widget before the editor.
+  final Widget? prefix;
+
+  /// Widget after the editor, replacing the clear action.
+  final Widget? suffix;
+
+  /// Accessible name for the clear action.
+  final String clearLabel;
+
+  /// Visual overrides merged over the text field theme.
+  final PrismTextFieldStyle? style;
+
+  @override
+  State<PrismTextField> createState() => _PrismTextFieldState();
+}
+
+class _PrismTextFieldState extends State<PrismTextField> {
+  final _ownedController = TextEditingController();
+  final _ownedFocus = FocusNode(debugLabel: 'Prism text field');
+  late bool _reportedFocus;
+
+  TextEditingController get _controller =>
+      widget.controller ?? _ownedController;
+  FocusNode get _node => widget.focusNode ?? _ownedFocus;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_changed);
+    _node.addListener(_focusChanged);
+    _reportedFocus = _node.hasFocus;
+  }
+
+  @override
+  void didUpdateWidget(PrismTextField old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      final previous = (old.controller ?? _ownedController)
+        ..removeListener(_changed);
+      if (widget.controller == null) _ownedController.value = previous.value;
+      _controller.addListener(_changed);
+    }
+    if (old.focusNode != widget.focusNode) {
+      (old.focusNode ?? _ownedFocus).removeListener(_focusChanged);
+      _node.addListener(_focusChanged);
+      _reportedFocus = _node.hasFocus;
+    }
+    if (!widget.enabled) _node.unfocus();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  void _focusChanged() {
+    if (mounted) setState(() {});
+    final focused = _node.hasFocus;
+    if (focused == _reportedFocus) return;
+    _reportedFocus = focused;
+    widget.onFocusChange?.call(focused);
+  }
+
+  void _clear() {
+    if (_controller.text.isEmpty) return;
+    _controller.clear();
+    widget.onChanged?.call('');
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_changed);
+    _node.removeListener(_focusChanged);
+    _ownedController.dispose();
+    _ownedFocus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = PrismTheme.colorsOf(context);
+    final appearance =
+        (PrismTheme.of(context).textField ?? const PrismTextFieldStyle()).merge(
+          widget.style,
+        );
+    final form = PrismFormScope.maybeOf(context);
+    final plain = appearance.plain ?? form != null;
+    final multiline = widget.maxLines != 1;
+    final style = prismTextStyle(
+      context,
+      TextStyle(
+        fontSize: 17,
+        color: widget.enabled ? colors.label : colors.disabledLabel,
+      ),
+    ).merge(appearance.textStyle);
+    final line = MediaQuery.textScalerOf(context).scale(style.fontSize ?? 17);
+    final height = math.max(appearance.height ?? 48.0, line + 28);
+    final clear =
+        widget.enabled &&
+            !widget.readOnly &&
+            (appearance.showClearButton ?? false) &&
+            _node.hasFocus &&
+            _controller.text.isNotEmpty
+        ? PrismPressable(
+            label: widget.clearLabel,
+            onPressed: _clear,
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(
+                start: 8,
+                end: plain ? 0 : 12,
+              ),
+              child: Icon(
+                CupertinoIcons.clear_thick_circled,
+                size: 20,
+                color: appearance.clearColor ?? colors.secondaryLabel,
+              ),
+            ),
+          )
+        : null;
+    final editor = CupertinoTextField(
+      controller: _controller,
+      focusNode: _node,
+      enabled: widget.enabled,
+      readOnly: widget.readOnly,
+      autofocus: widget.autofocus,
+      obscureText: widget.obscureText,
+      maxLines: widget.maxLines,
+      minLines: widget.minLines,
+      maxLength: widget.maxLength,
+      keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction,
+      inputFormatters: widget.inputFormatters,
+      textCapitalization: widget.textCapitalization,
+      autocorrect: widget.autocorrect,
+      enableSuggestions: widget.enableSuggestions,
+      autofillHints: widget.autofillHints,
+      textAlign: widget.textAlign,
+      onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
+      onEditingComplete: widget.onEditingComplete,
+      onTap: widget.onTap,
+      onTapOutside: widget.onTapOutside,
+      placeholder: widget.placeholder,
+      placeholderStyle: style
+          .copyWith(color: colors.tertiaryLabel)
+          .merge(appearance.placeholderStyle),
+      style: style,
+      cursorColor: appearance.cursorColor ?? PrismTheme.tintOf(context),
+      decoration: null,
+      padding:
+          appearance.padding ??
+          (plain
+              ? EdgeInsets.zero
+              : EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: multiline ? 14 : 0,
+                )),
+      prefix: widget.prefix,
+      suffix: widget.suffix ?? clear,
+    );
+    final field = Semantics(
+      label: widget.label ?? widget.placeholder,
+      textField: true,
+      child: editor,
+    );
+    if (plain) {
+      return form == null || form.inRow ? field : PrismFormRow(child: field);
+    }
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.enabled ? _node.requestFocus : null,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: height),
+        child: ChromeMaterial(
+          height: height,
+          role: PrismRole.searchField,
+          glass: appearance.glass,
+          optics: appearance.optics,
+          blur: appearance.blur,
+          shape:
+              appearance.shape ??
+              (multiline ? const PrismShape.rect() : PrismShape.capsule),
+          child: multiline
+              ? field
+              : SizedBox(
+                  height: height,
+                  child: Center(child: field),
+                ),
+        ),
+      ),
+    );
+  }
+}

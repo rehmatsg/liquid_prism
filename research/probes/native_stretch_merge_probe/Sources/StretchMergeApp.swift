@@ -47,6 +47,10 @@ struct RootScene: View {
             SheetRubberBandView()
         case let name where name.hasPrefix("sheet-audit"):
             SheetAuditProbeView(options: Set(name.split(separator: "+").dropFirst().map(String.init)))
+        case "form-light":
+            FormProbeView(dark: false)
+        case "form-dark":
+            FormProbeView(dark: true)
         case "rail-scroll":
             RailScrollProbeView()
         case "merge":
@@ -558,6 +562,110 @@ struct RailScrollProbeView: View {
                 ToolbarItem(placement: .topBarTrailing) { Button("One", systemImage: "star") {} }
                 ToolbarItem(placement: .topBarTrailing) { Button("Two", systemImage: "heart") {} }
             }
+        }
+    }
+}
+
+struct FormProbeView: View {
+    let dark: Bool
+    @State private var name = ""
+    @State private var filled = "Maya Chen"
+    @State private var secret = "secret"
+    @State private var notes = "First line\nSecond line"
+    @State private var loose = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Name", text: $name)
+                    TextField("Filled", text: $filled)
+                    SecureField("Password", text: $secret)
+                    LabeledContent("Email") {
+                        TextField("you@example.com", text: $name)
+                            .multilineTextAlignment(.trailing)
+                    }
+                } header: {
+                    Text("Account")
+                } footer: {
+                    Text("Footer text explains the section.")
+                }
+                Section("Notes") {
+                    TextField("Notes", text: $notes, axis: .vertical)
+                        .lineLimit(3...6)
+                }
+                Section {
+                    TextField("Rounded border", text: $loose)
+                        .textFieldStyle(.roundedBorder)
+                }
+            }
+            .navigationTitle("Form")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .preferredColorScheme(dark ? .dark : .light)
+        .task {
+            try? await Task.sleep(for: .milliseconds(1500))
+            dump()
+        }
+    }
+
+    private func dump() {
+        var items: [[String: Any]] = []
+        func rgba(_ color: UIColor?, _ traits: UITraitCollection) -> [Double] {
+            guard let color else { return [] }
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            color.resolvedColor(with: traits).getRed(&r, green: &g, blue: &b, alpha: &a)
+            return [Double(r), Double(g), Double(b), Double(a)]
+        }
+        func walk(_ view: UIView, _ window: UIWindow, _ depth: Int) {
+            let frame = view.convert(view.bounds, to: window)
+            let name = String(describing: type(of: view))
+            var item: [String: Any] = [
+                "class": name,
+                "frame": [Double(frame.minX), Double(frame.minY), Double(frame.width), Double(frame.height)],
+                "depth": depth,
+            ]
+            var keep = false
+            if let label = view as? UILabel, let text = label.text, !text.isEmpty {
+                item["text"] = text
+                item["pointSize"] = Double(label.font.pointSize)
+                item["font"] = label.font.fontName
+                item["color"] = rgba(label.textColor, view.traitCollection)
+                keep = true
+            }
+            if let field = view as? UITextField {
+                item["text"] = field.text ?? ""
+                item["placeholder"] = field.placeholder ?? ""
+                item["pointSize"] = Double(field.font?.pointSize ?? 0)
+                item["font"] = field.font?.fontName ?? ""
+                item["color"] = rgba(field.textColor, view.traitCollection)
+                item["borderStyle"] = field.borderStyle.rawValue
+                keep = true
+            }
+            if let text = view as? UITextView {
+                item["text"] = text.text ?? ""
+                item["pointSize"] = Double(text.font?.pointSize ?? 0)
+                item["inset"] = [Double(text.textContainerInset.top), Double(text.textContainerInset.left)]
+                keep = true
+            }
+            if name.contains("Cell") || name.contains("Background") || name.contains("Separator")
+                || view is UICollectionView || view is UITableView {
+                item["cornerRadius"] = Double(view.layer.cornerRadius)
+                item["background"] = rgba(view.backgroundColor, view.traitCollection)
+                keep = true
+            }
+            if keep, frame.width > 0, frame.height > 0 { items.append(item) }
+            view.subviews.forEach { walk($0, window, depth + 1) }
+        }
+        for scene in UIApplication.shared.connectedScenes {
+            guard let scene = scene as? UIWindowScene else { continue }
+            scene.windows.forEach { walk($0, $0, 0) }
+        }
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("measurements")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        if let data = try? JSONSerialization.data(withJSONObject: items, options: [.sortedKeys]) {
+            try? data.write(to: dir.appendingPathComponent("form-\(dark ? "dark" : "light").json"))
         }
     }
 }
