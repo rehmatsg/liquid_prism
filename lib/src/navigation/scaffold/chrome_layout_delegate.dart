@@ -95,6 +95,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.largeTitleTop,
     required this.collapseExtent,
     required this.scrollOffset,
+    required this.overscroll,
     required this.titleGutter,
     required this.titleGap,
     required this.actionsTop,
@@ -113,6 +114,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
          relayout: Listenable.merge([
            reveal,
            scrollOffset,
+           overscroll,
            minimization,
            revealed,
          ]),
@@ -161,6 +163,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   final double largeTitleTop;
   final double titleGap;
   final ValueListenable<double> scrollOffset;
+  final ValueListenable<double> overscroll;
 
   final Rect? corner;
   final TextDirection textDirection;
@@ -436,7 +439,11 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       );
       positionChild(
         _Slot.accessory,
-        Offset(contentLeft, math.max(naturalTop, top + barRow + largeHeight)),
+        Offset(
+          contentLeft,
+          math.max(naturalTop, top + barRow + largeHeight) +
+              (largeHeight > 0 ? overscroll.value : 0),
+        ),
       );
     }
 
@@ -854,6 +861,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       iOS != old.iOS ||
       topBar != old.topBar ||
       accessoryHeight != old.accessoryHeight ||
+      overscroll != old.overscroll ||
       titleRowHeight != old.titleRowHeight ||
       controlRowHeight != old.controlRowHeight ||
       contentSpacing != old.contentSpacing ||
