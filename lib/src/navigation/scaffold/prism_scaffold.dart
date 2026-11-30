@@ -445,12 +445,48 @@ class _PrismScaffoldState extends State<PrismScaffold>
   @override
   Widget build(BuildContext context) {
     if (PrismSystemChrome.scopeOf(context) case final scope?) {
-      return _build(context, scope.chrome, addFeatures: false);
+      return _fitted(context, scope.chrome, addFeatures: false);
     }
     return ValueListenableBuilder<PrismSystemChromeData?>(
       valueListenable: PrismSystemChrome.listenable,
       builder: (context, system, _) =>
-          _build(context, system, addFeatures: true),
+          _fitted(context, system, addFeatures: true),
+    );
+  }
+
+  Widget _fitted(
+    BuildContext context,
+    PrismSystemChromeData? system, {
+    required bool addFeatures,
+  }) {
+    final media = MediaQuery.of(context);
+    if (!widget.sheet ||
+        widget.placement != null ||
+        !prismSystemChromePlacement(media.viewPadding, system).isRail) {
+      return _build(context, system, addFeatures: addFeatures);
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final clear = prismSheetClearsRail(
+          sheetWidth: constraints.maxWidth,
+          windowWidth: media.size.width,
+          viewPadding: media.viewPadding,
+        );
+        if (!clear) return _build(context, system, addFeatures: addFeatures);
+        return MediaQuery(
+          data: media
+              .removePadding(removeLeft: true, removeRight: true)
+              .removeViewPadding(removeLeft: true, removeRight: true),
+          child: Builder(
+            builder: (context) => _build(
+              context,
+              system,
+              addFeatures: addFeatures,
+              clearOfRail: true,
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -458,11 +494,14 @@ class _PrismScaffoldState extends State<PrismScaffold>
     BuildContext context,
     PrismSystemChromeData? system, {
     required bool addFeatures,
+    bool clearOfRail = false,
   }) {
     final media = MediaQuery.of(context);
     final resolved =
         widget.placement ??
-        prismSystemChromePlacement(media.viewPadding, system);
+        (clearOfRail
+            ? PrismChromePlacement.bottom
+            : prismSystemChromePlacement(media.viewPadding, system));
     final rail = resolved.isRail;
     final explicitDock = switch (widget.tabBarPlacement) {
       PrismTabBarPlacement.bottom ||
@@ -643,17 +682,15 @@ class _PrismScaffoldState extends State<PrismScaffold>
             .merge(widget.navigationBarStyle);
     final horizontalDuo =
         !rail &&
-        (corner != null ||
+        (clearOfRail ||
+            corner != null ||
             prismSystemChromePlacement(media.viewPadding, system).isRail);
     final titles = PrismNavigationTitles(
       title: suppliedTitle,
       largeTitle: rail && principal.isNotEmpty ? null : widget.largeTitle,
       style: merged,
       rail: rail,
-      horizontalDuo:
-          !rail &&
-          (corner != null ||
-              prismSystemChromePlacement(media.viewPadding, system).isRail),
+      horizontalDuo: horizontalDuo,
       customTitle:
           suppliedTitle is PrismTitle ||
           principal.isNotEmpty ||

@@ -991,6 +991,79 @@ void main() {
       }
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+    testWidgets('a sheet takes its bar and title rules from its own shape', (
+      tester,
+    ) async {
+      Future<void> mount(Size size, double sheetWidth) async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        window(tester, (
+          size: size,
+          padding: const FakeViewPadding(right: 84, bottom: 34),
+        ));
+        await report(tester, {'verticalBarEdge': 'right'});
+        await tester.pumpWidget(
+          CupertinoApp(
+            home: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Center(
+                child: SizedBox(
+                  width: sheetWidth,
+                  child: PrismScaffold(
+                    sheet: true,
+                    title: const Text('Preferences'),
+                    leading: const PrismBackButton(close: true),
+                    toolbar: [
+                      PrismToolbarItem(
+                        icon: const Icon(CupertinoIcons.checkmark),
+                        label: 'Done',
+                        onPressed: () {},
+                      ),
+                    ],
+                    slivers: const [
+                      SliverToBoxAdapter(child: SizedBox(height: 2000)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      double titleSize() {
+        final title = find.text('Preferences').hitTestable().first;
+        final text = tester.widget<RichText>(
+          find.descendant(of: title, matching: find.byType(RichText)),
+        );
+        return text.text.style!.fontSize!;
+      }
+
+      await mount(const Size(466, 678), 450);
+      expect(titleSize(), 28);
+      final railClose = tester.getRect(find.bySemanticsLabel('Close'));
+      final railDone = tester.getRect(find.bySemanticsLabel('Done'));
+      expect(railClose.center.dx, closeTo(railDone.center.dx, .01));
+      expect(railDone.top, greaterThan(railClose.bottom));
+
+      await mount(const Size(951, 669), 653);
+      expect(titleSize(), 34);
+      final sheet = tester.getRect(find.byType(PrismScaffold));
+      final close = tester.getRect(find.bySemanticsLabel('Close'));
+      final done = tester.getRect(find.bySemanticsLabel('Done'));
+      final title = tester.getRect(
+        find.text('Preferences').hitTestable().first,
+      );
+      expect(close.center.dy, closeTo(done.center.dy, .01));
+      expect(close.left - sheet.left, lessThan(40));
+      expect(sheet.right - done.right, lessThan(40));
+      expect(title.top, greaterThan(close.bottom));
+      expect(title.left - sheet.left, closeTo(16, 4.01));
+
+      await mount(const Size(951, 669), 951);
+      expect(titleSize(), 28);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
     testWidgets(
       'a short inline title stays centered beside a corner status bar',
       (tester) async {

@@ -217,7 +217,8 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
                 label: 'Open the same page in a sheet',
                 onPressed: () =>
                     Navigator.of(context, rootNavigator: true).push(
-                      ShowcaseSheetRoute(
+                      ShowcaseSheetRoute.fitted(
+                        context,
                         scrollableBuilder: (_, controller) => ScaffoldLabPage(
                           sheet: true,
                           scrollController: controller,

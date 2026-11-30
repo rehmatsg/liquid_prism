@@ -8,7 +8,7 @@ Reference: SwiftUI `.sheet` containing a `NavigationStack` with `.navigationTitl
 | --- | --- | --- |
 | iPhone Duo, folded | 466 × 678, compact width | Captured |
 | iPhone Duo, unfolded | 951 × 669, landscape | Captured (frames from the probe, screenshots with `simctl io screenshot --display=3`) |
-| Regular iPhone | 402 × 874 | Not captured: only the iOS 27.1 runtime is installed, and it accepts the Duo device type alone |
+| Regular iPhone | 402 × 874 | Not captured: only the iOS 27.1 runtime is installed, and it accepts the Duo device type alone. Assumed below |
 
 ## iPhone Duo, folded
 
@@ -73,11 +73,15 @@ The control row is (149, 24, 653 × 58). Modes with an expanded title add a 52 p
 - The control row stays pinned while scrolling; only the expanded row collapses.
 - These are the horizontal-bar page values (`iphoneDuo.horizontal`: large 34, compact 17), so here too a sheet uses the page's title rules.
 
-## Liquid Prism against native (November 2026)
+## Regular iPhone (assumed, not measured)
 
-Captured with `research/benchmarks/sheet_title_main.dart`, which opens the scaffold lab in the showcase's `CupertinoSheetRoute`.
+There is no rail on a regular iPhone, so a sheet is assumed to follow the same horizontal-bar page rules the unfolded Duo sheet follows: a 34 pt expanded title that collapses to a centred 17 pt title, a centred 17 pt title for `.inline`, and close and confirm buttons in the bar's corners. Liquid Prism already applies its page rules there, so nothing changes for regular iPhones until this is measured.
+
+## Liquid Prism rule
+
+`PrismScaffold(sheet: true)` takes its bar and title rules from the sheet's own shape. On a window with a sensor rail, a sheet narrower than the window minus one rail width on each side is clear of the rail: it uses the horizontal bar, the 34 pt expanded title and no rail insets. Any wider sheet overlaps the rail and keeps the rail layout with the 28 pt in-row title. The showcase's `ShowcaseSheetRoute.fitted` shapes the sheet like the native one: inset 8 pt when folded, a centred 653 pt form sheet when unfolded.
 
 | Posture | Native | Liquid Prism |
 | --- | --- | --- |
-| Folded | Sheet inset 8 pt on every edge; 28 pt title at y 31; rail buttons from y 170 | Sheet starts about 50 pt down and spans the full width; the same 28 pt title lands near y 100; rail buttons start about 50 pt lower |
-| Unfolded | Centred 653 pt form sheet without a rail; 34 pt expanded title; close and confirm in the bar corners | Full-width sheet that keeps the rail and the 28 pt in-row title |
+| Folded | Sheet inset 8 pt on every edge; 28 pt title in the row; buttons in the rail | Same layout through `ShowcaseSheetRoute.fitted`; not re-captured after the change because the simulator was unfolded |
+| Unfolded | Centred 653 pt form sheet without a rail; 34 pt expanded title; close and confirm in the bar corners | Same layout, captured with `research/benchmarks/sheet_title_main.dart` |

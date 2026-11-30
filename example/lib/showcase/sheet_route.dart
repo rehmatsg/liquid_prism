@@ -3,7 +3,35 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 /// A sheet route that animates the page covered by another sheet.
 class ShowcaseSheetRoute extends CupertinoSheetRoute<void> {
   /// Creates a [ShowcaseSheetRoute].
-  new({required super.scrollableBuilder});
+  new({required super.scrollableBuilder, super.topGap});
+
+  /// Creates a sheet shaped like the native one for the window in [context].
+  factory fitted(
+    BuildContext context, {
+    required Widget Function(BuildContext, ScrollController) scrollableBuilder,
+  }) {
+    final media = MediaQuery.of(context);
+    final rail = _railOf(media.viewPadding);
+    if (rail == 0) {
+      return ShowcaseSheetRoute(scrollableBuilder: scrollableBuilder);
+    }
+    return ShowcaseSheetRoute(
+      topGap: (_edgeInset / media.size.height).clamp(0.0, .9),
+      scrollableBuilder: (context, controller) =>
+          _DuoSheetFrame(child: scrollableBuilder(context, controller)),
+    );
+  }
+
+  static const _edgeInset = 8.0;
+  static const _formWidth = 653.0;
+  static const _minimumRail = 48.0;
+
+  static double _railOf(EdgeInsets viewPadding) {
+    final rail = viewPadding.left > viewPadding.right
+        ? viewPadding.left
+        : viewPadding.right;
+    return rail >= _minimumRail ? rail : 0;
+  }
 
   @override
   DelegatedTransitionBuilder get delegatedTransition => _coverPage;
@@ -105,6 +133,10 @@ class _CoveredPageState extends State<_CoveredPage> {
             )!;
       final clipRadius = progress == 0 ? BorderRadius.zero : radius;
       final dark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
+      final dim =
+          ShowcaseSheetRoute._railOf(MediaQuery.viewPaddingOf(context)) > 0
+          ? .28
+          : .1;
       return FractionalTranslation(
         translation: Offset(0, (widget.sheet ? -.005 : .07) * progress),
         child: Transform.scale(
@@ -128,7 +160,7 @@ class _CoveredPageState extends State<_CoveredPage> {
                             (dark
                                     ? const Color(0xffc8c8c8)
                                     : CupertinoColors.black)
-                                .withValues(alpha: .1 * progress),
+                                .withValues(alpha: dim * progress),
                       ),
                     ),
                   ),
@@ -139,4 +171,40 @@ class _CoveredPageState extends State<_CoveredPage> {
       );
     },
   );
+}
+
+class _DuoSheetFrame extends StatelessWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final rail = ShowcaseSheetRoute._railOf(media.viewPadding);
+    const inset = ShowcaseSheetRoute._edgeInset;
+    const radius = BorderRadius.vertical(top: Radius.circular(38));
+    if (media.size.width - 2 * rail >= ShowcaseSheetRoute._formWidth) {
+      return Center(
+        child: SizedBox(
+          width: ShowcaseSheetRoute._formWidth,
+          child: ClipRSuperellipse(borderRadius: radius, child: child),
+        ),
+      );
+    }
+    EdgeInsets trimmed(EdgeInsets insets) => insets.copyWith(
+      left: (insets.left - inset).clamp(0.0, double.infinity),
+      right: (insets.right - inset).clamp(0.0, double.infinity),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: inset),
+      child: MediaQuery(
+        data: media.copyWith(
+          padding: trimmed(media.padding),
+          viewPadding: trimmed(media.viewPadding),
+        ),
+        child: ClipRSuperellipse(borderRadius: radius, child: child),
+      ),
+    );
+  }
 }

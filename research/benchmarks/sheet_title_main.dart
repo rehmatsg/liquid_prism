@@ -28,7 +28,8 @@ class _SheetHostState extends State<_SheetHost> {
       if (!mounted) return;
       unawaited(
         Navigator.of(context, rootNavigator: true).push(
-          ShowcaseSheetRoute(
+          ShowcaseSheetRoute.fitted(
+            context,
             scrollableBuilder: (_, controller) =>
                 ScaffoldLabPage(sheet: true, scrollController: controller),
           ),
