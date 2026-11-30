@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/physics.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 
@@ -1065,11 +1066,71 @@ class _LiquidMergeAndStretchDemo extends StatefulWidget {
       _LiquidMergeAndStretchDemoState();
 }
 
-class _LiquidMergeAndStretchDemoState
-    extends State<_LiquidMergeAndStretchDemo> {
+class _LiquidMergeAndStretchDemoState extends State<_LiquidMergeAndStretchDemo>
+    with SingleTickerProviderStateMixin {
+  static const _blue = (Offset(-66, -16), 30.0);
+  static const _green = (Offset(-2, 48), 26.0);
+  static const _orbRadius = 30.0;
+
   double _spacing = 40;
   double _gap = 8;
   Offset _orbOffset = const Offset(72, 0);
+  Offset _snapFrom = Offset.zero;
+  Offset _snapTo = Offset.zero;
+  late final AnimationController _snap =
+      AnimationController.unbounded(vsync: this)..addListener(
+        () => setState(
+          () => _orbOffset = Offset.lerp(_snapFrom, _snapTo, _snap.value)!,
+        ),
+      );
+
+  @override
+  void dispose() {
+    _snap.dispose();
+    super.dispose();
+  }
+
+  Offset _bounded(Offset offset, double width) => Offset(
+    offset.dx.clamp(32 - width / 2, width / 2 - 32),
+    offset.dy.clamp(-52.0, 52.0),
+  );
+
+  void _settleOrb(double width) {
+    final apart = _spacing * .8;
+    var nearest = _blue;
+    var nearestGap = double.infinity;
+    for (final shape in [_blue, _green]) {
+      final gap = (_orbOffset - shape.$1).distance - _orbRadius - shape.$2;
+      if (gap < nearestGap) {
+        nearest = shape;
+        nearestGap = gap;
+      }
+    }
+    final joined = _spacing * .12;
+    if (nearestGap >= apart || nearestGap <= joined) return;
+    final target = nearestGap < _spacing * .3 ? joined : apart;
+    final away = _orbOffset - nearest.$1;
+    final direction = away.distance < .01
+        ? const Offset(1, 0)
+        : away / away.distance;
+    _snapFrom = _orbOffset;
+    _snapTo = _bounded(
+      nearest.$1 + direction * (_orbRadius + nearest.$2 + target),
+      width,
+    );
+    _snap.value = 0;
+    _snap.animateWith(
+      SpringSimulation(
+        SpringDescription.withDurationAndBounce(
+          duration: const Duration(milliseconds: 420),
+          bounce: .28,
+        ),
+        0,
+        1,
+        0,
+      ),
+    );
+  }
 
   void _openStretchableSheet(BuildContext context) {
     final colors = PrismColors.of(context);
@@ -1172,13 +1233,8 @@ class _LiquidMergeAndStretchDemoState
               LayoutBuilder(
                 builder: (context, constraints) {
                   final center = Offset(constraints.maxWidth / 2, 84);
-                  final orbCenter = Offset(
-                    (center.dx + _orbOffset.dx).clamp(
-                      32.0,
-                      constraints.maxWidth - 32,
-                    ),
-                    (center.dy + _orbOffset.dy).clamp(32.0, 136.0),
-                  );
+                  final width = constraints.maxWidth;
+                  final orbCenter = center + _bounded(_orbOffset, width);
                   return SizedBox(
                     height: 168,
                     child: PrismGroup(
@@ -1187,8 +1243,8 @@ class _LiquidMergeAndStretchDemoState
                         clipBehavior: Clip.none,
                         children: [
                           Positioned(
-                            left: center.dx - 76,
-                            top: center.dy - 30,
+                            left: center.dx + _blue.$1.dx - _blue.$2,
+                            top: center.dy + _blue.$1.dy - _blue.$2,
                             child: PrismSurface(
                               glass: PrismGlass.regular
                                   .tint(colors.blue)
@@ -1206,8 +1262,8 @@ class _LiquidMergeAndStretchDemoState
                             ),
                           ),
                           Positioned(
-                            left: center.dx - 30,
-                            top: center.dy + 18,
+                            left: center.dx + _green.$1.dx - _green.$2,
+                            top: center.dy + _green.$1.dy - _green.$2,
                             child: PrismSurface(
                               glass: PrismGlass.regular
                                   .tint(colors.green)
@@ -1228,8 +1284,15 @@ class _LiquidMergeAndStretchDemoState
                             left: orbCenter.dx - 30,
                             top: orbCenter.dy - 30,
                             child: GestureDetector(
-                              onPanUpdate: (details) =>
-                                  setState(() => _orbOffset += details.delta),
+                              onPanStart: (_) => _snap.stop(),
+                              onPanUpdate: (details) => setState(
+                                () => _orbOffset = _bounded(
+                                  _orbOffset + details.delta,
+                                  width,
+                                ),
+                              ),
+                              onPanEnd: (_) => _settleOrb(width),
+                              onPanCancel: () => _settleOrb(width),
                               child: PrismSurface(
                                 glass: PrismGlass.regular
                                     .tint(colors.pink)
