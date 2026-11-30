@@ -2,22 +2,18 @@
 
 ## Unreleased
 
+## 1.2.0
+
 - Add `PrismTransition.matchedGeometry`, SwiftUI's default glass transition: glass shown by a `PrismVisibility` inside a `PrismGroup` grows out of the nearest other glass in the group and flows back into it on exit, with the neighbour swelling as it lets go. It needs shader filters and a neighbour; without them the glass materializes. `PrismTransitionStyle.matchedScale` and `pulse` tune it. Code that switches exhaustively over `PrismTransition` needs the new case.
 - Glass shown by `PrismVisibility(visible:)` with the default materialize transition now settles from 1.2 times its size, as `glassEffectTransition(.materialize)` does. This includes toolbar groups appearing and leaving. `PrismTransitionStyle(materializeScale: 1)` keeps the earlier in-place fade; `PrismVisibility.driven` and `PrismPresence` are unchanged.
-
 - Keep a title that is not a plain `Text` in the control row on the iPhone Duo's horizontal bar. The automatic large title row there took any title widget, so a segmented control or a self-styled title sat in the expanded row and slid into the bar on scroll without changing size. Pass `largeTitle` or `PrismTitleDisplayMode.large` to expand such a title.
-
 - Antialias the edge of the tab bar's glyph lens, so an icon bent onto the rim of a pill held between two tabs no longer ends in a stepped edge.
-
 - Add `PrismPlatform` and `PrismOSVersion`: the iOS version with ordered comparisons, capability checks, and fold state. `PrismSystemChromeData` gains `hasHinge` and `posture` (`PrismFoldPosture`), and `PrismPlatform.hingeAngle` reports the live hinge angle in degrees on iOS 27.1 and later.
 - Export `PrismSystemChromeData`, `PrismReservedRegion`, `PrismSizeClass` and `PrismFoldPosture` from the main library as well as `primitives.dart`.
-
 - Default the title of a `PrismScaffold(sheet: true)` that overlaps the sensor rail (a folded iPhone Duo sheet) to the 17-point inline size instead of the 28-point in-row large title. Native keeps 28 points there; set `PrismTitleDisplayMode.inlineLarge` or `.large` to restore it.
-
 - Add `PrismTextField`: a glass text editor with secure, multiline, length-limited and clearable input, styled through `PrismTextFieldStyle` and the theme's `textField`.
 - Add `PrismFormSection`, `PrismFormRow` and `PrismTextFormField`: inset grouped forms with the native row metrics, working with Flutter's `Form` validation, styled through `PrismFormStyle` and the theme's `form`.
 - Add `PrismTooltip`: a glass bubble on hold or pointer hover, styled through `PrismTooltipStyle` and the theme's `tooltip`.
-
 - Restore the constant rim light on a held segmented or tab pill. 1.1.0 scaled it by the content behind the pill, which removed the pill's outline over dark content.
 
 ## 1.1.1
