@@ -255,6 +255,8 @@ final class PrismRecipe {
   }
 
   final double kind;
+
+  bool get isLens => kind == 3;
   final bool dark;
   final PrismRole role;
 

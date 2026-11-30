@@ -334,7 +334,7 @@ void DumpStretchMergeSpecs(NSString *name) {
     [json writeToURL:[dir URLByAppendingPathComponent:[NSString stringWithFormat:@"spec-%@.json", name]] atomically:YES];
 }
 
-static NSMutableArray *Frames, *Touches, *Animations;
+static NSMutableArray *Frames, *Touches, *Animations, *Marks;
 static NSMutableSet *SeenAnimations;
 static NSString *MotionName;
 static double MotionSeconds;
@@ -409,6 +409,8 @@ static void SampleSDFLayers(CALayer *l, CALayer *winPres, NSMutableArray *out, C
             @"pos": @[Num(p.position.x), Num(p.position.y)],
             @"m": @[Num(m.m11), Num(m.m12), Num(m.m21), Num(m.m22), Num(m.m41), Num(m.m42)],
             @"cr": Num(p.cornerRadius),
+            @"opacity": Num(p.opacity),
+            @"extra": ([cls containsString:@"SDF"] || [cls containsString:@"Glass"]) ? ObjectProperties(p) : @{},
         }];
     }
     for (NSString *k in l.animationKeys) {
@@ -417,7 +419,16 @@ static void SampleSDFLayers(CALayer *l, CALayer *winPres, NSMutableArray *out, C
             [SeenAnimations addObject:seen];
             CAAnimation *a = [l animationForKey:k];
             if (a) {
-                NSMutableDictionary *ad = [@{@"t": @(t), @"class": cls, @"animClass": NSStringFromClass(a.class), @"key": k, @"duration": @(a.duration)} mutableCopy];
+                NSMutableDictionary *ad = [@{@"t": @(t), @"layer": [NSString stringWithFormat:@"%p", l], @"class": cls, @"animClass": NSStringFromClass(a.class), @"key": k, @"duration": @(a.duration)} mutableCopy];
+                if ([a isKindOfClass:CAPropertyAnimation.class]) {
+                    ad[@"keyPath"] = [(CAPropertyAnimation *)a keyPath] ?: @"";
+                    ad[@"additive"] = @([(CAPropertyAnimation *)a isAdditive]);
+                }
+                if ([a isKindOfClass:CABasicAnimation.class]) {
+                    ad[@"from"] = Encode([(CABasicAnimation *)a fromValue]) ?: [NSNull null];
+                    ad[@"to"] = Encode([(CABasicAnimation *)a toValue]) ?: [NSNull null];
+                }
+                if (a.timingFunction) ad[@"timing"] = [a.timingFunction description];
                 if ([a isKindOfClass:CASpringAnimation.class]) {
                     CASpringAnimation *s = (CASpringAnimation *)a;
                     ad[@"mass"] = @(s.mass);
@@ -444,6 +455,7 @@ static void FlushMotionLog(void) {
         @"scale": @(UIScreen.mainScreen.scale),
         @"frames": Frames,
         @"touches": Touches ?: @[],
+        @"marks": Marks ?: @[],
         @"animations": Animations ?: @[],
         @"timingCalls": TimingCalls ?: @[],
     };
@@ -503,6 +515,7 @@ void StartStretchMergeMotionLog(NSString *name, double seconds) {
     Frames = [NSMutableArray new];
     Touches = [NSMutableArray new];
     Animations = [NSMutableArray new];
+    Marks = [NSMutableArray new];
     SeenAnimations = [NSMutableSet new];
     MotionName = [name copy];
     MotionSeconds = seconds;
@@ -528,4 +541,9 @@ void StopStretchMergeMotionLog(void) {
         Link = nil;
     }
     FlushMotionLog();
+}
+
+void MarkStretchMergeMotion(NSString *name) {
+    if (!Marks) return;
+    [Marks addObject:@{@"t": Num(CACurrentMediaTime() - MotionStart), @"name": name}];
 }

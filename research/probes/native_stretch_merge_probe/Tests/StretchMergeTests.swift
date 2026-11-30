@@ -320,4 +320,17 @@ final class StretchMergeTests: XCTestCase {
         sleep(2)
         app.terminate()
     }
+
+    func testGlassTransitions() {
+        let variants = ProcessInfo.processInfo.environment["PROBE_VARIANTS"]?
+            .split(separator: ",").map(String.init)
+            ?? ["transition", "transition+materialize", "transition+identity", "transition+noid"]
+        for variant in variants {
+            let app = XCUIApplication()
+            app.launchArguments = ["--mode", variant, "--spacing", "20", "--gap", "10"]
+            app.launch()
+            sleep(variant.contains("slow") ? 16 : 10)
+            app.terminate()
+        }
+    }
 }

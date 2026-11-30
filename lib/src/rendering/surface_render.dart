@@ -432,8 +432,37 @@ class RenderPrismSurface extends RenderProxyBox {
     markNeedsPaint();
   }
 
-  Matrix4? get _scaleTransform =>
-      _stretch.isIdentity ? null : _stretch.matrixFor(size);
+  final _pulses = <Object, double>{};
+
+  void setPulse(Object source, double value) {
+    if (!attached || (_pulses[source] ?? 0) == value) return;
+    if (value == 0) {
+      _pulses.remove(source);
+    } else {
+      _pulses[source] = value;
+    }
+    markNeedsPaint();
+  }
+
+  Matrix4? get _scaleTransform {
+    if (_pulses.isEmpty) {
+      return _stretch.isIdentity ? null : _stretch.matrixFor(size);
+    }
+    var sum = 0.0;
+    var low = double.infinity;
+    var high = double.negativeInfinity;
+    for (final value in _pulses.values) {
+      sum += value;
+      low = math.min(low, value);
+      high = math.max(high, value);
+    }
+    final pulse = 1 + sum.clamp(low, high);
+    return PrismStretchTransform(
+      scaleX: _stretch.scaleX * pulse,
+      scaleY: _stretch.scaleY * pulse,
+      offset: _stretch.offset,
+    ).matrixFor(size);
+  }
 
   Matrix4 glassTransform([Matrix4? globalTransform]) {
     final transform = globalTransform ?? getTransformTo(null);
@@ -685,6 +714,7 @@ class RenderPrismSurface extends RenderProxyBox {
 
   @override
   void detach() {
+    _pulses.clear();
     _group?.members.remove(this);
     _glassLayer.layer?.glass = null;
     _frostLayer.layer?.glass = null;

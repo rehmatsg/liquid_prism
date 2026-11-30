@@ -17,7 +17,9 @@ Both are exported by `package:liquid_prism/liquid_prism.dart`. Presence travels 
 shader slot `u_state.z` carries absence (1 − presence, so the zero default stays
 fully present) and premultiplies the output, shadows scale with it, and frost
 (a separate backdrop pass) grows with presence. Materializing also grows the
-lens and dispersion; a plain fade (`materialize: false`) keeps the full lens. Content fades and unblurs in
+lens and dispersion; a plain fade (`materialize: false`) keeps the full lens. A `PrismVisibility`
+also hands its glass a scale and drift, applied like press scaling to the
+contour, clip, shadow and content rather than as an ancestor transform. Content fades and unblurs in
 the glass's own child wrappers. Glass nested inside the content of a fading
 surface sits under that content fade while it runs.
 
