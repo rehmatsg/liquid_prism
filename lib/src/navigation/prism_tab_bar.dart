@@ -313,6 +313,10 @@ class _PrismTabBarState extends State<PrismTabBar>
       _lensScale.value = 1;
       _stretch.value = 0;
       _crossStretch.value = 0;
+      _pullScaleX.value = 1;
+      _pullScaleY.value = 1;
+      _pullDriftX.value = 0;
+      _pullDriftY.value = 0;
       _halo.value = 1;
       _glow.value = held ? 1 : 0;
       _cancelLensDwell();
@@ -396,6 +400,7 @@ class _PrismTabBarState extends State<PrismTabBar>
   }
 
   void _feedback(bool held, {bool finishLift = false}) {
+    if (!held) _updatePullStretch(null);
     final spatial = _spatial;
     final factor = _liftFactor;
     final releasing = !held && _glow.value > .001 && spatial;
@@ -508,6 +513,8 @@ class _PrismTabBarState extends State<PrismTabBar>
         }
       });
     }
+    _pullOrigin = event.localPosition;
+    _touch = event.localPosition;
     _fingerSlot = _slotAt(event.localPosition);
     final slot = _fingerSlot.roundToDouble().clamp(
       0.0,
@@ -526,11 +533,16 @@ class _PrismTabBarState extends State<PrismTabBar>
     _updateWindow();
   }
 
+  void _pointerMove(PointerMoveEvent event) {
+    if (_pointer != event.pointer || _cancelled) return;
+    _touch = event.localPosition;
+    _updatePullStretch(event.localPosition);
+  }
+
   void _pointerUp(PointerEvent event) {
     _contacts.remove(event.pointer);
     if (_pointer != event.pointer) return;
     _pointer = null;
-    _updatePullStretch(null);
     _feedback(false, finishLift: event is PointerUpEvent && !_cancelled);
     if (event is PointerCancelEvent) {
       _cancelled = true;
@@ -540,40 +552,43 @@ class _PrismTabBarState extends State<PrismTabBar>
     _updateWindow();
   }
 
-  static const _tabRubberBand = PrismRubberBand(limit: 0.12, coefficient: 0.35);
-  static const _housingPullBand = PrismRubberBand(limit: 26, coefficient: 0.38);
+  double _resisted(double value, double maximum) {
+    final bound = value.clamp(0.0, maximum);
+    final excess = value - bound;
+    return bound +
+        excess /
+            (1 + excess.abs() * _slotWidth * NativeMotion.pillOvershootRate);
+  }
 
-  double _resisted(double value, double maximum) =>
-      _tabRubberBand.clamp(value, 0, maximum);
+  Offset? _pullOrigin;
+  Offset? _touch;
 
   void _updatePullStretch(Offset? location) {
     if (!_spatial || _barSize.isEmpty) return;
-    final physics = _motion.resolveStretch();
-    final PrismStretchTransform target;
-    if (location == null) {
-      target = PrismStretchTransform.identity;
-    } else {
-      final excessX = location.dx < 0
-          ? location.dx
-          : (location.dx > _barSize.width ? location.dx - _barSize.width : 0.0);
-      final excessY = location.dy < 0
-          ? location.dy
-          : (location.dy > _barSize.height
-                ? location.dy - _barSize.height
-                : 0.0);
-      final dampedX = _housingPullBand.transform(excessX);
-      final dampedY = _housingPullBand.transform(excessY);
-      final ex = (dampedX.abs() / math.max(_barSize.width, 1)).clamp(0.0, 0.14);
-      final ey = (dampedY.abs() / math.max(_barSize.height, 1)).clamp(
-        0.0,
-        0.14,
-      );
-      target = PrismStretchTransform(
-        scaleX: (1 + ex - ey * 0.35).clamp(0.85, 1.16),
-        scaleY: (1 + ey - ex * 0.35).clamp(0.85, 1.16),
-        offset: Offset(dampedX * 0.5, dampedY * 0.5),
-      );
-    }
+    final origin = _pullOrigin;
+    final longest = _barSize.longestSide;
+    final resolved = _motion.resolveStretch();
+    final physics =
+        (_motion.stretch == null
+                ? resolved.copyWith(
+                    insideRate: NativeMotion.barPullInsideRate * longest,
+                    outsideRate:
+                        (_vertical
+                            ? NativeMotion.railPullOutsideRate
+                            : NativeMotion.barPullOutsideRate) *
+                        longest,
+                  )
+                : resolved)
+            .copyWith(pressScale: 1);
+    final pulled = location == null || origin == null
+        ? PrismStretchTransform.identity
+        : physics.evaluate(_barSize, location - origin, origin: origin);
+    final factor = _liftFactor;
+    final target = PrismStretchTransform(
+      scaleX: 1 + (pulled.scaleX - 1) * factor,
+      scaleY: 1 + (pulled.scaleY - 1) * factor,
+      offset: pulled.offset * factor,
+    );
     final spring = location == null
         ? physics.releaseSpringFor(_barSize).description
         : physics.trackingSpringFor(_barSize).description;
@@ -614,7 +629,6 @@ class _PrismTabBarState extends State<PrismTabBar>
     _dragging = true;
     _trackingDeformation = true;
     _fingerSlot = _slotAt(location);
-    _updatePullStretch(location);
     if (_reduceMotion) {
       _position.value = _fingerSlot;
     } else {
@@ -628,7 +642,6 @@ class _PrismTabBarState extends State<PrismTabBar>
   }
 
   void _dragEnd(DragEndDetails details) {
-    _updatePullStretch(null);
     if (_cancelled || !_dragging) {
       _settle();
       return;
@@ -876,6 +889,7 @@ class _PrismTabBarState extends State<PrismTabBar>
         final surface = Listener(
           behavior: HitTestBehavior.opaque,
           onPointerDown: _pointerDown,
+          onPointerMove: _pointerMove,
           onPointerUp: _pointerUp,
           onPointerCancel: _pointerUp,
           child: ControlGestureDetector(
@@ -944,8 +958,6 @@ class _PrismTabBarState extends State<PrismTabBar>
                 final centre = barSize.center(Offset.zero);
                 final pillOnBar = pill.shift(padding.topLeft);
                 final lensOffset = pillOnBar.center - centre;
-                final pillPullX = 1 + (pullX - 1) * 0.25;
-                final pillPullY = 1 + (pullY - 1) * 0.25;
                 final lens = Rect.fromCenter(
                   center:
                       centre +
@@ -954,8 +966,8 @@ class _PrismTabBarState extends State<PrismTabBar>
                         lensOffset.dy * barScale * pullY,
                       ) +
                       pullDrift,
-                  width: pillOnBar.width * lensScale * pillPullX,
-                  height: pillOnBar.height * lensScale * pillPullY,
+                  width: pillOnBar.width * lensScale * pullX,
+                  height: pillOnBar.height * lensScale * pullY,
                 );
                 final barStretch = PrismStretchTransform(
                   scaleX: barScale * pullX,
@@ -967,6 +979,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                   scaleY: pullY,
                   offset: pullDrift,
                 );
+                final housingMatrix = barStretch.matrixFor(barSize);
                 final ripple = _halo.value;
                 final held = _pointer != null && !_cancelled;
                 final haloLevel = held ? 1.0 : (ripple < 1 ? 1 - ripple : 0.0);
@@ -997,12 +1010,12 @@ class _PrismTabBarState extends State<PrismTabBar>
                           child: IgnorePointer(
                             child: CustomPaint(
                               painter: _LensHalo(
-                                lens.center,
+                                _touch ?? lens.center,
                                 NativeMotion.haloDiameter * haloScale,
                                 NativeMotion.haloOpacity * haloLevel,
                                 NativeMotion.haloBlurRadius * haloScale,
                                 housing: style.shape ?? PrismShape.capsule,
-                                housingScale: barScale,
+                                housingTransform: housingMatrix,
                               ),
                             ),
                           ),
@@ -1280,7 +1293,7 @@ class _LensHalo extends CustomPainter {
     this.opacity,
     this.blurRadius, {
     required this.housing,
-    required this.housingScale,
+    required this.housingTransform,
   });
   final Offset centre;
   final double diameter;
@@ -1288,17 +1301,13 @@ class _LensHalo extends CustomPainter {
   final double blurRadius;
 
   final PrismShape housing;
-  final double housingScale;
+  final Matrix4 housingTransform;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final centreOfBar = size.center(Offset.zero);
-    final expand = Matrix4.translationValues(centreOfBar.dx, centreOfBar.dy, 0)
-      ..scaleByDouble(housingScale, housingScale, 1, 1)
-      ..translateByDouble(-centreOfBar.dx, -centreOfBar.dy, 0, 1);
     canvas
       ..save()
-      ..clipPath(housing.path(size).transform(expand.storage))
+      ..clipPath(housing.path(size).transform(housingTransform.storage))
       ..drawCircle(
         centre,
         diameter / 2,
@@ -1316,7 +1325,7 @@ class _LensHalo extends CustomPainter {
       opacity != old.opacity ||
       blurRadius != old.blurRadius ||
       housing != old.housing ||
-      housingScale != old.housingScale;
+      housingTransform != old.housingTransform;
 }
 
 const double _nativeSelectionBlur = 2 * FrostPass.engineSigmaScale;

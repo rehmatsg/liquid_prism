@@ -352,6 +352,10 @@ abstract final class NativeMotion {
         bounce: 0,
       );
   static const double barExpansion = 14.1379310344828;
+  static const double pillOvershootRate = 0.22;
+  static const double barPullInsideRate = 3.0e-5;
+  static const double barPullOutsideRate = 1.13e-4;
+  static const double railPullOutsideRate = 9.5e-5;
   static final SpringDescription barScaleIn =
       SpringDescription.withDurationAndBounce(
         duration: const Duration(milliseconds: 320),

@@ -277,6 +277,86 @@ void _motionTests() {
     await finger.up();
     await tester.pumpAndSettle();
   });
+  testWidgets('a held pull strains the housing by the native flex law', (
+    tester,
+  ) async {
+    final state = await _mountTabs(tester);
+    state.update(() {
+      state.width = 274;
+    });
+    await tester.pump();
+    final housing = find.byWidgetPredicate(
+      (widget) => widget is RawPrismSurface && widget.role == PrismRole.tabBar,
+    );
+    final lensFinder = find.byWidgetPredicate(
+      (widget) => widget is RawPrismSurface && widget.role == PrismRole.tabLens,
+    );
+    const flex = 1 + 14.1379310344828 / 274;
+    final start = tester.getCenter(_tab(_names[0]));
+    for (final (pull, scaleX, scaleY, drift) in [
+      (const Offset(-100, 0), 1.0586, 1.0446, const Offset(-1.92, 0)),
+      (const Offset(0, -180), 1.0338, 1.0694, const Offset(0, -1.11)),
+      (const Offset(-90, -90), 1.0499, 1.0533, const Offset(-1.61, -.47)),
+    ]) {
+      final finger = await tester.startGesture(start);
+      await tester.pumpAndSettle();
+      final held = tester.getRect(lensFinder);
+      await finger.moveTo(start + pull);
+      await tester.pumpAndSettle();
+      final stretch = PrismPressFeedback.stretchOf(tester.element(housing));
+      expect(stretch.scaleX, closeTo(scaleX, .002), reason: '$pull');
+      expect(stretch.scaleY, closeTo(scaleY, .002), reason: '$pull');
+      expect(stretch.offset.dx, closeTo(drift.dx, .2), reason: '$pull');
+      expect(stretch.offset.dy, closeTo(drift.dy, .2), reason: '$pull');
+      final lens = tester.getRect(lensFinder);
+      expect(lens.height / held.height, closeTo(stretch.scaleY / flex, .004));
+      if (pull.dx < 0) {
+        expect(held.left - lens.left, inInclusiveRange(2, 12), reason: '$pull');
+      }
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(
+        PrismPressFeedback.stretchOf(tester.element(housing)).isIdentity,
+        isTrue,
+      );
+    }
+  });
+
+  testWidgets('a cancelled pull and Reduce Motion both release the housing', (
+    tester,
+  ) async {
+    final state = await _mountTabs(tester);
+    state.update(() {
+      state.width = 274;
+    });
+    await tester.pump();
+    final housing = find.byWidgetPredicate(
+      (widget) => widget is RawPrismSurface && widget.role == PrismRole.tabBar,
+    );
+    PrismStretchTransform stretch() =>
+        PrismPressFeedback.stretchOf(tester.element(housing));
+    final start = tester.getCenter(_tab(_names[0]));
+
+    final finger = await tester.startGesture(start);
+    await tester.pumpAndSettle();
+    await finger.moveTo(start + const Offset(0, -180));
+    await tester.pumpAndSettle();
+    expect(stretch().scaleY, greaterThan(stretch().scaleX + .02));
+    await finger.cancel();
+    await tester.pumpAndSettle();
+    expect(stretch().isIdentity, isTrue);
+
+    final second = await tester.startGesture(start);
+    await tester.pumpAndSettle();
+    await second.moveTo(start + const Offset(0, -180));
+    await tester.pumpAndSettle();
+    state.update(() => state.reduced = true);
+    await tester.pump();
+    expect(stretch().isIdentity, isTrue);
+    await second.up();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('fast tab drag retains the researched stretch and stop recoil', (
     tester,
   ) async {
@@ -307,8 +387,10 @@ void _motionTests() {
     expect(widest, greaterThan(held.width + 10));
     expect(shortest, lessThan(held.height - 10));
     await tester.pumpAndSettle();
-    expect(_pill(tester).width, closeTo(held.width, .1));
-    expect(_pill(tester).height, closeTo(held.height, .1));
+    expect(_pill(tester).width, closeTo(held.width, 1));
+    expect(_pill(tester).width, greaterThan(held.width));
+    expect(_pill(tester).height, closeTo(held.height, 1));
+    expect(_pill(tester).height, lessThan(held.height));
     await finger.cancel();
     await tester.pumpAndSettle();
     expect(state.requests, isEmpty);

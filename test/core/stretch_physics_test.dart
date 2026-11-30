@@ -78,6 +78,41 @@ void main() {
       },
     );
 
+    test('splits inside and outside strain at the touched element edge', () {
+      const size = Size(274, 62);
+      final p = PrismStretchPhysics(
+        pressScale: 1,
+        insideRate: 3.0e-5 * size.width,
+        outsideRate: 1.13e-4 * size.width,
+      );
+      const origin = Offset(51, 31);
+      for (final (pull, strainX, strainY) in [
+        (const Offset(-30, 0), .0009, 0.0),
+        (const Offset(-60, 0), .0025, 0.0),
+        (const Offset(-100, 0), .0070, 0.0),
+        (const Offset(0, -45), 0.0, .0025),
+        (const Offset(0, -90), 0.0, .0076),
+        (const Offset(0, -300), 0.0, .0315),
+      ]) {
+        final t = p.evaluate(size, pull, origin: origin);
+        expect(
+          t.scaleX - 1,
+          closeTo(strainX - strainY, .0006),
+          reason: '$pull',
+        );
+        expect(
+          t.scaleY - 1,
+          closeTo(strainY - strainX, .0006),
+          reason: '$pull',
+        );
+        expect(t.offset.dx, closeTo(-strainX * 274, .15), reason: '$pull');
+        expect(t.offset.dy, closeTo(-strainY * 62, .15), reason: '$pull');
+      }
+      final centred = p.evaluate(size, const Offset(-200, 0));
+      final edge = p.evaluate(size, const Offset(-200, 0), origin: Offset.zero);
+      expect(edge.scaleX, greaterThan(centred.scaleX));
+    });
+
     test(
       'matches native held drag stretch, cross-axis conservation, and drift',
       () {
