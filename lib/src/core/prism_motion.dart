@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/core/prism_stretch.dart';
 
 /// Reusable spring expressed as response duration and bounce.
 @immutable
@@ -194,6 +195,7 @@ class PrismMotion {
     this.releaseBounce = 0.48,
     this.pressScale = 1.1126,
     this.dragProjection = 0.12,
+    this.stretch,
   }) : assert(bounce >= 0 && bounce < 1, 'bounce must be in [0, 1).'),
        assert(
          pressBounce >= 0 && pressBounce < 1,
@@ -236,6 +238,9 @@ class PrismMotion {
   /// Velocity projection horizon in seconds for drag release.
   final double dragProjection;
 
+  /// Optional interactive rubber-band stretch physics override.
+  final PrismStretchPhysics? stretch;
+
   /// Returns a copy with specified fields replaced.
   PrismMotion copyWith({
     Duration? response,
@@ -246,6 +251,7 @@ class PrismMotion {
     double? releaseBounce,
     double? pressScale,
     double? dragProjection,
+    PrismStretchPhysics? stretch,
   }) => PrismMotion(
     response: response ?? this.response,
     bounce: bounce ?? this.bounce,
@@ -255,7 +261,34 @@ class PrismMotion {
     releaseBounce: releaseBounce ?? this.releaseBounce,
     pressScale: pressScale ?? this.pressScale,
     dragProjection: dragProjection ?? this.dragProjection,
+    stretch: stretch ?? this.stretch,
   );
+
+  /// Resolves the active [PrismStretchPhysics] for interactive glass surfaces.
+  PrismStretchPhysics resolveStretch() {
+    if (stretch case final explicit?) return explicit;
+    const defaults = PrismMotion();
+    final customPressScale = pressScale != defaults.pressScale;
+    final customPressSpring =
+        pressResponse != defaults.pressResponse ||
+        pressBounce != defaults.pressBounce;
+    final customReleaseSpring =
+        releaseResponse != defaults.releaseResponse ||
+        releaseBounce != defaults.releaseBounce;
+    if (!customPressScale && !customPressSpring && !customReleaseSpring) {
+      return PrismStretchPhysics.native;
+    }
+    return PrismStretchPhysics.native.copyWith(
+      pressScale: customPressScale ? pressScale : null,
+      maxStretch: customPressScale && pressScale == 1 ? 0 : null,
+      trackingSpring: customPressSpring
+          ? PrismSpring(response: pressResponse, bounce: pressBounce)
+          : null,
+      releaseSpring: customReleaseSpring
+          ? PrismSpring(response: releaseResponse, bounce: releaseBounce)
+          : null,
+    );
+  }
 
   /// Spring description for selection travel.
   SpringDescription get spring => SpringDescription.withDurationAndBounce(
@@ -287,7 +320,8 @@ class PrismMotion {
           other.releaseResponse == releaseResponse &&
           other.releaseBounce == releaseBounce &&
           other.pressScale == pressScale &&
-          other.dragProjection == dragProjection;
+          other.dragProjection == dragProjection &&
+          other.stretch == stretch;
 
   @override
   int get hashCode => Object.hash(
@@ -299,6 +333,7 @@ class PrismMotion {
     releaseBounce,
     pressScale,
     dragProjection,
+    stretch,
   );
 }
 

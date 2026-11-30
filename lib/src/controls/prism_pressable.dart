@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Interactive press wrapper with velocity-preserving spring feedback.
@@ -25,7 +26,7 @@ class PrismPressable extends StatefulWidget {
   }) : _glass = false,
        _feedbackOnly = false;
 
-  /// Creates a pressable that publishes scale and glow to descendant glass.
+  /// Creates a pressable that publishes stretch and glow to descendant glass.
   const new glass({
     super.key,
     required this.child,
@@ -69,7 +70,7 @@ class PrismPressable extends StatefulWidget {
   /// Whether this control reports selected semantics.
   final bool selected;
 
-  /// Optional press and release spring motion override.
+  /// Optional press, stretch, and release spring motion override.
   final PrismMotion? motion;
 
   /// Optional focus node for keyboard focus.
@@ -107,14 +108,13 @@ class PrismPressable extends StatefulWidget {
 
 class _PrismPressableState extends State<PrismPressable>
     with TickerProviderStateMixin {
-  late final AnimationController _press = AnimationController.unbounded(
-    vsync: this,
-    value: 0,
-  );
-  late final AnimationController _glow = AnimationController.unbounded(
-    vsync: this,
-    value: 0,
-  );
+  late final _press = RetargetablePrismSpring(vsync: this)..value = 0;
+  late final _glow = RetargetablePrismSpring(vsync: this)..value = 0;
+  late final _scaleX = RetargetablePrismSpring(vsync: this)..value = 1;
+  late final _scaleY = RetargetablePrismSpring(vsync: this)..value = 1;
+  late final _driftX = RetargetablePrismSpring(vsync: this)..value = 0;
+  late final _driftY = RetargetablePrismSpring(vsync: this)..value = 0;
+
   bool _reduceMotion = false;
   bool _attached = true;
   bool _suppressTap = false;
@@ -122,8 +122,44 @@ class _PrismPressableState extends State<PrismPressable>
   int? _pointer;
   Offset? _downPosition;
   double _pixelRatio = 1;
+  ScrollPosition? _scrollPosition;
+  double _scrollOrigin = 0;
 
   bool get _enabled => widget._feedbackOnly || widget.onPressed != null;
+
+  PrismMotion _motion() =>
+      widget.motion ?? PrismTheme.of(context).motion ?? const PrismMotion();
+
+  Size _size() {
+    final box = context.findRenderObject();
+    return box is RenderBox && box.hasSize ? box.size : Size.zero;
+  }
+
+  void _detachScroll() {
+    _scrollPosition?.removeListener(_onScrollChanged);
+    _scrollPosition = null;
+  }
+
+  void _attachScroll() {
+    _detachScroll();
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position == null) return;
+    _scrollPosition = position;
+    _scrollOrigin = position.pixels;
+    position.addListener(_onScrollChanged);
+  }
+
+  void _onScrollChanged() {
+    final position = _scrollPosition;
+    if (position == null || _pointer == null) return;
+    if ((position.pixels - _scrollOrigin).abs() > 1) {
+      _suppressTap = true;
+      _pointer = null;
+      _downPosition = null;
+      _detachScroll();
+      _target(false);
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -133,6 +169,10 @@ class _PrismPressableState extends State<PrismPressable>
     if (_reduceMotion) {
       _press.value = _pointer == null || _suppressTap ? 0 : 1;
       _glow.value = _press.value;
+      _scaleX.value = 1;
+      _scaleY.value = 1;
+      _driftX.value = 0;
+      _driftY.value = 0;
     }
   }
 
@@ -140,23 +180,33 @@ class _PrismPressableState extends State<PrismPressable>
   void didUpdateWidget(PrismPressable oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!_enabled || widget._glass != oldWidget._glass) {
+      _detachScroll();
       _pointer = null;
       _downPosition = null;
       _suppressTap = true;
       _press.value = 0;
       _glow.value = 0;
+      _scaleX.value = 1;
+      _scaleY.value = 1;
+      _driftX.value = 0;
+      _driftY.value = 0;
     }
   }
 
   @override
   void deactivate() {
     _attached = false;
+    _detachScroll();
     _contacts.clear();
     _pointer = null;
     _downPosition = null;
     _suppressTap = true;
     _press.stop();
     _glow.stop();
+    _scaleX.stop();
+    _scaleY.stop();
+    _driftX.stop();
+    _driftY.stop();
     super.deactivate();
   }
 
@@ -166,37 +216,75 @@ class _PrismPressableState extends State<PrismPressable>
     _attached = true;
     _press.value = 0;
     _glow.value = 0;
+    _scaleX.value = 1;
+    _scaleY.value = 1;
+    _driftX.value = 0;
+    _driftY.value = 0;
   }
 
-  void _target(bool held) {
+  void _target(bool held, {Offset drag = Offset.zero}) {
     if (!_attached || !mounted) return;
     if (_reduceMotion) {
       _press.value = held ? 1 : 0;
       _glow.value = _press.value;
+      _scaleX.value = 1;
+      _scaleY.value = 1;
+      _driftX.value = 0;
+      _driftY.value = 0;
       return;
     }
-    final motion =
-        widget.motion ?? PrismTheme.of(context).motion ?? const PrismMotion();
-    springPrism(
-      _press,
-      held ? 1 : 0,
-      held ? motion.pressSpring : motion.releaseSpring,
-      precision: _scalePrecision(motion),
-    );
+    final motion = _motion();
     springPrism(
       _glow,
       held ? 1 : 0,
       held ? NativeMotion.buttonGlowIn : NativeMotion.buttonGlowOut,
       precision: _glowPrecision,
     );
+    if (!widget._glass) {
+      springPrism(
+        _press,
+        held ? 1 : 0,
+        held ? motion.pressSpring : motion.releaseSpring,
+        precision: _nonGlassPrecision(),
+      );
+      return;
+    }
+    final size = _size();
+    final physics = motion.resolveStretch();
+    final effectiveSize = size.isEmpty ? const Size.square(80) : size;
+    final transform = held
+        ? physics.evaluate(effectiveSize, drag)
+        : PrismStretchTransform.identity;
+    final spring = held
+        ? physics.trackingSpringFor(effectiveSize).description
+        : physics.releaseSpringFor(effectiveSize).description;
+    final reach =
+        (size.isEmpty ? 40.0 : size.center(Offset.zero).distance) + _badgeReach;
+    final scalePrecision = PrismSettle.precision(
+      pixelsPerUnit: reach * _pixelRatio,
+    );
+    final driftPrecision = PrismSettle.precision(pixelsPerUnit: _pixelRatio);
+    springPrism(_scaleX, transform.scaleX, spring, precision: scalePrecision);
+    springPrism(_scaleY, transform.scaleY, spring, precision: scalePrecision);
+    springPrism(
+      _driftX,
+      transform.offset.dx,
+      spring,
+      precision: driftPrecision,
+    );
+    springPrism(
+      _driftY,
+      transform.offset.dy,
+      spring,
+      precision: driftPrecision,
+    );
   }
 
-  double? _scalePrecision(PrismMotion motion) {
-    final box = context.findRenderObject();
-    if (box is! RenderBox || !box.hasSize) return null;
-    final reach = box.size.center(Offset.zero).distance + _badgeReach;
-    final scale = (widget._glass ? motion.pressScale - 1 : .04).abs();
-    return PrismSettle.precision(pixelsPerUnit: scale * reach * _pixelRatio);
+  double? _nonGlassPrecision() {
+    final size = _size();
+    if (size.isEmpty) return null;
+    final reach = size.center(Offset.zero).distance + _badgeReach;
+    return PrismSettle.precision(pixelsPerUnit: .04 * reach * _pixelRatio);
   }
 
   static const double _badgeReach = 16;
@@ -225,7 +313,23 @@ class _PrismPressableState extends State<PrismPressable>
     _suppressTap = false;
     _pointer = event.pointer;
     _downPosition = event.position;
+    if (widget._glass) _attachScroll();
     _target(true);
+  }
+
+  void _move(PointerMoveEvent event) {
+    if (_pointer != event.pointer || _downPosition == null) return;
+    final delta = event.position - _downPosition!;
+    if (delta.distance > kTouchSlop) {
+      _suppressTap = true;
+      if (!widget._glass) {
+        _release(event);
+        return;
+      }
+    }
+    if (widget._glass) {
+      _target(true, drag: delta);
+    }
   }
 
   void _release(PointerEvent event) {
@@ -236,6 +340,7 @@ class _PrismPressableState extends State<PrismPressable>
     if (event is PointerCancelEvent || event is PointerMoveEvent) {
       _suppressTap = true;
     }
+    _detachScroll();
     _pointer = null;
     _downPosition = null;
     _target(false);
@@ -243,28 +348,44 @@ class _PrismPressableState extends State<PrismPressable>
 
   @override
   void dispose() {
+    _detachScroll();
     _press.dispose();
     _glow.dispose();
+    _scaleX.dispose();
+    _scaleY.dispose();
+    _driftX.dispose();
+    _driftY.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final motion =
-        widget.motion ?? PrismTheme.of(context).motion ?? const PrismMotion();
     final visual = AnimatedBuilder(
-      animation: Listenable.merge([_press, _glow]),
+      animation: Listenable.merge([
+        _press,
+        _glow,
+        _scaleX,
+        _scaleY,
+        _driftX,
+        _driftY,
+      ]),
       builder: (context, child) {
-        final scale = _reduceMotion
-            ? 1.0
-            : 1 + (widget._glass ? motion.pressScale - 1 : -.04) * _press.value;
         if (widget._glass) {
+          final stretch = _reduceMotion
+              ? PrismStretchTransform.identity
+              : PrismStretchTransform(
+                  scaleX: _scaleX.value,
+                  scaleY: _scaleY.value,
+                  offset: Offset(_driftX.value, _driftY.value),
+                );
           return PrismPressFeedback(
             progress: _glow.value.clamp(0, 1) * NativeMotion.buttonGlowOpacity,
-            scale: scale,
+            scale: stretch.averageScale,
+            stretch: stretch,
             child: child!,
           );
         }
+        final scale = _reduceMotion ? 1.0 : 1 - .04 * _press.value;
         return Transform.scale(
           scale: scale,
           child: PrismPressFeedback(progress: 0, child: child!),
@@ -275,13 +396,7 @@ class _PrismPressableState extends State<PrismPressable>
     final listener = Listener(
       behavior: HitTestBehavior.opaque,
       onPointerDown: _down,
-      onPointerMove: (event) {
-        if (_pointer == event.pointer &&
-            _downPosition != null &&
-            (event.position - _downPosition!).distance > kTouchSlop) {
-          _release(event);
-        }
-      },
+      onPointerMove: _move,
       onPointerUp: _release,
       onPointerCancel: _release,
       child: widget._feedbackOnly
@@ -291,7 +406,9 @@ class _PrismPressableState extends State<PrismPressable>
               behavior: HitTestBehavior.opaque,
               onTapCancel: () {
                 _suppressTap = true;
-                _target(false);
+                if (!widget._glass || _pointer == null) {
+                  _target(false);
+                }
               },
               onTap: !_enabled
                   ? null
@@ -340,10 +457,17 @@ class PrismPressFeedback extends InheritedWidget {
     required this.progress,
     required super.child,
     this.scale = 1,
+    this.stretch,
   });
 
   final double progress;
   final double scale;
+  final PrismStretchTransform? stretch;
+
+  PrismStretchTransform get effectiveStretch =>
+      stretch ?? PrismStretchTransform(scaleX: scale, scaleY: scale);
+
+  double get effectiveScale => stretch?.averageScale ?? scale;
 
   static double of(BuildContext context) =>
       context
@@ -352,18 +476,34 @@ class PrismPressFeedback extends InheritedWidget {
       0;
 
   static double scaleOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<PrismPressFeedback>()?.scale ??
+      context
+          .dependOnInheritedWidgetOfExactType<PrismPressFeedback>()
+          ?.effectiveScale ??
       1;
+
+  static PrismStretchTransform stretchOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<PrismPressFeedback>()
+          ?.effectiveStretch ??
+      PrismStretchTransform.identity;
 
   @override
   bool updateShouldNotify(PrismPressFeedback oldWidget) =>
-      progress != oldWidget.progress || scale != oldWidget.scale;
+      progress != oldWidget.progress ||
+      effectiveStretch != oldWidget.effectiveStretch;
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
       ..add(DoubleProperty('progress', progress))
-      ..add(DoubleProperty('scale', scale, defaultValue: 1));
+      ..add(DoubleProperty('scale', effectiveScale, defaultValue: 1))
+      ..add(
+        DiagnosticsProperty<PrismStretchTransform>(
+          'stretch',
+          effectiveStretch,
+          defaultValue: PrismStretchTransform.identity,
+        ),
+      );
   }
 }

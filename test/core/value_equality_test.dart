@@ -44,6 +44,32 @@ void main() {
         equals(const PrismMotion(pressScale: 1.08)),
       );
       expect(
+        const PrismRubberBand(limit: 40, coefficient: 0.5),
+        equals(const PrismRubberBand(limit: 40, coefficient: 0.5)),
+      );
+      expect(
+        const PrismStretchTransform(
+          scaleX: 1.05,
+          scaleY: 0.96,
+          offset: Offset(2, -1),
+        ),
+        equals(
+          const PrismStretchTransform(
+            scaleX: 1.05,
+            scaleY: 0.96,
+            offset: Offset(2, -1),
+          ),
+        ),
+      );
+      expect(
+        PrismStretchPhysics.native.copyWith(maxStretch: 0.08),
+        equals(PrismStretchPhysics.native.copyWith(maxStretch: 0.08)),
+      );
+      expect(
+        PrismStretchPhysics.sheet,
+        equals(PrismStretchPhysics.sheet.copyWith()),
+      );
+      expect(
         const PrismControlMotion(maxStretch: 0.08),
         equals(const PrismControlMotion(maxStretch: 0.08)),
       );

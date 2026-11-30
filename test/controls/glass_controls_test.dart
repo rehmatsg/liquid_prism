@@ -48,10 +48,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
     expect(visibleWidth(tester, face), greaterThan(100));
     await tester.pumpAndSettle();
-    expect(
-      visibleWidth(tester, face),
-      closeTo(100 * const PrismMotion().pressScale, 0.1),
+    final expectedScale = PrismStretchPhysics.native.pressScaleFor(
+      const Size(100, 60),
     );
+    expect(visibleWidth(tester, face), closeTo(100 * expectedScale, 0.1));
     await pointer.cancel();
     await tester.pumpAndSettle();
     expect(visibleWidth(tester, face), closeTo(100, 0.01));
@@ -130,32 +130,31 @@ void main() {
       );
       final face = find.byKey(_faceKey);
       final center = tester.getCenter(face);
+      final expectedScale = PrismStretchPhysics.native.pressScaleFor(
+        const Size(100, 60),
+      );
       final first = await tester.startGesture(center, pointer: 1);
       await tester.pumpAndSettle();
-      expect(
-        visibleWidth(tester, face),
-        closeTo(100 * const PrismMotion().pressScale, 0.1),
-      );
+      expect(visibleWidth(tester, face), closeTo(100 * expectedScale, 0.1));
       final second = await tester.startGesture(center, pointer: 2);
       await second.up();
       await tester.pumpAndSettle();
-      expect(
-        visibleWidth(tester, face),
-        closeTo(100 * const PrismMotion().pressScale, 0.1),
-      );
+      expect(visibleWidth(tester, face), closeTo(100 * expectedScale, 0.1));
       expect(taps, 0);
       await first.up();
       await tester.pumpAndSettle();
       expect(taps, 1);
       expect(visibleWidth(tester, face), closeTo(100, 0.01));
 
-      final canceled = await tester.startGesture(center, pointer: 3);
+      final dragged = await tester.startGesture(center, pointer: 3);
       await tester.pumpAndSettle();
-      await canceled.moveBy(const Offset(80, 0));
+      final pressedWidth = visibleWidth(tester, face);
+      await dragged.moveBy(const Offset(80, 0));
+      await tester.pumpAndSettle();
+      expect(visibleWidth(tester, face), greaterThan(pressedWidth));
+      await dragged.up();
       await tester.pumpAndSettle();
       expect(visibleWidth(tester, face), closeTo(100, 0.01));
-      await canceled.up();
-      await tester.pumpAndSettle();
       expect(taps, 1);
     },
   );

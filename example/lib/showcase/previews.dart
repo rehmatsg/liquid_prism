@@ -196,6 +196,9 @@ class _ComponentPreviewState extends State<ComponentPreview> {
   ShowcaseModel get m => widget.model;
   @override
   Widget build(BuildContext context) {
+    if (widget.kind == ComponentKind.stretchMerge) {
+      return _LiquidMergeAndStretchDemo(model: m);
+    }
     if (widget.kind == ComponentKind.surfaces) {
       return Column(
         children: [
@@ -759,7 +762,7 @@ class _ComponentPreviewState extends State<ComponentPreview> {
                 child: const Text('Search Page'),
               ),
             ],
-            ComponentKind.surfaces => <Widget>[],
+            ComponentKind.surfaces || ComponentKind.stretchMerge => <Widget>[],
           },
           const SizedBox(height: 8),
         ],
@@ -1048,6 +1051,324 @@ class ScrollFadePreview extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _LiquidMergeAndStretchDemo extends StatefulWidget {
+  const new({required this.model});
+
+  final ShowcaseModel model;
+
+  @override
+  State<_LiquidMergeAndStretchDemo> createState() =>
+      _LiquidMergeAndStretchDemoState();
+}
+
+class _LiquidMergeAndStretchDemoState
+    extends State<_LiquidMergeAndStretchDemo> {
+  double _spacing = 40;
+  double _gap = 8;
+  Offset _orbOffset = const Offset(72, 0);
+
+  void _openStretchableSheet(BuildContext context) {
+    final colors = PrismColors.of(context);
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (sheetContext) => PrismStretch(
+        physics: PrismStretchPhysics.sheet,
+        alignment: Alignment.bottomCenter,
+        allowDown: false,
+        allowLeft: false,
+        allowRight: false,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: -64,
+              height: 68,
+              child: ColoredBox(color: colors.cell),
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.cell,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors.secondaryLabel.withValues(alpha: .35),
+                          borderRadius: BorderRadius.circular(2.5),
+                        ),
+                        child: const SizedBox(width: 38, height: 5),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        'Stretchable Bottom Sheet',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: colors.label,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Drag upwards to feel direct iOS rubber-band '
+                        'resistance powered by PrismStretchPhysics.sheet.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: colors.secondaryLabel,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      PrismButton(
+                        label: 'Close sheet',
+                        variant: PrismButtonVariant.prominent,
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        child: const Text('Done'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.model;
+    final colors = PrismColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ArtCanvas(
+          variant: m.wallpaper,
+          child: Column(
+            children: [
+              const Text(
+                'DRAG ORB TO MERGE',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.2,
+                ),
+              ),
+              const SizedBox(height: 12),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final center = Offset(constraints.maxWidth / 2, 84);
+                  final orbCenter = Offset(
+                    (center.dx + _orbOffset.dx).clamp(
+                      32.0,
+                      constraints.maxWidth - 32,
+                    ),
+                    (center.dy + _orbOffset.dy).clamp(32.0, 136.0),
+                  );
+                  return SizedBox(
+                    height: 168,
+                    child: PrismGroup(
+                      spacing: _spacing,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned(
+                            left: center.dx - 76,
+                            top: center.dy - 30,
+                            child: PrismSurface(
+                              glass: PrismGlass.regular
+                                  .tint(colors.blue)
+                                  .interactive(),
+                              shape: PrismShape.circle,
+                              child: const SizedBox(
+                                width: 60,
+                                height: 60,
+                                child: Icon(
+                                  CupertinoIcons.star_fill,
+                                  color: Color(0xFFFFFFFF),
+                                  size: 24,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: center.dx - 30,
+                            top: center.dy + 18,
+                            child: PrismSurface(
+                              glass: PrismGlass.regular
+                                  .tint(colors.green)
+                                  .interactive(),
+                              shape: PrismShape.circle,
+                              child: const SizedBox(
+                                width: 52,
+                                height: 52,
+                                child: Icon(
+                                  CupertinoIcons.sparkles,
+                                  color: Color(0xFFFFFFFF),
+                                  size: 20,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: orbCenter.dx - 30,
+                            top: orbCenter.dy - 30,
+                            child: GestureDetector(
+                              onPanUpdate: (details) =>
+                                  setState(() => _orbOffset += details.delta),
+                              child: PrismSurface(
+                                glass: PrismGlass.regular
+                                    .tint(colors.pink)
+                                    .interactive(),
+                                shape: PrismShape.circle,
+                                child: const SizedBox(
+                                  width: 60,
+                                  height: 60,
+                                  child: Icon(
+                                    CupertinoIcons.heart_fill,
+                                    color: Color(0xFFFFFFFF),
+                                    size: 24,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+              PrismGroup(
+                spacing: _spacing,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PrismSurface(
+                      glass: PrismGlass.regular.interactive(),
+                      shape: PrismShape.capsule,
+                      child: const SizedBox(
+                        width: 108,
+                        height: 48,
+                        child: Center(
+                          child: Text(
+                            'Drag me',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: _gap),
+                    PrismSurface(
+                      glass: PrismGlass.regular.tint(colors.blue).interactive(),
+                      shape: PrismShape.circle,
+                      child: const SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Icon(
+                          CupertinoIcons.plus,
+                          color: Color(0xFFFFFFFF),
+                          size: 22,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  const Text('Gap', style: TextStyle(fontSize: 13)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: PrismSlider(
+                      value: _gap,
+                      min: -6,
+                      max: 36,
+                      label: 'Merge gap',
+                      onChanged: (value) => setState(() => _gap = value),
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  const Text('Spacing', style: TextStyle(fontSize: 13)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: PrismSlider(
+                      value: _spacing,
+                      min: 0,
+                      max: 60,
+                      label: 'Merge spacing',
+                      onChanged: (value) => setState(() => _spacing = value),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        PrismStretch(
+          physics: PrismStretchPhysics.sheet,
+          alignment: Alignment.bottomCenter,
+          allowDown: false,
+          allowLeft: false,
+          allowRight: false,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.cell,
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.secondaryLabel.withValues(alpha: .35),
+                      borderRadius: BorderRadius.circular(2.5),
+                    ),
+                    child: const SizedBox(width: 36, height: 5),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Pull this card up to stretch (non-glass)',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(height: 14),
+                  PrismButton(
+                    label: 'Open stretchable sheet',
+                    onPressed: () => _openStretchableSheet(context),
+                    child: const Text('Open Stretchable Sheet'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

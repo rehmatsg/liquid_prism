@@ -17,6 +17,7 @@ import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
+import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_reselection.dart';
@@ -127,11 +128,16 @@ class _PrismTabBarState extends State<PrismTabBar>
   bool _trackingDeformation = false;
   double? _deformationTarget;
 
+  late final _pullScaleX = RetargetablePrismSpring(vsync: this)..value = 1;
+  late final _pullScaleY = RetargetablePrismSpring(vsync: this)..value = 1;
+  late final _pullDriftX = RetargetablePrismSpring(vsync: this);
+  late final _pullDriftY = RetargetablePrismSpring(vsync: this);
   late final _halo = AnimationController(
     vsync: this,
     duration: NativeMotion.haloRelease,
     value: 1,
   );
+  Size _barSize = Size.zero;
   Timer? _lensDwell;
   bool _releaseLensPending = false;
 
@@ -349,6 +355,10 @@ class _PrismTabBarState extends State<PrismTabBar>
     _glow.value = 0;
     _stretch.value = 0;
     _crossStretch.value = 0;
+    _pullScaleX.value = 1;
+    _pullScaleY.value = 1;
+    _pullDriftX.value = 0;
+    _pullDriftY.value = 0;
     _trackingDeformation = false;
     _deformationTarget = null;
     _stretchTarget = 0;
@@ -520,6 +530,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     _contacts.remove(event.pointer);
     if (_pointer != event.pointer) return;
     _pointer = null;
+    _updatePullStretch(null);
     _feedback(false, finishLift: event is PointerUpEvent && !_cancelled);
     if (event is PointerCancelEvent) {
       _cancelled = true;
@@ -529,10 +540,72 @@ class _PrismTabBarState extends State<PrismTabBar>
     _updateWindow();
   }
 
-  double _resisted(double value, double maximum) {
-    final bound = value.clamp(0.0, maximum);
-    final excess = value - bound;
-    return bound + excess / (1 + excess.abs() * 8);
+  static const _tabRubberBand = PrismRubberBand(limit: 0.12, coefficient: 0.35);
+  static const _housingPullBand = PrismRubberBand(limit: 26, coefficient: 0.38);
+
+  double _resisted(double value, double maximum) =>
+      _tabRubberBand.clamp(value, 0, maximum);
+
+  void _updatePullStretch(Offset? location) {
+    if (!_spatial || _barSize.isEmpty) return;
+    final physics = _motion.resolveStretch();
+    final PrismStretchTransform target;
+    if (location == null) {
+      target = PrismStretchTransform.identity;
+    } else {
+      final excessX = location.dx < 0
+          ? location.dx
+          : (location.dx > _barSize.width ? location.dx - _barSize.width : 0.0);
+      final excessY = location.dy < 0
+          ? location.dy
+          : (location.dy > _barSize.height
+                ? location.dy - _barSize.height
+                : 0.0);
+      final dampedX = _housingPullBand.transform(excessX);
+      final dampedY = _housingPullBand.transform(excessY);
+      final ex = (dampedX.abs() / math.max(_barSize.width, 1)).clamp(0.0, 0.14);
+      final ey = (dampedY.abs() / math.max(_barSize.height, 1)).clamp(
+        0.0,
+        0.14,
+      );
+      target = PrismStretchTransform(
+        scaleX: (1 + ex - ey * 0.35).clamp(0.85, 1.16),
+        scaleY: (1 + ey - ex * 0.35).clamp(0.85, 1.16),
+        offset: Offset(dampedX * 0.5, dampedY * 0.5),
+      );
+    }
+    final spring = location == null
+        ? physics.releaseSpringFor(_barSize).description
+        : physics.trackingSpringFor(_barSize).description;
+    final driftPrecision = PrismSettle.precision(pixelsPerUnit: _pixelRatio);
+    springPrism(
+      _pullScaleX,
+      target.scaleX,
+      spring,
+      immediate: _reduceMotion,
+      precision: _barPrecision,
+    );
+    springPrism(
+      _pullScaleY,
+      target.scaleY,
+      spring,
+      immediate: _reduceMotion,
+      precision: _barPrecision,
+    );
+    springPrism(
+      _pullDriftX,
+      target.offset.dx,
+      spring,
+      immediate: _reduceMotion,
+      precision: driftPrecision,
+    );
+    springPrism(
+      _pullDriftY,
+      target.offset.dy,
+      spring,
+      immediate: _reduceMotion,
+      precision: driftPrecision,
+    );
   }
 
   void _drag(Offset location) {
@@ -541,6 +614,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     _dragging = true;
     _trackingDeformation = true;
     _fingerSlot = _slotAt(location);
+    _updatePullStretch(location);
     if (_reduceMotion) {
       _position.value = _fingerSlot;
     } else {
@@ -554,6 +628,7 @@ class _PrismTabBarState extends State<PrismTabBar>
   }
 
   void _dragEnd(DragEndDetails details) {
+    _updatePullStretch(null);
     if (_cancelled || !_dragging) {
       _settle();
       return;
@@ -590,6 +665,10 @@ class _PrismTabBarState extends State<PrismTabBar>
     _glow,
     _stretch,
     _crossStretch,
+    _pullScaleX,
+    _pullScaleY,
+    _pullDriftX,
+    _pullDriftY,
     _halo,
   ];
 
@@ -706,6 +785,7 @@ class _PrismTabBarState extends State<PrismTabBar>
         final barSize = vertical
             ? Size(height + padding.horizontal, barWidth)
             : Size(barWidth, height + padding.vertical);
+        _barSize = barSize;
         final content = ValueListenableBuilder<bool>(
           valueListenable: _window,
           builder: (context, window, _) => Flex(
@@ -825,6 +905,10 @@ class _PrismTabBarState extends State<PrismTabBar>
                 _glow,
                 _stretch,
                 _crossStretch,
+                _pullScaleX,
+                _pullScaleY,
+                _pullDriftX,
+                _pullDriftY,
                 _halo,
 
                 _window,
@@ -833,6 +917,9 @@ class _PrismTabBarState extends State<PrismTabBar>
               builder: (context, child) {
                 final lift = _lift.value.clamp(0.0, 1.0);
                 final deformation = _stretch.value.clamp(-.24, .24);
+                final pullX = _pullScaleX.value;
+                final pullY = _pullScaleY.value;
+                final pullDrift = Offset(_pullDriftX.value, _pullDriftY.value);
                 final inset = NativeMotion.lensInset * lift * _liftFactor;
                 final along = (width + 8 + 2 * inset) * (1 + deformation);
                 final across =
@@ -856,10 +943,29 @@ class _PrismTabBarState extends State<PrismTabBar>
                     : null;
                 final centre = barSize.center(Offset.zero);
                 final pillOnBar = pill.shift(padding.topLeft);
+                final lensOffset = pillOnBar.center - centre;
+                final pillPullX = 1 + (pullX - 1) * 0.25;
+                final pillPullY = 1 + (pullY - 1) * 0.25;
                 final lens = Rect.fromCenter(
-                  center: centre + (pillOnBar.center - centre) * barScale,
-                  width: pillOnBar.width * lensScale,
-                  height: pillOnBar.height * lensScale,
+                  center:
+                      centre +
+                      Offset(
+                        lensOffset.dx * barScale * pullX,
+                        lensOffset.dy * barScale * pullY,
+                      ) +
+                      pullDrift,
+                  width: pillOnBar.width * lensScale * pillPullX,
+                  height: pillOnBar.height * lensScale * pillPullY,
+                );
+                final barStretch = PrismStretchTransform(
+                  scaleX: barScale * pullX,
+                  scaleY: barScale * pullY,
+                  offset: pullDrift,
+                );
+                final housingPull = PrismStretchTransform(
+                  scaleX: pullX,
+                  scaleY: pullY,
+                  offset: pullDrift,
                 );
                 final ripple = _halo.value;
                 final held = _pointer != null && !_cancelled;
@@ -876,6 +982,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                         progress:
                             _glow.value.clamp(0, 1) * NativeMotion.glowOpacity,
                         scale: barScale,
+                        stretch: barStretch,
                         child: RawPrismSurface(
                           glass: style.glass,
                           optics: style.optics,
@@ -944,52 +1051,58 @@ class _PrismTabBarState extends State<PrismTabBar>
                       ),
                       Positioned.fill(
                         key: const ValueKey('tab-foreground'),
-                        child: Padding(
-                          padding: padding,
-                          child: ContentLensWindow.selection(
-                            scale: barScale,
-                            origin: centre - padding.topLeft,
-                            path: window,
-                            selected: window == null
-                                ? null
-                                : selectedContent(lift),
-                            lens: foregroundPill,
-                            lift: lift,
-                            shape: selectionShape,
-                            refraction: style.refractContent == false
-                                ? 0
-                                : style.contentRefraction ?? 14,
-                            depth: style.contentDepth ?? 11.2,
-                            wrapper: style.refractContent == false ? 0 : 17.5,
-                            chromaticAberration: style.refractContent == false
-                                ? 0
-                                : (lensStyle.chromaticAberration ?? 3.5) *
-                                      (style.rimRefraction ?? 1),
-                            chromaticBand: lensStyle.chromaticBand ?? 4.8,
-                            child: child!,
+                        child: Transform(
+                          transform: housingPull.matrixFor(barSize),
+                          child: Padding(
+                            padding: padding,
+                            child: ContentLensWindow.selection(
+                              scale: barScale,
+                              origin: centre - padding.topLeft,
+                              path: window,
+                              selected: window == null
+                                  ? null
+                                  : selectedContent(lift),
+                              lens: foregroundPill,
+                              lift: lift,
+                              shape: selectionShape,
+                              refraction: style.refractContent == false
+                                  ? 0
+                                  : style.contentRefraction ?? 14,
+                              depth: style.contentDepth ?? 11.2,
+                              wrapper: style.refractContent == false ? 0 : 17.5,
+                              chromaticAberration: style.refractContent == false
+                                  ? 0
+                                  : (lensStyle.chromaticAberration ?? 3.5) *
+                                        (style.rimRefraction ?? 1),
+                              chromaticBand: lensStyle.chromaticBand ?? 4.8,
+                              child: child!,
+                            ),
                           ),
                         ),
                       ),
                       if (badges != null)
                         Positioned.fill(
                           key: const ValueKey('tab-badges'),
-                          child: Padding(
-                            padding: padding,
-                            child: Transform(
-                              transform:
-                                  Matrix4.translationValues(
-                                      centre.dx - padding.left,
-                                      centre.dy - padding.top,
-                                      0,
-                                    )
-                                    ..scaleByDouble(barScale, barScale, 1, 1)
-                                    ..translateByDouble(
-                                      -(centre.dx - padding.left),
-                                      -(centre.dy - padding.top),
-                                      0,
-                                      1,
-                                    ),
-                              child: badges,
+                          child: Transform(
+                            transform: housingPull.matrixFor(barSize),
+                            child: Padding(
+                              padding: padding,
+                              child: Transform(
+                                transform:
+                                    Matrix4.translationValues(
+                                        centre.dx - padding.left,
+                                        centre.dy - padding.top,
+                                        0,
+                                      )
+                                      ..scaleByDouble(barScale, barScale, 1, 1)
+                                      ..translateByDouble(
+                                        -(centre.dx - padding.left),
+                                        -(centre.dy - padding.top),
+                                        0,
+                                        1,
+                                      ),
+                                child: badges,
+                              ),
                             ),
                           ),
                         ),

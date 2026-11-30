@@ -85,7 +85,12 @@ class ExplorePage extends StatelessWidget {
       InsetSection(
         header: 'Featured',
         children: [
-          for (final info in [components[0], components[5], components[7]])
+          for (final info in [
+            components[0],
+            components[1],
+            components[6],
+            components[8],
+          ])
             ComponentRow(info: info, onPressed: () => open(info)),
           ListRow(
             key: const ValueKey('open-refresh'),

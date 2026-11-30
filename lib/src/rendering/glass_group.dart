@@ -12,30 +12,48 @@ import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/superellipse.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
-/// Shares compatible backdrop captures and optical passes between surfaces.
+/// Shares compatible backdrop captures and merges nearby glass surfaces.
 class PrismGroup extends StatefulWidget {
-  /// Creates a group whose members sample the same background.
-  const new({super.key, required this.child});
+  /// Creates a group whose members share the background and merge when close.
+  const new({super.key, required this.child, this.spacing = 8})
+    : assert(spacing >= 0, 'spacing must be non-negative.');
 
   /// Content containing surfaces that share the background.
   final Widget child;
+
+  /// Liquid merge smoothness distance in logical pixels; zero disables merging.
+  final double spacing;
+
   @override
   State<PrismGroup> createState() => _PrismGroupState();
 }
 
 class _PrismGroupState extends State<PrismGroup> {
-  final _data = PrismGroupData();
+  late final _data = PrismGroupData()..spacing = widget.spacing;
+
+  @override
+  void didUpdateWidget(PrismGroup oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.spacing != widget.spacing) {
+      _data.spacing = widget.spacing;
+    }
+  }
+
   @override
   Widget build(BuildContext context) => PrismGroupScope(
     data: _data,
     child: _PrismGroupRenderWidget(data: _data, child: widget.child),
   );
+
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
+      ..add(DoubleProperty('spacing', widget.spacing, defaultValue: 8))
       ..add(IntProperty('batchedSurfaces', _data.prepared.length))
       ..add(IntProperty('opticalBatches', _data._batches.length))
+      ..add(IntProperty('mergedSurfaces', _data.merged.length))
+      ..add(IntProperty('mergeClusters', _data._mergeClusters.length))
       ..add(IntProperty('sharedBackdropSurfaces', _data.shared.length));
   }
 
@@ -55,7 +73,7 @@ class PrismGroupHost extends StatefulWidget {
 }
 
 class _PrismGroupHostState extends State<PrismGroupHost> {
-  final _data = PrismGroupData();
+  final _data = PrismGroupData()..spacing = 0;
   @override
   Widget build(BuildContext context) => _PrismGroupHostScope(
     data: _data,
@@ -211,9 +229,208 @@ class PrismBatch {
   final _filterCache = PrismFilterCache();
 }
 
+@internal
+class PrismMergeCluster {
+  new() : shader = PrismShaderCache.mergeProgram!.fragmentShader() {
+    shader.setImageSampler(
+      0,
+      PrismShaderCache.linearSampler!,
+      filterQuality: ui.FilterQuality.low,
+    );
+  }
+
+  final ui.FragmentShader shader;
+  final _filterCache = PrismFilterCache();
+  final BackdropKey frostKey = BackdropKey();
+  final _glassLayer = LayerHandle<BackdropFilterLayer>();
+  final _frostLayer = LayerHandle<PrismFrostLayer>();
+
+  late ui.ImageFilter filter;
+  List<RenderPrismSurface> members = const [];
+  Rect globalBounds = Rect.zero;
+  double spacing = 0;
+  List<Path> clips = const [];
+  bool rendered = false;
+
+  ui.Picture? _shadowPicture;
+  List<Object> _shadowSignature = const [];
+
+  BackdropFilterLayer get _glass => _glassLayer.layer ??= BackdropFilterLayer();
+  PrismFrostLayer get _frost => _frostLayer.layer ??= PrismFrostLayer();
+
+  void paint(ui.SceneBuilder builder, RenderPrismSurface host, Offset offset) {
+    if (members.isEmpty) return;
+    final hostInverse = Matrix4.inverted(host.getTransformTo(null));
+    final toHost = Matrix4.translationValues(offset.dx, offset.dy, 0)
+      ..multiply(hostInverse);
+    final hostClips = [
+      for (final clip in clips) clip.transform(toHost.storage),
+    ];
+    final hostBounds = MatrixUtils.transformRect(
+      toHost,
+      globalBounds,
+    ).inflate(4);
+
+    final transforms = <RenderPrismSurface, Matrix4>{};
+    final contours = <RenderPrismSurface, Path>{};
+    final centers = <RenderPrismSurface, Offset>{};
+    final extents = <RenderPrismSurface, double>{};
+    final signature = <Object>[offset, host, spacing];
+    for (final member in members) {
+      final matrix = toHost.clone()..multiply(member.glassTransform());
+      transforms[member] = matrix;
+      final contour = member.shape.path(member.size).transform(matrix.storage);
+      contours[member] = contour;
+      final rect = member.shape.rect(member.size);
+      centers[member] = MatrixUtils.transformPoint(matrix, rect.center);
+      extents[member] = rect.shortestSide;
+      signature.addAll([
+        member,
+        member.shape,
+        member.size,
+        member.recipe.shadowStrength,
+        member.recipe.usesNativeControlShadow,
+        member.hdrShadow,
+        ...matrix.storage,
+      ]);
+    }
+
+    Path? silhouette;
+    for (final path in contours.values) {
+      silhouette = silhouette == null
+          ? path
+          : Path.combine(PathOperation.union, silhouette, path);
+    }
+    if (spacing > 0) {
+      for (var i = 0; i < members.length; i++) {
+        for (var j = i + 1; j < members.length; j++) {
+          final a = members[i];
+          final b = members[j];
+          final ra = contours[a]!.getBounds();
+          final rb = contours[b]!.getBounds();
+          if (!ra.inflate(spacing * 0.5).overlaps(rb)) continue;
+          final ca = centers[a]!;
+          final cb = centers[b]!;
+          final delta = cb - ca;
+          final dist = delta.distance;
+          if (dist < 0.001) continue;
+          final thickness = math.min(extents[a]!, extents[b]!) * 0.55;
+          final bridge = _bridgePath(ca, cb, thickness);
+          silhouette = Path.combine(PathOperation.union, silhouette!, bridge);
+        }
+      }
+    }
+
+    if (!listEquals(_shadowSignature, signature)) {
+      _shadowSignature = signature;
+      _shadowPicture?.dispose();
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      if (silhouette != null) {
+        var maxExtent = 48.0;
+        for (final member in members) {
+          maxExtent = math.max(
+            maxExtent,
+            PrismExteriorShadow.extent(
+              member.shape,
+              member.size,
+              nativeControl: member.recipe.usesNativeControlShadow,
+              hdrSurface: member.hdrShadow,
+            ),
+          );
+        }
+        canvas
+          ..save()
+          ..clipPath(
+            Path()
+              ..fillType = PathFillType.evenOdd
+              ..addRect(hostBounds.inflate(maxExtent))
+              ..addPath(silhouette, Offset.zero),
+          );
+        for (final entry in transforms.entries) {
+          final member = entry.key;
+          if (member.recipe.shadowStrength <= 0) continue;
+          canvas
+            ..save()
+            ..transform(entry.value.storage);
+          PrismExteriorShadow(
+            member.shape,
+            strength: member.recipe.shadowStrength,
+            nativeControl: member.recipe.usesNativeControlShadow,
+            hdrSurface: member.hdrShadow,
+          ).paint(canvas, member.size);
+          canvas.restore();
+        }
+        canvas.restore();
+      }
+      _shadowPicture = recorder.endRecording();
+    }
+
+    hostClips.forEach(builder.pushClipPath);
+    if (_shadowPicture != null) {
+      builder.addPicture(Offset.zero, _shadowPicture!);
+    }
+
+    FrostPass? clusterBlur;
+    double? clusterFillSigma;
+    for (final member in members) {
+      clusterBlur ??= member.blurPass;
+      clusterFillSigma ??= member.fillSigma;
+    }
+    if (clusterBlur != null && clusterFillSigma != null && silhouette != null) {
+      builder.pushClipPath(silhouette);
+      _frost.configureBlur(clusterBlur, frostKey);
+      _frost.blur.addToScene(builder);
+      builder.pop();
+    }
+    builder.pushClipRect(hostBounds);
+    if (clusterFillSigma != null) {
+      final toDevice = compositedTransform(host.shadowLayer!);
+      _frost
+        ..configureFill(
+          clusterFillSigma,
+          PrismFillShare.keyFor(host, host.shadowLayer!, clusterFillSigma),
+        )
+        ..addFill(builder, hostBounds, toDevice);
+    }
+    _glass
+      ..backdropKey = null
+      ..filter = filter
+      ..markNeedsAddToScene()
+      ..addToScene(builder);
+    builder.pop();
+
+    for (final _ in hostClips) {
+      builder.pop();
+    }
+  }
+
+  static Path _bridgePath(Offset a, Offset b, double thickness) {
+    final delta = b - a;
+    final len = delta.distance;
+    final half = thickness * 0.5;
+    final perp = Offset(-delta.dy / len, delta.dx / len) * half;
+    return Path()
+      ..moveTo(a.dx + perp.dx, a.dy + perp.dy)
+      ..lineTo(b.dx + perp.dx, b.dy + perp.dy)
+      ..lineTo(b.dx - perp.dx, b.dy - perp.dy)
+      ..lineTo(a.dx - perp.dx, a.dy - perp.dy)
+      ..close();
+  }
+
+  void dispose() {
+    _shadowPicture?.dispose();
+    _shadowPicture = null;
+    _glassLayer.layer = null;
+    _frostLayer.layer = null;
+    shader.dispose();
+  }
+}
+
 class _PrismGroupGeometry {
   new({
     required this.transform,
+    required this.tightBounds,
     required this.bounds,
     required this.painted,
     required this.sampled,
@@ -258,6 +475,7 @@ class _PrismGroupGeometry {
     ).inflate(8 / member.pixelRatio);
     return _PrismGroupGeometry(
       transform: transform,
+      tightBounds: globalRect,
       bounds: bounds,
       painted: painted,
       sampled: sampled,
@@ -267,6 +485,7 @@ class _PrismGroupGeometry {
   }
 
   final Matrix4 transform;
+  final Rect tightBounds;
   final Rect bounds;
   final Rect painted;
   final Rect sampled;
@@ -293,14 +512,18 @@ class _PrismGroupGeometry {
 
 @internal
 class PrismGroupData {
+  double spacing = 8;
+
   final members = <RenderPrismSurface>{};
   final prepared = <RenderPrismSurface, PrismBatch>{};
+  final merged = <RenderPrismSurface, PrismMergeCluster>{};
 
   final shared = <RenderPrismSurface>{};
   final sharedKey = BackdropKey();
 
   final frostKey = BackdropKey();
   final _batches = <PrismBatch>[];
+  final _mergeClusters = <PrismMergeCluster>[];
   bool _disposed = false;
 
   final _clips = <RenderObject, List<Path>>{};
@@ -433,6 +656,7 @@ class PrismGroupData {
 
   void prepare(PrismGroupLayer groupLayer) {
     prepared.clear();
+    merged.clear();
     shared.clear();
     _clips.clear();
     hoistHost = null;
@@ -451,13 +675,9 @@ class PrismGroupData {
       for (final member in surfaces)
         member: _PrismGroupGeometry.measure(member),
     };
-    final groups = <double, List<RenderPrismSurface>>{};
+    final surfaceClips = <RenderPrismSurface, List<Path>?>{};
+    final sameLayerMap = <RenderPrismSurface, bool>{};
     for (final member in surfaces) {
-      final measured = geometry[member]!;
-      final near = surfaces.any(
-        (other) => other != member && measured.isNear(geometry[other]!),
-      );
-
       var ancestor = member.clipLayer?.parent;
       var independentLayers = true;
       while (ancestor != null && ancestor != groupLayer) {
@@ -470,13 +690,27 @@ class PrismGroupData {
         ancestor = ancestor.parent;
       }
       final sameLayers = independentLayers && ancestor == groupLayer;
-      final clips = sameLayers
+      sameLayerMap[member] = sameLayers;
+      surfaceClips[member] = sameLayers
           ? const <Path>[]
           : _clipsToGroup(
               member.clipLayer?.parent,
               groupLayer,
               member.pixelRatio,
             );
+    }
+
+    _prepareMergeClusters(surfaces, geometry, surfaceClips);
+
+    final groups = <double, List<RenderPrismSurface>>{};
+    for (final member in surfaces) {
+      if (merged.containsKey(member)) continue;
+      final measured = geometry[member]!;
+      final near = surfaces.any(
+        (other) => other != member && measured.isNear(geometry[other]!),
+      );
+      final sameLayers = sameLayerMap[member]!;
+      final clips = surfaceClips[member];
       final excluded = surfaces.any(
         (other) => other != member && measured.conflictsWith(geometry[other]!),
       );
@@ -505,6 +739,110 @@ class PrismGroupData {
     _prepareBatches(groups, geometry);
     shared.removeAll(prepared.keys);
     if (shared.length < 2) shared.clear();
+  }
+
+  void _prepareMergeClusters(
+    List<RenderPrismSurface> surfaces,
+    Map<RenderPrismSurface, _PrismGroupGeometry> geometry,
+    Map<RenderPrismSurface, List<Path>?> surfaceClips,
+  ) {
+    var used = 0;
+    if (spacing > 0 && PrismShaderCache.mergeProgram != null) {
+      final eligible = [
+        for (final m in surfaces)
+          if ((m.recipe.kind == 1 || m.recipe.kind == 2) &&
+              m.recipe.role != PrismRole.tabBar &&
+              surfaceClips[m] != null)
+            m,
+      ];
+      final visited = <RenderPrismSurface>{};
+      final reach = spacing * 0.55;
+      for (final start in eligible) {
+        if (!visited.add(start)) continue;
+        final component = <RenderPrismSurface>[start];
+        final startClips = surfaceClips[start]!;
+        final startClipBounds = [for (final c in startClips) c.getBounds()];
+        var cursor = 0;
+        while (cursor < component.length) {
+          final current = component[cursor++];
+          final curRect = geometry[current]!.tightBounds.inflate(reach);
+          for (final candidate in eligible) {
+            if (visited.contains(candidate)) continue;
+            if (candidate.pixelRatio != start.pixelRatio) continue;
+            final candClips = surfaceClips[candidate]!;
+            if (candClips.length != startClips.length) continue;
+            if (candClips.isNotEmpty &&
+                !listEquals([
+                  for (final c in candClips) c.getBounds(),
+                ], startClipBounds)) {
+              continue;
+            }
+            if (curRect.overlaps(geometry[candidate]!.tightBounds)) {
+              visited.add(candidate);
+              component.add(candidate);
+            }
+          }
+        }
+        if (component.length < 2) continue;
+        for (
+          var offset = 0;
+          offset < component.length;
+          offset += mergeMaxMembers
+        ) {
+          final chunk = component.skip(offset).take(mergeMaxMembers).toList();
+          if (chunk.length < 2) continue;
+          if (used == _mergeClusters.length) {
+            _mergeClusters.add(PrismMergeCluster());
+          }
+          final cluster = _mergeClusters[used++];
+          var union = geometry[chunk.first]!.tightBounds;
+          for (var i = 1; i < chunk.length; i++) {
+            union = union.expandToInclude(geometry[chunk[i]]!.tightBounds);
+          }
+          final dpr = chunk.first.pixelRatio;
+          final values = <double>[
+            0,
+            0,
+            chunk.length.toDouble(),
+            spacing,
+            dpr,
+            PrismDisplay.headroom.value,
+            union.left * dpr,
+            union.top * dpr,
+            union.width,
+            union.height,
+          ];
+          for (final member in chunk) {
+            final scalar = member.uniforms(geometry[member]!.transform);
+            values.addAll(mergeMemberUniforms(scalar));
+            merged[member] = cluster;
+          }
+          FrostPass? clusterBlur;
+          double? clusterFillSigma;
+          for (final member in chunk) {
+            clusterBlur ??= member.blurPass;
+            clusterFillSigma ??= member.fillSigma;
+          }
+          final inlineFrost = clusterFillSigma == null
+              ? (clusterBlur?.sigma ?? 0.0)
+              : 0.0;
+          cluster
+            ..members = chunk
+            ..globalBounds = union
+            ..spacing = spacing
+            ..clips = startClips
+            ..rendered = false
+            ..filter = cluster._filterCache.resolve(
+              cluster.shader,
+              values,
+              inlineFrost,
+            );
+        }
+      }
+    }
+    while (_mergeClusters.length > used) {
+      _mergeClusters.removeLast().dispose();
+    }
   }
 
   void _prepareBatches(
@@ -546,6 +884,7 @@ class PrismGroupData {
   void dispose() {
     _disposed = true;
     prepared.clear();
+    merged.clear();
     shared.clear();
     _clips.clear();
     members.clear();
@@ -555,6 +894,10 @@ class PrismGroupData {
       batch.shader.dispose();
     }
     _batches.clear();
+    for (final cluster in _mergeClusters) {
+      cluster.dispose();
+    }
+    _mergeClusters.clear();
   }
 }
 
@@ -581,6 +924,66 @@ List<double> batchLensUniforms(Rect bounds, double dpr, List<double> scalar) =>
       ...scalar.skip(46 + superellipseUniformCount).take(20),
     ];
 
+/// Packs one surface's optical and geometry uniforms for a merged cluster.
+@visibleForTesting
+List<double> mergeMemberUniforms(List<double> scalar) {
+  const derivedStart = 46 + superellipseUniformCount;
+  return [
+    scalar[2],
+    scalar[3],
+    scalar[4],
+    scalar[5],
+    scalar[6],
+    scalar[7],
+    scalar[8],
+    scalar[9],
+    scalar[22],
+    scalar[43],
+    scalar[10],
+    scalar[11],
+    scalar[14],
+    scalar[15],
+    scalar[16],
+    scalar[17],
+    scalar[18],
+    scalar[19],
+    scalar[20],
+    scalar[21],
+    scalar[26],
+    scalar[27],
+    scalar[28],
+    scalar[29],
+    scalar[30],
+    scalar[31],
+    scalar[32],
+    scalar[33],
+    scalar[34],
+    scalar[35],
+    scalar[36],
+    scalar[37],
+    scalar[38],
+    scalar[39],
+    scalar[40],
+    scalar[41],
+    scalar[42],
+    scalar[13],
+    scalar[24],
+    scalar[25],
+    scalar[derivedStart + 16],
+    scalar[derivedStart + 17],
+    scalar[derivedStart + 18],
+    scalar[derivedStart + 19],
+    scalar[derivedStart + 20],
+    scalar[derivedStart + 21],
+    scalar[derivedStart + 22],
+    scalar[derivedStart + 23],
+    1 - scalar[44],
+    scalar[derivedStart + 9],
+    scalar[12],
+    0,
+  ];
+}
+
 /// Number of scalar uniforms reserved for each batched lens.
 @visibleForTesting
 const int batchLensStride = 68;
@@ -588,3 +991,15 @@ const int batchLensStride = 68;
 /// Maximum number of lenses supported by one shader batch.
 @visibleForTesting
 const int batchMaxLenses = 15;
+
+/// Number of scalar uniforms reserved for each merged cluster member.
+@visibleForTesting
+const int mergeMemberStride = 52;
+
+/// Maximum number of members supported in one merged glass cluster.
+@visibleForTesting
+const int mergeMaxMembers = 8;
+
+/// Scalar header uniform count preceding members in `glass_merge.frag`.
+@visibleForTesting
+const int mergeHeaderUniformCount = 10;
