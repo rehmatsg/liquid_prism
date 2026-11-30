@@ -361,8 +361,9 @@ class PrismStretchPhysics {
     double axisExtent,
     double longest,
     double baseScale,
-    double liftPoints,
-  ) {
+    double liftPoints, [
+    double? reach,
+  ]) {
     if (delta == 0 || maxStretch <= 0 || axisExtent <= 0 || longest <= 0) {
       return 0;
     }
@@ -375,7 +376,7 @@ class PrismStretchPhysics {
       final cap = PrismRubberBand(limit: maxStretch - knee, coefficient: 1);
       return cap.clamp(rawStrain, 0, knee);
     }
-    final half = axisExtent * baseScale * 0.5;
+    final half = reach ?? axisExtent * baseScale * 0.5;
     final inside = math.min(magnitude, half);
     final outside = math.max(0, magnitude - half);
     final inSlope = insideRate ?? (0.0003 * liftPoints);
@@ -392,6 +393,7 @@ class PrismStretchPhysics {
     Size size,
     Offset drag, {
     bool pressed = true,
+    Offset? origin,
   }) {
     if (size.isEmpty) return PrismStretchTransform.identity;
     if (!pressed && drag == Offset.zero) return PrismStretchTransform.identity;
@@ -418,8 +420,31 @@ class PrismStretchPhysics {
         offset: Offset(dampedX * driftFactor, dampedY * driftFactor),
       );
     }
-    final ex = _axisStrain(dx, size.width, longest, baseScale, liftPoints);
-    final ey = _axisStrain(dy, size.height, longest, baseScale, liftPoints);
+    final reachX = origin == null
+        ? null
+        : (dx < 0 ? origin.dx : size.width - origin.dx).clamp(0.0, size.width);
+    final reachY = origin == null
+        ? null
+        : (dy < 0 ? origin.dy : size.height - origin.dy).clamp(
+            0.0,
+            size.height,
+          );
+    final ex = _axisStrain(
+      dx,
+      size.width,
+      longest,
+      baseScale,
+      liftPoints,
+      reachX,
+    );
+    final ey = _axisStrain(
+      dy,
+      size.height,
+      longest,
+      baseScale,
+      liftPoints,
+      reachY,
+    );
     final scaleX = math.max(0.5, baseScale + ex - ey * crossAxisCompression);
     final scaleY = math.max(0.5, baseScale + ey - ex * crossAxisCompression);
     final driftX = dx == 0

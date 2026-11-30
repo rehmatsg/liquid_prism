@@ -154,6 +154,17 @@ final class StretchMergeTests: XCTestCase {
         }
     }
 
+    func testMergeOnset() {
+        for gap in [36.0, 30, 26, 23, 21, 19, 17] {
+            let app = XCUIApplication()
+            app.launchArguments = ["--mode", "merge", "--spacing", "40", "--gap", String(format: "%.0f", gap)]
+            app.launch()
+            sleep(1)
+            shot("onset-g\(String(format: "%.0f", gap))")
+            app.terminate()
+        }
+    }
+
     func testMergeTintAndShapes() {
         let app = XCUIApplication()
         app.launchArguments = ["--mode", "merge-tint", "--spacing", "40", "--gap", "8"]
@@ -247,6 +258,43 @@ final class StretchMergeTests: XCTestCase {
                 .withOffset(CGVector(dx: min(window.frame.maxX - 4, f3.midX + 90), dy: f3.midY))
             start.press(forDuration: 0.25, thenDragTo: pullPastRight, withVelocity: 220, thenHoldForDuration: 0.6)
         }
+        sleep(2)
+        app.terminate()
+    }
+
+    func testTabPullSweep() { tabPullSweep(mode: "tab-sweep") }
+
+    func testTabPullSweepFive() { tabPullSweep(mode: "tab-sweep-5") }
+
+    private func tabPullSweep(mode: String) {
+        let app = XCUIApplication()
+        app.launchArguments = ["--mode", mode]
+        app.launch()
+        sleep(2)
+
+        let window = app.windows.firstMatch
+        let first = app.buttons["First"]
+        let second = app.buttons["Second"]
+        XCTAssertTrue(first.waitForExistence(timeout: 3))
+        let f1 = first.frame
+        let f2 = second.frame
+        func point(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+            window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+        }
+        let start = point(f1.midX, f1.midY)
+        let pulls: [(CGFloat, CGFloat)] = [
+            (-30, 0), (-60, 0), (-100, 0), (-130, 0),
+            (0, -45), (0, -90), (0, -180), (0, -300),
+            (0, 25),
+            (-90, -90), (-60, 20),
+        ]
+        for (dx, dy) in pulls {
+            start.press(forDuration: 0.3, thenDragTo: point(f1.midX + dx, f1.midY + dy), withVelocity: 160, thenHoldForDuration: 0.8)
+            usleep(700_000)
+        }
+        start.press(forDuration: 0.3, thenDragTo: point(f2.midX, f2.midY - 120), withVelocity: 160, thenHoldForDuration: 0.8)
+        usleep(700_000)
+        point(f2.midX, f2.midY).press(forDuration: 0.3, thenDragTo: point(f1.midX, f1.midY), withVelocity: 160, thenHoldForDuration: 0.8)
         sleep(2)
         app.terminate()
     }

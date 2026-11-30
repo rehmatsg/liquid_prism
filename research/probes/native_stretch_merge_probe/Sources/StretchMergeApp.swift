@@ -55,6 +55,10 @@ struct RootScene: View {
             ToolbarMergeProbeView()
         case "tab-stretch":
             TabStretchProbeView()
+        case "tab-sweep":
+            HorizontalTabProbeView(count: 3)
+        case "tab-sweep-5":
+            HorizontalTabProbeView(count: 5)
         default:
             StretchProbeView()
         }
@@ -298,6 +302,8 @@ struct ToolbarMergeProbeView: View {
 }
 
 struct TabStretchProbeView: View {
+    var seconds = 14.0
+    var extra = false
     @State private var selection = 0
 
     var body: some View {
@@ -311,11 +317,54 @@ struct TabStretchProbeView: View {
             Color(white: 0.92).ignoresSafeArea()
                 .tabItem { Label("Third", systemImage: "person") }
                 .tag(2)
+            if extra {
+                Color(white: 0.92).ignoresSafeArea()
+                    .tabItem { Label("Fourth", systemImage: "gear") }
+                    .tag(3)
+                Color(white: 0.92).ignoresSafeArea()
+                    .tabItem { Label("Fifth", systemImage: "bell") }
+                    .tag(4)
+            }
         }
         .task {
             try? await Task.sleep(for: .milliseconds(500))
             DumpStretchMergeSpecs("tab-rest")
-            StartStretchMergeMotionLog("tab-stretch", 14.0)
+            StartStretchMergeMotionLog("tab-stretch", seconds)
+        }
+    }
+}
+
+struct HorizontalTabBar: UIViewRepresentable {
+    let count: Int
+
+    func makeUIView(context: Context) -> UITabBar {
+        let bar = UITabBar()
+        let names = ["First", "Second", "Third", "Fourth", "Fifth"]
+        let symbols = ["house", "star", "person", "gear", "bell"]
+        bar.items = (0..<count).map {
+            UITabBarItem(title: names[$0], image: UIImage(systemName: symbols[$0]), tag: $0)
+        }
+        bar.selectedItem = bar.items?.first
+        return bar
+    }
+
+    func updateUIView(_ uiView: UITabBar, context: Context) {}
+}
+
+struct HorizontalTabProbeView: View {
+    let count: Int
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Color(white: 0.92).ignoresSafeArea()
+            HorizontalTabBar(count: count)
+                .frame(width: 380, height: 83)
+                .padding(.bottom, 60)
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(500))
+            DumpStretchMergeSpecs("tab-rest")
+            StartStretchMergeMotionLog("tab-stretch", 60)
         }
     }
 }

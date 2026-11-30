@@ -115,5 +115,19 @@ Native `GlassEffectContainer` switches abruptly between two differently tinted e
 Directly captured on iOS 27.1 (Build 24A94232) via `testToolbarMerge` and `testTabStretch`:
 
 - **Toolbar groups**: All toolbar capsules in a navigation/bottom bar share a single `CASDFLayer` with `smoothness = 12.0` (`operation = "union"` per capsule). At rest, adjacent capsules are separated by `8–14 pt` (`>= smoothness / 2 = 6 pt`); when one capsule grows on press/hold (`+8 pt` per side), the gap drops below `6 pt` and the capsules smoothly kiss/merge.
-- **Tab bar pull-outside stretch**: Pulling the tab pill past the start/end or cross-axis outside `_UITabBarItemPlatterView` rubber-bands the pill past the endpoint and stretches/drifts the entire tab bar housing toward the pointer (e.g. pulling `-90 pt` past top stretches height `+2.5 pt`, shifts `-2.5 pt` along axis, and compresses cross-axis `-1.0 pt`; pulling `-90 pt` cross-axis stretches width `+1.0 pt` and shifts `-1.0 pt` toward the pointer).
+- **Tab bar pull stretch**: `_UITabBarItemPlatterView` carries its own `_UIFlexInteraction`; the selection lens (`_UILiquidLensView`) is a child with identity flex values, so it inherits the platter transform rigidly. Captured with `testTabPullSweep` (3 tabs, 274 × 62) and `testTabPullSweepFive` (5 tabs, 338 × 62) on a standalone horizontal `UITabBar`, touch down on the first tab at `(51, 31)` in platter coordinates:
 
+| Pull `(dx, dy)` | Platter `(sx, sy)` (3 tabs, `s0 = 1.0516`) | Strain | Drift |
+| --- | --- | --- | --- |
+| (−30, 0) | (1.0525, 1.0507) | `ex = 0.0009` | (−0.23, 0) |
+| (−60, 0) | (1.0541, 1.0491) | `ex = 0.0025` | (−0.68, 0) |
+| (−100, 0) | (1.0586, 1.0446) | `ex = 0.0070` | (−1.92, 0) |
+| (0, −45) | (1.0491, 1.0541) | `ey = 0.0025` | (0, −0.15) |
+| (0, −90) | (1.0440, 1.0592) | `ey = 0.0076` | (0, −0.47) |
+| (0, −180) | (1.0338, 1.0694) | `ey = 0.0178` | (0, −1.11) |
+| (0, −300) | (1.0201, 1.0831) | `ey = 0.0315` | (0, −1.95) |
+| (−90, −90) | (1.0499, 1.0533) | `ex = 0.0059`, `ey = 0.0076` | (−1.61, −0.47) |
+
+  The five-tab bar reproduces the same strain per point on both axes, so the rate does not depend on bar width. Fitted law: strain accumulates at `3.0e-5` per point while the pointer is still over the platter's resting bounds along that axis (measured from the touch-down point to the edge it is heading for) and at `1.13e-4` per point beyond that edge (`9.5e-5` for the 48 × 162 vertical rail). `sx = s0 + ex − ey`, `sy = s0 + ey − ex`, `drift = sign · (ex · width, ey · height)`.
+- **Pill overshoot**: the lens passes the first or last slot by about `4.2 pt` at a `60 pt` excess for both 88.7 pt and 66 pt slots, fitted as `excess / (1 + 0.22 · excess)` in points.
+- **Lens rim on dark content**: over a pure black backdrop the lifted lens rim reads `(0, 0, 0)`; its highlights are refracted backdrop, not an added glint. Liquid Prism scales the lens rim light by backdrop luminance to match.
