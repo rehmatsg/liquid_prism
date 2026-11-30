@@ -987,6 +987,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         largeTitleTop: widget.subtitle == null ? 3.67 : 6.67,
         collapseExtent: extent,
         scrollOffset: _layoutOffset,
+        overscroll: _overscroll,
         titleGutter: navigation.gutter ?? 16,
         titleGap: navigation.controlGap ?? 12,
         actionsTop: actionsTop,
