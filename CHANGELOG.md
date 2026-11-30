@@ -7,6 +7,7 @@
 - Scale the lifted lens rim light by the content behind it, so the pill no longer shows a bright outline over dark content, and keep the touch glow under the finger.
 - Merge scaffold toolbar capsules that sit in different slots, such as the back button and the adjacent action capsule, when a press brings them together.
 - Move the scaffold accessory row down with the large title when the page is pulled down, instead of leaving it pinned under the moving title.
+- Give lifted control lenses their own backdrop inside a shared chrome group, so a segmented control in a scaffold accessory always shows its track through the lens.
 - Update unkeyed toolbar icon actions in place when only their label or icon changes; a changed icon cross-fades instead of the capsule collapsing and regrowing.
 
 ## 1.0.1

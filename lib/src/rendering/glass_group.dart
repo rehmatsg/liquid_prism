@@ -734,7 +734,7 @@ class PrismGroupData {
       final excluded = surfaces.any(
         (other) => other != member && measured.conflictsWith(geometry[other]!),
       );
-      if (clips != null && !excluded) {
+      if (clips != null && !excluded && member.recipe.kind != 3) {
         shared.add(member);
         _clips[member] = clips;
       }
