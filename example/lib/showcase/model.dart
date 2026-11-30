@@ -141,6 +141,9 @@ enum ComponentKind {
 
   /// Tooltips on hold or hover.
   tooltips,
+
+  /// Platform version, size classes and fold state.
+  platform,
 }
 
 /// Display metadata for a showcase component category.
@@ -414,6 +417,21 @@ const components = [
     details: [
       ('PrismTooltip', 'Message or rich content'),
       ('PrismTooltipStyle', 'Placement, timing, surface'),
+    ],
+  ),
+  ComponentInfo(
+    ComponentKind.platform,
+    'Device & Fold',
+    'What this device says about itself.',
+    CupertinoIcons.device_phone_portrait,
+    Color(0xFF007AFF),
+    description:
+        'The iOS version, size classes, bar placement and, on a foldable '
+        'iPhone, the hinge posture and its live angle.',
+    details: [
+      ('PrismPlatform', 'Version checks, hinge, posture'),
+      ('PrismPlatform.hingeAngle', 'Live degrees, 0 closed to 180 flat'),
+      ('PrismSystemChromeData', 'Size classes and reserved regions'),
     ],
   ),
 ];

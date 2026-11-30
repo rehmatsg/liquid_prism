@@ -28,4 +28,36 @@ final class SystemChromeTests: XCTestCase {
     XCTAssertTrue(map["verticalBarEdge"] is NSNull)
     XCTAssertEqual(SystemChrome.unsupported.map["supported"] as? Bool, false)
   }
+
+  func testEncodesHingeStateAndDefaultsToNone() {
+    var chrome = SystemChrome(
+      supported: true, verticalBarEdge: .right, occlusions: [], divisions: [])
+    XCTAssertEqual(chrome.map["hasHinge"] as? Bool, false)
+    XCTAssertTrue(chrome.map["posture"] is NSNull)
+    chrome.hasHinge = true
+    chrome.posture = .partiallyOpen
+    XCTAssertEqual(chrome.map["hasHinge"] as? Bool, true)
+    XCTAssertEqual(chrome.map["posture"] as? String, "partiallyOpen")
+  }
+
+  @MainActor
+  func testObserverReportsHingeAngleAndPostureChanges() {
+    let observer = SystemChromeObserver()
+    var angles: [Double?] = []
+    var postures: [SystemChrome.Posture?] = []
+    observer.onHingeAngle = { angles.append($0) }
+    observer.onChange = { postures.append($0.posture) }
+    let view = UIView(frame: CGRect(x: 0, y: 0, width: 466, height: 678))
+    observer.attach(to: view)
+    postures.removeAll()
+    observer.updateHinge(present: true, posture: .partiallyOpen, angle: 90)
+    observer.updateHinge(present: true, posture: .partiallyOpen, angle: 120)
+    observer.updateHinge(present: true, posture: .fullyOpen, angle: 180)
+    observer.updateHinge(present: true, posture: .fullyOpen, angle: 180)
+    XCTAssertEqual(angles, [90, 120, 180])
+    XCTAssertEqual(postures, [.partiallyOpen, .fullyOpen])
+    XCTAssertEqual(observer.current?.hasHinge, true)
+    observer.detach()
+    XCTAssertNil(observer.hingeAngle)
+  }
 }

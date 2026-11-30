@@ -275,7 +275,14 @@ final class SystemChromeStreamHandler: NSObject, FlutterStreamHandler {
       return
     }
     let observer = self.observer ?? SystemChromeObserver()
-    observer.onChange = { [weak self] chrome in self?.sink?(chrome.map) }
+    observer.onChange = { [weak self, weak observer] chrome in
+      var map = chrome.map
+      map["hingeAngle"] = observer?.hingeAngle.map { $0 as Any } ?? NSNull()
+      self?.sink?(map)
+    }
+    observer.onHingeAngle = { [weak self] angle in
+      self?.sink?(["hingeAngle": angle.map { $0 as Any } ?? NSNull()])
+    }
     observer.verticalBarDisabled = { [weak self] in
       (self?.registrar?.viewController as? LiquidPrismViewController)?.verticalBarDisabled ?? false
     }

@@ -37,6 +37,7 @@ export 'src/core/prism_haptics.dart'
     show PrismHapticComponent, PrismHapticEvent, PrismHapticKind, PrismHaptics;
 export 'src/core/prism_motion.dart'
     show PrismControlMotion, PrismMotion, PrismSpring;
+export 'src/core/prism_platform.dart' show PrismOSVersion, PrismPlatform;
 export 'src/core/prism_stretch.dart'
     show
         PrismRubberBand,
@@ -90,6 +91,12 @@ export 'src/navigation/prism_sidebar.dart' show PrismTabBarPlacement;
 export 'src/navigation/prism_sliver_app_bar.dart' show PrismSliverAppBar;
 export 'src/navigation/prism_sliver_edge_to_edge.dart'
     show PrismSliverEdgeToEdge;
+export 'src/navigation/prism_system_chrome.dart'
+    show
+        PrismFoldPosture,
+        PrismReservedRegion,
+        PrismSizeClass,
+        PrismSystemChromeData;
 export 'src/navigation/prism_tab_bar.dart' show PrismTab, PrismTabBar;
 export 'src/navigation/prism_tab_bar_style.dart'
     show PrismTabBarSizing, PrismTabBarStyle, PrismTabLabelBehavior;

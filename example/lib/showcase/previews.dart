@@ -8,6 +8,7 @@ import 'package:liquid_prism_example/showcase/header_page.dart';
 import 'package:liquid_prism_example/showcase/input_demos.dart';
 import 'package:liquid_prism_example/showcase/model.dart';
 import 'package:liquid_prism_example/showcase/package_features_demo.dart';
+import 'package:liquid_prism_example/showcase/platform_demo.dart';
 import 'package:liquid_prism_example/showcase/refresh_page.dart';
 import 'package:liquid_prism_example/showcase/scaffold_lab_page.dart';
 import 'package:liquid_prism_example/showcase/search_page.dart';
@@ -767,6 +768,7 @@ class _ComponentPreviewState extends State<ComponentPreview> {
             ComponentKind.textFields => const [TextFieldsDemo()],
             ComponentKind.forms => const [FormsDemo()],
             ComponentKind.tooltips => const [TooltipsDemo()],
+            ComponentKind.platform => const [PlatformDemo()],
             ComponentKind.surfaces || ComponentKind.stretchMerge => <Widget>[],
           },
           const SizedBox(height: 8),

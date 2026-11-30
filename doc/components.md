@@ -1138,6 +1138,33 @@ joining the gesture arena, so the control underneath still receives its own
 tap when the finger lifts. Use `PrismTooltip.rich` for custom content, and a
 `GlobalKey<PrismTooltipState>` to call `show` and `hide` yourself.
 
+## Platform and fold state
+
+`PrismPlatform` reports what the host device says about itself. Values arrive
+from the platform after launch, so read the listenables rather than caching.
+
+```dart
+ValueListenableBuilder<PrismOSVersion?>(
+  valueListenable: PrismPlatform.iosVersion,
+  builder: (context, version, _) =>
+      Text(version?.isAtLeast(27, 1) ?? false ? 'Rail ready' : 'Classic bars'),
+)
+```
+
+- `iosVersion`, `isIOSAtLeast`, `hasNativeLiquidGlass`, `supportsVerticalBars`
+  and `supportsShaders` answer capability questions.
+- `systemChrome` is the live `PrismSystemChromeData`: size classes, vertical
+  bar edge, reserved regions, `hasHinge` and `posture`.
+- `hingeAngle` is a separate listenable in degrees, 0 closed and 180 flat. Use
+  it for per-frame effects; drive layout from `posture` and size classes, which
+  do not change while the angle sweeps.
+
+Hinge state comes from UIKit's `UIHingeInteraction` on iOS 27.1 and later. On
+every other device `hasHinge` is false, `posture` is null and `hingeAngle`
+stays null. Liquid Prism does not publish the fold into
+`MediaQuery.displayFeatures` beyond what `PrismSystemChrome` already does for
+an active division.
+
 ## Native menus
 
 ```dart
