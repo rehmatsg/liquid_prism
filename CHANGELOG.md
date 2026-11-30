@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep a title that is not a plain `Text` in the control row on the iPhone Duo's horizontal bar. The automatic large title row there took any title widget, so a segmented control or a self-styled title sat in the expanded row and slid into the bar on scroll without changing size. Pass `largeTitle` or `PrismTitleDisplayMode.large` to expand such a title.
+
 - Antialias the edge of the tab bar's glyph lens, so an icon bent onto the rim of a pill held between two tabs no longer ends in a stepped edge.
 
 - Add `PrismPlatform` and `PrismOSVersion`: the iOS version with ordered comparisons, capability checks, and fold state. `PrismSystemChromeData` gains `hasHinge` and `posture` (`PrismFoldPosture`), and `PrismPlatform.hingeAngle` reports the live hinge angle in degrees on iOS 27.1 and later.

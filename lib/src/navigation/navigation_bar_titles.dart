@@ -25,7 +25,8 @@ class PrismNavigationTitles {
         automatic &&
             (rail
                 ? style.largeTitleExtent != null && largeTitle != null
-                : largeTitle != null || horizontalDuo && !customTitle);
+                : largeTitle != null ||
+                      horizontalDuo && !customTitle && title is Text);
     expanded = usesExpandedRow ? preferred : null;
     final usesLargeInRow =
         !usesExpandedRow &&
