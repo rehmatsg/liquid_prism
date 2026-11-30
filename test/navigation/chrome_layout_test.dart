@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show DisplayFeatureType, SemanticsAction, SemanticsActionEvent;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -1407,13 +1408,16 @@ void main() {
           .left;
       expect(reflowing, closeTo(280 + panel.left, .5));
 
-      final entering = find.ancestor(
+      final entering = find.descendant(
         of: find.bySemanticsLabel('Show sidebar'),
         matching: find.byType(Transform),
       );
       expect(
-        tester.widget<Transform>(entering.first).transform.getMaxScaleOnAxis(),
-        greaterThan(1),
+        tester
+            .widgetList<Transform>(entering)
+            .map((transform) => transform.transform.getMaxScaleOnAxis())
+            .reduce(math.max),
+        inExclusiveRange(1, 1.2),
       );
       expect(find.text('Saved'), findsOneWidget);
 

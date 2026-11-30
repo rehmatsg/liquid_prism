@@ -131,3 +131,36 @@ Directly captured on iOS 27.1 (Build 24A94232) via `testToolbarMerge` and `testT
   The five-tab bar reproduces the same strain per point on both axes, so the rate does not depend on bar width. Fitted law: strain accumulates at `3.0e-5` per point while the pointer is still over the platter's resting bounds along that axis (measured from the touch-down point to the edge it is heading for) and at `1.13e-4` per point beyond that edge (`9.5e-5` for the 48 × 162 vertical rail). `sx = s0 + ex − ey`, `sy = s0 + ey − ex`, `drift = sign · (ex · width, ey · height)`.
 - **Pill overshoot**: the lens passes the first or last slot by about `4.2 pt` at a `60 pt` excess for both 88.7 pt and 66 pt slots, fitted as `excess / (1 + 0.22 · excess)` in points.
 - **Lens rim on dark content**: over a pure black backdrop the lifted lens rim reads `(0, 0, 0)`; its highlights are refracted backdrop, not an added glint. Liquid Prism 1.1.0 scaled the lens rim light by backdrop luminance to match; that left the held pill without an outline in dark apps, so the rim light is constant again and this difference from native is deliberate.
+
+## 5. Native glass entry and exit
+
+Captured on iOS 27.1 (Build 24A94232) with `testGlassTransitions`: a
+`GlassEffectContainer(spacing: 20)` holding a 60 × 48 capsule and a second one
+inserted and removed beside it (`HStack(spacing: 10)`), sampling every
+`CASDFElementLayer` per frame. SwiftUI drives the layers directly; no
+`CAAnimation` is attached.
+
+| Variant | New glass | Neighbour |
+| --- | --- | --- |
+| Default, with or without `glassEffectID` | Starts at `0.2×` on the neighbour's centre, travels to its own frame | Scale pulse to `1.245×` |
+| `.materialize` | In place, `1.2×` to `1×`, opacity `0` to `1` | Unchanged |
+| `.identity` | Appears at full size at once | Unchanged |
+| Default outside a `GlassEffectContainer` | Appears at full size at once | Unchanged |
+
+Every variant slides the neighbour to its new layout position on the
+transaction's animation.
+
+### Timing
+
+- `withAnimation` default: layout, the materialize scale and its opacity follow a critically damped spring, response `0.50 s` (fit rms `0.002`).
+- Default exit: scale runs `1` to `0.2` on a spring of response `0.49 s`, damping ratio `0.71` (rms `0.0004`), SwiftUI's `.bouncy`; it undershoots to `0.167×`. The centre heads for the neighbour's current centre on about the same spring (response `0.55 s`, ratio `0.63` against the moving target). Content opacity is one minus the scale progress.
+- Default entry: scale runs `0.2` to `1` with a `17 %` overshoot; fitted response `0.39 s`, ratio `0.50` for scale and `0.58` for the centre (rms `0.013` and `0.008`). Liquid Prism uses one spring, response `0.39 s`, bounce `0.46`.
+- Neighbour pulse, the same on entry and exit. Measured: `+0.245` at `0.19 s`, `−0.056` at `0.45 s`, `+0.012` at `0.70 s`. Fitted: `0.447 · e^(−5.23τ) · sin(10.85τ)` with `τ = t − 0.065 s` (rms `0.009`), which peaks at `0.234` near `0.17 s`. Liquid Prism keeps the fitted shape and scales it to the measured `0.245` peak. The width swells slightly more than the height after the peak (`1.234` against `1.197` at `0.22 s`); Liquid Prism scales both axes alike.
+- Under `withAnimation(.linear(duration: 2))` every value is linear in the animation's progress and the neighbour does not pulse, so the overshoot and the pulse belong to the spring, not to the transition.
+
+### Not reproduced
+
+- With two shapes inserted at once the second waits on the first shape's centre for about `0.3 s` before leaving. Liquid Prism starts every entering shape at once.
+- Liquid Prism's materialize keeps its own 280 ms spring and content blur, and adds only the measured `1.2×` scale.
+- Native glass outside a `GlassEffectContainer` appears at once. Liquid Prism materializes it.
+

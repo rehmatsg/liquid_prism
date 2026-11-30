@@ -93,12 +93,47 @@ PrismVisibility(
 ```
 
 `PrismVisibility` materializes glass in and out, like SwiftUI's
-`glassEffectTransition(.materialize)`. The lens, frost, light and shadows grow
-from the live backdrop while content fades in and sharpens. The child stays
+`glassEffectTransition(.materialize)`. The glass fades in where it sits,
+settling from 1.2 times its size, while the lens, frost, light and shadows grow
+from the live backdrop and content fades in and sharpens. The child stays
 mounted through its exit, ignores pointers and leaves semantics while hidden,
 and is then removed. `PrismTransition.identity` switches instantly; Reduce Motion
 uses a short fade. `PrismTransitionStyle` (widget `style` or theme `transition`)
-sets `enterSpring`, `exitSpring` and `contentBlur`.
+sets `enterSpring`, `exitSpring`, `contentBlur`, `materializeScale`,
+`matchedScale` and `pulse`. A presence you drive yourself, below, is not scaled.
+
+`PrismTransition.matchedGeometry` is SwiftUI's default for glass in a
+`GlassEffectContainer`: new glass grows out of the shape next to it.
+
+```dart
+PrismGroup(
+  spacing: 20,
+  child: Row(
+    children: [
+      PrismButton.icon(icon: pencil, label: 'Draw', onPressed: draw),
+      PrismVisibility(
+        visible: isEditing,
+        transition: PrismTransition.matchedGeometry,
+        child: PrismButton.icon(icon: eraser, label: 'Erase', onPressed: erase),
+      ),
+    ],
+  ),
+)
+```
+
+The entering glass starts at a fifth of its size on the centre of the nearest
+other glass in the same `PrismGroup` and travels to its own place on a bouncy
+spring, joined to that neighbour by the group's liquid merge until `spacing`
+separates them. The neighbour swells by about a quarter and settles as it lets
+go. Exit runs the other way. The neighbour is chosen once, when `visible`
+changes: the nearest glass by layout position that is fully present, at rest and
+not a lens. While the transition runs the glass follows that neighbour if it
+moves; if the neighbour is removed, the glass keeps heading for where it was.
+With no such glass, outside a `PrismGroup`, or where shader filters are
+unavailable, the glass materializes instead. `matchedScale` sets the starting
+size and `pulse` the neighbour's peak swell; zero turns the swell off. The
+neighbour's own movement is the layout's to animate. Taps follow the layout
+box, not the moving glass, for the length of the transition.
 
 To drive presence yourself (a scroll, a drag), wrap the glass in
 `PrismVisibility.driven(progress: animation, child: ...)`. Nested presences multiply.

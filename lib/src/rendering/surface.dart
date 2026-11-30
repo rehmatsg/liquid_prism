@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
+import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
@@ -262,10 +263,16 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
       );
     }
     final presenceScope = PrismPresence.maybeData(context);
+    final geometry = presenceScope == null
+        ? null
+        : PrismPresenceGeometryScope.of(context);
+    final entering = geometry?.stretchFor(context.findRenderObject());
     final presence = presenceScope == null
         ? 1.0
         : presenceScope.progress.value.clamp(0.0, 1.0);
-    final materialize = presenceScope?.materialize ?? false;
+    final materialize =
+        (presenceScope?.materialize ?? false) &&
+        (geometry?.materializes ?? true);
     final tint = _tint = GlassTint.resolve(theme.glassTint, _deviceTint.value);
     final recipe =
         PrismRecipe.resolve(
@@ -317,14 +324,22 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     );
     final shader = _shader;
     final press = PrismPressFeedback.of(context);
-    final pressStretch = PrismPressFeedback.stretchOf(context);
+    final held = PrismPressFeedback.stretchOf(context);
+    final pressStretch = entering == null
+        ? held
+        : PrismStretchTransform(
+            scaleX: held.scaleX * entering.scaleX,
+            scaleY: held.scaleY * entering.scaleY,
+            offset: held.offset + entering.offset,
+          );
+    final inner = widget.child ?? const SizedBox.shrink();
 
     final content = PrismPressFeedback(
       progress: press,
       child: PrismContentPresence(
-        presence: presence,
+        presence: presence * (geometry?.contentScale ?? 1),
         blur: presenceScope?.contentBlur ?? 0,
-        child: widget.child ?? const SizedBox.shrink(),
+        child: PrismPresenceGeometryScope(geometry: null, child: inner),
       ),
     );
     final fallbackTint = Color.alphaBlend(

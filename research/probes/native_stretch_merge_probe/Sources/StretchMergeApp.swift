@@ -55,6 +55,12 @@ struct RootScene: View {
             RailScrollProbeView()
         case "merge":
             MergeProbeView(spacing: spacing, gap: gap)
+        case let name where name.hasPrefix("transition"):
+            TransitionProbeView(
+                options: Set(name.split(separator: "+").dropFirst().map(String.init)),
+                spacing: spacing ?? 20,
+                gap: gap
+            )
         case "merge-tint":
             MergeTintProbeView(spacing: spacing ?? 40, gap: gap)
         case "merge-shapes":
@@ -562,6 +568,100 @@ struct RailScrollProbeView: View {
                 ToolbarItem(placement: .topBarTrailing) { Button("One", systemImage: "star") {} }
                 ToolbarItem(placement: .topBarTrailing) { Button("Two", systemImage: "heart") {} }
             }
+        }
+    }
+}
+
+struct TransitionProbeView: View {
+    let options: Set<String>
+    let spacing: CGFloat
+    let gap: CGFloat
+    @State private var shown = false
+    @Namespace private var namespace
+
+    private var label: String {
+        (["transition"] + options.sorted()).joined(separator: "-")
+    }
+
+    private var transition: GlassEffectTransition? {
+        if options.contains("materialize") { return .materialize }
+        if options.contains("identity") { return .identity }
+        if options.contains("matched") { return .matchedGeometry }
+        return nil
+    }
+
+    @ViewBuilder
+    private func glass<V: View>(_ view: V, id: String) -> some View {
+        let tagged = options.contains("noid")
+            ? AnyView(view.glassEffect(.regular, in: .capsule))
+            : AnyView(view.glassEffect(.regular, in: .capsule).glassEffectID(id, in: namespace))
+        if let transition {
+            tagged.glassEffectTransition(transition)
+        } else {
+            tagged
+        }
+    }
+
+    @ViewBuilder
+    private var row: some View {
+        let axis: Axis = options.contains("vertical") ? .vertical : .horizontal
+        let layout = axis == .vertical
+            ? AnyLayout(VStackLayout(spacing: gap))
+            : AnyLayout(HStackLayout(spacing: gap))
+        layout {
+            glass(Image(systemName: "pencil").frame(width: 60, height: 48), id: "base")
+                .accessibilityIdentifier("base")
+            if shown {
+                glass(Image(systemName: "eraser.fill").frame(width: 60, height: 48), id: "extra")
+                    .accessibilityIdentifier("extra")
+                if options.contains("three") {
+                    glass(Image(systemName: "trash").frame(width: 60, height: 48), id: "third")
+                }
+            }
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            Color.white.ignoresSafeArea()
+            VStack(spacing: 0) {
+                ForEach(0..<44, id: \.self) { index in
+                    Rectangle()
+                        .fill(index % 2 == 0 ? Color(white: 0.96) : Color(white: 0.6))
+                        .frame(height: 20)
+                }
+            }
+            .ignoresSafeArea()
+            if options.contains("bare") {
+                row
+            } else {
+                GlassEffectContainer(spacing: spacing) { row }
+            }
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(600))
+            DumpStretchMergeSpecs("\(label)-hidden")
+            StartStretchMergeMotionLog(label, 60)
+            try? await Task.sleep(for: .milliseconds(500))
+            for round in 0..<2 {
+                MarkStretchMergeMotion("show-\(round)")
+                if options.contains("slow") {
+                    withAnimation(.linear(duration: 2)) { shown = true }
+                } else {
+                    withAnimation { shown = true }
+                }
+                try? await Task.sleep(for: .milliseconds(options.contains("slow") ? 3000 : 1800))
+                if round == 0 { DumpStretchMergeSpecs("\(label)-shown") }
+                MarkStretchMergeMotion("hide-\(round)")
+                if options.contains("slow") {
+                    withAnimation(.linear(duration: 2)) { shown = false }
+                } else {
+                    withAnimation { shown = false }
+                }
+                try? await Task.sleep(for: .milliseconds(options.contains("slow") ? 3000 : 1800))
+            }
+            MarkStretchMergeMotion("done")
+            StopStretchMergeMotionLog()
         }
     }
 }

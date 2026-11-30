@@ -223,10 +223,13 @@ tooltip, so these defaults are chosen, not captured.
 
 | Fields | Default / meaning |
 | --- | --- |
-| `enterSpring` / `exitSpring` | 280 ms / 280 ms, zero bounce |
+| `enterSpring` / `exitSpring` | 280 ms / 280 ms, zero bounce; matched geometry 390 ms with 0.46 bounce / 500 ms with 0.3 bounce |
 | `contentBlur` | 4; content blur at zero presence, 0 fades only |
+| `materializeScale` | 1.2; the size materializing glass starts from and leaves at, 1 fades in place |
+| `matchedScale` | 0.2; the size matched glass has on its neighbour's centre |
+| `pulse` | 0.245; the fraction the neighbour swells by at its peak, 0 disables it |
 
-Defaults are fitted by eye; native materialize timing has not been captured.
+The springs and blur are fitted by eye; the scales and the pulse are measured (see `research/specs/native_stretch_merge_spec.md`, section 5, which also records native's 0.5 s materialize spring).
 Apply through `PrismVisibility.style` or theme `transition`.
 
 ## Motion

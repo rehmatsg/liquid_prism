@@ -282,6 +282,37 @@ Shadow blur/offset/ring width scale with actual lens height unless opted out.
 Custom kernels/offsets require adequate clip extent; avoid hard-coded padding that
 clips a deeply customized shadow.
 
+## Enter and exit geometry
+
+`PrismVisibility` publishes a `PrismPresenceGeometry` through
+`PrismPresenceGeometryScope`. `RawPrismSurface` multiplies its stretch into the
+press stretch and clears the scope for its own content, so glass nested inside
+a surface is moved once, by the surface's content transform. The content fade
+is the surface's presence times `contentScale`, which keeps an inner
+`PrismPresence` in the product.
+
+A visibility composes its geometry with an enclosing visibility's (scales
+multiply, drifts add), and one using `PrismTransition.identity` passes the
+enclosing geometry through unchanged.
+
+Materialize scales in place from `materializeScale` (1.2). Matched geometry
+picks its neighbour once, when `visible` changes, from
+`PrismGroupData.members`: the nearest attached surface that is not a lens, is
+fully present, is not itself stretched and is not under the visibility. A
+reversal mid-flight keeps the neighbour it had. It measures from the
+visibility's own box, which on entry is the empty placeholder. The neighbour's
+centre is refreshed while the spring runs and kept if the neighbour detaches.
+Glass presence runs at four times the spring so the small shape is opaque
+while it is still inside the neighbour, which also means `PrismPresence.of`
+under a matched visibility reads that faster value. The neighbour's swell is
+not a stretch on its widget: `RenderPrismSurface.setPulse` holds a keyed scale
+(summed, held within the largest single one) that the visibility drives from its own controller, clears
+on release and that a detach drops. Widget tests run without shader filters, so
+the group has no members there; they cover the geometry functions, the
+materialize path and `setPulse` on a bare render object. Check neighbour
+selection and the join with `research/benchmarks/glass_transition_main.dart`.
+The fitted constants are in [native stretch and merge](../../research/specs/native_stretch_merge_spec.md#5-native-glass-entry-and-exit).
+
 ## Frame budget
 
 The cheapest frame is one that is never drawn. Nothing in the package ticks

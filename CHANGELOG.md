@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `PrismTransition.matchedGeometry`, SwiftUI's default glass transition: glass shown by a `PrismVisibility` inside a `PrismGroup` grows out of the nearest other glass in the group and flows back into it on exit, with the neighbour swelling as it lets go. It needs shader filters and a neighbour; without them the glass materializes. `PrismTransitionStyle.matchedScale` and `pulse` tune it. Code that switches exhaustively over `PrismTransition` needs the new case.
+- Glass shown by `PrismVisibility(visible:)` with the default materialize transition now settles from 1.2 times its size, as `glassEffectTransition(.materialize)` does. This includes toolbar groups appearing and leaving. `PrismTransitionStyle(materializeScale: 1)` keeps the earlier in-place fade; `PrismVisibility.driven` and `PrismPresence` are unchanged.
+
 - Keep a title that is not a plain `Text` in the control row on the iPhone Duo's horizontal bar. The automatic large title row there took any title widget, so a segmented control or a self-styled title sat in the expanded row and slid into the bar on scroll without changing size. Pass `largeTitle` or `PrismTitleDisplayMode.large` to expand such a title.
 
 - Antialias the edge of the tab bar's glyph lens, so an icon bent onto the rim of a pill held between two tabs no longer ends in a stepped edge.

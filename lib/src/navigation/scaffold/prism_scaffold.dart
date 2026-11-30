@@ -1274,18 +1274,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       : PrismTransition.identity,
                   style: PrismTransitionStyle(
                     enterSpring: PrismSpring.physical(NativeSidebar.spring),
+                    materializeScale: NativeSidebar.toggleEntryScale,
                   ),
-                  child: Builder(
-                    builder: (context) => Transform.scale(
-                      scale:
-                          NativeSidebar.toggleEntryScale -
-                          (NativeSidebar.toggleEntryScale - 1) *
-                              PrismPresence.of(context),
-                      child: SidebarToggle(
-                        label: 'Show sidebar',
-                        onPressed: () => _setSidebarHidden(false),
-                      ),
-                    ),
+                  child: SidebarToggle(
+                    label: 'Show sidebar',
+                    onPressed: () => _setSidebarHidden(false),
                   ),
                 ),
               ),

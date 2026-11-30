@@ -56,6 +56,7 @@ restart cannot replace a cached shader program.
 | `benchmarks/parity_main.dart` | `python3 research/probes/glass_parity/capture.py sim --udid <sim> --build` ([README](probes/glass_parity/README.md)) | `liquid_prism/parity` |
 | `probes/hdr_probe/main.dart` | `python3 research/probes/hdr_probe/run.py --device <id>` ([README](probes/hdr_probe/README.md)) | `liquid_prism/hdr_probe`, `liquid_prism/parity` |
 | `benchmarks/edge_probe_main.dart` | `SIM=<udid> research/probes/native_edge_sampling_probe/run_flutter_ios.sh` ([README](probes/native_edge_sampling_probe/README.md)) | none |
+| `benchmarks/glass_transition_main.dart` | `flutter run -t benchmarks/glass_transition_main.dart --dart-define=DILATION=6`; toggles a matched and a materializing button beside a neighbour | none |
 | `benchmarks/transform_main.dart` | `flutter run -t benchmarks/transform_main.dart --dart-define=PRISM_TRANSFORM_MODE=filter` | none |
 | `benchmarks/scroll_edge_main.dart` | `flutter run -t benchmarks/scroll_edge_main.dart` | none |
 | `benchmarks/chrome_main.dart` | `flutter run -t benchmarks/chrome_main.dart` | none |
