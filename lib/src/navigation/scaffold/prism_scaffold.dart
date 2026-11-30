@@ -29,6 +29,7 @@ import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/rendering/edge_fade.dart' show PrismEdge;
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
+import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 part 'chrome_layout_delegate.dart';
@@ -1368,7 +1369,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
       onPointerUp: (event) => _endAppPointer(event.pointer),
       onPointerCancel: (event) => _endAppPointer(event.pointer),
       child: PrismGroupHost(
-        spacing: 12,
+        spacing: prismToolbarMergeSpacing,
+        mergeRoles: const {PrismRole.toolbar},
         child: Stack(
           children: [
             Positioned.fill(child: layout),
