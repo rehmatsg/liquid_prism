@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Antialias the edge of the tab bar's glyph lens, so an icon bent onto the rim of a pill held between two tabs no longer ends in a stepped edge.
+
 - Add `PrismPlatform` and `PrismOSVersion`: the iOS version with ordered comparisons, capability checks, and fold state. `PrismSystemChromeData` gains `hasHinge` and `posture` (`PrismFoldPosture`), and `PrismPlatform.hingeAngle` reports the live hinge angle in degrees on iOS 27.1 and later.
 - Export `PrismSystemChromeData`, `PrismReservedRegion`, `PrismSizeClass` and `PrismFoldPosture` from the main library as well as `primitives.dart`.
 
