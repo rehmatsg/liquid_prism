@@ -23,6 +23,18 @@ enum PrismSizeClass {
   regular,
 }
 
+/// How far a foldable device is open, as reported by its hinge.
+enum PrismFoldPosture {
+  /// Folded shut; the app is on the cover display.
+  closed,
+
+  /// Between closed and flat.
+  partiallyOpen,
+
+  /// Open as far as the device allows.
+  fullyOpen,
+}
+
 /// Region of the Flutter view reserved by system UI in logical coordinates.
 @immutable
 class PrismReservedRegion {
@@ -72,6 +84,8 @@ class PrismSystemChromeData {
     this.verticalSizeClass,
     this.occlusions = const [],
     this.divisions = const [],
+    this.hasHinge = false,
+    this.posture,
   });
 
   /// Decodes a system chrome event, or returns null when unsupported.
@@ -118,6 +132,13 @@ class PrismSystemChromeData {
       verticalSizeClass: sizeClass(map['verticalSizeClass']),
       occlusions: regions(map['occlusions']),
       divisions: regions(map['divisions']),
+      hasHinge: map['hasHinge'] == true,
+      posture: switch (map['posture']) {
+        'closed' => PrismFoldPosture.closed,
+        'partiallyOpen' => PrismFoldPosture.partiallyOpen,
+        'fullyOpen' => PrismFoldPosture.fullyOpen,
+        _ => null,
+      },
     );
   }
 
@@ -144,6 +165,12 @@ class PrismSystemChromeData {
   /// Regions dividing the display such as an active fold.
   final List<PrismReservedRegion> divisions;
 
+  /// Whether the device reports a hinge.
+  final bool hasHinge;
+
+  /// Hinge posture, or null when unknown or without a hinge.
+  final PrismFoldPosture? posture;
+
   /// Active [divisions] represented as Flutter [DisplayFeature] entries.
   List<DisplayFeature> get displayFeatures => [
     for (final division in divisions)
@@ -164,7 +191,9 @@ class PrismSystemChromeData {
           other.horizontalSizeClass == horizontalSizeClass &&
           other.verticalSizeClass == verticalSizeClass &&
           listEquals(other.occlusions, occlusions) &&
-          listEquals(other.divisions, divisions);
+          listEquals(other.divisions, divisions) &&
+          other.hasHinge == hasHinge &&
+          other.posture == posture;
 
   @override
   int get hashCode => Object.hash(
@@ -174,12 +203,14 @@ class PrismSystemChromeData {
     verticalSizeClass,
     Object.hashAll(occlusions),
     Object.hashAll(divisions),
+    hasHinge,
+    posture,
   );
 
   @override
   String toString() =>
       'PrismSystemChromeData(edge: $verticalBarEdge, occlusions: $occlusions, '
-      'divisions: $divisions)';
+      'divisions: $divisions, posture: $posture)';
 }
 
 /// Publishes system chrome metrics and active fold display features.
@@ -210,6 +241,10 @@ class PrismSystemChrome extends StatelessWidget {
   @internal
   static SystemChromeScope? scopeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<SystemChromeScope>();
+
+  /// Live hinge angle in degrees, 0 closed and 180 flat; null without a hinge.
+  static ValueListenable<double?> get hingeAngle =>
+      SystemChromeListener.instance.hingeAngle;
 
   /// Live centered Dynamic Island frame in logical coordinates.
   static ValueListenable<Rect?> get dynamicIsland =>
@@ -280,6 +315,8 @@ class SystemChromeListener {
   final ValueNotifier<bool> _reduceTransparency = ValueNotifier<bool>(false);
   final ValueNotifier<Rect?> _island = ValueNotifier<Rect?>(null);
   final ValueNotifier<Rect?> _notch = ValueNotifier<Rect?>(null);
+  final ValueNotifier<double?> _hingeAngle = ValueNotifier<double?>(null);
+  final ValueNotifier<String?> _platformVersion = ValueNotifier<String?>(null);
   StreamSubscription<Object?>? _subscription;
   bool _started = false;
 
@@ -311,6 +348,16 @@ class SystemChromeListener {
     return _notch;
   }
 
+  ValueListenable<double?> get hingeAngle {
+    value;
+    return _hingeAngle;
+  }
+
+  ValueListenable<String?> get platformVersion {
+    value;
+    return _platformVersion;
+  }
+
   static Rect? _rect(Object? value) => switch (value) {
     [final num x, final num y, final num w, final num h] => Rect.fromLTWH(
       x.toDouble(),
@@ -323,14 +370,19 @@ class SystemChromeListener {
 
   Future<void> _listen() async {
     try {
-      await const MethodChannel('liquid_prism/menus')
+      final version = await const MethodChannel('liquid_prism/menus')
           .invokeMethod<Object?>('getPlatformVersion');
+      if (version is String) _platformVersion.value = version;
     } on MissingPluginException {
       return;
     }
     if (!_started) return;
     _subscription = channel.receiveBroadcastStream().listen((event) {
       if (event is! Map) return;
+      if (event.containsKey('hingeAngle')) {
+        _hingeAngle.value = (event['hingeAngle'] as num?)?.toDouble();
+      }
+      if (!event.containsKey('supported')) return;
       _value.value = PrismSystemChromeData.fromMap(event);
       _glassTintAmount.value = (event['glassTintAmount'] as num?)?.toDouble();
       _reduceTransparency.value = event['reduceTransparency'] == true;
@@ -349,6 +401,8 @@ class SystemChromeListener {
     _reduceTransparency.value = false;
     _island.value = null;
     _notch.value = null;
+    _hingeAngle.value = null;
+    _platformVersion.value = null;
     await cancellation;
   }
 }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `PrismPlatform` and `PrismOSVersion`: the iOS version with ordered comparisons, capability checks, and fold state. `PrismSystemChromeData` gains `hasHinge` and `posture` (`PrismFoldPosture`), and `PrismPlatform.hingeAngle` reports the live hinge angle in degrees on iOS 27.1 and later.
+- Export `PrismSystemChromeData`, `PrismReservedRegion`, `PrismSizeClass` and `PrismFoldPosture` from the main library as well as `primitives.dart`.
+
 - Default the title of a `PrismScaffold(sheet: true)` that overlaps the sensor rail (a folded iPhone Duo sheet) to the 17-point inline size instead of the 28-point in-row large title. Native keeps 28 points there; set `PrismTitleDisplayMode.inlineLarge` or `.large` to restore it.
 
 - Add `PrismTextField`: a glass text editor with secure, multiline, length-limited and clearable input, styled through `PrismTextFieldStyle` and the theme's `textField`.

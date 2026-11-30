@@ -7,6 +7,7 @@ export 'src/core/prism_lens_style.dart' show PrismLensStyle;
 export 'src/core/prism_optics.dart' show PrismOptics;
 export 'src/navigation/prism_system_chrome.dart'
     show
+        PrismFoldPosture,
         PrismReservedRegion,
         PrismSizeClass,
         PrismSystemChrome,

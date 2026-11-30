@@ -38,6 +38,15 @@ public struct SystemChrome: Equatable, Sendable {
   public var island: CGRect?
   /// A notch in the view's space: a sensor housing joined to the top edge.
   public var notch: CGRect?
+  /// Whether UIKit reported a hinge for the observed view.
+  public var hasHinge = false
+  /// The hinge posture, or nil when unknown or absent.
+  public var posture: Posture?
+
+  /// How far a foldable device is open.
+  public enum Posture: String, Sendable {
+    case closed, partiallyOpen, fullyOpen
+  }
 
   public static let unsupported = SystemChrome(
     supported: false, verticalBarEdge: nil, occlusions: [], divisions: [])
@@ -133,6 +142,8 @@ public struct SystemChrome: Equatable, Sendable {
       "reduceTransparency": reduceTransparency,
       "island": Self.encode(island),
       "notch": Self.encode(notch),
+      "hasHinge": hasHinge,
+      "posture": posture.map { $0.rawValue as Any } ?? NSNull(),
     ]
   }
 }
@@ -143,7 +154,14 @@ public final class SystemChromeObserver {
   public var onChange: ((SystemChrome) -> Void)?
   /// Reports the app's vertical bar opt-out, which UIKit's trait doesn't.
   public var verticalBarDisabled: (() -> Bool)?
+  /// Reports the hinge angle in degrees, 0 closed and 180 flat, as it changes.
+  public var onHingeAngle: ((Double?) -> Void)?
   public private(set) var current: SystemChrome?
+  /// The latest hinge angle in degrees, or nil without a hinge.
+  public private(set) var hingeAngle: Double?
+  private var hasHinge = false
+  private var posture: SystemChrome.Posture?
+  private var hingeInteraction: UIInteraction?
   private weak var view: UIView?
   private var sentinel: SentinelView?
   private var glassObservers: [NSObjectProtocol] = []
@@ -188,6 +206,7 @@ public final class SystemChromeObserver {
     self.view = view
     self.sentinel = sentinel
     current = nil
+    observeHinge(on: sentinel)
     refresh()
   }
 
@@ -196,11 +215,51 @@ public final class SystemChromeObserver {
     sentinel = nil
     view = nil
     current = nil
+    hingeInteraction = nil
+    updateHinge(present: false, posture: nil, angle: nil)
+  }
+
+  private func observeHinge(on view: UIView) {
+    hingeInteraction = nil
+    #if canImport(UIKit, _version: 9127.0.85)
+    if #available(iOS 27.1, *) {
+      let interaction = UIHingeInteraction { [weak self] _, update in
+        guard let hinge = update.hinge else {
+          self?.updateHinge(present: false, posture: nil, angle: nil)
+          return
+        }
+        let posture: SystemChrome.Posture? =
+          switch hinge.status {
+          case .closed: .closed
+          case .partiallyOpen: .partiallyOpen
+          case .fullyOpen: .fullyOpen
+          default: nil
+          }
+        self?.updateHinge(
+          present: true, posture: posture, angle: Double(hinge.angle) * 180 / .pi)
+      }
+      view.addInteraction(interaction)
+      hingeInteraction = interaction
+    }
+    #endif
+  }
+
+  func updateHinge(present: Bool, posture: SystemChrome.Posture?, angle: Double?) {
+    let changed = present != hasHinge || posture != self.posture
+    hasHinge = present
+    self.posture = posture
+    if angle != hingeAngle {
+      hingeAngle = angle
+      onHingeAngle?(angle)
+    }
+    if changed { refresh() }
   }
 
   public func refresh() {
     guard let view else { return }
-    let chrome = SystemChrome(view: view, verticalBarDisabled: verticalBarDisabled?() ?? false)
+    var chrome = SystemChrome(view: view, verticalBarDisabled: verticalBarDisabled?() ?? false)
+    chrome.hasHinge = hasHinge
+    chrome.posture = posture
     guard chrome != current else { return }
     current = chrome
     onChange?(chrome)
