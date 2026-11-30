@@ -83,5 +83,5 @@ There is no rail on a regular iPhone, so a sheet is assumed to follow the same h
 
 | Posture | Native | Liquid Prism |
 | --- | --- | --- |
-| Folded | Sheet inset 8 pt on every edge; 28 pt title in the row; buttons in the rail | Same layout through `ShowcaseSheetRoute.fitted`; not re-captured after the change because the simulator was unfolded |
+| Folded | Sheet inset 8 pt on every edge; 28 pt title in the row; buttons in the rail | Same layout through `ShowcaseSheetRoute.fitted`, but the automatic title is 17 pt semibold by owner preference; `inlineLarge` or `large` restores 28 pt |
 | Unfolded | Centred 653 pt form sheet without a rail; 34 pt expanded title; close and confirm in the bar corners | Same layout, captured with `research/benchmarks/sheet_title_main.dart` |

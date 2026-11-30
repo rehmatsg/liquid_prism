@@ -994,7 +994,12 @@ void main() {
     testWidgets('a sheet takes its bar and title rules from its own shape', (
       tester,
     ) async {
-      Future<void> mount(Size size, double sheetWidth) async {
+      Future<void> mount(
+        Size size,
+        double sheetWidth, {
+        bool sheet = true,
+        PrismTitleDisplayMode? mode,
+      }) async {
         await tester.pumpWidget(const SizedBox.shrink());
         window(tester, (
           size: size,
@@ -1009,7 +1014,10 @@ void main() {
                 child: SizedBox(
                   width: sheetWidth,
                   child: PrismScaffold(
-                    sheet: true,
+                    sheet: sheet,
+                    navigationBarStyle: PrismNavigationBarStyle(
+                      titleDisplayMode: mode,
+                    ),
                     title: const Text('Preferences'),
                     leading: const PrismBackButton(close: true),
                     toolbar: [
@@ -1040,7 +1048,7 @@ void main() {
       }
 
       await mount(const Size(466, 678), 450);
-      expect(titleSize(), 28);
+      expect(titleSize(), 17);
       final railClose = tester.getRect(find.bySemanticsLabel('Close'));
       final railDone = tester.getRect(find.bySemanticsLabel('Done'));
       expect(railClose.center.dx, closeTo(railDone.center.dx, .01));
@@ -1061,7 +1069,17 @@ void main() {
       expect(title.left - sheet.left, closeTo(16, 4.01));
 
       await mount(const Size(951, 669), 951);
+      expect(titleSize(), 17);
+
+      await mount(const Size(466, 678), 466, sheet: false);
       expect(titleSize(), 28);
+      for (final mode in [
+        PrismTitleDisplayMode.large,
+        PrismTitleDisplayMode.inlineLarge,
+      ]) {
+        await mount(const Size(466, 678), 450, mode: mode);
+        expect(titleSize(), 28, reason: '$mode');
+      }
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     testWidgets('a sheet keeps its page when a fold changes the rail', (

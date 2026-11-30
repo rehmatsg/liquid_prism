@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Default the title of a `PrismScaffold(sheet: true)` that overlaps the sensor rail (a folded iPhone Duo sheet) to the 17-point inline size instead of the 28-point in-row large title. Native keeps 28 points there; set `PrismTitleDisplayMode.inlineLarge` or `.large` to restore it.
+
 - Add `PrismTextField`: a glass text editor with secure, multiline, length-limited and clearable input, styled through `PrismTextFieldStyle` and the theme's `textField`.
 - Add `PrismFormSection`, `PrismFormRow` and `PrismTextFormField`: inset grouped forms with the native row metrics, working with Flutter's `Form` validation, styled through `PrismFormStyle` and the theme's `form`.
 - Add `PrismTooltip`: a glass bubble on hold or pointer hover, styled through `PrismTooltipStyle` and the theme's `tooltip`.

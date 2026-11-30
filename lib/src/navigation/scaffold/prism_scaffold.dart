@@ -695,6 +695,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       style: merged,
       rail: rail,
       horizontalDuo: horizontalDuo,
+      sheet: widget.sheet,
       customTitle:
           suppliedTitle is PrismTitle ||
           principal.isNotEmpty ||
