@@ -335,8 +335,6 @@ vec3 mirrorSurroundings(vec3 color, vec2 local, vec2 normal, float depth) {
 }
 vec3 lightGlass(vec3 color, vec2 normal, float depth, float aa, float lensRim) {
     bool lensFace = u_material.x > 2.5 && u_material.x < 3.5;
-    float lit = lensFace && lensRim > 0.
-        ? clamp(dot(color,vec3(0.2126,0.7152,0.0722))*1.8,0.,1.) : 1.;
     if (depth < (u_material.x > .5 ? 8. : 1.) + aa) {
         float light;
         float edge = 0.;
@@ -351,7 +349,7 @@ vec3 lightGlass(vec3 color, vec2 normal, float depth, float aa, float lensRim) {
         } else {
             light = highlight(dot(normal,vec2(-0.70710678,-0.70710678)),depth,1.,0.,0.,0.7,aa);
         }
-        if (light*u_finish.y > 0.) color = vibrantHighlight(color,light*u_finish.y*lit);
+        if (light*u_finish.y > 0.) color = vibrantHighlight(color,light*u_finish.y);
         color = clamp(color+edge*u_finish.y,0.,faceWhite());
     }
     if (lensFace) {
@@ -366,7 +364,7 @@ vec3 lightGlass(vec3 color, vec2 normal, float depth, float aa, float lensRim) {
             float spread = .3*faceScale;
             vec3 glint = clamp(1.-vec3(max(depth-spread,0.),depth,depth+spread)
                                /width,0.,1.);
-            color += (1.-color)*glint*glint*(.16*lensRim*lit);
+            color += (1.-color)*glint*glint*(.16*lensRim);
         }
     }
     return color;

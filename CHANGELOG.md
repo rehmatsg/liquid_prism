@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Restore the constant rim light on a held segmented or tab pill. 1.1.0 scaled it by the content behind the pill, which removed the pill's outline over dark content.
+
 ## 1.1.1
 
 - Keep a `PrismScaffold(sheet: true)` page mounted when a fold or resize adds or removes the side rail, so state inside the sheet, such as typed text or a scroll position, survives. 1.1.0 rebuilt the page on each change.
