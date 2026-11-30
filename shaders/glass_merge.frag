@@ -236,28 +236,29 @@ void shadeMergedGlass() {
         nLen = smoothstep(0., 0.35, gLen);
     }
 
-    float tau = max(spacing * 0.9, 14.);
-    float cutoff = tau * 3.2;
+    float reach = max(spacing * 0.55, 1.);
     float wSum = 0.;
+    int closest = 0;
     for (int i = 0; i < 8; i++) {
         if (i >= count) {
             g_weights[i] = 0.;
             continue;
         }
-        float delta = ds[i] - dMin;
-        float w = exp(-delta / tau);
-        float window = 1. - smoothstep(cutoff * 0.65, cutoff, delta);
-        w *= window;
-        if (delta > 0.0001) {
-            float pairGap = ds[i] + max(dMin, 0.);
-            w *= smoothstep(spacing * 0.56, spacing * 0.14, pairGap);
-        }
+        if (ds[i] <= dMin + 0.0001) closest = i;
+        float u = max(0., (reach - ds[i]) / reach);
+        float w = u * u;
         g_weights[i] = w;
         wSum += w;
     }
-    float invW = 1. / max(wSum, 0.0001);
-    for (int i = 0; i < 8; i++) {
-        g_weights[i] *= invW;
+    if (wSum > 0.0001) {
+        float invW = 1. / wSum;
+        for (int i = 0; i < 8; i++) {
+            g_weights[i] *= invW;
+        }
+    } else {
+        for (int i = 0; i < 8; i++) {
+            g_weights[i] = i == closest ? 1. : 0.;
+        }
     }
 
     float edgeWidth = 0.;

@@ -540,7 +540,8 @@ class _PrismTabBarState extends State<PrismTabBar>
     _updateWindow();
   }
 
-  static const _tabRubberBand = PrismRubberBand(limit: 0.24);
+  static const _tabRubberBand = PrismRubberBand(limit: 0.12, coefficient: 0.35);
+  static const _housingPullBand = PrismRubberBand(limit: 26, coefficient: 0.38);
 
   double _resisted(double value, double maximum) =>
       _tabRubberBand.clamp(value, 0, maximum);
@@ -548,24 +549,31 @@ class _PrismTabBarState extends State<PrismTabBar>
   void _updatePullStretch(Offset? location) {
     if (!_spatial || _barSize.isEmpty) return;
     final physics = _motion.resolveStretch();
-    final target = location == null
-        ? PrismStretchTransform.identity
-        : physics.evaluate(
-            _barSize,
-            Offset(
-              location.dx < 0
-                  ? location.dx
-                  : (location.dx > _barSize.width
-                        ? location.dx - _barSize.width
-                        : 0),
-              location.dy < 0
-                  ? location.dy
-                  : (location.dy > _barSize.height
-                        ? location.dy - _barSize.height
-                        : 0),
-            ),
-            pressed: false,
-          );
+    final PrismStretchTransform target;
+    if (location == null) {
+      target = PrismStretchTransform.identity;
+    } else {
+      final excessX = location.dx < 0
+          ? location.dx
+          : (location.dx > _barSize.width ? location.dx - _barSize.width : 0.0);
+      final excessY = location.dy < 0
+          ? location.dy
+          : (location.dy > _barSize.height
+                ? location.dy - _barSize.height
+                : 0.0);
+      final dampedX = _housingPullBand.transform(excessX);
+      final dampedY = _housingPullBand.transform(excessY);
+      final ex = (dampedX.abs() / math.max(_barSize.width, 1)).clamp(0.0, 0.14);
+      final ey = (dampedY.abs() / math.max(_barSize.height, 1)).clamp(
+        0.0,
+        0.14,
+      );
+      target = PrismStretchTransform(
+        scaleX: (1 + ex - ey * 0.35).clamp(0.85, 1.16),
+        scaleY: (1 + ey - ex * 0.35).clamp(0.85, 1.16),
+        offset: Offset(dampedX * 0.5, dampedY * 0.5),
+      );
+    }
     final spring = location == null
         ? physics.releaseSpringFor(_barSize).description
         : physics.trackingSpringFor(_barSize).description;
@@ -936,6 +944,8 @@ class _PrismTabBarState extends State<PrismTabBar>
                 final centre = barSize.center(Offset.zero);
                 final pillOnBar = pill.shift(padding.topLeft);
                 final lensOffset = pillOnBar.center - centre;
+                final pillPullX = 1 + (pullX - 1) * 0.25;
+                final pillPullY = 1 + (pullY - 1) * 0.25;
                 final lens = Rect.fromCenter(
                   center:
                       centre +
@@ -944,12 +954,17 @@ class _PrismTabBarState extends State<PrismTabBar>
                         lensOffset.dy * barScale * pullY,
                       ) +
                       pullDrift,
-                  width: pillOnBar.width * lensScale * pullX,
-                  height: pillOnBar.height * lensScale * pullY,
+                  width: pillOnBar.width * lensScale * pillPullX,
+                  height: pillOnBar.height * lensScale * pillPullY,
                 );
                 final barStretch = PrismStretchTransform(
                   scaleX: barScale * pullX,
                   scaleY: barScale * pullY,
+                  offset: pullDrift,
+                );
+                final housingPull = PrismStretchTransform(
+                  scaleX: pullX,
+                  scaleY: pullY,
                   offset: pullDrift,
                 );
                 final ripple = _halo.value;
@@ -1036,52 +1051,58 @@ class _PrismTabBarState extends State<PrismTabBar>
                       ),
                       Positioned.fill(
                         key: const ValueKey('tab-foreground'),
-                        child: Padding(
-                          padding: padding,
-                          child: ContentLensWindow.selection(
-                            scale: barScale,
-                            origin: centre - padding.topLeft,
-                            path: window,
-                            selected: window == null
-                                ? null
-                                : selectedContent(lift),
-                            lens: foregroundPill,
-                            lift: lift,
-                            shape: selectionShape,
-                            refraction: style.refractContent == false
-                                ? 0
-                                : style.contentRefraction ?? 14,
-                            depth: style.contentDepth ?? 11.2,
-                            wrapper: style.refractContent == false ? 0 : 17.5,
-                            chromaticAberration: style.refractContent == false
-                                ? 0
-                                : (lensStyle.chromaticAberration ?? 3.5) *
-                                      (style.rimRefraction ?? 1),
-                            chromaticBand: lensStyle.chromaticBand ?? 4.8,
-                            child: child!,
+                        child: Transform(
+                          transform: housingPull.matrixFor(barSize),
+                          child: Padding(
+                            padding: padding,
+                            child: ContentLensWindow.selection(
+                              scale: barScale,
+                              origin: centre - padding.topLeft,
+                              path: window,
+                              selected: window == null
+                                  ? null
+                                  : selectedContent(lift),
+                              lens: foregroundPill,
+                              lift: lift,
+                              shape: selectionShape,
+                              refraction: style.refractContent == false
+                                  ? 0
+                                  : style.contentRefraction ?? 14,
+                              depth: style.contentDepth ?? 11.2,
+                              wrapper: style.refractContent == false ? 0 : 17.5,
+                              chromaticAberration: style.refractContent == false
+                                  ? 0
+                                  : (lensStyle.chromaticAberration ?? 3.5) *
+                                        (style.rimRefraction ?? 1),
+                              chromaticBand: lensStyle.chromaticBand ?? 4.8,
+                              child: child!,
+                            ),
                           ),
                         ),
                       ),
                       if (badges != null)
                         Positioned.fill(
                           key: const ValueKey('tab-badges'),
-                          child: Padding(
-                            padding: padding,
-                            child: Transform(
-                              transform:
-                                  Matrix4.translationValues(
-                                      centre.dx - padding.left,
-                                      centre.dy - padding.top,
-                                      0,
-                                    )
-                                    ..scaleByDouble(barScale, barScale, 1, 1)
-                                    ..translateByDouble(
-                                      -(centre.dx - padding.left),
-                                      -(centre.dy - padding.top),
-                                      0,
-                                      1,
-                                    ),
-                              child: badges,
+                          child: Transform(
+                            transform: housingPull.matrixFor(barSize),
+                            child: Padding(
+                              padding: padding,
+                              child: Transform(
+                                transform:
+                                    Matrix4.translationValues(
+                                        centre.dx - padding.left,
+                                        centre.dy - padding.top,
+                                        0,
+                                      )
+                                      ..scaleByDouble(barScale, barScale, 1, 1)
+                                      ..translateByDouble(
+                                        -(centre.dx - padding.left),
+                                        -(centre.dy - padding.top),
+                                        0,
+                                        1,
+                                      ),
+                                child: badges,
+                              ),
                             ),
                           ),
                         ),
