@@ -395,7 +395,11 @@ abstract final class NativeMotion {
         bounce: 0.72,
       );
   static const Duration lensDwell = Duration(milliseconds: 220);
-  static const double buttonGlowOpacity = 0.945;
+  static final SpringDescription touchGlowSpread =
+      SpringDescription.withDurationAndBounce(
+        duration: const Duration(milliseconds: 300),
+        bounce: 0,
+      );
   static final SpringDescription buttonGlowIn =
       SpringDescription.withDurationAndBounce(
         duration: const Duration(milliseconds: 120),

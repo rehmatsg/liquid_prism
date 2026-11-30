@@ -137,6 +137,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     duration: NativeMotion.haloRelease,
     value: 1,
   );
+  late final _haloSpread = RetargetablePrismSpring(vsync: this)..value = 1;
   Size _barSize = Size.zero;
   Timer? _lensDwell;
   bool _releaseLensPending = false;
@@ -515,6 +516,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     }
     _pullOrigin = event.localPosition;
     _touch = event.localPosition;
+    _haloSpread.value = 1;
     _fingerSlot = _slotAt(event.localPosition);
     final slot = _fingerSlot.roundToDouble().clamp(
       0.0,
@@ -536,6 +538,12 @@ class _PrismTabBarState extends State<PrismTabBar>
   void _pointerMove(PointerMoveEvent event) {
     if (_pointer != event.pointer || _cancelled) return;
     _touch = event.localPosition;
+    springPrism(
+      _haloSpread,
+      (Offset.zero & _barSize).contains(event.localPosition) ? 1 : 2,
+      NativeMotion.touchGlowSpread,
+      immediate: _reduceMotion,
+    );
     _updatePullStretch(event.localPosition);
   }
 
@@ -683,6 +691,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     _pullDriftX,
     _pullDriftY,
     _halo,
+    _haloSpread,
   ];
 
   @override
@@ -924,6 +933,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                 _pullDriftX,
                 _pullDriftY,
                 _halo,
+                _haloSpread,
 
                 _window,
               ]),
@@ -982,10 +992,21 @@ class _PrismTabBarState extends State<PrismTabBar>
                 final housingMatrix = barStretch.matrixFor(barSize);
                 final ripple = _halo.value;
                 final held = _pointer != null && !_cancelled;
-                final haloLevel = held ? 1.0 : (ripple < 1 ? 1 - ripple : 0.0);
+                final spread = _reduceMotion ? 1.0 : _haloSpread.value;
+                final away = 1 - .5 * (spread - 1).clamp(0.0, 1.0);
+                final haloLevel =
+                    away * (held ? 1.0 : (ripple < 1 ? 1 - ripple : 0.0));
                 final haloScale = held
-                    ? 1.0
-                    : 1 + (NativeMotion.haloReleaseScale - 1) * ripple;
+                    ? spread
+                    : spread +
+                          (NativeMotion.haloReleaseScale - spread) * ripple;
+                final touch = _touch;
+                final haloCentre = touch == null
+                    ? lens.center
+                    : Offset(
+                        touch.dx.clamp(0.0, barSize.width),
+                        touch.dy.clamp(0.0, barSize.height),
+                      );
                 return SizedBox.fromSize(
                   size: barSize,
                   child: Stack(
@@ -1010,7 +1031,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                           child: IgnorePointer(
                             child: CustomPaint(
                               painter: _LensHalo(
-                                _touch ?? lens.center,
+                                haloCentre,
                                 NativeMotion.haloDiameter * haloScale,
                                 NativeMotion.haloOpacity * haloLevel,
                                 NativeMotion.haloBlurRadius * haloScale,

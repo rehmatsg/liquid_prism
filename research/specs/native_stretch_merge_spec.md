@@ -131,3 +131,35 @@ Directly captured on iOS 27.1 (Build 24A94232) via `testToolbarMerge` and `testT
   The five-tab bar reproduces the same strain per point on both axes, so the rate does not depend on bar width. Fitted law: strain accumulates at `3.0e-5` per point while the pointer is still over the platter's resting bounds along that axis (measured from the touch-down point to the edge it is heading for) and at `1.13e-4` per point beyond that edge (`9.5e-5` for the 48 × 162 vertical rail). `sx = s0 + ex − ey`, `sy = s0 + ey − ex`, `drift = sign · (ex · width, ey · height)`.
 - **Pill overshoot**: the lens passes the first or last slot by about `4.2 pt` at a `60 pt` excess for both 88.7 pt and 66 pt slots, fitted as `excess / (1 + 0.22 · excess)` in points.
 - **Lens rim on dark content**: over a pure black backdrop the lifted lens rim reads `(0, 0, 0)`; its highlights are refracted backdrop, not an added glint. Liquid Prism scales the lens rim light by backdrop luminance to match.
+
+## 5. Native touch glow (`_UIFlexInteractionGlowContainerView`)
+
+Captured with `testGlow` (modes `glow-dark`, `glow-light`) on iOS 27.1: the probe samples the glow container's layer tree every 25 ms while XCUITest holds and drags interactive glass of three sizes.
+
+The container clips to the glass and holds two white layers, each with a `vibrantColorMatrix` filter: a fill that covers the element and a square halo that follows the touch. Dark and light report identical layer values; the appearance difference comes from the colour matrix and, in light, from display headroom.
+
+| Element (rest) | Fill opacity | Halo opacity | Halo diameter (rest) |
+| --- | --- | --- | --- |
+| 44 × 44 circle | 1.000 | 1.000 | 66 |
+| 140 × 48 capsule | 0.966 | 0.297 | 72 |
+| 300 × 60 capsule | 0.862 | 0.286 | 90 |
+| 274 × 62 tab bar (earlier capture) | 0.845 | 0.284 | 93 |
+
+Fitted rules, with `tShort = clamp((shortestSide − 44) / 116, 0, 1)`:
+
+- Fill opacity `= 1 − tShort`. Nothing taller than 62 pt was captured, so Liquid Prism floors it at 0.3.
+- Halo opacity `= 1` when the longest side is at most 80 pt, otherwise `lerp(0.30, 0.19, tShort)`.
+- Halo diameter `= 1.5 × shortestSide`, scaled with the element's press scale.
+- The halo centre is the touch point in the element's coordinates, clamped to its bounds.
+- When the touch leaves the bounds the halo scales to 2 and its opacity halves, over about 0.3 s.
+- On release the halo scales toward 4 while fill and halo fade to 0 in about 0.45 s. Onset takes about 0.1 s.
+
+Held dark-mode screenshots against `research/benchmarks/touch_glow_main.dart`, luminance across the element at three quarters of its height:
+
+| Element | Native | Liquid Prism |
+| --- | --- | --- |
+| 44 circle, touch at centre | 120, 119, 121, 123, 121, 118, 120 | 113, 116, 118, 119, 118, 116, 113 |
+| 140 capsule, touch at 20% | 67, 68, 65, 59, 52, 47, 46 | 64, 66, 63, 57, 51, 46, 44 |
+| 300 capsule, touch at 20% | 63, 68, 60, 50, 45, 45, 45 | 60, 64, 57, 47, 43, 42, 42 |
+
+In light mode the simulator screenshot is SDR and shows plain white for both; the halo there is drawn above SDR white only when the display reports headroom, which was not captured.

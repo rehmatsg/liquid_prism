@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add the native touch glow to interactive glass: a halo follows the finger, spreads when it leaves the control and blooms on release, with fill and halo strength sized like the native ones. The tab bar halo follows the same edge rules.
+
 ## 1.1.0
 
 - Add rubber-band stretch physics (`PrismStretchPhysics`, `PrismRubberBand`) and liquid glass merging for grouped surfaces.
