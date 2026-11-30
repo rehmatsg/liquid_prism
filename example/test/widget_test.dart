@@ -82,7 +82,7 @@ void main() {
     );
     expect(title.right, lessThanOrEqualTo(466 - 84));
     await tab(tester, 'Library');
-    expect(find.text('11 components'), findsOneWidget);
+    expect(find.text('12 components'), findsOneWidget);
     await press(tester, 'Explore Tab Bars');
     expect(tester.takeException(), isNull);
   });
@@ -117,12 +117,15 @@ void main() {
       await tester.pumpWidget(const PrismExample());
       expect(find.byKey(const ValueKey('page-title:Explore')), findsOneWidget);
       await tab(tester, 'Library');
-      expect(find.text('11 components'), findsOneWidget);
+      expect(find.text('12 components'), findsOneWidget);
       for (final info in components) {
         await press(tester, 'Explore ${info.title}');
         expect(
           find.text('LIVE PREVIEW'),
-          info.kind == ComponentKind.surfaces ? findsNothing : findsOneWidget,
+          info.kind == ComponentKind.surfaces ||
+                  info.kind == ComponentKind.stretchMerge
+              ? findsNothing
+              : findsOneWidget,
         );
         expect(
           find.byKey(ValueKey('page-title:${info.title}')),
@@ -146,7 +149,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Nothing here just yet.'), findsOneWidget);
       await press(tester, 'Reset library search');
-      expect(find.text('11 components'), findsOneWidget);
+      expect(find.text('12 components'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

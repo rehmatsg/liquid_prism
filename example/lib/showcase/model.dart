@@ -100,6 +100,9 @@ enum ComponentKind {
   /// Glass surfaces and materials.
   surfaces,
 
+  /// Rubber-band stretch physics and liquid glass merging.
+  stretchMerge,
+
   /// Buttons and press feedback.
   buttons,
 
@@ -183,7 +186,24 @@ const components = [
     details: [
       ('PrismSurface', 'Any shape, with your content on top'),
       ('PrismGlass', 'Regular, clear, tinted and identity variants'),
-      ('PrismGroup', 'Nearby surfaces share one pass'),
+      ('PrismGroup', 'Shares passes and smoothly merges nearby glass'),
+    ],
+  ),
+  ComponentInfo(
+    ComponentKind.stretchMerge,
+    'Stretch & Merge',
+    'Rubber-band physics and liquid glass fusion.',
+    CupertinoIcons.drop_fill,
+    Color(0xFFFF2D55),
+    description:
+        'Drag glass elements close inside a PrismGroup to watch them fuse '
+        'with smooth color blending, or stretch glass and non-glass surfaces '
+        'with reusable iOS rubber-band physics.',
+    details: [
+      ('PrismGroup(spacing:)', 'Smooth SDF liquid merging with seamless tints'),
+      ('PrismStretch', 'Reusable rubber-band stretch for glass and sheets'),
+      ('PrismRubberBand', 'Exact iOS hyperbolic over-drag resistance math'),
+      ('PrismStretchPhysics', 'Native size-adaptive springs and presets'),
     ],
   ),
   ComponentInfo(

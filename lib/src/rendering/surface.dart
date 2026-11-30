@@ -317,7 +317,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     );
     final shader = _shader;
     final press = PrismPressFeedback.of(context);
-    final pressScale = PrismPressFeedback.scaleOf(context);
+    final pressStretch = PrismPressFeedback.stretchOf(context);
 
     final content = PrismPressFeedback(
       progress: press,
@@ -354,7 +354,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
                   recipe.kind == 1 &&
                   widget.role == PrismRole.surface,
               press: press,
-              scale: pressScale,
+              stretch: pressStretch,
               group: PrismGroupScope.of(context),
               pixelRatio: MediaQuery.devicePixelRatioOf(context),
               child: ClipPath(
@@ -401,9 +401,17 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     );
 
     return shader == null
-        ? Transform.scale(
-            scale: pressScale,
-            child: Opacity(opacity: recipe.presence, child: glass),
+        ? Transform.translate(
+            offset: pressStretch.offset,
+            child: Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.diagonal3Values(
+                pressStretch.scaleX,
+                pressStretch.scaleY,
+                1,
+              ),
+              child: Opacity(opacity: recipe.presence, child: glass),
+            ),
           )
         : glass;
   }

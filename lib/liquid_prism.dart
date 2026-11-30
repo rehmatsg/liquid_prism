@@ -18,6 +18,8 @@ export 'src/controls/prism_segmented_style.dart'
     show PrismSegmentedSizing, PrismSegmentedStyle, PrismSegmentedVariant;
 export 'src/controls/prism_slider.dart' show PrismSlider;
 export 'src/controls/prism_slider_style.dart' show PrismSliderStyle;
+export 'src/controls/prism_stretch_widget.dart'
+    show PrismStretch, PrismStretchBuilder;
 export 'src/controls/prism_switch.dart' show PrismSwitch;
 export 'src/controls/prism_switch_style.dart' show PrismSwitchStyle;
 export 'src/core/prism_badge.dart' show PrismBadge;
@@ -28,6 +30,12 @@ export 'src/core/prism_haptics.dart'
     show PrismHapticComponent, PrismHapticEvent, PrismHapticKind, PrismHaptics;
 export 'src/core/prism_motion.dart'
     show PrismControlMotion, PrismMotion, PrismSpring;
+export 'src/core/prism_stretch.dart'
+    show
+        PrismRubberBand,
+        PrismStretchAxes,
+        PrismStretchPhysics,
+        PrismStretchTransform;
 export 'src/menu/menu.dart' show PrismMenu;
 export 'src/menu/menu_anchor.dart'
     show PrismMenuAnchor, PrismMenuPointAnchor, PrismMenuRectAnchor;

@@ -35,5 +35,6 @@ flutter:
     - shaders/edge_blur.frag
     - shaders/glass.frag
     - shaders/glass_batch.frag
+    - shaders/glass_merge.frag
     - shaders/refresh.frag
     - shaders/tab_content.frag

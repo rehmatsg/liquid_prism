@@ -1,0 +1,250 @@
+import SwiftUI
+import UIKit
+
+@main
+struct StretchMergeApp: App {
+    init() {
+        PrepareStretchMergeInspection()
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootScene()
+        }
+    }
+}
+
+struct RootScene: View {
+    private var mode: String {
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "--mode"), i + 1 < args.count {
+            return args[i + 1]
+        }
+        return "stretch"
+    }
+
+    private var spacing: CGFloat? {
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "--spacing"), i + 1 < args.count, let v = Double(args[i + 1]) {
+            return CGFloat(v)
+        }
+        return nil
+    }
+
+    private var gap: CGFloat {
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "--gap"), i + 1 < args.count, let v = Double(args[i + 1]) {
+            return CGFloat(v)
+        }
+        return 10
+    }
+
+    var body: some View {
+        switch mode {
+        case "stretch":
+            StretchProbeView()
+        case "sheet":
+            SheetRubberBandView()
+        case "merge":
+            MergeProbeView(spacing: spacing, gap: gap)
+        case "merge-tint":
+            MergeTintProbeView(spacing: spacing ?? 40, gap: gap)
+        case "merge-shapes":
+            MergeShapesProbeView(spacing: spacing ?? 40, gap: gap)
+        default:
+            StretchProbeView()
+        }
+    }
+}
+
+struct StretchProbeView: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [Color(white: 0.92), Color(white: 0.85)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+
+            VStack(spacing: 56) {
+                Text("Circle 56")
+                    .font(.caption2)
+                    .frame(width: 56, height: 56)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .accessibilityIdentifier("circle56")
+
+                Text("Capsule 140x48")
+                    .font(.callout)
+                    .frame(width: 140, height: 48)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .accessibilityIdentifier("capsule140")
+
+                Text("Rect 200x100")
+                    .font(.callout)
+                    .frame(width: 200, height: 100)
+                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
+                    .accessibilityIdentifier("rect200")
+
+                Button("Glass Button") {}
+                    .buttonStyle(.glass)
+                    .accessibilityIdentifier("glassButton")
+            }
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(300))
+            DumpStretchMergeSpecs("stretch-initial")
+            StartStretchMergeMotionLog("stretch", 18.0)
+        }
+    }
+}
+
+struct SheetRubberBandView: View {
+    @State private var presented = false
+
+    var body: some View {
+        ZStack {
+            Color(.systemGroupedBackground).ignoresSafeArea()
+            Text("Host")
+        }
+        .sheet(isPresented: $presented) {
+            VStack(spacing: 16) {
+                Text("Sheet Drag Handle")
+                    .font(.headline)
+                    .padding(.top, 24)
+                    .accessibilityIdentifier("sheetHeader")
+                Spacer()
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(.systemBackground))
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(300))
+            presented = true
+            try? await Task.sleep(for: .milliseconds(700))
+            DumpStretchMergeSpecs("sheet-initial")
+            StartStretchMergeMotionLog("sheet", 12.0)
+        }
+    }
+}
+
+struct MergeProbeView: View {
+    let spacing: CGFloat?
+    let gap: CGFloat
+
+    var body: some View {
+        ZStack {
+            Color.white.ignoresSafeArea()
+            VStack(spacing: 0) {
+                ForEach(0..<44, id: \.self) { row in
+                    Rectangle()
+                        .fill(row % 2 == 0 ? Color(white: 0.96) : Color(white: 0.86))
+                        .frame(height: 20)
+                }
+            }
+            .ignoresSafeArea()
+
+            if let spacing {
+                GlassEffectContainer(spacing: spacing) {
+                    HStack(spacing: gap) {
+                        Color.clear
+                            .frame(width: 60, height: 60)
+                            .glassEffect(.regular, in: .circle)
+                            .accessibilityIdentifier("leftCircle")
+                        Color.clear
+                            .frame(width: 60, height: 60)
+                            .glassEffect(.regular, in: .circle)
+                            .accessibilityIdentifier("rightCircle")
+                    }
+                }
+            } else {
+                GlassEffectContainer {
+                    HStack(spacing: gap) {
+                        Color.clear
+                            .frame(width: 60, height: 60)
+                            .glassEffect(.regular, in: .circle)
+                            .accessibilityIdentifier("leftCircle")
+                        Color.clear
+                            .frame(width: 60, height: 60)
+                            .glassEffect(.regular, in: .circle)
+                            .accessibilityIdentifier("rightCircle")
+                    }
+                }
+            }
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(400))
+            let sLabel = spacing.map { String(format: "%.0f", $0) } ?? "default"
+            DumpStretchMergeSpecs("merge-s\(sLabel)-g\(String(format: "%.0f", gap))")
+        }
+    }
+}
+
+struct MergeTintProbeView: View {
+    let spacing: CGFloat
+    let gap: CGFloat
+
+    var body: some View {
+        ZStack {
+            Color.white.ignoresSafeArea()
+            GlassEffectContainer(spacing: spacing) {
+                HStack(spacing: gap) {
+                    Image(systemName: "star.fill")
+                        .font(.title2)
+                        .foregroundStyle(.white)
+                        .frame(width: 60, height: 60)
+                        .glassEffect(.regular.tint(.blue), in: .circle)
+                    Image(systemName: "heart.fill")
+                        .font(.title2)
+                        .foregroundStyle(.white)
+                        .frame(width: 60, height: 60)
+                        .glassEffect(.regular.tint(.pink), in: .circle)
+                }
+            }
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(400))
+            DumpStretchMergeSpecs("merge-tint-s\(String(format: "%.0f", spacing))-g\(String(format: "%.0f", gap))")
+        }
+    }
+}
+
+struct MergeShapesProbeView: View {
+    let spacing: CGFloat
+    let gap: CGFloat
+
+    var body: some View {
+        ZStack {
+            Color.white.ignoresSafeArea()
+            GlassEffectContainer(spacing: spacing) {
+                VStack(spacing: 48) {
+                    HStack(spacing: gap) {
+                        Color.clear
+                            .frame(width: 110, height: 52)
+                            .glassEffect(.regular.interactive(), in: .capsule)
+                            .accessibilityIdentifier("cap1")
+                        Color.clear
+                            .frame(width: 52, height: 52)
+                            .glassEffect(.regular.interactive(), in: .circle)
+                            .accessibilityIdentifier("circ1")
+                    }
+                    HStack(spacing: gap) {
+                        Color.clear
+                            .frame(width: 80, height: 80)
+                            .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                        Color.clear
+                            .frame(width: 80, height: 80)
+                            .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                    }
+                }
+            }
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(400))
+            DumpStretchMergeSpecs("merge-shapes-s\(String(format: "%.0f", spacing))-g\(String(format: "%.0f", gap))")
+            StartStretchMergeMotionLog("merge-interactive", 10.0)
+        }
+    }
+}

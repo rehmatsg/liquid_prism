@@ -696,26 +696,37 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
               Positioned.fill(child: capsule),
               Positioned.fill(
                 child: Builder(
-                  builder: (context) => Transform.scale(
-                    scale: PrismPressFeedback.scaleOf(context),
-                    child: IgnorePointer(
-                      child: ExcludeSemantics(
-                        child: OverflowBox(
-                          alignment: AlignmentDirectional.topStart,
-                          maxWidth: vertical ? null : double.infinity,
-                          maxHeight: vertical ? double.infinity : null,
-                          child: Flex(
-                            direction: vertical
-                                ? Axis.vertical
-                                : Axis.horizontal,
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: badges,
+                  builder: (context) {
+                    final stretch = PrismPressFeedback.stretchOf(context);
+                    return Transform.translate(
+                      offset: stretch.offset,
+                      child: Transform(
+                        alignment: Alignment.center,
+                        transform: Matrix4.diagonal3Values(
+                          stretch.scaleX,
+                          stretch.scaleY,
+                          1,
+                        ),
+                        child: IgnorePointer(
+                          child: ExcludeSemantics(
+                            child: OverflowBox(
+                              alignment: AlignmentDirectional.topStart,
+                              maxWidth: vertical ? null : double.infinity,
+                              maxHeight: vertical ? double.infinity : null,
+                              child: Flex(
+                                direction: vertical
+                                    ? Axis.vertical
+                                    : Axis.horizontal,
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: badges,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -756,24 +767,10 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     double width,
     PrismToolbarStyle appearance,
     PrismThemeData theme,
-  ) {
-    final customMotion = appearance.motion ?? theme.motion;
-    return PrismPressable.feedback(
-      motion: customMotion,
-      child: Builder(
-        builder: (context) {
-          final scale = PrismPressFeedback.scaleOf(context);
-          return PrismPressFeedback(
-            progress: PrismPressFeedback.of(context),
-            scale: customMotion == null && width > 0
-                ? 1 + (scale - 1) * (16 / width / .1126)
-                : scale,
-            child: capsule,
-          );
-        },
-      ),
-    );
-  }
+  ) => PrismPressable.feedback(
+    motion: appearance.motion ?? theme.motion,
+    child: capsule,
+  );
 
   Widget _badge(
     _ToolbarEntry entry,

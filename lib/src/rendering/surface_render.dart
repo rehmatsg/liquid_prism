@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
+import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/layer_transform.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
@@ -238,7 +239,7 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
     required this.bleed,
     required this.sizedLens,
     required this.press,
-    required this.scale,
+    required this.stretch,
     required this.group,
     required this.pixelRatio,
     super.child,
@@ -251,7 +252,7 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
   final double bleed;
   final bool sizedLens;
   final double press;
-  final double scale;
+  final PrismStretchTransform stretch;
   final PrismGroupData? group;
   final double pixelRatio;
   @override
@@ -265,7 +266,7 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
         bleed,
         sizedLens,
         press,
-        scale,
+        stretch,
         pixelRatio,
         group,
       );
@@ -284,7 +285,7 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
       ..bleed = bleed
       ..sizedLens = sizedLens
       ..press = press
-      ..scale = scale
+      ..stretch = stretch
       ..group = group
       ..pixelRatio = pixelRatio;
   }
@@ -301,7 +302,7 @@ class RenderPrismSurface extends RenderProxyBox {
     this._bleed,
     this.sizedLens,
     this.press,
-    this._scale,
+    this._stretch,
     this.pixelRatio,
     this._group,
   ) {
@@ -423,21 +424,16 @@ class RenderPrismSurface extends RenderProxyBox {
 
   double press;
 
-  double _scale;
-  double get scale => _scale;
-  set scale(double value) {
-    if (value == _scale) return;
-    _scale = value;
+  PrismStretchTransform _stretch;
+  PrismStretchTransform get stretch => _stretch;
+  set stretch(PrismStretchTransform value) {
+    if (value == _stretch) return;
+    _stretch = value;
     markNeedsPaint();
   }
 
-  Matrix4? get _scaleTransform {
-    if (_scale == 1) return null;
-    final center = size.center(Offset.zero);
-    return Matrix4.translationValues(center.dx, center.dy, 0)
-      ..scaleByDouble(_scale, _scale, 1, 1)
-      ..translateByDouble(-center.dx, -center.dy, 0, 1);
-  }
+  Matrix4? get _scaleTransform =>
+      _stretch.isIdentity ? null : _stretch.matrixFor(size);
 
   Matrix4 glassTransform([Matrix4? globalTransform]) {
     final transform = globalTransform ?? getTransformTo(null);
@@ -728,6 +724,7 @@ class PrismSurfaceLayer extends ContainerLayer {
     }(), 'raster transform diagnostics must complete');
     final group = owner._group;
     if (group == null && !owner.onScreen(this)) return;
+    if (group != null && group.merged.containsKey(owner)) return;
     final batch = group?.prepared[owner];
     final backdrop = filter!;
     if (batch == null) {
@@ -825,7 +822,9 @@ class PrismFrostLayer extends ContainerLayer {
     if (owner == null || !owner.attached) return;
     final group = owner._group;
     if (group != null &&
-        (group.prepared[owner] != null || group.shared.contains(owner))) {
+        (group.prepared[owner] != null ||
+            group.merged.containsKey(owner) ||
+            group.shared.contains(owner))) {
       return;
     }
     if (!owner.onScreen(this)) return;
@@ -1000,6 +999,14 @@ class PrismSurfaceShadowLayer extends ContainerLayer {
     final group = glass._group;
     if (group == null) {
       addChildrenToScene(builder);
+      return;
+    }
+    if (group.merged[glass] case final cluster?) {
+      if (!cluster.rendered) {
+        cluster
+          ..rendered = true
+          ..paint(builder, glass, glass._paintOffset);
+      }
       return;
     }
     if (group.prepared.containsKey(glass)) return;

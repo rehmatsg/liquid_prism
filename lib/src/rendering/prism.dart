@@ -20,11 +20,13 @@ abstract final class Prism {
 abstract final class PrismShaderCache {
   static ui.FragmentProgram? get program => _program;
   static ui.FragmentProgram? get batchProgram => _batchProgram;
+  static ui.FragmentProgram? get mergeProgram => _mergeProgram;
   static ui.FragmentProgram? get edgeProgram => _edgeProgram;
   static ui.FragmentProgram? get fillProgram => _fillProgram;
   static ui.Image? get linearSampler => _linearSampler;
   static ui.FragmentProgram? _program;
   static ui.FragmentProgram? _batchProgram;
+  static ui.FragmentProgram? _mergeProgram;
   static ui.FragmentProgram? _edgeProgram;
   static ui.FragmentProgram? _fillProgram;
   static ui.FragmentShader? _fillShader;
@@ -91,6 +93,13 @@ abstract final class PrismShaderCache {
         );
       } on Object catch (error) {
         debugPrint('RawPrismSurface: shared optical pass unavailable: $error');
+      }
+      try {
+        _mergeProgram = await ui.FragmentProgram.fromAsset(
+          'packages/liquid_prism/shaders/glass_merge.frag',
+        );
+      } on Object catch (error) {
+        debugPrint('RawPrismSurface: merge optical pass unavailable: $error');
       }
       try {
         _edgeProgram ??= await ui.FragmentProgram.fromAsset(
