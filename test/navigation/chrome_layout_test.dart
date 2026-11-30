@@ -1064,6 +1064,44 @@ void main() {
       expect(titleSize(), 28);
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+    testWidgets('a sheet keeps its page when a fold changes the rail', (
+      tester,
+    ) async {
+      var mounts = 0;
+      Widget sheet(double width) => CupertinoApp(
+        home: Center(
+          child: SizedBox(
+            width: width,
+            child: PrismScaffold(
+              sheet: true,
+              title: const Text('Preferences'),
+              body: _MountProbe(onMount: () => mounts++),
+            ),
+          ),
+        ),
+      );
+      const inner = (
+        size: Size(951, 669),
+        padding: FakeViewPadding(right: 84, bottom: 34),
+      );
+      const outer = (
+        size: Size(466, 678),
+        padding: FakeViewPadding(top: 62, bottom: 34),
+      );
+      final steps = [
+        (window: inner, width: 951.0),
+        (window: outer, width: 466.0),
+        (window: inner, width: 653.0),
+        (window: inner, width: 951.0),
+      ];
+      for (final step in steps) {
+        window(tester, step.window);
+        await tester.pumpWidget(sheet(step.width));
+        await tester.pump();
+        expect(mounts, 1, reason: '${step.window.size} at ${step.width}');
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
     testWidgets(
       'a short inline title stays centered beside a corner status bar',
       (tester) async {
@@ -1627,4 +1665,23 @@ class _ContentAlignmentApp extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _MountProbe extends StatefulWidget {
+  const new({required this.onMount});
+  final VoidCallback onMount;
+
+  @override
+  State<_MountProbe> createState() => _MountProbeState();
+}
+
+class _MountProbeState extends State<_MountProbe> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onMount();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
 }
