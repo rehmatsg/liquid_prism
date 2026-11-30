@@ -1081,55 +1081,69 @@ class _LiquidMergeAndStretchDemoState
         allowDown: false,
         allowLeft: false,
         allowRight: false,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.cell,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.secondaryLabel.withValues(alpha: .35),
-                      borderRadius: BorderRadius.circular(2.5),
-                    ),
-                    child: const SizedBox(width: 38, height: 5),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: -64,
+              height: 68,
+              child: ColoredBox(color: colors.cell),
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.cell,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors.secondaryLabel.withValues(alpha: .35),
+                          borderRadius: BorderRadius.circular(2.5),
+                        ),
+                        child: const SizedBox(width: 38, height: 5),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        'Stretchable Bottom Sheet',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: colors.label,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Drag upwards to feel direct iOS rubber-band '
+                        'resistance powered by PrismStretchPhysics.sheet.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: colors.secondaryLabel,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      PrismButton(
+                        label: 'Close sheet',
+                        variant: PrismButtonVariant.prominent,
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        child: const Text('Done'),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Stretchable Bottom Sheet',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: colors.label,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Drag upwards to feel iOS rubber-band resistance powered '
-                    'by PrismStretchPhysics.sheet & PrismRubberBand.sheet.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: colors.secondaryLabel,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  PrismButton(
-                    label: 'Close sheet',
-                    variant: PrismButtonVariant.prominent,
-                    onPressed: () => Navigator.of(sheetContext).pop(),
-                    child: const Text('Done'),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

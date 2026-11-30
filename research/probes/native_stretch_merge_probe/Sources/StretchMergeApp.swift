@@ -51,6 +51,10 @@ struct RootScene: View {
             MergeTintProbeView(spacing: spacing ?? 40, gap: gap)
         case "merge-shapes":
             MergeShapesProbeView(spacing: spacing ?? 40, gap: gap)
+        case "toolbar-merge":
+            ToolbarMergeProbeView()
+        case "tab-stretch":
+            TabStretchProbeView()
         default:
             StretchProbeView()
         }
@@ -245,6 +249,73 @@ struct MergeShapesProbeView: View {
             try? await Task.sleep(for: .milliseconds(400))
             DumpStretchMergeSpecs("merge-shapes-s\(String(format: "%.0f", spacing))-g\(String(format: "%.0f", gap))")
             StartStretchMergeMotionLog("merge-interactive", 10.0)
+        }
+    }
+}
+
+struct ToolbarMergeProbeView: View {
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                LinearGradient(
+                    colors: [Color(white: 0.94), Color(white: 0.86)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
+                Text("Toolbar Merge Probe")
+            }
+            .navigationTitle("Toolbar")
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {} label: { Image(systemName: "star") }
+                        .accessibilityIdentifier("tbStar")
+                    Button {} label: { Image(systemName: "heart") }
+                        .accessibilityIdentifier("tbHeart")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {} label: { Image(systemName: "plus") }
+                        .accessibilityIdentifier("tbPlus")
+                }
+                ToolbarItemGroup(placement: .bottomBar) {
+                    Button {} label: { Image(systemName: "pencil") }
+                        .accessibilityIdentifier("bbPencil")
+                    Button {} label: { Image(systemName: "trash") }
+                        .accessibilityIdentifier("bbTrash")
+                }
+                ToolbarItem(placement: .bottomBar) {
+                    Button {} label: { Image(systemName: "square.and.arrow.up") }
+                        .accessibilityIdentifier("bbShare")
+                }
+            }
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(500))
+            DumpStretchMergeSpecs("toolbar-rest")
+            StartStretchMergeMotionLog("toolbar-merge", 10.0)
+        }
+    }
+}
+
+struct TabStretchProbeView: View {
+    @State private var selection = 0
+
+    var body: some View {
+        TabView(selection: $selection) {
+            Color(white: 0.92).ignoresSafeArea()
+                .tabItem { Label("First", systemImage: "house") }
+                .tag(0)
+            Color(white: 0.92).ignoresSafeArea()
+                .tabItem { Label("Second", systemImage: "star") }
+                .tag(1)
+            Color(white: 0.92).ignoresSafeArea()
+                .tabItem { Label("Third", systemImage: "person") }
+                .tag(2)
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(500))
+            DumpStretchMergeSpecs("tab-rest")
+            StartStretchMergeMotionLog("tab-stretch", 14.0)
         }
     }
 }

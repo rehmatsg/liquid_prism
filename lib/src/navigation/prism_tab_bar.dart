@@ -17,6 +17,7 @@ import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
+import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_reselection.dart';
@@ -127,11 +128,16 @@ class _PrismTabBarState extends State<PrismTabBar>
   bool _trackingDeformation = false;
   double? _deformationTarget;
 
+  late final _pullScaleX = RetargetablePrismSpring(vsync: this)..value = 1;
+  late final _pullScaleY = RetargetablePrismSpring(vsync: this)..value = 1;
+  late final _pullDriftX = RetargetablePrismSpring(vsync: this);
+  late final _pullDriftY = RetargetablePrismSpring(vsync: this);
   late final _halo = AnimationController(
     vsync: this,
     duration: NativeMotion.haloRelease,
     value: 1,
   );
+  Size _barSize = Size.zero;
   Timer? _lensDwell;
   bool _releaseLensPending = false;
 
@@ -349,6 +355,10 @@ class _PrismTabBarState extends State<PrismTabBar>
     _glow.value = 0;
     _stretch.value = 0;
     _crossStretch.value = 0;
+    _pullScaleX.value = 1;
+    _pullScaleY.value = 1;
+    _pullDriftX.value = 0;
+    _pullDriftY.value = 0;
     _trackingDeformation = false;
     _deformationTarget = null;
     _stretchTarget = 0;
@@ -520,6 +530,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     _contacts.remove(event.pointer);
     if (_pointer != event.pointer) return;
     _pointer = null;
+    _updatePullStretch(null);
     _feedback(false, finishLift: event is PointerUpEvent && !_cancelled);
     if (event is PointerCancelEvent) {
       _cancelled = true;
@@ -529,10 +540,64 @@ class _PrismTabBarState extends State<PrismTabBar>
     _updateWindow();
   }
 
-  double _resisted(double value, double maximum) {
-    final bound = value.clamp(0.0, maximum);
-    final excess = value - bound;
-    return bound + excess / (1 + excess.abs() * 8);
+  static const _tabRubberBand = PrismRubberBand(limit: 0.24);
+
+  double _resisted(double value, double maximum) =>
+      _tabRubberBand.clamp(value, 0, maximum);
+
+  void _updatePullStretch(Offset? location) {
+    if (!_spatial || _barSize.isEmpty) return;
+    final physics = _motion.resolveStretch();
+    final target = location == null
+        ? PrismStretchTransform.identity
+        : physics.evaluate(
+            _barSize,
+            Offset(
+              location.dx < 0
+                  ? location.dx
+                  : (location.dx > _barSize.width
+                        ? location.dx - _barSize.width
+                        : 0),
+              location.dy < 0
+                  ? location.dy
+                  : (location.dy > _barSize.height
+                        ? location.dy - _barSize.height
+                        : 0),
+            ),
+            pressed: false,
+          );
+    final spring = location == null
+        ? physics.releaseSpringFor(_barSize).description
+        : physics.trackingSpringFor(_barSize).description;
+    final driftPrecision = PrismSettle.precision(pixelsPerUnit: _pixelRatio);
+    springPrism(
+      _pullScaleX,
+      target.scaleX,
+      spring,
+      immediate: _reduceMotion,
+      precision: _barPrecision,
+    );
+    springPrism(
+      _pullScaleY,
+      target.scaleY,
+      spring,
+      immediate: _reduceMotion,
+      precision: _barPrecision,
+    );
+    springPrism(
+      _pullDriftX,
+      target.offset.dx,
+      spring,
+      immediate: _reduceMotion,
+      precision: driftPrecision,
+    );
+    springPrism(
+      _pullDriftY,
+      target.offset.dy,
+      spring,
+      immediate: _reduceMotion,
+      precision: driftPrecision,
+    );
   }
 
   void _drag(Offset location) {
@@ -541,6 +606,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     _dragging = true;
     _trackingDeformation = true;
     _fingerSlot = _slotAt(location);
+    _updatePullStretch(location);
     if (_reduceMotion) {
       _position.value = _fingerSlot;
     } else {
@@ -554,6 +620,7 @@ class _PrismTabBarState extends State<PrismTabBar>
   }
 
   void _dragEnd(DragEndDetails details) {
+    _updatePullStretch(null);
     if (_cancelled || !_dragging) {
       _settle();
       return;
@@ -590,6 +657,10 @@ class _PrismTabBarState extends State<PrismTabBar>
     _glow,
     _stretch,
     _crossStretch,
+    _pullScaleX,
+    _pullScaleY,
+    _pullDriftX,
+    _pullDriftY,
     _halo,
   ];
 
@@ -706,6 +777,7 @@ class _PrismTabBarState extends State<PrismTabBar>
         final barSize = vertical
             ? Size(height + padding.horizontal, barWidth)
             : Size(barWidth, height + padding.vertical);
+        _barSize = barSize;
         final content = ValueListenableBuilder<bool>(
           valueListenable: _window,
           builder: (context, window, _) => Flex(
@@ -825,6 +897,10 @@ class _PrismTabBarState extends State<PrismTabBar>
                 _glow,
                 _stretch,
                 _crossStretch,
+                _pullScaleX,
+                _pullScaleY,
+                _pullDriftX,
+                _pullDriftY,
                 _halo,
 
                 _window,
@@ -833,6 +909,9 @@ class _PrismTabBarState extends State<PrismTabBar>
               builder: (context, child) {
                 final lift = _lift.value.clamp(0.0, 1.0);
                 final deformation = _stretch.value.clamp(-.24, .24);
+                final pullX = _pullScaleX.value;
+                final pullY = _pullScaleY.value;
+                final pullDrift = Offset(_pullDriftX.value, _pullDriftY.value);
                 final inset = NativeMotion.lensInset * lift * _liftFactor;
                 final along = (width + 8 + 2 * inset) * (1 + deformation);
                 final across =
@@ -856,10 +935,22 @@ class _PrismTabBarState extends State<PrismTabBar>
                     : null;
                 final centre = barSize.center(Offset.zero);
                 final pillOnBar = pill.shift(padding.topLeft);
+                final lensOffset = pillOnBar.center - centre;
                 final lens = Rect.fromCenter(
-                  center: centre + (pillOnBar.center - centre) * barScale,
-                  width: pillOnBar.width * lensScale,
-                  height: pillOnBar.height * lensScale,
+                  center:
+                      centre +
+                      Offset(
+                        lensOffset.dx * barScale * pullX,
+                        lensOffset.dy * barScale * pullY,
+                      ) +
+                      pullDrift,
+                  width: pillOnBar.width * lensScale * pullX,
+                  height: pillOnBar.height * lensScale * pullY,
+                );
+                final barStretch = PrismStretchTransform(
+                  scaleX: barScale * pullX,
+                  scaleY: barScale * pullY,
+                  offset: pullDrift,
                 );
                 final ripple = _halo.value;
                 final held = _pointer != null && !_cancelled;
@@ -876,6 +967,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                         progress:
                             _glow.value.clamp(0, 1) * NativeMotion.glowOpacity,
                         scale: barScale,
+                        stretch: barStretch,
                         child: RawPrismSurface(
                           glass: style.glass,
                           optics: style.optics,

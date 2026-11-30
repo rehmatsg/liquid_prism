@@ -108,4 +108,12 @@ float d = min(d1, d2) - h * h * kEff * 0.25;
 
 ### Tint blending improvement over native
 
-Native `GlassEffectContainer` switches abruptly between two differently tinted elements at the SDF Voronoi midpoint (`merge-tint-s40-g8.png`), creating a harsh seam in the liquid bridge. Liquid Prism instead blends per-member optical properties (tint color, tint matrix, tint weight, face fill, press glow) across the bridge using continuous smooth-min blend weights derived from the SDF distances, producing seamless color gradients through the liquid neck.
+Native `GlassEffectContainer` switches abruptly between two differently tinted elements at the SDF Voronoi midpoint (`merge-tint-s40-g8.png`), creating a harsh seam in the liquid bridge. Liquid Prism instead blends per-member graded face colors in perceptual Oklab space using proximity-gated exponential softmax SDF weights (`tau = max(spacing * 0.9, 14)`), producing luminous, seam-free color gradients through the liquid neck with zero bleed when separated.
+
+## 4. Native toolbar merging and tab bar rubber-band stretch
+
+Directly captured on iOS 27.1 (Build 24A94232) via `testToolbarMerge` and `testTabStretch`:
+
+- **Toolbar groups**: All toolbar capsules in a navigation/bottom bar share a single `CASDFLayer` with `smoothness = 12.0` (`operation = "union"` per capsule). At rest, adjacent capsules are separated by `8–14 pt` (`>= smoothness / 2 = 6 pt`); when one capsule grows on press/hold (`+8 pt` per side), the gap drops below `6 pt` and the capsules smoothly kiss/merge.
+- **Tab bar pull-outside stretch**: Pulling the tab pill past the start/end or cross-axis outside `_UITabBarItemPlatterView` rubber-bands the pill past the endpoint and stretches/drifts the entire tab bar housing toward the pointer (e.g. pulling `-90 pt` past top stretches height `+2.5 pt`, shifts `-2.5 pt` along axis, and compresses cross-axis `-1.0 pt`; pulling `-90 pt` cross-axis stretches width `+1.0 pt` and shifts `-1.0 pt` toward the pointer).
+

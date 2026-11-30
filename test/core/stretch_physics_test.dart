@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/controls/prism_pressable.dart'
+    show PrismPressFeedback;
 
 import '../support/rendering.dart';
 
@@ -113,17 +115,23 @@ void main() {
       },
     );
 
-    test('sheet preset stretches vertically without drifting bottom edge', () {
+    test('sheet preset lifts vertically with direct rubber-band tracking', () {
       const sheet = PrismStretchPhysics.sheet;
+      expect(sheet.directTracking, isTrue);
+      expect(sheet.crossAxisCompression, 0);
       final pulled = sheet.evaluate(
         const Size(390, 400),
         const Offset(80, -120),
         pressed: false,
       );
-      expect(pulled.scaleY, greaterThan(1.03));
-      expect(pulled.scaleY, lessThan(1 + sheet.maxStretch));
-      expect(pulled.scaleX, lessThan(1));
-      expect(pulled.offset, Offset.zero);
+      expect(pulled.scaleX, 1);
+      expect(pulled.scaleY, greaterThan(1));
+      expect(pulled.scaleY, lessThanOrEqualTo(1 + sheet.maxStretch));
+      expect(pulled.offset.dx, 0);
+      expect(
+        pulled.offset.dy,
+        closeTo(PrismRubberBand.sheet.transform(-120), 1e-6),
+      );
       expect(
         PrismStretchPhysics.none.evaluate(
           const Size(100, 100),
@@ -164,17 +172,16 @@ void main() {
       final restingRect = tester.getRect(find.byKey(sheetKey));
       final gesture = await tester.startGesture(restingRect.center);
       await gesture.moveBy(const Offset(0, -120));
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       final stretchedRect = tester.getRect(find.byKey(sheetKey));
-      expect(stretchedRect.height, greaterThan(restingRect.height + 8));
-      expect(stretchedRect.top, lessThan(restingRect.top - 8));
-      expect(stretchedRect.bottom, closeTo(restingRect.bottom, 0.5));
+      expect(stretchedRect.top, lessThan(restingRect.top - 20));
+      expect(stretchedRect.width, closeTo(restingRect.width, 0.1));
 
       await gesture.up();
       await tester.pumpAndSettle();
       final settledRect = tester.getRect(find.byKey(sheetKey));
-      expect(settledRect.height, closeTo(restingRect.height, 0.5));
+      expect(settledRect.top, closeTo(restingRect.top, 0.5));
 
       final downGesture = await tester.startGesture(restingRect.center);
       await downGesture.moveBy(const Offset(0, 120));
@@ -204,22 +211,16 @@ void main() {
         ),
       );
       await tester.pumpWidget(build(Offset.zero));
-      final restHeight = tester.getRect(find.byKey(cardKey)).height;
+      final restTop = tester.getRect(find.byKey(cardKey)).top;
 
       await tester.pumpWidget(build(const Offset(0, -100)));
-      await tester.pumpAndSettle();
-      expect(
-        tester.getRect(find.byKey(cardKey)).height,
-        greaterThan(restHeight),
-      );
+      await tester.pump();
+      expect(tester.getRect(find.byKey(cardKey)).top, lessThan(restTop - 15));
       expect(reported, isNotEmpty);
 
       await tester.pumpWidget(build(Offset.zero));
       await tester.pumpAndSettle();
-      expect(
-        tester.getRect(find.byKey(cardKey)).height,
-        closeTo(restHeight, 0.5),
-      );
+      expect(tester.getRect(find.byKey(cardKey)).top, closeTo(restTop, 0.5));
     });
 
     testWidgets(
@@ -258,6 +259,92 @@ void main() {
           math.max((released.width - 56).abs(), (released.height - 56).abs()),
           lessThan(0.2),
         );
+      },
+    );
+
+    testWidgets(
+      'multi-group PrismToolbar wraps groups in PrismGroup(spacing: 12)',
+      (tester) async {
+        await tester.pumpWidget(
+          glassHarness(
+            imageKey: GlobalKey(),
+            child: PrismToolbar(
+              content: [
+                PrismToolbarGroup(
+                  items: [
+                    PrismToolbarItem(
+                      icon: const SizedBox(width: 20, height: 20),
+                      label: 'Star',
+                      onPressed: () {},
+                    ),
+                  ],
+                ),
+                PrismToolbarGroup(
+                  items: [
+                    PrismToolbarItem(
+                      icon: const SizedBox(width: 20, height: 20),
+                      label: 'Plus',
+                      onPressed: () {},
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+        final group = tester.widget<PrismGroup>(
+          find.descendant(
+            of: find.byType(PrismToolbar),
+            matching: find.byType(PrismGroup),
+          ),
+        );
+        expect(group.spacing, 12);
+      },
+    );
+
+    testWidgets(
+      'PrismTabBar rubber-band stretches when pulled outside bounds',
+      (tester) async {
+        var selected = 0;
+        await tester.pumpWidget(
+          glassHarness(
+            imageKey: GlobalKey(),
+            child: PrismTabBar(
+              selectedIndex: selected,
+              onSelected: (index) => selected = index,
+              tabs: const [
+                PrismTab(icon: SizedBox(width: 20, height: 20), label: 'First'),
+                PrismTab(
+                  icon: SizedBox(width: 20, height: 20),
+                  label: 'Second',
+                ),
+                PrismTab(icon: SizedBox(width: 20, height: 20), label: 'Third'),
+              ],
+            ),
+          ),
+        );
+
+        final bar = find.byType(PrismTabBar);
+        final restRect = tester.getRect(bar);
+        final gesture = await tester.startGesture(
+          Offset(restRect.left + 30, restRect.center.dy),
+        );
+        await gesture.moveBy(const Offset(-140, 0));
+        await tester.pumpAndSettle();
+
+        final feedback = tester.widget<PrismPressFeedback>(
+          find
+              .descendant(of: bar, matching: find.byType(PrismPressFeedback))
+              .first,
+        );
+        expect(
+          feedback.effectiveStretch.scaleX,
+          greaterThan(feedback.effectiveStretch.scaleY),
+        );
+        expect(feedback.effectiveStretch.offset.dx, lessThan(0));
+
+        await gesture.up();
+        await tester.pumpAndSettle();
       },
     );
   });

@@ -169,4 +169,85 @@ final class StretchMergeTests: XCTestCase {
         shot("merge-shapes-s40-g10")
         app2.terminate()
     }
+
+    func testToolbarMerge() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--mode", "toolbar-merge"]
+        app.launch()
+        sleep(2)
+        shot("toolbar-rest")
+
+        let window = app.windows.firstMatch
+        let plus = app.buttons["tbPlus"]
+        if plus.waitForExistence(timeout: 3) {
+            let f = plus.frame
+            let start = window.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: f.midX, dy: f.midY))
+            let pullLeft = window.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: f.midX - 50, dy: f.midY))
+            start.press(forDuration: 0.6, thenDragTo: pullLeft, withVelocity: 80, thenHoldForDuration: 0.8)
+            shot("toolbar-after")
+        }
+        let share = app.buttons["bbShare"]
+        if share.waitForExistence(timeout: 3) {
+            let f = share.frame
+            let start = window.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: f.midX, dy: f.midY))
+            let pullLeft = window.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: f.midX - 50, dy: f.midY))
+            start.press(forDuration: 0.6, thenDragTo: pullLeft, withVelocity: 80, thenHoldForDuration: 0.8)
+        }
+        sleep(2)
+        app.terminate()
+    }
+
+    func testTabStretch() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--mode", "tab-stretch"]
+        app.launch()
+        sleep(2)
+
+        let window = app.windows.firstMatch
+        let first = app.buttons["First"]
+        let third = app.buttons["Third"]
+        XCTAssertTrue(first.waitForExistence(timeout: 3))
+        XCTAssertTrue(third.waitForExistence(timeout: 3))
+        let f1 = first.frame
+        let f3 = third.frame
+        let isVertical = abs(f3.midY - f1.midY) > abs(f3.midX - f1.midX)
+        let start = window.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: f1.midX, dy: f1.midY))
+
+        if isVertical {
+            let pullPastTop = window.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: f1.midX, dy: max(4, f1.midY - 90)))
+            start.press(forDuration: 0.3, thenDragTo: pullPastTop, withVelocity: 120, thenHoldForDuration: 0.6)
+            usleep(600_000)
+
+            let pullSide = window.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: f1.midX - 90, dy: f1.midY))
+            start.press(forDuration: 0.3, thenDragTo: pullSide, withVelocity: 120, thenHoldForDuration: 0.6)
+            usleep(600_000)
+
+            let end3 = window.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: f3.midX, dy: min(window.frame.maxY - 4, f3.midY + 90)))
+            start.press(forDuration: 0.25, thenDragTo: end3, withVelocity: 220, thenHoldForDuration: 0.6)
+        } else {
+            let pullPastLeft = window.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: max(4, f1.midX - 90), dy: f1.midY))
+            start.press(forDuration: 0.3, thenDragTo: pullPastLeft, withVelocity: 120, thenHoldForDuration: 0.6)
+            usleep(600_000)
+
+            let pullUp = window.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: f1.midX, dy: f1.midY - 90))
+            start.press(forDuration: 0.3, thenDragTo: pullUp, withVelocity: 120, thenHoldForDuration: 0.6)
+            usleep(600_000)
+
+            let pullPastRight = window.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: min(window.frame.maxX - 4, f3.midX + 90), dy: f3.midY))
+            start.press(forDuration: 0.25, thenDragTo: pullPastRight, withVelocity: 220, thenHoldForDuration: 0.6)
+        }
+        sleep(2)
+        app.terminate()
+    }
 }

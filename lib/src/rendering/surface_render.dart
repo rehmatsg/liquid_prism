@@ -475,7 +475,7 @@ class RenderPrismSurface extends RenderProxyBox {
   Size? _contourSize;
   PrismShape? _contourShape;
   List<double> _contour = List.filled(superellipseUniformCount, 0);
-  List<double> uniforms([Matrix4? globalTransform]) {
+  List<double> uniforms([Matrix4? resolvedTransform]) {
     if (size != _contourSize || shape != _contourShape) {
       _contourSize = size;
       _contourShape = shape;
@@ -483,7 +483,7 @@ class RenderPrismSurface extends RenderProxyBox {
           ? superellipseUniforms(size, shape.radius)
           : List.filled(superellipseUniformCount, 0);
     }
-    final transform = glassTransform(globalTransform);
+    final transform = resolvedTransform ?? glassTransform();
     final m = transform.storage;
     final rect = shape.rect(size);
     final origin = MatrixUtils.transformPoint(transform, rect.topLeft);

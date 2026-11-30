@@ -14,6 +14,7 @@ import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/rendering/chrome_material.dart';
+import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/foreground.dart';
@@ -365,13 +366,14 @@ class _PrismToolbarState extends State<PrismToolbar>
                     child,
               ],
             );
-            return flexible
+            final bar = flexible
                 ? layout
                 : SingleChildScrollView(
                     clipBehavior: Clip.none,
                     scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
                     child: layout,
                   );
+            return PrismGroup(spacing: 12, child: bar);
           },
         );
       },

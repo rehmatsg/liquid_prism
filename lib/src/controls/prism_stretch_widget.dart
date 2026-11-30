@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
@@ -120,6 +121,8 @@ class _PrismStretchState extends State<PrismStretch>
   double _pixelRatio = 1;
   int? _pointer;
   Offset? _downPosition;
+  Offset _lastDrag = Offset.zero;
+  VelocityTracker? _velocity;
   Size _lastSize = Size.zero;
   PrismStretchTransform _lastReported = PrismStretchTransform.identity;
 
@@ -153,6 +156,8 @@ class _PrismStretchState extends State<PrismStretch>
     if (!widget.enabled) {
       _pointer = null;
       _downPosition = null;
+      _velocity = null;
+      _lastDrag = Offset.zero;
       _resetImmediate();
       return;
     }
@@ -185,6 +190,13 @@ class _PrismStretchState extends State<PrismStretch>
     _driftY.value = 0;
   }
 
+  void _setImmediate(PrismStretchTransform target) {
+    _scaleX.value = target.scaleX;
+    _scaleY.value = target.scaleY;
+    _driftX.value = target.offset.dx;
+    _driftY.value = target.offset.dy;
+  }
+
   Offset _filterDirection(Offset raw) => Offset(
     raw.dx < 0
         ? (widget.allowLeft ? raw.dx : 0)
@@ -206,10 +218,15 @@ class _PrismStretchState extends State<PrismStretch>
     PrismStretchTransform target, {
     required bool tracking,
     required Size size,
+    Offset driftVelocity = Offset.zero,
   }) {
     if (!mounted) return;
     if (_reduceMotion || !widget.enabled) {
       _resetImmediate();
+      return;
+    }
+    if (tracking && widget.physics.directTracking) {
+      _setImmediate(target);
       return;
     }
     final spring = tracking
@@ -221,8 +238,20 @@ class _PrismStretchState extends State<PrismStretch>
     final driftPrecision = PrismSettle.precision(pixelsPerUnit: _pixelRatio);
     springPrism(_scaleX, target.scaleX, spring, precision: scalePrecision);
     springPrism(_scaleY, target.scaleY, spring, precision: scalePrecision);
-    springPrism(_driftX, target.offset.dx, spring, precision: driftPrecision);
-    springPrism(_driftY, target.offset.dy, spring, precision: driftPrecision);
+    springPrism(
+      _driftX,
+      target.offset.dx,
+      spring,
+      velocity: tracking ? null : driftVelocity.dx,
+      precision: driftPrecision,
+    );
+    springPrism(
+      _driftY,
+      target.offset.dy,
+      spring,
+      velocity: tracking ? null : driftVelocity.dy,
+      precision: driftPrecision,
+    );
   }
 
   void _applyDriven() {
@@ -242,6 +271,9 @@ class _PrismStretchState extends State<PrismStretch>
     if (!widget.enabled || widget._driven || _pointer != null) return;
     _pointer = event.pointer;
     _downPosition = event.position;
+    _lastDrag = Offset.zero;
+    _velocity = VelocityTracker.withKind(event.kind)
+      ..addPosition(event.timeStamp, event.position);
     if (widget.pressGrowth) {
       final size = _measureSize();
       if (!size.isEmpty) {
@@ -253,9 +285,13 @@ class _PrismStretchState extends State<PrismStretch>
 
   void _onMove(PointerMoveEvent event) {
     if (_pointer != event.pointer || _downPosition == null) return;
+    if (!event.synthesized) {
+      _velocity?.addPosition(event.timeStamp, event.position);
+    }
     final size = _measureSize();
     if (size.isEmpty) return;
     final filtered = _filterDirection(event.position - _downPosition!);
+    _lastDrag = filtered;
     final target = widget.physics.evaluate(
       size,
       filtered,
@@ -266,13 +302,30 @@ class _PrismStretchState extends State<PrismStretch>
 
   void _onEnd(PointerEvent event) {
     if (_pointer != event.pointer) return;
+    final rawVel = _velocity?.getVelocity().pixelsPerSecond ?? Offset.zero;
+    final curve = widget.physics.rubberBand ?? PrismRubberBand.sheet;
+    final driftVel = widget.physics.directTracking
+        ? Offset(
+            (widget.physics.axes == PrismStretchAxes.vertical
+                    ? 0
+                    : rawVel.dx * curve.slope(_lastDrag.dx)) *
+                widget.physics.driftFactor,
+            (widget.physics.axes == PrismStretchAxes.horizontal
+                    ? 0
+                    : rawVel.dy * curve.slope(_lastDrag.dy)) *
+                widget.physics.driftFactor,
+          )
+        : Offset(_driftX.velocity, _driftY.velocity);
     _pointer = null;
     _downPosition = null;
+    _velocity = null;
+    _lastDrag = Offset.zero;
     final size = _measureSize();
     _animateTo(
       PrismStretchTransform.identity,
       tracking: false,
       size: size.isEmpty ? const Size.square(80) : size,
+      driftVelocity: driftVel,
     );
   }
 
@@ -280,6 +333,8 @@ class _PrismStretchState extends State<PrismStretch>
   void deactivate() {
     _pointer = null;
     _downPosition = null;
+    _velocity = null;
+    _lastDrag = Offset.zero;
     _scaleX.stop();
     _scaleY.stop();
     _driftX.stop();

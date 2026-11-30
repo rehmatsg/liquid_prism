@@ -16,7 +16,13 @@ class PrismRubberBand {
        assert(coefficient >= 0, 'coefficient must be non-negative.');
 
   /// Preset tuned for over-dragging sheets past a detent.
-  static const PrismRubberBand sheet = PrismRubberBand(limit: 32);
+  static const PrismRubberBand sheet = PrismRubberBand(
+    limit: 42,
+    releaseSpring: PrismSpring(
+      response: Duration(milliseconds: 380),
+      bounce: 0,
+    ),
+  );
 
   /// Maximum asymptotic displacement in logical pixels.
   final double limit;
@@ -195,6 +201,7 @@ class PrismStretchPhysics {
     this.driftFactor = 1,
     this.crossAxisCompression = 1,
     this.axes = PrismStretchAxes.both,
+    this.directTracking = false,
     this.trackingSpring,
     this.releaseSpring,
     this.rubberBand,
@@ -222,14 +229,12 @@ class PrismStretchPhysics {
   const new rubberBand({
     PrismRubberBand this.rubberBand = PrismRubberBand.sheet,
     this.pressScale = 1,
-    this.maxStretch = 0.12,
-    this.driftFactor = 0,
-    this.crossAxisCompression = 0.15,
+    this.maxStretch = 0.03,
+    this.driftFactor = 1,
+    this.crossAxisCompression = 0,
     this.axes = PrismStretchAxes.both,
-    this.trackingSpring = const PrismSpring(
-      response: Duration(milliseconds: 220),
-      bounce: 0.08,
-    ),
+    this.directTracking = true,
+    this.trackingSpring,
     this.releaseSpring,
   }) : assert(
          pressScale == null || pressScale >= 0.5,
@@ -285,6 +290,9 @@ class PrismStretchPhysics {
 
   /// Axes allowed to respond to drag input.
   final PrismStretchAxes axes;
+
+  /// Whether live pointer drags track 1:1 without tracking-spring lag.
+  final bool directTracking;
 
   /// Optional tracking spring; null resolves adaptively from size.
   final PrismSpring? trackingSpring;
@@ -396,6 +404,20 @@ class PrismStretchPhysics {
         axes == PrismStretchAxes.both || axes == PrismStretchAxes.vertical;
     final dx = allowX ? drag.dx : 0.0;
     final dy = allowY ? drag.dy : 0.0;
+    if (_directRubberBand) {
+      final curve = rubberBand ?? PrismRubberBand.sheet;
+      final dampedX = curve.transform(dx);
+      final dampedY = curve.transform(dy);
+      final ex = _axisStrain(dx, size.width, longest, baseScale, liftPoints);
+      final ey = _axisStrain(dy, size.height, longest, baseScale, liftPoints);
+      final scaleX = math.max(0.5, baseScale + ex - ey * crossAxisCompression);
+      final scaleY = math.max(0.5, baseScale + ey - ex * crossAxisCompression);
+      return PrismStretchTransform(
+        scaleX: scaleX,
+        scaleY: scaleY,
+        offset: Offset(dampedX * driftFactor, dampedY * driftFactor),
+      );
+    }
     final ex = _axisStrain(dx, size.width, longest, baseScale, liftPoints);
     final ey = _axisStrain(dy, size.height, longest, baseScale, liftPoints);
     final scaleX = math.max(0.5, baseScale + ex - ey * crossAxisCompression);
@@ -422,6 +444,7 @@ class PrismStretchPhysics {
     double? driftFactor,
     double? crossAxisCompression,
     PrismStretchAxes? axes,
+    bool? directTracking,
     PrismSpring? trackingSpring,
     PrismSpring? releaseSpring,
     PrismRubberBand? rubberBand,
@@ -434,6 +457,7 @@ class PrismStretchPhysics {
           crossAxisCompression:
               crossAxisCompression ?? this.crossAxisCompression,
           axes: axes ?? this.axes,
+          directTracking: directTracking ?? this.directTracking,
           trackingSpring: trackingSpring ?? this.trackingSpring,
           releaseSpring: releaseSpring ?? this.releaseSpring,
         )
@@ -446,6 +470,7 @@ class PrismStretchPhysics {
           crossAxisCompression:
               crossAxisCompression ?? this.crossAxisCompression,
           axes: axes ?? this.axes,
+          directTracking: directTracking ?? this.directTracking,
           trackingSpring: trackingSpring ?? this.trackingSpring,
           releaseSpring: releaseSpring ?? this.releaseSpring,
           rubberBand: rubberBand ?? this.rubberBand,
@@ -462,6 +487,7 @@ class PrismStretchPhysics {
           other.driftFactor == driftFactor &&
           other.crossAxisCompression == crossAxisCompression &&
           other.axes == axes &&
+          other.directTracking == directTracking &&
           other.trackingSpring == trackingSpring &&
           other.releaseSpring == releaseSpring &&
           other.rubberBand == rubberBand &&
@@ -476,6 +502,7 @@ class PrismStretchPhysics {
     driftFactor,
     crossAxisCompression,
     axes,
+    directTracking,
     trackingSpring,
     releaseSpring,
     rubberBand,
