@@ -187,6 +187,15 @@ class PrismFormRow extends StatelessWidget {
   /// Visual overrides merged over the enclosing section and form theme.
   final PrismFormStyle? style;
 
+  static Widget _label(Widget label, TextStyle base, PrismFormStyle style) =>
+      Padding(
+        padding: const EdgeInsetsDirectional.only(end: 12),
+        child: DefaultTextStyle.merge(
+          style: base.merge(style.labelStyle),
+          child: label,
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final colors = PrismTheme.colorsOf(context);
@@ -196,37 +205,37 @@ class PrismFormRow extends StatelessWidget {
       context,
       TextStyle(fontSize: 17, color: colors.label),
     );
-    final content = Row(
-      children: [
-        if (leading case final leading?) ...[
-          leading,
-          const SizedBox(width: 12),
-        ],
-        if (label case final label?)
-          Flexible(
-            flex: child == null ? 1 : 0,
-            fit: child == null ? FlexFit.tight : FlexFit.loose,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(end: 12),
+    final content = LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          if (leading case final leading?) ...[
+            leading,
+            const SizedBox(width: 12),
+          ],
+          if (label case final label?)
+            if (child == null)
+              Expanded(child: _label(label, base, appearance))
+            else
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * .6,
+                ),
+                child: _label(label, base, appearance),
+              ),
+          if (child != null || label == null)
+            Expanded(
               child: DefaultTextStyle.merge(
-                style: base.merge(appearance.labelStyle),
-                child: label,
+                style: base.copyWith(color: colors.secondaryLabel),
+                textAlign: label == null ? TextAlign.start : TextAlign.end,
+                child: child ?? const SizedBox.shrink(),
               ),
             ),
-          ),
-        if (child != null || label == null)
-          Expanded(
-            child: DefaultTextStyle.merge(
-              style: base.copyWith(color: colors.secondaryLabel),
-              textAlign: label == null ? TextAlign.start : TextAlign.end,
-              child: child ?? const SizedBox.shrink(),
-            ),
-          ),
-        if (trailing case final trailing?) ...[
-          const SizedBox(width: 12),
-          trailing,
+          if (trailing case final trailing?) ...[
+            const SizedBox(width: 12),
+            trailing,
+          ],
         ],
-      ],
+      ),
     );
     final row = ConstrainedBox(
       constraints: BoxConstraints(minHeight: appearance.rowMinHeight ?? 52),

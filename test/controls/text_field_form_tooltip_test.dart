@@ -204,6 +204,33 @@ void main() {
     expect(_glass, findsOneWidget);
   });
 
+  testWidgets('a long row label wraps instead of overflowing', (tester) async {
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: Center(
+          child: SizedBox(
+            width: 200,
+            child: PrismFormSection(
+              children: [
+                PrismFormRow(
+                  label: Text('A label that is far too long for this row'),
+                  child: Text('Value'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    final row = tester.getRect(find.byType(PrismFormRow));
+    expect(
+      tester.getRect(find.text('Value')).right,
+      lessThanOrEqualTo(row.right),
+    );
+    expect(row.height, greaterThan(52));
+  });
+
   testWidgets('a text form field validates, saves and resets', (tester) async {
     final form = GlobalKey<FormState>();
     String? saved;
