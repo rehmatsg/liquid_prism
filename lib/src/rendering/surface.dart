@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
+import 'package:liquid_prism/src/controls/touch_glow.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
@@ -319,13 +320,21 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     final press = PrismPressFeedback.of(context);
     final pressStretch = PrismPressFeedback.stretchOf(context);
 
-    final content = PrismPressFeedback(
+    final touchGlow = PrismPressFeedback.glowOf(context);
+    final Widget pressed = PrismPressFeedback(
       progress: press,
       child: PrismContentPresence(
         presence: presence,
         blur: presenceScope?.contentBlur ?? 0,
         child: widget.child ?? const SizedBox.shrink(),
       ),
+    );
+    final content = PrismTouchGlowLayer(
+      glow: touchGlow,
+      shape: shape,
+      dark: recipe.dark,
+      headroom: touchGlow == null ? 1 : PrismDisplay.headroom.value,
+      child: pressed,
     );
     final fallbackTint = Color.alphaBlend(
       _material.tintColor ?? const Color(0x00000000),

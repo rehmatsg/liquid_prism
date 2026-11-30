@@ -49,6 +49,10 @@ struct RootScene: View {
             SheetAuditProbeView(options: Set(name.split(separator: "+").dropFirst().map(String.init)))
         case "rail-scroll":
             RailScrollProbeView()
+        case "glow-dark":
+            GlowProbeView(dark: true)
+        case "glow-light":
+            GlowProbeView(dark: false)
         case "merge":
             MergeProbeView(spacing: spacing, gap: gap)
         case "merge-tint":
@@ -559,5 +563,124 @@ struct RailScrollProbeView: View {
                 ToolbarItem(placement: .topBarTrailing) { Button("Two", systemImage: "heart") {} }
             }
         }
+
+struct GlowProbeView: View {
+    let dark: Bool
+
+    var body: some View {
+        ZStack {
+            (dark ? Color.black : Color(white: 0.95)).ignoresSafeArea()
+            VStack(spacing: 44) {
+                Image(systemName: "star")
+                    .frame(width: 44, height: 44)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .accessibilityIdentifier("glow44")
+                Text("Capsule")
+                    .frame(width: 140, height: 48)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .accessibilityIdentifier("glow140")
+                Text("Wide capsule")
+                    .frame(width: 300, height: 60)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .accessibilityIdentifier("glow300")
+                Text("Tinted")
+                    .frame(width: 140, height: 48)
+                    .glassEffect(.regular.tint(.blue).interactive(), in: .capsule)
+                    .accessibilityIdentifier("glowTint")
+            }
+        }
+        .preferredColorScheme(dark ? .dark : .light)
+        .task {
+            try? await Task.sleep(for: .milliseconds(400))
+            await GlowSampler.run(name: dark ? "dark" : "light", seconds: 38)
+        }
+    }
+}
+
+@MainActor
+enum GlowSampler {
+    static func run(name: String, seconds: Double) async {
+        var frames: [[String: Any]] = []
+        let start = CACurrentMediaTime()
+        while CACurrentMediaTime() - start < seconds {
+            var glows: [[String: Any]] = []
+            for scene in UIApplication.shared.connectedScenes {
+                guard let scene = scene as? UIWindowScene else { continue }
+                for window in scene.windows {
+                    collect(window, window, &glows)
+                }
+            }
+            frames.append(["t": CACurrentMediaTime() - start, "glows": glows])
+            if frames.count % 60 == 0 { write(frames, name) }
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        write(frames, name)
+    }
+
+    private static func write(_ frames: [[String: Any]], _ name: String) {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("measurements")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        if let data = try? JSONSerialization.data(withJSONObject: clean(frames), options: [.sortedKeys]) {
+            try? data.write(to: dir.appendingPathComponent("glow-\(name).json"))
+        }
+    }
+
+    private static func clean(_ value: Any) -> Any {
+        if let list = value as? [Any] { return list.map(clean) }
+        if let map = value as? [String: Any] { return map.mapValues(clean) }
+        if let number = value as? Double { return number.isFinite ? number : 0 }
+        if let number = value as? CGFloat { return number.isFinite ? Double(number) : 0 }
+        if let number = value as? Float { return number.isFinite ? Double(number) : 0 }
+        return value
+    }
+
+    private static func collect(_ view: UIView, _ window: UIWindow, _ out: inout [[String: Any]]) {
+        if String(describing: type(of: view)).contains("Glow") {
+            let host = view.superview
+            let hostFrame = host.map { $0.convert($0.bounds, to: window) } ?? .zero
+            out.append([
+                "host": [hostFrame.minX, hostFrame.minY, hostFrame.width, hostFrame.height],
+                "hostClass": host.map { String(describing: type(of: $0)) } ?? "",
+                "tree": describe(view.layer.presentation() ?? view.layer, window.layer, depth: 0),
+            ])
+            return
+        }
+        view.subviews.forEach { collect($0, window, &out) }
+    }
+
+    private static func describe(_ layer: CALayer, _ root: CALayer, depth: Int) -> [String: Any] {
+        let frame = layer.convert(layer.bounds, to: root.presentation() ?? root)
+        var node: [String: Any] = [
+            "class": String(describing: type(of: layer)),
+            "frame": [frame.minX, frame.minY, frame.width, frame.height],
+            "bounds": [layer.bounds.width, layer.bounds.height],
+            "opacity": Double(layer.opacity),
+            "cornerRadius": Double(layer.cornerRadius),
+            "masksToBounds": layer.masksToBounds,
+            "hidden": layer.isHidden,
+            "hasContents": layer.contents != nil,
+            "scale": [Double(layer.transform.m11), Double(layer.transform.m22)],
+        ]
+        if let filter = layer.compositingFilter { node["compositingFilter"] = String(describing: filter) }
+        if let filters = layer.filters, !filters.isEmpty {
+            node["filters"] = filters.map { String(describing: $0) }
+        }
+        if let color = layer.backgroundColor, let parts = color.components {
+            node["backgroundColor"] = parts.map { Double($0) }
+        }
+        if let gradient = layer as? CAGradientLayer {
+            node["gradientType"] = gradient.type.rawValue
+            node["gradientColors"] = (gradient.colors ?? []).map { String(describing: $0) }
+            node["gradientLocations"] = (gradient.locations ?? []).map { $0.doubleValue }
+            node["gradientStart"] = [gradient.startPoint.x, gradient.startPoint.y]
+            node["gradientEnd"] = [gradient.endPoint.x, gradient.endPoint.y]
+        }
+        if depth < 6 {
+            node["sublayers"] = (layer.sublayers ?? []).map {
+                describe($0.presentation() ?? $0, root, depth: depth + 1)
+            }
+        }
+        return node
     }
 }

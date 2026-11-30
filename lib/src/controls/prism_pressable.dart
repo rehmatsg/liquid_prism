@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/controls/touch_glow.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
@@ -114,6 +115,8 @@ class _PrismPressableState extends State<PrismPressable>
   late final _scaleY = RetargetablePrismSpring(vsync: this)..value = 1;
   late final _driftX = RetargetablePrismSpring(vsync: this)..value = 0;
   late final _driftY = RetargetablePrismSpring(vsync: this)..value = 0;
+  late final _spread = RetargetablePrismSpring(vsync: this)..value = 1;
+  Offset? _touch;
 
   bool _reduceMotion = false;
   bool _attached = true;
@@ -290,7 +293,7 @@ class _PrismPressableState extends State<PrismPressable>
   static const double _badgeReach = 16;
 
   static final double? _glowPrecision = PrismSettle.precision(
-    alphaPerUnit: NativeMotion.buttonGlowOpacity * .9 * .2,
+    alphaPerUnit: .9 * .2,
   );
 
   void _longPress() {
@@ -313,6 +316,8 @@ class _PrismPressableState extends State<PrismPressable>
     _suppressTap = false;
     _pointer = event.pointer;
     _downPosition = event.position;
+    _touch = event.position;
+    _spread.value = 1;
     if (widget._glass) _attachScroll();
     _target(true);
   }
@@ -328,9 +333,26 @@ class _PrismPressableState extends State<PrismPressable>
       }
     }
     if (widget._glass) {
+      _touch = event.position;
+      _spreadTo(_inside(event.position) ? 1 : 2, NativeMotion.touchGlowSpread);
       _target(true, drag: delta);
     }
   }
+
+  bool _inside(Offset position) {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return true;
+    return (Offset.zero & box.size).contains(box.globalToLocal(position));
+  }
+
+  void _spreadTo(double target, SpringDescription spring) {
+    if (!widget._glass || _reduceMotion) return;
+    springPrism(_spread, target, spring, precision: _spreadPrecision);
+  }
+
+  static final double? _spreadPrecision = PrismSettle.precision(
+    alphaPerUnit: .5,
+  );
 
   void _release(PointerEvent event) {
     if (event is PointerUpEvent || event is PointerCancelEvent) {
@@ -343,6 +365,7 @@ class _PrismPressableState extends State<PrismPressable>
     _detachScroll();
     _pointer = null;
     _downPosition = null;
+    _spreadTo(NativeMotion.haloReleaseScale, NativeMotion.buttonGlowOut);
     _target(false);
   }
 
@@ -351,6 +374,7 @@ class _PrismPressableState extends State<PrismPressable>
     _detachScroll();
     _press.dispose();
     _glow.dispose();
+    _spread.dispose();
     _scaleX.dispose();
     _scaleY.dispose();
     _driftX.dispose();
@@ -368,6 +392,7 @@ class _PrismPressableState extends State<PrismPressable>
         _scaleY,
         _driftX,
         _driftY,
+        _spread,
       ]),
       builder: (context, child) {
         if (widget._glass) {
@@ -378,10 +403,19 @@ class _PrismPressableState extends State<PrismPressable>
                   scaleY: _scaleY.value,
                   offset: Offset(_driftX.value, _driftY.value),
                 );
+          final level = _glow.value.clamp(0.0, 1.0);
+          final touch = _touch;
           return PrismPressFeedback(
-            progress: _glow.value.clamp(0, 1) * NativeMotion.buttonGlowOpacity,
+            progress: level * PrismTouchGlow.fillOpacity(_size()),
             scale: stretch.averageScale,
             stretch: stretch,
+            glow: touch == null || level <= 0
+                ? null
+                : PrismTouchGlow(
+                    position: touch,
+                    level: level,
+                    spread: _reduceMotion ? 1 : _spread.value,
+                  ),
             child: child!,
           );
         }
@@ -458,11 +492,16 @@ class PrismPressFeedback extends InheritedWidget {
     required super.child,
     this.scale = 1,
     this.stretch,
+    this.glow,
   });
 
   final double progress;
   final double scale;
   final PrismStretchTransform? stretch;
+  final PrismTouchGlow? glow;
+
+  static PrismTouchGlow? glowOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PrismPressFeedback>()?.glow;
 
   PrismStretchTransform get effectiveStretch =>
       stretch ?? PrismStretchTransform(scaleX: scale, scaleY: scale);
@@ -490,7 +529,8 @@ class PrismPressFeedback extends InheritedWidget {
   @override
   bool updateShouldNotify(PrismPressFeedback oldWidget) =>
       progress != oldWidget.progress ||
-      effectiveStretch != oldWidget.effectiveStretch;
+      effectiveStretch != oldWidget.effectiveStretch ||
+      glow != oldWidget.glow;
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

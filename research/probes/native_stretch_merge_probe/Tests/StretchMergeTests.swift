@@ -176,6 +176,37 @@ final class StretchMergeTests: XCTestCase {
         }
     }
 
+    func testGlow() {
+        for mode in ["glow-dark", "glow-light"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["--mode", mode]
+            app.launch()
+            sleep(2)
+            let window = app.windows.firstMatch
+            func point(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+                window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+            }
+            for id in ["glow44", "glow140", "glow300", "glowTint"] {
+                let element = app.descendants(matching: .any)[id].firstMatch
+                guard element.waitForExistence(timeout: 3) else { continue }
+                let f = element.frame
+                point(f.midX, f.midY).press(forDuration: 1.6)
+                usleep(900_000)
+                point(f.minX + f.width * 0.2, f.midY).press(forDuration: 1.6)
+                usleep(900_000)
+                point(f.minX + f.width * 0.2, f.midY).press(
+                    forDuration: 0.5,
+                    thenDragTo: point(f.maxX + 40, f.midY - 30),
+                    withVelocity: 90,
+                    thenHoldForDuration: 0.8
+                )
+                usleep(900_000)
+            }
+            sleep(2)
+            app.terminate()
+        }
+    }
+
     func testMergeOnset() {
         for gap in [36.0, 30, 26, 23, 21, 19, 17] {
             let app = XCUIApplication()

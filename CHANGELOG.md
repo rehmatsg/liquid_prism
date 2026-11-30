@@ -12,6 +12,7 @@
 - Give lifted control lenses their own backdrop inside a shared chrome group, so a segmented control in a scaffold accessory always shows its track through the lens.
 - Let `PrismScaffold(sheet: true)` take its bar and title rules from the sheet's shape on devices with a sensor rail: a sheet clear of the rail uses the horizontal bar and the 34-point expanded title, as the native form sheet does, and a sheet that overlaps the rail keeps the rail and the 28-point title.
 - Add `PrismSliverEdgeToEdge`, a `PrismScaffold.slivers` entry that spans the full width so a horizontal list rests inside the side rail inset but scrolls under it, as SwiftUI scroll views do.
+- Add the native touch glow to interactive glass: a halo follows the finger, spreads when it leaves the control and blooms on release, with fill and halo strength sized like the native ones. The tab bar halo follows the same edge rules.
 - Update unkeyed toolbar icon actions in place when only their label or icon changes; a changed icon cross-fades instead of the capsule collapsing and regrowing.
 
 ## 1.0.1
