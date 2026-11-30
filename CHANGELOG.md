@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add rubber-band stretch physics (`PrismStretchPhysics`, `PrismRubberBand`) and liquid glass merging for grouped surfaces.
+- Stretch the tab bar housing with the measured native flex law: strain grows slowly while the finger is over the bar and faster past its edge, with cross-axis conservation, and the lifted pill rides the housing instead of scaling separately. `PrismStretchPhysics.evaluate` takes an optional `origin` for the touch-down point.
+- Scale the lifted lens rim light by the content behind it, so the pill no longer shows a bright outline over dark content, and keep the touch glow under the finger.
+- Merge scaffold toolbar capsules that sit in different slots, such as the back button and the adjacent action capsule, when a press brings them together.
+- Update unkeyed toolbar icon actions in place when only their label or icon changes; a changed icon cross-fades instead of the capsule collapsing and regrowing.
+
 ## 1.0.1
 
 - Default the glass segmented control to a 44-point track and a 36-point selection, the height of a standard navigation toolbar capsule, so it fits a 44-point title row. 1.0.0 used the 48 points measured on the iPhone Duo, where toolbars are taller. Set `PrismSegmentedStyle(trackHeight: 48, thumbHeight: 40)` in 48-point bars.
