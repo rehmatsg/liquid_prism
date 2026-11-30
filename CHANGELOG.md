@@ -8,6 +8,7 @@
 - Merge scaffold toolbar capsules that sit in different slots, such as the back button and the adjacent action capsule, when a press brings them together.
 - Move the scaffold accessory row down with the large title when the page is pulled down, instead of leaving it pinned under the moving title.
 - Give lifted control lenses their own backdrop inside a shared chrome group, so a segmented control in a scaffold accessory always shows its track through the lens.
+- Let `PrismScaffold(sheet: true)` take its bar and title rules from the sheet's shape on devices with a sensor rail: a sheet clear of the rail uses the horizontal bar and the 34-point expanded title, as the native form sheet does, and a sheet that overlaps the rail keeps the rail and the 28-point title.
 - Update unkeyed toolbar icon actions in place when only their label or icon changes; a changed icon cross-fades instead of the capsule collapsing and regrowing.
 
 ## 1.0.1

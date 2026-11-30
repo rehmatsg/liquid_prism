@@ -42,6 +42,20 @@ PrismChromePlacement prismSystemChromePlacement(
 };
 
 @internal
+bool prismSheetClearsRail({
+  required double sheetWidth,
+  required double windowWidth,
+  required EdgeInsets viewPadding,
+}) {
+  final rail = viewPadding.left > viewPadding.right
+      ? viewPadding.left
+      : viewPadding.right;
+  return rail > 0 &&
+      sheetWidth.isFinite &&
+      sheetWidth <= windowWidth - 2 * rail + precisionErrorTolerance;
+}
+
+@internal
 Rect? prismTopChromeCorner(Size size, Iterable<Rect> occlusions) {
   for (final region in occlusions) {
     final touchesTop = region.top <= 1;
