@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.1.1
+
+- Keep a `PrismScaffold(sheet: true)` page mounted when a fold or resize adds or removes the side rail, so state inside the sheet, such as typed text or a scroll position, survives. 1.1.0 rebuilt the page on each change.
+
 ## 1.1.0
 
 - Add rubber-band stretch physics (`PrismStretchPhysics`, `PrismRubberBand`) and liquid glass merging for grouped surfaces.

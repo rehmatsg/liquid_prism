@@ -460,30 +460,33 @@ class _PrismScaffoldState extends State<PrismScaffold>
     PrismSystemChromeData? system, {
     required bool addFeatures,
   }) {
-    final media = MediaQuery.of(context);
-    if (!widget.sheet ||
-        widget.placement != null ||
-        !prismSystemChromePlacement(media.viewPadding, system).isRail) {
+    if (!widget.sheet || widget.placement != null) {
       return _build(context, system, addFeatures: addFeatures);
     }
+    final media = MediaQuery.of(context);
+    // A sheet builds the same tree with or without a rail, so a fold that
+    // adds or removes the rail keeps the page's state.
     return LayoutBuilder(
       builder: (context, constraints) {
-        final clear = prismSheetClearsRail(
-          sheetWidth: constraints.maxWidth,
-          windowWidth: media.size.width,
-          viewPadding: media.viewPadding,
-        );
-        if (!clear) return _build(context, system, addFeatures: addFeatures);
+        final clear =
+            prismSystemChromePlacement(media.viewPadding, system).isRail &&
+            prismSheetClearsRail(
+              sheetWidth: constraints.maxWidth,
+              windowWidth: media.size.width,
+              viewPadding: media.viewPadding,
+            );
         return MediaQuery(
-          data: media
-              .removePadding(removeLeft: true, removeRight: true)
-              .removeViewPadding(removeLeft: true, removeRight: true),
+          data: clear
+              ? media
+                    .removePadding(removeLeft: true, removeRight: true)
+                    .removeViewPadding(removeLeft: true, removeRight: true)
+              : media,
           child: Builder(
             builder: (context) => _build(
               context,
               system,
               addFeatures: addFeatures,
-              clearOfRail: true,
+              clearOfRail: clear,
             ),
           ),
         );
