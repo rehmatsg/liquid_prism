@@ -266,10 +266,7 @@ void main() {
     test('dark face settings preserve captured size limits and gray fills', () {
       final recipe = _recipe(PrismGlass.regular, dark: true);
       for (final tint in [0.0, .25, .5, .75, 1.0]) {
-        final resolved = recipe
-            .withTint(tint)
-            .withPresence(.5)
-            .withChromaticFringe(3.5, 4.8);
+        final resolved = recipe.withTint(tint).withPresence(.5);
         final small = resolved.faceUniformsFor(48);
         final large = resolved.faceUniformsFor(96);
         expect(small[2], closeTo(.6, 1e-12));

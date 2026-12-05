@@ -468,7 +468,7 @@ class _PrismGroupGeometry {
       member.style.refraction,
       math.min(rect.width, rect.height) * .55,
     );
-    final spread = member.style.dispersion * (2 + displacement * .12);
+    final spread = .22 * member.style.dispersion * displacement;
     final reach = member.style.reflection > .001
         ? math.max(
             member.style.reflectionReach,

@@ -29,8 +29,8 @@ class PrismOptics {
        ),
        assert(frost >= 0 && frost <= 12, 'frost must be between 0 and 12.'),
        assert(
-         dispersion >= 0 && dispersion <= 2,
-         'dispersion must be between 0 and 2.',
+         dispersion >= 0 && dispersion <= 3,
+         'dispersion must be between 0 and 3.',
        ),
        assert(
          brightness >= -0.5 && brightness <= 0.5,
@@ -83,7 +83,7 @@ class PrismOptics {
   /// Backdrop frost blur sigma in logical pixels.
   final double frost;
 
-  /// Chromatic dispersion strength along the rim.
+  /// Rim colour split: red bends 0.2 × this less, blue 0.2 × this more.
   final double dispersion;
 
   /// Face brightness offset.

@@ -308,10 +308,9 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
                             ? 0
                             : appearance.contentRefraction ?? 14,
                         depth: appearance.contentDepth ?? 11.2,
-                        chromaticAberration: appearance.refractContent == false
+                        dispersion: appearance.refractContent == false
                             ? 0
-                            : lensStyle.chromaticAberration ?? 3.5,
-                        chromaticBand: lensStyle.chromaticBand ?? 4.8,
+                            : lensStyle.dispersion ?? 1,
                         child: Row(
                           children: [
                             for (var i = 0; i < count; i++)

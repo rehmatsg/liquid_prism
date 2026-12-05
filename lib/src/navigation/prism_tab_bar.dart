@@ -1083,11 +1083,10 @@ class _PrismTabBarState extends State<PrismTabBar>
                                   : style.contentRefraction ?? 14,
                               depth: style.contentDepth ?? 11.2,
                               wrapper: style.refractContent == false ? 0 : 17.5,
-                              chromaticAberration: style.refractContent == false
+                              dispersion: style.refractContent == false
                                   ? 0
-                                  : (lensStyle.chromaticAberration ?? 3.5) *
+                                  : (lensStyle.dispersion ?? 1) *
                                         (style.rimRefraction ?? 1),
-                              chromaticBand: lensStyle.chromaticBand ?? 4.8,
                               child: child!,
                             ),
                           ),

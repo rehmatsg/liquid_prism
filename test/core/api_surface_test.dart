@@ -42,8 +42,6 @@ void main() {
     for (final forbidden in const [
       'role',
       'lensRim',
-      'chromaticSplit',
-      'chromaticBand',
       'underlay',
       'resting',
       'materialOptics',

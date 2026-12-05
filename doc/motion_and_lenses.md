@@ -143,21 +143,17 @@ and depth through `PrismTabBarStyle.contentRefraction` / `contentDepth`, or turn
 off with `refractContent: false`. The housing minification remains a lens setting.
 The segmented control's held selection runs the same filter over its label row
 (`PrismSegmentedStyle.refractContent`, `contentRefraction`, `contentDepth`).
-`PrismLensStyle.chromaticAberration` adds a lift-scaled red–blue split along the
-rim (3.5 points for segments/tabs, 0 for switches/sliders), in both the backdrop
-and foreground. `chromaticBand` defaults to 4.8 points; neither length scales
-with lens height. Explicit zero disables it independently of generic optical
-dispersion, which the switch and slider retain unchanged. `refractContent: false`
-also disables foreground fringe; zero `contentRefraction` keeps fringe without
-displacement. Tab `rimRefraction` (default 1) scales fringe in both passes and the
-existing bright glint; 0 disables all three, without disabling minification.
+`PrismLensStyle.dispersion` (default 1, 0–3) splits every lifted lens's rim
+into colour as glass dispersion does, scaled by lift, in the backdrop and in the
+refracted labels and icons of tabs and segments. Explicit zero disables it.
+`refractContent: false` also disables it in the foreground. Tab `rimRefraction`
+(default 1) scales it in both passes and the bright glint; 0 disables all three,
+without disabling minification.
 
-The renderer fits stripe measurements with
-`w(d) = (1 - .085 * min(d, band)) * (1 - smoothstep(.62 * band, band, d))`,
-clamped nonnegative, and direction `-(n.y, n.x)` for outward normal `n`.
-Red samples at `p - .5 * w * split * direction`, green at `p`, blue at the
-opposite offset. This is a fitted renderer, not Apple's recovered operator.
-See [measured values and fit error](../research/specs/native_controls_spec.md#chromatic-rim-fringe).
+Dispersion is a share of the bend: red bends `0.2 × dispersion` less than the
+rim and blue that much more. The renderer samples evenly along the bend, about
+every 2 pixels, weighting red toward the less-bent end, blue toward the
+more-bent end and green between, so the colours run continuously without steps.
 
 ## Interaction guarantees
 

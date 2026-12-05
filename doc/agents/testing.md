@@ -27,7 +27,7 @@ cd example && flutter build ios --simulator --debug
 
 Tests mirror `lib/src/`:
 - `test/core/` — materials, shapes, palette, theme, value equality & non-rebuild guarantees, API surface contract, badges, haptics
-- `test/rendering/` — surface fallback, grouping, fill sharing, shadows, transitions, edge blur, chromatic fringe, HDR display, frame budget
+- `test/rendering/` — surface fallback, grouping, fill sharing, shadows, transitions, edge blur, spectral dispersion, HDR display, frame budget
 - `test/controls/` — buttons, switches, sliders, segmented controls, search fields, gesture ownership, pressable, selection
 - `test/navigation/` — scaffold, sliver app bar, navigation title motion/minimization, tab bars, toolbars, scroll edges, refresh, system chrome
 - `test/menu/` — native platform interface, wire serialization, fallback menu, menu regions

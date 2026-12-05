@@ -216,49 +216,44 @@ an isolating ancestor the effect filters its child's raster through a
 composed `ImageFilter` on its content layer instead, and adds no backdrop
 pass.
 
-## Tab pill rim
+## Dispersion and the tab pill rim
 
-The tab pill uses an along-rim chromatic fringe.
-Recipe slot `u_state.w` (uniform 45, `PrismRecipe.lensRim`) retains the bright
-glint, scaled by lift and `PrismTabBarStyle.rimRefraction`. That style multiplier
-also scales the fringe in backdrop and foreground; 0 disables all three.
-The 1.5-point glint (blue reaching .3 deeper) and .16 strength
-scale with lens height over 70; this is a fitted treatment, not a native operator.
+All glass, lifted lenses included, disperses one way. `u_derived[0].z` (float
+324) carries `0.2 × dispersion × displacement × DPR`; times the bend profile it
+is the split in raster pixels, a share of the local bend. `spectralScene`
+samples evenly over `t` in ±7/6 of the split along the bend direction, `+t` least
+bent, about every 2 raster pixels (7 to 20 samples). Each sample weighs into
+red by `clamp(t, 0, 1)`, green by `1 - |t|` and blue by `clamp(-t, 0, 1)`, and
+each channel is normalised by its weight. Sampling that densely keeps sharp
+backdrop edges from showing as separate coloured copies. Splits under 0.2
+pixels read the scene once. The merge shader packs the
+same value. `ControlLens` sets the lens's dispersion from
+`PrismLensStyle.dispersion` (default 1) × lift, × `rimRefraction` for the tab
+pill, clamped to 3.
 
-`u_derived[1].w` (float 329) carries effective red–blue split in device pixels:
-style split × lift × presence × DPR, before the sampling transform. Reserved `u_shapeD.z`
-(float 60) carries band depth in local points. The contour generator still writes
-zero there; packet assembly replaces it only for lens kind 3. Non-lens recipes
-write both slots as zero; batching accepts only kind 1 and keeps its constant
-`u_shapeD` zero. The smooth-contour bypass and flat-center exit include the band.
+Recipe slot `u_state.w` (uniform 45, `PrismRecipe.lensRim`) carries the bright
+glint, scaled by lift and `PrismTabBarStyle.rimRefraction`; 0 disables it with the
+dispersion. The 1.5-point glint and .16 strength scale with lens height over 70;
+this is a fitted treatment, not a native operator.
+
 Reserved `u_shapeD.w` (float 61) carries the lifted lens's underlay
 displacement in points, limited like the rim to 0.55 of the lens's thinner side;
 it is separate from the rim refraction in `u_derived[0].y`, as native gives the
 underlay and the lens's glassBackground rim separate passes. Zero skips the
-36-point field.
-
-`chromatic_fringe.glsl` shares the direction `-(n.y,n.x)` across both passes.
-In the backdrop, only inside the lens and band, red reads `p-s`, green `p`,
-blue `p+s`, with `s = .5 * w * split * direction` transformed into the backdrop
-raster basis. The existing generic dispersion path remains outside the band.
-The glyph pass has its own measured fit (`glyphFringeWeight`): channels shift
-`.77 × split × size × w`, half blended with the unshifted glyph, flat to
-`1.15 band` then e-folding every `.44 band`, with `size` the pill height over
-73.6. See [measurements and fit errors](../../research/specs/native_controls_spec.md#chromatic-rim-fringe)
-and [glyph fringe](../../research/specs/native_controls_spec.md#glyph-fringe).
+36-point field. `u_shapeD.z` and `u_derived[1].w` are unused and written as zero.
 
 In the foreground packet, `u_effect` is vec4 at floats 286–289:
-displacement/depth in scaled points,
-effective split in raster pixels (split × clamped lift × flex scale × composited
-DPR), and band in scaled points. Out-of-bounds reads remain transparent. R/G/B
-come from the corresponding shifted premultiplied samples; output alpha is their
-maximum, bounding every channel even at antialiased glyph edges. Zero displacement
-can still fringe; `refractContent: false` disables both foreground effects.
+displacement and depth in scaled points, `0.2 × dispersion`, and zero. The glyph
+pass samples its own bend the same way (`spectralContent`), so its split is the same
+share of its displacement and vanishes where the glyph is not bent. Out-of-bounds
+reads remain transparent. Each channel comes from its weighted premultiplied
+readings; output alpha is their maximum, bounding every channel even at
+antialiased glyph edges. `refractContent: false` disables both foreground effects.
 Float 290, `u_tone`, is the grey level of the bar under the foreground (1 in
-light appearance, .16 in dark): a channel whose shifted sample misses the glyph
-takes it for the coverage it lacks, as native disperses glyphs already over the
-bar. Without it, those pixels paint the remaining channels at full alpha, which
-reads as black smears on light bars. Float 291, `u_wrapper`, carries the outer
+light appearance, .16 in dark): a channel whose readings miss the glyph takes it
+for the coverage it lacks, as native disperses glyphs already over the bar.
+Without it, those pixels paint the remaining channels at full alpha, which reads
+as black smears on light bars. Float 291, `u_wrapper`, carries the outer
 content-wrapper displacement. The shader evaluates the inner lens at the
 depth displaced by that wrapper. Over the outermost raster pixel the
 refracted result blends into the unrefracted input, whose clip edge is

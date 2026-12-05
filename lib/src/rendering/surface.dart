@@ -72,8 +72,6 @@ class RawPrismSurface extends StatefulWidget {
     this.child,
     this.role = PrismRole.surface,
     this.lensRim = 0,
-    this.chromaticSplit = 0,
-    this.chromaticBand = 0,
     this.underlay = 0,
     this.resting = false,
     this.materialOptics = false,
@@ -83,8 +81,6 @@ class RawPrismSurface extends StatefulWidget {
          'blur must be null or in [0, 12]',
        ),
        assert(lensRim >= 0, 'lensRim must be nonnegative'),
-       assert(chromaticSplit >= 0, 'chromaticSplit must be nonnegative'),
-       assert(chromaticBand >= 0, 'chromaticBand must be nonnegative'),
        assert(underlay >= 0, 'underlay must be nonnegative');
   final PrismGlass? glass;
   final double? blur;
@@ -99,11 +95,6 @@ class RawPrismSurface extends StatefulWidget {
 
   @internal
   final double lensRim;
-
-  @internal
-  final double chromaticSplit;
-  @internal
-  final double chromaticBand;
 
   @internal
   final double underlay;
@@ -236,8 +227,6 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
           blur: widget.blur,
           role: widget.role,
           lensRim: widget.lensRim,
-          chromaticSplit: widget.chromaticSplit,
-          chromaticBand: widget.chromaticBand,
           underlay: widget.underlay,
           resting: widget.resting,
           materialOptics: widget.materialOptics,
@@ -285,7 +274,6 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
             .withTint(tint)
             .withPresence(presence)
             .withLensRim(widget.lensRim)
-            .withChromaticFringe(widget.chromaticSplit, widget.chromaticBand)
             .withUnderlay(widget.underlay * (materialize ? presence : 1))
             .withShadow(widget.shadow ?? theme.shadow ?? true);
     var style = resolveSurfaceOptics(
