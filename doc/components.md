@@ -355,9 +355,9 @@ Housing material/motion, layout, typography, colors, contours, haptics and indep
 blur are customizable. `lens` customizes the lifted face; `refractContent: false`
 or `contentRefraction: 0` disables glyph refraction. `contentDepth` adjusts its
 rim region (native defaults 14 displacement / 11.2 depth). `rimRefraction`
-(0–2, default 1) sets the held pill's chromatic rim: it splits the pill's view of
-the housing per color channel and adds a glint inside its contour, so the pill
-stays visible on a dark housing; 0 turns it off. Style `motion` is
+(0–2, default 1) scales the held pill's dispersion, which splits its view of the
+housing into colour, and the glint inside its contour that keeps the pill
+visible on a dark housing; 0 turns both off. Style `motion` is
 `PrismMotion` for travel, press scale and projection; native lift/flex defaults
 remain calibrated separately. Safe-area positioning belongs to the parent.
 

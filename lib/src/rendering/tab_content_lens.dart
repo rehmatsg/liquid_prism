@@ -21,8 +21,7 @@ class ContentLensWindow extends StatefulWidget {
     required this.depth,
     required this.child,
     this.wrapper = 0,
-    this.chromaticAberration = 0,
-    this.chromaticBand = 4.8,
+    this.dispersion = 0,
     this.scale = 1,
     this.origin = Offset.zero,
   }) : path = null,
@@ -40,8 +39,7 @@ class ContentLensWindow extends StatefulWidget {
     required this.depth,
     required this.child,
     this.wrapper = 0,
-    this.chromaticAberration = 0,
-    this.chromaticBand = 4.8,
+    this.dispersion = 0,
     this.scale = 1,
     this.origin = Offset.zero,
   }) : _selection = true;
@@ -57,8 +55,7 @@ class ContentLensWindow extends StatefulWidget {
   final double scale;
 
   final double wrapper;
-  final double chromaticAberration;
-  final double chromaticBand;
+  final double dispersion;
   final Offset origin;
   final PrismShape shape;
   final Widget child;
@@ -72,17 +69,9 @@ class ContentLensWindow extends StatefulWidget {
 List<double> contentLensEffectUniforms({
   required double refraction,
   required double depth,
-  required double chromaticAberration,
-  required double chromaticBand,
-  required double lift,
+  required double dispersion,
   required double scale,
-  required double deviceScale,
-}) => [
-  refraction * scale,
-  depth * scale,
-  chromaticAberration * lift.clamp(0.0, 1.0) * scale * deviceScale,
-  chromaticBand * scale,
-];
+}) => [refraction * scale, depth * scale, 0.2 * dispersion, 0];
 
 class _ContentLensWindowState extends State<ContentLensWindow> {
   static Future<ui.FragmentProgram>? _program;
@@ -153,8 +142,7 @@ class _ContentLensWindowState extends State<ContentLensWindow> {
       refraction: widget.refraction,
       depth: widget.depth,
       wrapper: widget.wrapper,
-      chromaticAberration: widget.chromaticAberration,
-      chromaticBand: widget.chromaticBand,
+      dispersion: widget.dispersion,
       scale: widget.scale,
       origin: widget.origin,
       child: child,
@@ -193,8 +181,7 @@ class _SelectionWindowPaint extends SingleChildRenderObjectWidget {
     required this.refraction,
     required this.depth,
     required this.wrapper,
-    required this.chromaticAberration,
-    required this.chromaticBand,
+    required this.dispersion,
     required this.scale,
     required this.origin,
     required super.child,
@@ -208,8 +195,7 @@ class _SelectionWindowPaint extends SingleChildRenderObjectWidget {
   final double depth;
   final double wrapper;
   final double scale;
-  final double chromaticAberration;
-  final double chromaticBand;
+  final double dispersion;
   final Offset origin;
   final PrismShape shape;
   final ui.FragmentShader? shader;
@@ -223,8 +209,7 @@ class _SelectionWindowPaint extends SingleChildRenderObjectWidget {
           shape,
           refraction,
           depth,
-          chromaticAberration,
-          chromaticBand,
+          dispersion,
           tone,
           wrapper,
         )
@@ -244,8 +229,7 @@ class _SelectionWindowPaint extends SingleChildRenderObjectWidget {
         shape,
         refraction,
         depth,
-        chromaticAberration,
-        chromaticBand,
+        dispersion,
         tone,
         wrapper,
       )
@@ -294,8 +278,7 @@ class _RenderSelectionWindow extends RenderProxyBox {
   double _lift = 0;
   double _refraction = 14;
   double _depth = 11.2;
-  double _chromaticAberration = 0;
-  double _chromaticBand = 4.8;
+  double _dispersion = 0;
   double _tone = 0;
   double _wrapper = 0;
   PrismShape _shape = PrismShape.capsule;
@@ -306,8 +289,7 @@ class _RenderSelectionWindow extends RenderProxyBox {
     PrismShape shape,
     double refraction,
     double depth,
-    double chromaticAberration,
-    double chromaticBand,
+    double dispersion,
     double tone,
     double wrapper,
   ) {
@@ -317,8 +299,7 @@ class _RenderSelectionWindow extends RenderProxyBox {
         shape == _shape &&
         refraction == _refraction &&
         depth == _depth &&
-        chromaticAberration == _chromaticAberration &&
-        chromaticBand == _chromaticBand &&
+        dispersion == _dispersion &&
         tone == _tone &&
         wrapper == _wrapper) {
       return;
@@ -330,8 +311,7 @@ class _RenderSelectionWindow extends RenderProxyBox {
     _shape = shape;
     _refraction = refraction;
     _depth = depth;
-    _chromaticAberration = chromaticAberration;
-    _chromaticBand = chromaticBand;
+    _dispersion = dispersion;
     _tone = tone;
     _wrapper = wrapper;
     if (refracted != _refractsContent) markNeedsCompositingBitsUpdate();
@@ -360,9 +340,7 @@ class _RenderSelectionWindow extends RenderProxyBox {
   bool get _refractsContent =>
       _shader != null &&
       _lift >= .001 &&
-      (_refraction != 0 ||
-          _wrapper != 0 ||
-          (_chromaticAberration > 0 && _chromaticBand > 0));
+      (_refraction != 0 || _wrapper != 0 || _dispersion > 0);
 
   ui.ImageFilter _contentFilter(double deviceScale) {
     final shader = _shader!;
@@ -391,11 +369,8 @@ class _RenderSelectionWindow extends RenderProxyBox {
       ...contentLensEffectUniforms(
         refraction: _refraction,
         depth: _depth,
-        chromaticAberration: _chromaticAberration,
-        chromaticBand: _chromaticBand,
-        lift: _lift,
+        dispersion: _dispersion,
         scale: _scale,
-        deviceScale: deviceScale,
       ),
       _tone,
       _wrapper * _scale,

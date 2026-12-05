@@ -106,14 +106,6 @@ class ControlLens extends StatelessWidget {
             resting: resting,
             role: materialRole,
             lensRim: rim * progress,
-            chromaticSplit:
-                (appearance.chromaticAberration ??
-                    (role == PrismRole.segmentLens || role == PrismRole.tabLens
-                        ? 3.5
-                        : 0)) *
-                progress *
-                (role == PrismRole.tabLens ? rim : 1),
-            chromaticBand: appearance.chromaticBand ?? 4.8,
             underlay: underlay,
             shape: contour,
             blur: appearance.blur ?? appearance.optics?.frost ?? 0,
@@ -123,7 +115,11 @@ class ControlLens extends StatelessWidget {
                   edgeWidth: rimWidth.clamp(.01, 64),
                   refraction: (rimRefraction * progress).clamp(0, 64),
                   frost: 0,
-                  dispersion: .3 * progress,
+                  dispersion:
+                      ((appearance.dispersion ?? 1) *
+                              progress *
+                              (role == PrismRole.tabLens ? rim : 1))
+                          .clamp(0, 3),
                   reflection: .04 * progress,
                   reflectionReach: (20 * tabScale).clamp(0, 80),
                   splay: .1,

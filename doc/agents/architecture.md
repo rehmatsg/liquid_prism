@@ -21,6 +21,6 @@
 
 - Values are parent-owned; controls propose updates and settle to the authoritative parent value if rejected.
 - Every immutable style, theme, optics, motion, badge, tab, toolbar, and menu data class implements `==` and `hashCode` so `PrismTheme` (`InheritedWidget`) never triggers spurious rebuilds.
-- Internal shader plumbing (`role`, `lensRim`, `chromaticSplit`, `chromaticBand`, `underlay`, `resting`, `materialOptics`, `disabledProminent`) stays on `@internal RawPrismSurface`, never on public `PrismSurface`.
+- Internal shader plumbing (`role`, `lensRim`, `underlay`, `resting`, `materialOptics`, `disabledProminent`) stays on `@internal RawPrismSurface`, never on public `PrismSurface`.
 - External shadows paint after lifted lens capture so clipped shadow masks never refract inside the glass.
 - Research probes, measurement specs, and benchmarks live under `research/` and are excluded from published archives via `.pubignore`.

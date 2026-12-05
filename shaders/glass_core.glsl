@@ -1,4 +1,4 @@
-// Optical profile, spectral dispersion and lighting adapted from GPUI glass
+// Optical profile and lighting adapted from GPUI glass
 // contributors (BSD-3-Clause). See THIRD_PARTY_NOTICES.md.
 vec2 scenePoint(vec2 local) {
     return u_origin + mat2(u_transform.x, u_transform.z,
@@ -85,7 +85,6 @@ vec3 filteredScene(vec2 p, vec2 dx, vec2 dy) {
 }
 
 #include "superellipse.glsl"
-#include "chromatic_fringe.glsl"
 
 vec4 shape(vec2 p) {
     vec2 rel = p - u_extent * 0.5;
@@ -250,40 +249,32 @@ vec4 exteriorRim(float d, vec2 normal, float aa, float coverage, vec2 local) {
     }
     return vec4(0.);
 }
-vec3 sampleGlass(vec2 samplePoint, vec2 dx, vec2 dy, vec2 direction,
-                 vec2 normal, float profile, float d, float depth, bool lens) {
-    float chromaticSplit = lens ? u_derived[1].w : 0.;
-    float chromaticBand = u_shapeD.z;
-    vec3 color;
-    if (chromaticSplit > 0. && chromaticBand > 0. && d <= 0. && depth < chromaticBand) {
-        float weight = max(chromaticWeight(depth,chromaticBand),0.);
-        vec2 shift = mat2(u_transform.x,u_transform.z,u_transform.y,u_transform.w)
-            * (chromaticDirection(normal)*(.5*weight*chromaticSplit));
-        vec3 red = filteredScene(samplePoint-shift,dx,dy);
-        vec3 green = filteredScene(samplePoint,dx,dy);
-        vec3 blue = filteredScene(samplePoint+shift,dx,dy);
-        color = vec3(red.r,green.g,blue.b);
-    } else if (u_optics.w > 0.001 && profile > 0.001) {
-        vec2 split = mat2(u_transform.x, u_transform.z, u_transform.y, u_transform.w)
-                   * (direction*(u_derived[0].z*profile));
-        vec3 outerA = filteredScene(samplePoint-split,dx,dy);
-        vec3 center = filteredScene(samplePoint,dx,dy);
-        vec3 outerB = filteredScene(samplePoint+split,dx,dy);
-        if (dot(split,split) <= u_derived[0].w) {
-            color = outerA*vec3(0.3575,0.095,-0.0025)
-                  + center*vec3(0.645,0.81,0.645)
-                  + outerB*vec3(-0.0025,0.095,0.3575);
-        } else {
-            color = outerA*vec3(0.22,0.04,0.01)
-                  + filteredScene(samplePoint-split*0.5,dx,dy)*vec3(0.40,0.22,0.10)
-                  + center*vec3(0.27,0.48,0.27)
-                  + filteredScene(samplePoint+split*0.5,dx,dy)*vec3(0.10,0.22,0.40)
-                  + outerB*vec3(0.01,0.04,0.22);
-        }
-    } else {
-        color = filteredScene(samplePoint,dx,dy);
+vec3 spectralWeight(float t) {
+    return vec3(clamp(t,0.,1.), max(1.-abs(t),0.), clamp(-t,0.,1.));
+}
+
+vec3 spectralScene(vec2 p, vec2 spread) {
+    int count = int(clamp(ceil(length(spread)*1.1667),7.,20.));
+    vec3 sum = vec3(0.);
+    vec3 total = vec3(0.);
+    for (int i = 0; i < 20; i++) {
+        if (i >= count) break;
+        float t = ((float(i)+.5)/float(count)*2.-1.)*1.1667;
+        vec3 w = spectralWeight(t);
+        sum += readScene(p+spread*t)*w;
+        total += w;
     }
-    return color;
+    return sum/max(total,vec3(.0001));
+}
+
+vec3 sampleGlass(vec2 samplePoint, vec2 dx, vec2 dy, vec2 direction,
+                 float profile) {
+    if (u_optics.w > 0.001 && profile > 0.001) {
+        vec2 spread = mat2(u_transform.x,u_transform.z,u_transform.y,u_transform.w)
+                    * (direction*(u_derived[0].z*profile));
+        if (dot(spread,spread) >= .04) return spectralScene(samplePoint,spread);
+    }
+    return filteredScene(samplePoint,dx,dy);
 }
 
 vec3 readAlongEdge(vec2 center, vec2 tangent, vec2 normal, float across) {
@@ -446,7 +437,6 @@ void shadeGlass() {
     if (u_material.x > 2.5 && u_material.x < 3.5) {
         if (underlay) interiorEnd = max(interiorEnd, 36.);
         interiorEnd = max(interiorEnd, 16.*u_extent.y/70.);
-        interiorEnd = max(interiorEnd, u_shapeD.z);
     }
     if (depth > interiorEnd + aa) {
         vec3 face = fillGlass(readScene(scenePoint(local)),local,vec2(0.),normal,d,aa);
@@ -468,8 +458,7 @@ void shadeGlass() {
     }
     bool lens = u_material.x > 2.5 && u_material.x < 3.5;
     float lensRim = lens ? u_state.w : 0.;
-    vec3 color = sampleGlass(
-        samplePoint,dx,dy,direction,normal,profile,d,depth,lens);
+    vec3 color = sampleGlass(samplePoint,dx,dy,direction,profile);
     color = fillGlass(color,local,underlayOffset-offset,normal,d,aa);
     color = gradeInput(color);
     color = reflectGlass(color,local,normal,d,depth);

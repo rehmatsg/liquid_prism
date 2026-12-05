@@ -1,4 +1,4 @@
-// Optical profile, five-band dispersion and key/fill color equations adapted
+// Optical profile and key/fill color equations adapted
 // from GPUI glass contributors (BSD-3-Clause). See THIRD_PARTY_NOTICES.md.
 #include <flutter/runtime_effect.glsl>
 precision highp float;
@@ -345,7 +345,7 @@ void shadeMergedGlass() {
     u_derived[0] = vec4(
         1. / max(edge, 0.001),
         disp,
-        dispersion * (2. + disp * 0.12) * dpr,
+        0.2 * dispersion * disp * dpr,
         0.2025 * frostSigma * frostSigma * dpr * dpr
     );
     u_derived[1] = vec4(
@@ -400,17 +400,7 @@ void shadeMergedGlass() {
         return;
     }
 
-    vec3 color = sampleGlass(
-        samplePoint,
-        dx,
-        dy,
-        direction,
-        normal,
-        profile,
-        d,
-        depth,
-        false
-    );
+    vec3 color = sampleGlass(samplePoint, dx, dy, direction, profile);
     color = fillGlass(color, local, -offset, normal, d, aa);
     color = gradeInput(color);
     color = reflectGlass(color, local, normal, d, depth);

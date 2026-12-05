@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Glass dispersion now splits the rim into a full spectrum. It is a share of the bend: red bends `0.2 × dispersion` less than the rim and blue that much more, sampled densely along the bend, so the colours run smoothly instead of separating into red and blue copies. Similar values look similar at typical refraction; `PrismOptics.dispersion` now accepts up to 3.
+- Lifted lenses (tab pill, segmented selection, switch thumb, slider knob) disperse the same way as glass, in the backdrop and in the refracted labels and icons, instead of with a separate along-rim split. Set the strength with the new `PrismLensStyle.dispersion` (default 1). `PrismLensStyle.chromaticAberration` and `chromaticBand` are deprecated and no longer have an effect. `PrismTabBarStyle.rimRefraction` scales the new dispersion.
+
 ## 1.2.0
 
 - Add `PrismTransition.matchedGeometry`, SwiftUI's default glass transition: glass shown by a `PrismVisibility` inside a `PrismGroup` grows out of the nearest other glass in the group and flows back into it on exit, with the neighbour swelling as it lets go. It needs shader filters and a neighbour; without them the glass materializes. `PrismTransitionStyle.matchedScale` and `pulse` tune it. Code that switches exhaustively over `PrismTransition` needs the new case.

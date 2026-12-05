@@ -184,8 +184,6 @@ final class PrismRecipe {
     this.tintAlpha, {
     this.presence = 1,
     this.lensRim = 0,
-    this.chromaticSplit = 0,
-    this.chromaticBand = 0,
     this.underlay = 0,
     this.faceFill = .2,
     this.faceGray = 1,
@@ -267,10 +265,6 @@ final class PrismRecipe {
 
   final double lensRim;
 
-  final double chromaticSplit;
-
-  final double chromaticBand;
-
   final double underlay;
 
   final double faceFill;
@@ -288,8 +282,6 @@ final class PrismRecipe {
           other.tintAlpha == tintAlpha &&
           other.presence == presence &&
           other.lensRim == lensRim &&
-          other.chromaticSplit == chromaticSplit &&
-          other.chromaticBand == chromaticBand &&
           other.underlay == underlay &&
           other.faceFill == faceFill &&
           other.faceGray == faceGray &&
@@ -305,8 +297,6 @@ final class PrismRecipe {
     tintAlpha,
     presence,
     lensRim,
-    chromaticSplit,
-    chromaticBand,
     underlay,
     faceFill,
     faceGray,
@@ -318,8 +308,6 @@ final class PrismRecipe {
   PrismRecipe _copyWith({
     double? presence,
     double? lensRim,
-    double? chromaticSplit,
-    double? chromaticBand,
     double? underlay,
     double? faceFill,
     double? faceGray,
@@ -333,8 +321,6 @@ final class PrismRecipe {
     tintAlpha,
     presence: presence ?? this.presence,
     lensRim: lensRim ?? this.lensRim,
-    chromaticSplit: chromaticSplit ?? this.chromaticSplit,
-    chromaticBand: chromaticBand ?? this.chromaticBand,
     underlay: underlay ?? this.underlay,
     faceFill: faceFill ?? this.faceFill,
     faceGray: faceGray ?? this.faceGray,
@@ -349,9 +335,6 @@ final class PrismRecipe {
     faceGray: dark ? (tint - .5).abs() * .25 : 1,
     tintAmount: tint,
   );
-
-  PrismRecipe withChromaticFringe(double split, double band) =>
-      _copyWith(chromaticSplit: split, chromaticBand: band);
 
   PrismRecipe withUnderlay(double value) =>
       value == underlay ? this : _copyWith(underlay: value);

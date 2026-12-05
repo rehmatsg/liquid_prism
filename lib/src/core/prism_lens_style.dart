@@ -25,8 +25,9 @@ class PrismLensStyle {
     this.rimWidth,
     this.rimRefraction,
     this.rimLight,
-    this.chromaticAberration,
-    this.chromaticBand,
+    this.dispersion,
+    @Deprecated('Has no effect. Use dispersion.') this.chromaticAberration,
+    @Deprecated('Has no effect. Use dispersion.') this.chromaticBand,
     this.faceBlack,
     this.heldContactShadow,
   }) : assert(
@@ -44,6 +45,10 @@ class PrismLensStyle {
        assert(
          rimLight == null || rimLight >= 0,
          'rimLight must be non-negative.',
+       ),
+       assert(
+         dispersion == null || (dispersion >= 0 && dispersion <= 3),
+         'dispersion must be between 0 and 3.',
        ),
        assert(
          chromaticAberration == null || chromaticAberration >= 0,
@@ -129,10 +134,15 @@ class PrismLensStyle {
   /// Rim lighting highlight strength at full lift.
   final double? rimLight;
 
-  /// Along-rim chromatic split in logical pixels.
+  /// Rim dispersion at full lift, as [PrismOptics.dispersion].
+  final double? dispersion;
+
+  /// Former along-rim chromatic split; no longer has an effect.
+  @Deprecated('Has no effect. Use dispersion.')
   final double? chromaticAberration;
 
-  /// Depth of the chromatic rim band in logical pixels.
+  /// Former chromatic rim band depth; no longer has an effect.
+  @Deprecated('Has no effect. Use dispersion.')
   final double? chromaticBand;
 
   /// Black-point lift applied to the lens face.
@@ -160,6 +170,7 @@ class PrismLensStyle {
     double? rimWidth,
     double? rimRefraction,
     double? rimLight,
+    double? dispersion,
     double? chromaticAberration,
     double? chromaticBand,
     double? faceBlack,
@@ -182,6 +193,7 @@ class PrismLensStyle {
     rimWidth: rimWidth ?? this.rimWidth,
     rimRefraction: rimRefraction ?? this.rimRefraction,
     rimLight: rimLight ?? this.rimLight,
+    dispersion: dispersion ?? this.dispersion,
     chromaticAberration: chromaticAberration ?? this.chromaticAberration,
     chromaticBand: chromaticBand ?? this.chromaticBand,
     faceBlack: faceBlack ?? this.faceBlack,
@@ -209,6 +221,7 @@ class PrismLensStyle {
           rimWidth: other.rimWidth ?? rimWidth,
           rimRefraction: other.rimRefraction ?? rimRefraction,
           rimLight: other.rimLight ?? rimLight,
+          dispersion: other.dispersion ?? dispersion,
           chromaticAberration: other.chromaticAberration ?? chromaticAberration,
           chromaticBand: other.chromaticBand ?? chromaticBand,
           faceBlack: other.faceBlack ?? faceBlack,
@@ -236,6 +249,7 @@ class PrismLensStyle {
           other.rimWidth == rimWidth &&
           other.rimRefraction == rimRefraction &&
           other.rimLight == rimLight &&
+          other.dispersion == dispersion &&
           other.chromaticAberration == chromaticAberration &&
           other.chromaticBand == chromaticBand &&
           other.faceBlack == faceBlack &&
@@ -260,6 +274,7 @@ class PrismLensStyle {
     rimWidth,
     rimRefraction,
     rimLight,
+    dispersion,
     chromaticAberration,
     chromaticBand,
     faceBlack,

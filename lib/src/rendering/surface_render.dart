@@ -19,20 +19,6 @@ import 'package:liquid_prism/src/rendering/superellipse.dart';
 bool isHDRSurface(PrismRecipe recipe) =>
     PrismDisplay.headroom.value > 1 && recipe.kind == 1 && !recipe.dark;
 
-/// Writes the chromatic fringe values into the surface shader packet.
-@visibleForTesting
-void writeChromaticFringeUniforms(
-  List<double> values,
-  PrismRecipe recipe,
-  double pixelRatio,
-) {
-  final lens = recipe.kind == 3;
-  values[60] = lens ? recipe.chromaticBand : 0;
-  values[46 + superellipseUniformCount + 7] = lens
-      ? recipe.chromaticSplit * pixelRatio * recipe.presence
-      : 0;
-}
-
 @internal
 PrismOptics resolveSurfaceOptics(
   PrismOptics packet, {
@@ -554,7 +540,6 @@ class RenderPrismSurface extends RenderProxyBox {
       values.length == glassUniformCount,
       'surface uniform count must match the shader ABI',
     );
-    writeChromaticFringeUniforms(values, recipe, pixelRatio);
     writeLensUnderlayUniform(values, recipe, rect);
     values[42] = press;
     values[43] = shape.isSmooth && shape.radius > .001 ? 1 : 0;
@@ -581,16 +566,11 @@ class RenderPrismSurface extends RenderProxyBox {
     final det = (m[0] * m[5] - m[4] * m[1]).abs();
     final pixel = 1 / (dpr * math.sqrt(math.max(det, 1e-8)));
     final bypass =
-        math.max<double>(
-          math.max(math.max<double>(24, 2.5 * pixel), edge),
-          recipe.kind == 3 ? recipe.chromaticBand : 0,
-        ) +
-        0.5 +
-        0.02 * radius;
+        math.max(math.max<double>(24, 2.5 * pixel), edge) + 0.5 + 0.02 * radius;
     return [
       1 / math.max(edge, 0.001),
       displacement,
-      style.dispersion * lens * (2 + displacement * 0.12) * dpr,
+      0.2 * style.dispersion * displacement * dpr,
       0.2025 * style.frost * style.frost * dpr * dpr,
       sigma,
       math.max(2.25, 0.09 * sigma * sigma),
