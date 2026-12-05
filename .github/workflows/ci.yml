@@ -36,9 +36,33 @@ jobs:
             chore
           requireScope: false
 
-  checks:
+  changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      native: ${{ steps.filter.outputs.native }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            native:
+              - 'ios/**'
+              - 'android/**'
+              - 'example/ios/**'
+              - 'example/android/**'
+              - 'pubspec.yaml'
+              - 'example/pubspec.yaml'
+              - '.github/workflows/ci.yml'
+
+  static:
+    name: Format · Analyze
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2.23.0
@@ -46,12 +70,83 @@ jobs:
           flutter-version: '3.50.0'
           channel: stable
           cache: true
-      - run: ./tool/check.sh
+      - run: flutter pub get
+      - run: flutter pub get
+        working-directory: example
+      - run: dart format --output=none --set-exit-if-changed lib test example/lib example/test
+      - run: flutter analyze --fatal-infos
+      - run: flutter analyze --fatal-infos
+        working-directory: example
+      - run: python3 -m unittest discover -s test/tooling -p 'test_*.py'
+      - run: python3 tool/release.py check > /dev/null
+
+  package:
+    name: Docs · Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
       - run: dart doc --dry-run
-      - run: flutter test --coverage --timeout=30s
       - run: flutter pub publish --dry-run
 
+  tests:
+    name: Tests ${{ matrix.shard }}/3
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --timeout=30s --total-shards 3 --shard-index ${{ matrix.shard }}
+
+  example:
+    name: Example tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+        working-directory: example
+      - run: flutter test --timeout=30s
+        working-directory: example
+
+  checks:
+    needs: [static, package, tests, example]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every quality job to pass
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            test "$result" = success
+          done
+
   ios:
+    needs: changes
+    if: needs.changes.outputs.native == 'true' || github.event_name == 'push'
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -83,6 +178,8 @@ jobs:
         working-directory: example
 
   android:
+    needs: changes
+    if: needs.changes.outputs.native == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
