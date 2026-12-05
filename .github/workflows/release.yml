@@ -15,18 +15,22 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      actions: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Check the tag against pubspec, podspec, README and changelog
         run: python3 tool/release.py check --tag "$GITHUB_REF_NAME"
-      - uses: subosito/flutter-action@v2.23.0
-        with:
-          flutter-version: '3.50.0'
-          channel: stable
-          cache: true
-      - run: ./tool/check.sh
-      - run: flutter pub publish --dry-run
+      - name: Require passing CI for the tagged code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./tool/release_ci_gate.sh "$(git rev-parse HEAD)"
 
   publish:
     needs: verify
