@@ -216,13 +216,31 @@ vec3 gradePressed(vec3 color) {
     }
     return color;
 }
+bool selectionLens() {
+    return u_material.x > 2.5 && u_material.x < 3.5 &&
+           (abs(u_material.z-3.) < .5 || abs(u_material.z-5.) < .5);
+}
+
+bool sliderLens() {
+    return u_material.x > 2.5 && u_material.x < 3.5 && abs(u_material.z-9.) < .5;
+}
+
+bool rimmedLens() {
+    return selectionLens() || (sliderLens() && u_material.y < .5);
+}
+
+float faceShade() {
+    return (sliderLens() ? .025 : .06)*clamp(u_finish.y/.6,0.,1.);
+}
+
 vec4 exteriorRim(float d, vec2 normal, float aa, float coverage, vec2 local) {
     if (u_material.x > 1.5 && u_material.x < 3.5 &&
         u_finish.y > 0. && d > -0.5*aa) {
         float facing = clamp((abs(normal.x)-0.258819)/0.741181,0.,1.);
         float side = facing/(1.+0.5*(1.-facing));
+        if (rimmedLens()) side = max(side,.45);
         float outerCoverage = clamp(0.5-(d-0.533333)/aa,0.,1.);
-        float strength = u_material.x > 2.5 ? 0.46 : 0.3;
+        float strength = u_material.x > 2.5 ? (rimmedLens() && sliderLens() ? .23 : .46) : .3;
         return vec4(0.,0.,0.,clamp(side*u_finish.y*strength,0.,1.)
                              *max(outerCoverage-coverage,0.));
     }
@@ -346,18 +364,21 @@ vec3 lightGlass(vec3 color, vec2 normal, float depth, float aa, float lensRim) {
         color = clamp(color+edge*u_finish.y,0.,faceWhite());
     }
     if (lensFace) {
-        float faceScale = u_extent.y/70.;
-        float shadeDepth = 16.*faceScale;
-        float top = max(-normal.y,0.);
-        float inner = smoothstep(1.*faceScale,5.*faceScale,depth)
-            * (1.-smoothstep(5.*faceScale,shadeDepth,depth));
-        color *= 1.-.12*u_finish.y*top*inner;
-        if (lensRim > 0. && depth < 2.*faceScale + aa) {
-            float width = 1.5*faceScale;
-            float spread = .3*faceScale;
-            vec3 glint = clamp(1.-vec3(max(depth-spread,0.),depth,depth+spread)
-                               /width,0.,1.);
-            color += (1.-color)*glint*glint*(.16*lensRim);
+        float faceScale = min(u_extent.x,u_extent.y)/70.;
+        if (rimmedLens()) {
+            color *= 1.-faceShade()*smoothstep(.5*faceScale,10.*faceScale,depth);
+        } else {
+            float shadeDepth = 16.*faceScale;
+            float top = max(-normal.y,0.);
+            float inner = smoothstep(1.*faceScale,5.*faceScale,depth)
+                * (1.-smoothstep(5.*faceScale,shadeDepth,depth));
+            color *= 1.-.12*u_finish.y*top*inner;
+        }
+        float rimScale = max(faceScale,.7);
+        if (lensRim > 0. && depth < 6.*rimScale + aa) {
+            float core = .14*exp(-max(depth-.5*rimScale,0.)/(.45*rimScale));
+            float tail = .04*exp(-depth/(2.*rimScale));
+            color += (1.-color)*((core+tail)*normal.y*normal.y*lensRim);
         }
     }
     return color;
@@ -438,12 +459,13 @@ void shadeGlass() {
     interiorEnd = max(interiorEnd, (u_material.x > .5 ? 8. : 1.) + aa);
     if (u_material.x > 2.5 && u_material.x < 3.5) {
         if (underlay) interiorEnd = max(interiorEnd, 36.);
-        interiorEnd = max(interiorEnd, 16.*u_extent.y/70.);
+        interiorEnd = max(interiorEnd, 16.*min(u_extent.x,u_extent.y)/70.);
     }
     if (depth > interiorEnd + aa) {
         vec3 face = fillGlass(readScene(scenePoint(local)),local,vec2(0.),normal,d,aa);
         face = gradeFace(gradeInput(face));
         if (u_face.y > 0.) face = shadeInnerRing(face,d,normal,depth);
+        if (rimmedLens()) face *= 1.-faceShade();
         face = bleedGlass(face,local,d,aa);
         face = gradePressed(face);
         frag_color = completeFill(

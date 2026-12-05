@@ -236,8 +236,27 @@ pill, clamped to 3.
 
 Recipe slot `u_state.w` (uniform 45, `PrismRecipe.lensRim`) carries the bright
 glint, scaled by lift and `PrismTabBarStyle.rimRefraction`; 0 disables it with the
-dispersion. The 1.5-point glint and .16 strength scale with lens height over 70;
-this is a fitted treatment, not a native operator.
+dispersion. The glint is neutral and weighted by the squared vertical facing of
+the edge, so it lights the top and bottom of the contour and vanishes on the
+sides, as native's held rail pill does. Its core lifts colour .14 of the way to
+white, flat to .5 points in and then e-folding every .45 points, plus a .04 tail
+e-folding every 2 points; with the rim light on the upper edge that totals about
++56 levels over black at the top, native's measured peak.
+
+Selection pills (`tabLens` and `segmentLens`, told apart by `u_material.z`) also
+draw the dark outer line all the way round, at least .45 of its side strength
+(about 12% darkening on white, as native's end edge measures), and darken the
+whole face evenly by 6% at full lift, ramping in from .5 to 10 points inside the
+rim. The slider's held lens (`sliderLens`) takes the same outline, face and
+glint in light appearance only (`ControlLens` gives it `lensRim` 1 × lift there),
+where a white rim needs the darker face to show, at half the outline strength
+and a 2.5% face to match SwiftUI's light slider; dark appearance keeps its own
+look. The flat-centre exit applies the same darkening. Native's
+face sits about 6% below a white page, so its white rim reads as a line between
+the outline and the face. Other lenses keep the top-only inner shade. All lens
+lengths scale with the lens's thinner side over 70, so a pill in the vertical
+rail scales like one in the bar; the glint never scales below .7, so it stays
+visible on small lenses.
 
 Reserved `u_shapeD.w` (float 61) carries the lifted lens's underlay
 displacement in points, limited like the rim to 0.55 of the lens's thinner side;
