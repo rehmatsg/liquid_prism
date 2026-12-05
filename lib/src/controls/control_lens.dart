@@ -105,7 +105,11 @@ class ControlLens extends StatelessWidget {
             glass: (appearance.glass ?? PrismGlass.clear).interactive(false),
             resting: resting,
             role: materialRole,
-            lensRim: rim * progress,
+            lensRim:
+                (slider && PrismTheme.brightnessOf(context) == Brightness.light
+                    ? 1
+                    : rim) *
+                progress,
             underlay: underlay,
             shape: contour,
             blur: appearance.blur ?? appearance.optics?.frost ?? 0,
