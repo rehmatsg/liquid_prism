@@ -119,7 +119,7 @@ Footprint integration scales with the frost blur: a compressed footprint under
 0.3σ reads one sample, under 0.7σ a ±¼ pair, and only wider footprints the
 four-point rule along the footprint's major axis; its minor axis stays inside
 the frost kernel. Dispersion samples the bend about every 2 pixels (7 to
-20 samples), and only where the split reaches 0.2 pixels. Each gate
+20 samples, each a pair of reads across the bend), and only where the split reaches 0.2 pixels. Each gate
 keeps the change imperceptible over the blurred backdrop; at zero frost the
 full paths run. The flat center skips the lens direction arithmetic,
 and highlights and reflections are evaluated only within their reach of the

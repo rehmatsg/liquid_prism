@@ -154,6 +154,8 @@ Dispersion is a share of the bend: red bends `0.2 × dispersion` less than the
 rim and blue that much more. The renderer samples evenly along the bend, about
 every 2 pixels, weighting red toward the less-bent end, blue toward the
 more-bent end and green between, so the colours run continuously without steps.
+Each sample also averages two reads across the bend, softening the bent image
+by about a third of the split, so a strongly dispersing rim reads hazy.
 
 ## Interaction guarantees
 

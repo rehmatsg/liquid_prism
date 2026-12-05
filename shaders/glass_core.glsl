@@ -255,13 +255,15 @@ vec3 spectralWeight(float t) {
 
 vec3 spectralScene(vec2 p, vec2 spread) {
     int count = int(clamp(ceil(length(spread)*1.1667),7.,20.));
+    vec2 across = vec2(-spread.y,spread.x)*.0907;
     vec3 sum = vec3(0.);
     vec3 total = vec3(0.);
     for (int i = 0; i < 20; i++) {
         if (i >= count) break;
         float t = ((float(i)+.5)/float(count)*2.-1.)*1.1667;
         vec3 w = spectralWeight(t);
-        sum += readScene(p+spread*t)*w;
+        vec2 q = p+spread*t;
+        sum += (readScene(q-across)+readScene(q+across))*(.5*w);
         total += w;
     }
     return sum/max(total,vec3(.0001));
