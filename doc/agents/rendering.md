@@ -225,7 +225,10 @@ samples evenly over `t` in ±7/6 of the split along the bend direction, `+t` lea
 bent, about every 2 raster pixels (7 to 20 samples). Each sample weighs into
 red by `clamp(t, 0, 1)`, green by `1 - |t|` and blue by `clamp(-t, 0, 1)`, and
 each channel is normalised by its weight. Sampling that densely keeps sharp
-backdrop edges from showing as separate coloured copies. Splits under 0.2
+backdrop edges from showing as separate coloured copies. Each sample averages two
+reads `±0.0907 × split` across the bend, a box about a third of the split wide,
+which softens the bent image in proportion to the split; alternating sides per
+sample instead of pairing them aliases into a zigzag. Splits under 0.2
 pixels read the scene once. The merge shader packs the
 same value. `ControlLens` sets the lens's dispersion from
 `PrismLensStyle.dispersion` (default 1) × lift, × `rimRefraction` for the tab
