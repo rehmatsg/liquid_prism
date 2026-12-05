@@ -3,8 +3,8 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 
 import 'package:liquid_prism_example/showcase/model.dart';
-import 'package:liquid_prism_example/showcase/previews.dart';
 import 'package:liquid_prism_example/showcase/refresh_page.dart';
+import 'package:liquid_prism_example/showcase/studio_lens.dart';
 import 'package:liquid_prism_example/showcase/widgets.dart';
 
 /// The showcase landing page with featured component demos.
@@ -223,18 +223,7 @@ class StudioPage extends StatelessWidget {
       subtitle: 'Shape the glass. Every screen follows.',
       controller: controller,
       children: [
-        LensPlayground(
-          model: model,
-          expert: model.previewOptics || model.globalOptics,
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
-          child: Text(
-            'Drag the glass across the artwork.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: colors.secondaryLabel),
-          ),
-        ),
+        StudioLens(model: model),
         InsetSection(
           header: 'Appearance',
           children: [
@@ -333,33 +322,10 @@ class StudioPage extends StatelessWidget {
         InsetSection(
           header: 'Optics',
           footer:
-              'Device settings apply by default. Adjusting these sliders '
-              'customizes the preview; Whole app applies those values '
+              'Device settings apply by default. The Lens sliders customize '
+              'the studio glass; Whole app applies its frost and bend '
               'throughout.',
           children: [
-            SliderRow(
-              title: 'Frost',
-              value: model.frost,
-              min: 0,
-              max: 12,
-              display: model.frost.toStringAsFixed(1),
-              onChanged: (v) => model.change(() {
-                model.previewOptics = true;
-                model.frost = v;
-              }),
-            ),
-            SliderRow(
-              title: 'Refraction',
-              value: model.refraction,
-              min: 0,
-              max: 64,
-              display: '${model.refraction.round()}',
-              onChanged: (v) => model.change(() {
-                model.previewOptics = true;
-                model.refraction = v;
-              }),
-            ),
-
             ListenableBuilder(
               listenable: Listenable.merge([
                 PrismSystemChrome.deviceGlassTintAmount,

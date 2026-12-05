@@ -28,10 +28,25 @@ class ShowcaseModel extends ChangeNotifier {
   int wallpaper = 0;
 
   /// The customized glass blur amount.
-  double frost = 4;
+  double frost = 0;
 
   /// The customized glass refraction strength.
-  double refraction = 24;
+  double refraction = 48;
+
+  /// The index of the studio backdrop behind the draggable lens.
+  int backdrop = 0;
+
+  /// The diameter of the studio lens in logical pixels.
+  double lensSize = 180;
+
+  /// The width of the studio lens's refracting rim.
+  double depth = 32;
+
+  /// The customized rim dispersion strength.
+  double dispersion = 1.4;
+
+  /// The customized rim light strength.
+  double light = 1;
 
   /// Whether customized optics apply throughout the showcase.
   bool globalOptics = false;
@@ -88,8 +103,13 @@ class ShowcaseModel extends ChangeNotifier {
     labels = true;
     accent = 'blue';
     wallpaper = 0;
-    frost = 4;
-    refraction = 24;
+    frost = 0;
+    refraction = 48;
+    backdrop = 0;
+    lensSize = 180;
+    depth = 32;
+    dispersion = 1.4;
+    light = 1;
     globalOptics = false;
     previewOptics = false;
   });

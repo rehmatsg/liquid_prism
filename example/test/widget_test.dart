@@ -10,29 +10,23 @@ import 'package:liquid_prism_example/showcase/model.dart';
 import 'package:liquid_prism_example/showcase/pages.dart' show ExploreHero;
 
 void main() {
-  testWidgets(
-    'Studio preserves native optics until customized and after reset',
-    (tester) async {
-      phone(tester);
-      await tester.pumpWidget(const PrismExample());
-      await tab(tester, 'Studio');
-      final lens = find.byKey(const ValueKey('studio-lens'));
-      expect(tester.widget<PrismSurface>(lens).optics, isNull);
-      final model = tester
-          .widget<ShowcaseHome>(find.byType(ShowcaseHome))
-          .model;
-      model.change(() {
-        model
-          ..previewOptics = true
-          ..frost = 9;
-      });
-      await tester.pump();
-      expect(tester.widget<PrismSurface>(lens).optics?.frost, 9);
-      model.reset();
-      await tester.pump();
-      expect(tester.widget<PrismSurface>(lens).optics, isNull);
-    },
-  );
+  testWidgets('Studio lens starts clear and restores its optics on reset', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.pumpWidget(const PrismExample());
+    await tab(tester, 'Studio');
+    final lens = find.byKey(const ValueKey('studio-lens'));
+    expect(tester.widget<PrismSurface>(lens).optics?.frost, 0);
+    expect(tester.widget<PrismSurface>(lens).optics?.dispersion, 1.4);
+    final model = tester.widget<ShowcaseHome>(find.byType(ShowcaseHome)).model;
+    model.change(() => model.frost = 9);
+    await tester.pump();
+    expect(tester.widget<PrismSurface>(lens).optics?.frost, 9);
+    model.reset();
+    await tester.pump();
+    expect(tester.widget<PrismSurface>(lens).optics?.frost, 0);
+  });
 
   testWidgets(
     'iOS navigation matches the native screen margin across bottom insets',
