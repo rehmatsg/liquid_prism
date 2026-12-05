@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.3.0
+
 - Glass dispersion now splits the rim into a full spectrum. It is a share of the bend: red bends `0.2 × dispersion` less than the rim and blue that much more, sampled densely along the bend, so the colours run smoothly instead of separating into red and blue copies. Similar values look similar at typical refraction; `PrismOptics.dispersion` now accepts up to 3.
 - Give held tab and segmented pills native's edge: the dark outline now runs all the way round, the white rim inside it lights the pill's top and bottom edges as native's does, at a constant strength that no longer depends on the content behind it, and the face darkens evenly by about 6% instead of only under its top edge. The pill now stays outlined on black and white pages alike. In light appearance the held slider knob gets the same outline, rim and face. Lens sizes scale with the pill's thinner side, so a pill in the vertical rail matches one in the bar.
 - Soften the bent image where glass disperses, across the bend by about a third of the split, so a strongly dispersing rim reads hazy instead of sharp. Glass without dispersion is unchanged.
