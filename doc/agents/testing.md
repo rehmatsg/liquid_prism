@@ -50,3 +50,7 @@ research app under `research/`, which depends on the package and the example by
 path and carries the research-only native channels. See the
 [research README](../../research/README.md) for every harness command, and run
 `flutter analyze` and `flutter test` inside `research/` after changing them.
+
+## CI
+
+`.github/workflows/ci.yml` runs the quality gate in parallel jobs on `ubuntu-latest`: `Format · Analyze` (both packages, tooling tests, release check), `Docs · Package` (`dart doc` and publish dry runs), `Tests 0/3`–`2/3` (`flutter test --total-shards 3`) and `Example tests`. The `checks` job requires all of them; together with `ios` and `android` it is a required status check on `main`. The `ios` and `android` builds run only when native files, either pubspec or the workflow change, and on every push to `main`; skipped, they still satisfy the required checks. `tool/check.sh` remains the single local command covering the same gate.
