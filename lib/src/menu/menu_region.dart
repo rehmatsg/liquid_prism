@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/controls/prism_button.dart';
+import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_anchor.dart';
 import 'package:liquid_prism/src/menu/menu_engine.dart';
@@ -107,16 +109,22 @@ class _PrismMenuRegionState extends State<PrismMenuRegion> {
   Widget build(BuildContext context) {
     final child = widget.child ?? widget.builder!(context, _show);
     final trigger = widget.trigger;
+    if (trigger == null) {
+      return Listener(onPointerDown: _recordPointer, child: child);
+    }
+    final button = child is PrismButton || child is PrismPressable;
+    final detector = GestureDetector(
+      behavior: .translucent,
+      excludeFromSemantics: button,
+      onTap: trigger == .tap ? _show : null,
+      onLongPress: trigger == .longPress ? _show : null,
+      child: child,
+    );
     return Listener(
       onPointerDown: _recordPointer,
-      child: trigger == null
-          ? child
-          : GestureDetector(
-              behavior: .translucent,
-              onTap: trigger == .tap ? _show : null,
-              onLongPress: trigger == .longPress ? _show : null,
-              child: child,
-            ),
+      child: button
+          ? detector
+          : Semantics(container: true, button: true, child: detector),
     );
   }
 }

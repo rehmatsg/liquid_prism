@@ -45,7 +45,7 @@ PrismToolbar.group(
 ## Triggers & imperative presentation
 
 - `PrismButton.menu` and `PrismToolbarItem.menu` own activation and anchor the popup to the button or toolbar item bounds.
-- `PrismMenuRegion` wraps any custom visual for tap or long-press menus (`PrismMenuTrigger.tap` / `PrismMenuTrigger.longPress`, anchored to `PrismMenuAnchorMode.triggerRect` or `PrismMenuAnchorMode.tapPoint`).
+- `PrismMenuRegion` wraps any custom visual for tap or long-press menus (`PrismMenuTrigger.tap` / `PrismMenuTrigger.longPress`, anchored to `PrismMenuAnchorMode.triggerRect` or `PrismMenuAnchorMode.tapPoint`). The region is announced as a button labelled by its child, so give an icon or image child a semantic label.
 - `PrismMenuRegion.builder` provides a `show` callback for triggers that already own their gesture recognizer.
 - `prismMenus.show(context: ..., menu: ...)` and `prismMenus.showAt(position, context: ..., menu: ...)` present imperatively and complete with the selected action's value (or null on dismissal).
 

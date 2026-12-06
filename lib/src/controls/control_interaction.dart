@@ -497,6 +497,7 @@ class _ControlInteractionState extends State<ControlInteraction>
     final step = 1 / (widget.steps ?? 20);
     void advance(double delta) => _activate(widget.value + delta);
     return Semantics(
+      container: true,
       enabled: _enabled,
       label: widget.label,
       toggled: widget.toggle ? widget.value == 1 : null,

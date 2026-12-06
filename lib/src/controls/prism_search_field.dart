@@ -307,6 +307,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
       context,
       GestureDetector(
         behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
         onTap: widget.enabled ? _node.requestFocus : null,
         child: ChromeMaterial(
           height: height,
