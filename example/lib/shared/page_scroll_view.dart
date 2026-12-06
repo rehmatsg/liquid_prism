@@ -8,8 +8,8 @@ import 'package:liquid_prism_example/shared/design.dart';
 /// The scroll view of a scaffold body: clear of the bars, centred and readable.
 ///
 /// The scaffold reports the space its chrome covers as `MediaQuery.padding`.
-/// This view reads it from inside the body and pads its slivers by it, adds
-/// the margin that centres a readable column on wide windows, keeps that
+/// This view reads it from inside the body and pads its slivers by it, keeps
+/// a readable column on wide windows aligned with the large title, keeps that
 /// column on one side of a half-open fold, and stays scrollable when short
 /// so pull to refresh always works.
 class PageScrollView extends StatelessWidget {
@@ -58,12 +58,12 @@ class PageScrollView extends StatelessWidget {
                 left = fold.bounds.right;
               }
             }
-            final centring = math.max(0, (width - left - right - maxWidth) / 2);
+            final spare = math.max(0, width - left - right - maxWidth);
             return SliverPadding(
               padding: EdgeInsets.fromLTRB(
-                left + centring,
+                left,
                 insets.top,
-                right + centring,
+                right + spare,
                 insets.bottom + Space.xl,
               ),
               sliver: SliverMainAxisGroup(slivers: slivers),

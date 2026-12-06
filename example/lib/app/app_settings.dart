@@ -36,9 +36,7 @@ class AppSettings extends ChangeNotifier {
     'indigo',
     'purple',
     'pink',
-    'red',
     'orange',
-    'yellow',
     'green',
     'teal',
   ];

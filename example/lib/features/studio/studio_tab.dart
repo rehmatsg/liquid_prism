@@ -99,7 +99,7 @@ class StudioPage extends StatelessWidget {
           final available = constraints.maxHeight - insets.vertical;
           final panel = ControlPanel(
             studio: studio,
-            maxHeight: side ? available - Space.l : available * .55,
+            maxHeight: side ? available - Space.l : available * .6,
           );
           return Stack(
             children: [

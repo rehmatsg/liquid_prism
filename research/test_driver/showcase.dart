@@ -30,10 +30,15 @@ Element? _find(bool Function(Widget widget) test) {
   return found;
 }
 
-AppScope get _scope => _find((widget) => widget is AppScope)!.widget as AppScope;
+AppScope get _scope =>
+    _find((widget) => widget is AppScope)!.widget as AppScope;
 
 void _selectTab(AppTab tab) {
-  final bar = _find((widget) => widget.key == Shell.tabBarKey)?.widget;
+  final scaffold = _find(
+    (widget) =>
+        widget is PrismScaffold && widget.tabBar?.key == Shell.tabBarKey,
+  )?.widget;
+  final bar = (scaffold as PrismScaffold?)?.tabBar;
   if (bar is PrismTabBar) bar.onSelected?.call(tab.index);
 }
 
@@ -104,7 +109,9 @@ Future<void> main() async {
         };
         _selectTab(tab);
         await WidgetsBinding.instance.endOfFrame;
-        final entry = catalogue.where((entry) => entry.id == screen).firstOrNull;
+        final entry = catalogue
+            .where((entry) => entry.id == screen)
+            .firstOrNull;
         if (screen == 'refresh') {
           await navigator.push<void>(
             CupertinoPageRoute(
@@ -113,7 +120,9 @@ Future<void> main() async {
             ),
           );
         } else if (entry != null) {
-          await navigator.push<void>(CupertinoPageRoute(builder: entry.builder));
+          await navigator.push<void>(
+            CupertinoPageRoute(builder: entry.builder),
+          );
         }
         return settings.appearance.name;
       }

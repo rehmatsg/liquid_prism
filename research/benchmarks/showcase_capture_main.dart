@@ -140,7 +140,11 @@ NavigatorState get _navigator =>
     Navigator.of(_find((widget) => widget is Shell)!);
 
 Future<void> _tab(AppTab tab) async {
-  final bar = _find((widget) => widget.key == Shell.tabBarKey)?.widget;
+  final scaffold = _find(
+    (widget) =>
+        widget is PrismScaffold && widget.tabBar?.key == Shell.tabBarKey,
+  )?.widget;
+  final bar = (scaffold as PrismScaffold?)?.tabBar;
   if (bar is PrismTabBar) bar.onSelected?.call(tab.index);
   await _wait(900);
 }

@@ -135,7 +135,9 @@ class VariantRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PrismFormRow(
     label: Text(label),
-    trailing: Flexible(child: child),
+    trailing: Flexible(
+      child: Align(alignment: AlignmentDirectional.centerEnd, child: child),
+    ),
   );
 }
 
