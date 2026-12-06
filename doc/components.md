@@ -1280,7 +1280,8 @@ Add `badge: PrismBadge.count(7)`, `PrismBadge.text('New')` or an empty
 `PrismBadge.dot()` to a tab or toolbar item. As on iOS 27, counts are never
 shortened (1000 draws `1,000`); pass `overflow: 99` to draw `99+`. The full value
 is announced; supply a localized `semanticLabel` (and `PrismBadge.text` for a
-locale's digit grouping). Styles expose `badgeColor` and `badgeTextStyle`.
+locale's digit grouping). A dot announces
+`PrismLocalizations.newActivityBadgeLabel` unless given a `semanticLabel`. Styles expose `badgeColor` and `badgeTextStyle`.
 
 `PrismScaffold(title: Text('Inbox'), largeTitle: Text('Inbox'), body: list)`
 adds a header that follows the outermost vertical scroll view, even with
@@ -1294,6 +1295,79 @@ keyboard avoidance to descendants.
 
 See [feature contracts and adoption](../research/specs/package_features_spec.md) for per-item
 changes, native measurements and remaining gaps.
+
+## Spoken labels and localization
+
+Prism speaks a few strings of its own: the back and close buttons, the search
+placeholder, the clear and cancel actions, the rail's overflow menu, the sidebar
+toggles, the refresh announcement and a dot badge. They come from
+`PrismLocalizations` and follow the app locale at three levels.
+
+1. With no setup, the back label, search placeholder, clear and cancel actions
+   use Flutter's `CupertinoLocalizations`, so an app that registers
+   `GlobalCupertinoLocalizations.delegates` gets them in every language Flutter
+   ships. The other strings are English. Without Cupertino localizations, as in
+   a bare `WidgetsApp`, every string is English.
+2. A widget parameter overrides one string: `PrismBackButton.label`,
+   `PrismSearchField.placeholder`, `clearLabel` and `cancelLabel`,
+   `PrismTextField.clearLabel`, `PrismBadge.dot(semanticLabel:)`, and
+   `PrismScaffold.overflowLabel`, `showSidebarLabel`, `hideSidebarLabel` and
+   `refreshingAnnouncement`.
+3. A `LocalizationsDelegate<PrismLocalizations>` supplies the strings for the
+   locales it supports. Extend `PrismDefaultLocalizations` and override only the
+   strings you translate; pass it the `CupertinoLocalizations` for the same
+   locale to keep Flutter's translations for the rest. Like any delegate, it
+   should support each locale the app supports, or Flutter reports a warning in
+   debug builds.
+
+This delegate translates two strings into French and keeps Flutter's French
+back, search, clear and cancel labels:
+
+```dart
+class FrenchPrismLocalizations extends PrismDefaultLocalizations {
+  const FrenchPrismLocalizations([super.cupertino]);
+
+  @override
+  String get moreButtonLabel => 'Plus';
+
+  @override
+  String get refreshingAnnouncement => 'Actualisation';
+}
+
+class AppPrismLocalizationsDelegate
+    extends LocalizationsDelegate<PrismLocalizations> {
+  const AppPrismLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => ['en', 'fr'].contains(locale.languageCode);
+
+  @override
+  Future<PrismLocalizations> load(Locale locale) async {
+    final cupertino = await GlobalCupertinoLocalizations.delegate.load(locale);
+    return locale.languageCode == 'fr'
+        ? FrenchPrismLocalizations(cupertino)
+        : PrismDefaultLocalizations(cupertino);
+  }
+
+  @override
+  bool shouldReload(AppPrismLocalizationsDelegate old) => false;
+}
+
+CupertinoApp(
+  supportedLocales: const [Locale('en'), Locale('fr')],
+  localizationsDelegates: const [
+    AppPrismLocalizationsDelegate(),
+    ...GlobalCupertinoLocalizations.delegates,
+  ],
+  home: home,
+)
+```
+
+`GlobalCupertinoLocalizations` comes from `package:cupertino_ui`. A subclass
+constructed with no argument uses English for every string it does not override.
+
+`PrismLocalizations.of(context)` returns the strings in effect. Labels resolve
+when the widget builds, so a locale change updates them.
 
 ## Chrome layout overrides
 

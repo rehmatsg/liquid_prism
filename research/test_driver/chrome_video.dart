@@ -83,11 +83,11 @@ Future<void> main() async {
       await type('Prism');
       await wait(600);
       await snapshot('dark-filled');
-      await tap('Clear search');
+      await tap('Clear');
       await wait(400);
       await type('Glass');
       await wait(600);
-      await tap('Cancel search', hold: 700);
+      await tap('Cancel', hold: 700);
       await wait(1000);
       await tap('appearance');
       await snapshot('light-rest');
@@ -98,7 +98,7 @@ Future<void> main() async {
       await type('Search');
       await wait(600);
       await snapshot('light-filled');
-      await tap('Cancel search');
+      await tap('Cancel');
       await wait(1000);
       File('${out.path}/layout.json').writeAsStringSync(jsonEncode(layouts));
     });

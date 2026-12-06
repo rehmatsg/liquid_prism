@@ -161,7 +161,7 @@ Future<void> main() async {
         );
         await pause(1200);
         await snapshot('search-focused');
-        await tap('Cancel search');
+        await tap('Cancel');
       });
       await tap('Explore');
       await pause(1200);

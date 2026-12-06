@@ -8,6 +8,7 @@ import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
+import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
@@ -94,6 +95,7 @@ class PrismSidebar extends StatelessWidget {
     required this.tabBar,
     required this.top,
     required this.onHide,
+    this.hideLabel,
   });
 
   /// Tab bar displayed by the scaffold or sidebar.
@@ -104,6 +106,9 @@ class PrismSidebar extends StatelessWidget {
 
   /// Callback that hides the sidebar.
   final VoidCallback onHide;
+
+  /// Accessible name of the hide toggle; null uses [PrismLocalizations].
+  final String? hideLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +134,9 @@ class PrismSidebar extends StatelessWidget {
                       end: NativeSidebar.rowInset,
                     ),
                     child: SidebarToggle(
-                      label: 'Hide sidebar',
+                      label:
+                          hideLabel ??
+                          PrismLocalizations.of(context).hideSidebarButtonLabel,
                       onPressed: onHide,
                     ),
                   ),
@@ -206,7 +213,7 @@ class PrismSidebar extends StatelessWidget {
       selected: selected,
       enabled: onSelected != null,
       label: tab.label,
-      value: tab.badge?.semanticLabel,
+      value: tab.badge?.semanticLabelOf(context),
       excludeSemantics: true,
       onTap: onSelected == null ? null : select,
       child: FocusableActionDetector(

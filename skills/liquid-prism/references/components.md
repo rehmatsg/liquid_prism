@@ -41,6 +41,21 @@ disable actions. Buttons support `isLoading` and `autoLoading`; app-wide async
 exclusivity remains app-owned. Preserve borrowed
 controllers/focus nodes and dispose only those the app owns.
 
+Prism's own spoken strings (back, close, search placeholder, clear, cancel,
+overflow, sidebar toggles, refresh announcement, dot badge) come from
+`PrismLocalizations`. With no setup the back, search, clear and cancel strings
+follow Flutter's `CupertinoLocalizations` and the rest are English. Override one
+string with its widget parameter (`PrismBackButton.label`,
+`PrismSearchField.placeholder`/`clearLabel`/`cancelLabel`,
+`PrismTextField.clearLabel`, `PrismBadge.dot(semanticLabel:)`,
+`PrismScaffold.overflowLabel`/`showSidebarLabel`/`hideSidebarLabel`/
+`refreshingAnnouncement`), or register a
+`LocalizationsDelegate<PrismLocalizations>` that returns a
+`PrismDefaultLocalizations` subclass for app-wide translations. Construct the
+subclass with the locale's `CupertinoLocalizations` (for example from
+`GlobalCupertinoLocalizations.delegate.load(locale)`) so strings it does not
+override keep Flutter's translations.
+
 Tab bars are compact by default; opt into a bounded full width with
 `PrismTabBarStyle(sizing: PrismTabBarSizing.fill)`.
 Standalone tab bars do not add safe-area margins. Scaffold-owned tab bars receive

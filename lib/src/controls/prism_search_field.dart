@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/controls/prism_search_style.dart';
+import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
@@ -34,7 +35,7 @@ class PrismSearchField extends StatefulWidget {
     super.key,
     this.controller,
     this.focusNode,
-    this.placeholder = 'Search',
+    this.placeholder,
     this.onChanged,
     this.onSubmitted,
     this.onCancel,
@@ -58,8 +59,8 @@ class PrismSearchField extends StatefulWidget {
     this.onFocusChange,
     this.onTapOutside,
     this.groupId = EditableText,
-    this.clearLabel = 'Clear search',
-    this.cancelLabel = 'Cancel search',
+    this.clearLabel,
+    this.cancelLabel,
     this.style,
   });
 
@@ -69,14 +70,14 @@ class PrismSearchField extends StatefulWidget {
   /// Borrowed focus node; null uses an owned node.
   final FocusNode? focusNode;
 
-  /// Placeholder displayed while the editor is empty.
-  final String placeholder;
+  /// Placeholder while empty; null uses [PrismLocalizations].
+  final String? placeholder;
 
-  /// Accessible name for the clear action.
-  final String clearLabel;
+  /// Accessible name for the clear action; null uses [PrismLocalizations].
+  final String? clearLabel;
 
-  /// Visible and accessible name for the cancel action.
-  final String cancelLabel;
+  /// Accessible name for the cancel action; null uses [PrismLocalizations].
+  final String? cancelLabel;
 
   /// Called when the user edits text.
   final ValueChanged<String>? onChanged;
@@ -287,7 +288,9 @@ class _PrismSearchFieldState extends State<PrismSearchField>
             appearance.showClearButton != false &&
             _controller.text.isNotEmpty
         ? PrismPressable(
-            label: widget.clearLabel,
+            label:
+                widget.clearLabel ??
+                PrismLocalizations.of(context).clearSearchButtonLabel,
             onPressed: _clear,
             child: SizedBox(
               width: appearance.clearWidth ?? 36,
@@ -334,7 +337,9 @@ class _PrismSearchFieldState extends State<PrismSearchField>
               onEditingComplete: widget.onEditingComplete,
               onTapOutside: widget.onTapOutside,
               groupId: widget.groupId,
-              placeholder: widget.placeholder,
+              placeholder:
+                  widget.placeholder ??
+                  PrismLocalizations.of(context).searchFieldPlaceholder,
               placeholderStyle: style
                   .copyWith(color: colors.secondaryLabel)
                   .merge(appearance.placeholderStyle),
@@ -441,7 +446,10 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                                 ),
                                 items: [
                                   PrismToolbarItem(
-                                    label: widget.cancelLabel,
+                                    label:
+                                        widget.cancelLabel ??
+                                        PrismLocalizations.of(context)
+                                            .cancelSearchButtonLabel,
                                     icon: const Icon(
                                       CupertinoIcons.xmark,
                                       size: 17,

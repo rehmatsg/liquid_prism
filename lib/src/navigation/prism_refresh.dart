@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
+import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
@@ -35,6 +36,7 @@ class PrismRefreshLayer extends StatefulWidget {
     super.key,
     required this.onRefresh,
     this.controller,
+    this.announcement,
     this.sideInsets = EdgeInsets.zero,
     this.barCenter,
     this.sensorHousing = true,
@@ -45,6 +47,7 @@ class PrismRefreshLayer extends StatefulWidget {
 
   final Future<void> Function()? onRefresh;
   final PrismRefreshController? controller;
+  final String? announcement;
 
   final EdgeInsets sideInsets;
 
@@ -473,7 +476,13 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
     );
     return IgnorePointer(
       child: _phase == _Phase.refreshing
-          ? Semantics(liveRegion: true, label: 'Refreshing', child: paint)
+          ? Semantics(
+              liveRegion: true,
+              label:
+                  widget.announcement ??
+                  PrismLocalizations.of(context).refreshingAnnouncement,
+              child: paint,
+            )
           : paint,
     );
   }

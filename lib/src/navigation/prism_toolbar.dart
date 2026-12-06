@@ -8,6 +8,7 @@ import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
+import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/menu/menu_region.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
@@ -43,7 +44,7 @@ class PrismBackButton extends StatelessWidget {
   /// Icon widget displayed for this action or destination.
   final Widget? icon;
 
-  /// Accessible name; defaults to Back or Close.
+  /// Accessible name; null uses [PrismLocalizations] back or close label.
   final String? label;
 
   /// Callback override; null pops the nearest navigator.
@@ -83,7 +84,11 @@ class PrismBackButton extends StatelessWidget {
       items: [
         PrismToolbarItem(
           icon: glyph,
-          label: label ?? (close ? 'Close' : 'Back'),
+          label:
+              label ??
+              (close
+                  ? PrismLocalizations.of(context).closeButtonLabel
+                  : PrismLocalizations.of(context).backButtonLabel),
           onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
         ),
       ],
@@ -946,7 +951,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
             (onPressed) => PrismPressable.glass(
               label: item.badge == null
                   ? item.label
-                  : '${item.label}, ${item.badge!.semanticLabel}',
+                  : '${item.label}, ${item.badge!.semanticLabelOf(context)}',
               selected: item.selected,
               motion: appearance.motion,
               onPressed: onPressed,

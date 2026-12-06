@@ -157,11 +157,11 @@ void main() {
       tester.getSize(find.byKey(const ValueKey('notes'))).height,
       greaterThan(70),
     );
-    expect(find.bySemanticsLabel('Clear text'), findsNothing);
+    expect(find.bySemanticsLabel('Clear'), findsNothing);
     await tester.tap(secret);
     await tester.pump();
-    expect(find.bySemanticsLabel('Clear text'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Clear text'));
+    expect(find.bySemanticsLabel('Clear'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Clear'));
     await tester.pump();
     expect(controller.text, isEmpty);
   });

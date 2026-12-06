@@ -260,7 +260,7 @@ void main() {
       expect(editor.autocorrect, false);
       expect(editor.inputFormatters!.length, 1);
       expect(find.text('Find'), findsOneWidget);
-      expect(find.bySemanticsLabel('Cancel search'), findsNothing);
+      expect(find.bySemanticsLabel('Cancel'), findsNothing);
       expect(tester.getSize(find.byType(RawPrismSurface)).width, 300);
     },
   );
@@ -369,11 +369,11 @@ void main() {
     focus.requestFocus();
     await tester.pumpAndSettle();
     final editor = find.byType(CupertinoTextField);
-    final cancel = find.bySemanticsLabel('Cancel search');
+    final cancel = find.bySemanticsLabel('Cancel');
     expect(tester.getSize(editor).width, 216);
     expect(tester.getSize(cancel).width, 64);
     expect(tester.getTopLeft(cancel).dx - tester.getTopRight(editor).dx, 20);
-    await tester.tap(find.bySemanticsLabel('Clear search'));
+    await tester.tap(find.bySemanticsLabel('Clear'));
     await tester.pumpAndSettle();
     expect(controller.text, isEmpty);
     expect(changes, ['']);
