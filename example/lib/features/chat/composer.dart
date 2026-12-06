@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/primitives.dart' show PrismPressable;
 
 import 'package:liquid_prism_example/features/chat/chat_controller.dart';
 import 'package:liquid_prism_example/shared/design.dart';
@@ -52,11 +53,35 @@ class _ComposerState extends State<Composer> {
 
   static const double _control = Space.tap;
   static const double _gap = Space.xs + 2;
-  static const _round = PrismButtonStyle(
-    minimumSize: Size.square(_control),
-    maximumSize: Size.square(_control),
-    padding: EdgeInsets.zero,
-    iconSize: 19,
+  static const double _face = 34;
+
+  Widget _action({
+    required String label,
+    required Widget icon,
+    required VoidCallback? onPressed,
+    required Color ink,
+    required Color fill,
+    required Duration motion,
+    Key? key,
+  }) => PrismPressable(
+    key: key,
+    label: label,
+    onPressed: onPressed,
+    child: SizedBox.square(
+      dimension: _control,
+      child: Center(
+        child: AnimatedContainer(
+          duration: motion,
+          width: _face,
+          height: _face,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: fill),
+          child: IconTheme(
+            data: IconThemeData(size: 18, color: ink),
+            child: Center(child: icon),
+          ),
+        ),
+      ),
+    ),
   );
 
   bool _needsMoreRoom(BuildContext context, double width) {
@@ -122,6 +147,8 @@ class _ComposerState extends State<Composer> {
   Widget build(BuildContext context) {
     final contact = _chat.conversation.contact;
     final colors = PrismColors.of(context);
+    final tint = PrismTheme.tintOf(context);
+    final neutral = colors.label.withValues(alpha: .09);
     return ListenableBuilder(
       listenable: Listenable.merge([_chat, widget.text]),
       builder: (context, _) => LayoutBuilder(
@@ -137,7 +164,7 @@ class _ComposerState extends State<Composer> {
               ? Duration.zero
               : const Duration(milliseconds: 140);
           return PrismSurface(
-            shape: const PrismShape.rect(cornerRadius: 28),
+            shape: const PrismShape.rect(cornerRadius: 25),
             child: Padding(
               padding: const EdgeInsets.all(_gap),
               child: ConstrainedBox(
@@ -189,13 +216,19 @@ class _ComposerState extends State<Composer> {
                     PositionedDirectional(
                       start: 0,
                       bottom: 0,
-                      child: PrismButton.menu(
-                        label: contact.assistant
-                            ? 'Attachments and response mode'
-                            : 'Attachments',
-                        style: _round,
+                      child: PrismMenuRegion.builder(
                         menu: _options(contact.assistant),
-                        child: const Icon(CupertinoIcons.plus, size: 19),
+                        anchor: PrismMenuAnchorMode.triggerRect,
+                        builder: (context, show) => _action(
+                          label: contact.assistant
+                              ? 'Attachments and response mode'
+                              : 'Attachments',
+                          icon: const Icon(CupertinoIcons.plus),
+                          ink: colors.label,
+                          fill: neutral,
+                          motion: motion,
+                          onPressed: show,
+                        ),
                       ),
                     ),
                     PositionedDirectional(
@@ -207,16 +240,18 @@ class _ComposerState extends State<Composer> {
                           PrismTooltip(
                             key: _voice,
                             message: 'Dictation is unavailable in this demo',
-                            child: PrismButton.icon(
+                            child: _action(
                               key: Composer.voiceKey,
                               label: 'Dictate',
                               icon: const Icon(CupertinoIcons.mic),
-                              style: _round,
+                              ink: colors.label,
+                              fill: neutral,
+                              motion: motion,
                               onPressed: () => _voice.currentState?.show(),
                             ),
                           ),
                           const SizedBox(width: _gap),
-                          PrismButton.icon(
+                          _action(
                             key: Composer.sendKey,
                             label: stopping ? 'Stop' : 'Send',
                             icon: AnimatedSwitcher(
@@ -228,10 +263,13 @@ class _ComposerState extends State<Composer> {
                                 key: ValueKey(stopping),
                               ),
                             ),
-                            variant: enabled
-                                ? PrismButtonVariant.prominent
-                                : PrismButtonVariant.regular,
-                            style: _round,
+                            ink: enabled
+                                ? (tint.computeLuminance() > .179
+                                      ? const Color(0xFF000000)
+                                      : const Color(0xFFFFFFFF))
+                                : colors.secondaryLabel,
+                            fill: enabled ? tint : neutral,
+                            motion: motion,
                             onPressed: enabled ? _send : null,
                           ),
                         ],

@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/primitives.dart' show PrismPressable;
 import 'package:liquid_prism_example/app/app_scope.dart';
 import 'package:liquid_prism_example/app/app_settings.dart';
 import 'package:liquid_prism_example/app/shell.dart';
@@ -163,7 +164,7 @@ Future<void> _open(String id) async {
 
 Future<void> _send() async {
   final button = _find((widget) => widget.key == Composer.sendKey)!.widget;
-  (button as PrismButton).onPressed!();
+  await (button as PrismPressable).onPressed!();
   await _wait(300);
 }
 

@@ -8,6 +8,7 @@ import 'package:liquid_prism_example/features/components/pages/search_page.dart'
 import 'package:liquid_prism_example/features/components/pages/sliver_bar_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/showcase_route.dart';
 
 /// Page layouts: what one scaffold builds, and full pages to explore.
 class PagesDemo extends StatefulWidget {
@@ -26,7 +27,7 @@ class _PagesDemoState extends State<PagesDemo> {
 
   void _open(Widget page) =>
       Navigator.of(context)
-          .push<void>(CupertinoPageRoute(builder: (_) => page));
+          .push<void>(showcaseRoute(context, builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {

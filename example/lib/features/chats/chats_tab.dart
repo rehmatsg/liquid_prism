@@ -7,12 +7,16 @@ import 'package:liquid_prism_example/data/models.dart';
 import 'package:liquid_prism_example/features/chat/chat_page.dart';
 import 'package:liquid_prism_example/features/chats/chat_list.dart';
 import 'package:liquid_prism_example/features/chats/chats_store.dart';
+import 'package:liquid_prism_example/shared/showcase_route.dart';
 
 /// Opens [conversation] in a pushed chat screen.
 void openConversation(BuildContext context, Conversation conversation) {
   FocusManager.instance.primaryFocus?.unfocus();
   Navigator.of(context).push<void>(
-    CupertinoPageRoute(builder: (_) => ChatPage(conversation: conversation)),
+    showcaseRoute(
+      context,
+      builder: (_) => ChatPage(conversation: conversation),
+    ),
   );
 }
 

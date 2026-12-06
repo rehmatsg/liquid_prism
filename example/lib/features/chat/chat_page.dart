@@ -13,6 +13,7 @@ import 'package:liquid_prism_example/features/chats/conversation_menu.dart';
 import 'package:liquid_prism_example/shared/avatar.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/fold_layout.dart';
+import 'package:liquid_prism_example/shared/showcase_route.dart';
 
 /// A conversation: floating glass controls over a thread that scrolls under
 /// them, and a composer card pinned above the keyboard.
@@ -55,22 +56,35 @@ class _ChatPageState extends State<ChatPage> {
   void _newChat() {
     final chats = AppScope.of(context).chats;
     Navigator.of(context).pushReplacement(
-      CupertinoPageRoute<void>(
+      showcaseRoute<void>(
+        context,
         builder: (_) => ChatPage(conversation: chats.newAssistantChat()),
       ),
     );
   }
 
-  void _openInfo() {
+  Future<void> _openInfo() async {
     _focus.unfocus();
-    Navigator.of(context).push<void>(
-      CupertinoPageRoute(
+    final navigator = Navigator.of(context);
+    final deleted = await navigator.push<bool>(
+      showcaseRoute(
+        context,
         builder: (context) => PrismScaffold(
           title: const Text('Conversation Info'),
+          navigationBarStyle: const PrismNavigationBarStyle(
+            titleDisplayMode: PrismTitleDisplayMode.inline,
+            titleAlignment: PrismTitleAlignment.center,
+            minimizationBehavior: PrismMinimizationBehavior.never,
+          ),
           body: ConversationInfo(conversation: widget.conversation),
         ),
       ),
     );
+    if (deleted == true &&
+        mounted &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      navigator.pop();
+    }
   }
 
   PrismMenu _moreMenu() {
@@ -108,7 +122,11 @@ class _ChatPageState extends State<ChatPage> {
 
   Future<void> _delete() async {
     final navigator = Navigator.of(context);
-    if (await confirmDelete(context, widget.conversation)) navigator.pop();
+    if (await confirmDelete(context, widget.conversation) &&
+        mounted &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      navigator.pop();
+    }
   }
 
   @override
@@ -131,7 +149,7 @@ class _ChatPageState extends State<ChatPage> {
         : keyboard > 0
         ? Space.s
         : null;
-    final avatar = ContactAvatar(contact: contact, size: inline ? 24 : 44);
+    final avatar = ContactAvatar(contact: contact, size: inline ? 22 : 36);
     return PrismScaffold(
       backgroundColor: colors.background,
       style: PrismScaffoldStyle(
@@ -150,17 +168,18 @@ class _ChatPageState extends State<ChatPage> {
         titleAlignment: split
             ? PrismTitleAlignment.leading
             : PrismTitleAlignment.center,
-        titleStyle: const TextStyle(fontSize: 15, letterSpacing: -.23),
+        titleStyle: const TextStyle(fontSize: 14, letterSpacing: -.15),
       ),
       title: PrismTitle(
         key: ChatPage.titleKey,
         avatar: inline ? null : avatar,
         leading: inline ? avatar : null,
         style: const PrismTitleStyle(
-          avatarSize: 44,
-          leadingSize: 24,
-          minHeight: Space.tap,
-          padding: EdgeInsets.symmetric(horizontal: Space.m, vertical: 8),
+          avatarSize: 36,
+          avatarOverlap: 7,
+          leadingSize: 22,
+          minHeight: 34,
+          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         ),
         semanticLabel: '${contact.name}, Conversation Info',
         onPressed: _openInfo,

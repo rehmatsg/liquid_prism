@@ -123,8 +123,9 @@ class ConversationInfo extends StatelessWidget {
                   PrismFormRow(
                     onTap: () async {
                       final navigator = Navigator.of(context);
-                      if (await confirmDelete(context, conversation)) {
-                        navigator.pop();
+                      if (await confirmDelete(context, conversation) &&
+                          context.mounted) {
+                        navigator.pop(true);
                       }
                     },
                     label: Text(

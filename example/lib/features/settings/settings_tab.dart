@@ -10,6 +10,7 @@ import 'package:liquid_prism_example/features/settings/credits_page.dart';
 import 'package:liquid_prism_example/shared/confirm_dialog.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
 import 'package:liquid_prism_example/shared/page_scroll_view.dart';
+import 'package:liquid_prism_example/shared/showcase_route.dart';
 import 'package:liquid_prism_example/shared/symbol_tile.dart';
 
 /// The Settings tab.
@@ -149,7 +150,7 @@ class SettingsPage extends StatelessWidget {
                   ),
                   label: 'Image Credits',
                   onTap: () => Navigator.of(context).push<void>(
-                    CupertinoPageRoute(builder: (_) => const CreditsPage()),
+                    showcaseRoute(context, builder: (_) => const CreditsPage()),
                   ),
                 ),
                 PrismFormRow(

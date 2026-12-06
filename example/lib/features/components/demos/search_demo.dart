@@ -5,6 +5,7 @@ import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/features/components/pages/search_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/showcase_route.dart';
 
 /// Search fields: clear and cancel, hosted suggestions and a search page.
 class SearchDemo extends StatefulWidget {
@@ -82,7 +83,7 @@ class _SearchDemoState extends State<SearchDemo> {
             label: 'Search Page',
             subtitle: 'A pinned field with an always-visible close',
             onTap: () => Navigator.of(context).push<void>(
-              CupertinoPageRoute(builder: (_) => const SearchPage()),
+              showcaseRoute(context, builder: (_) => const SearchPage()),
             ),
           ),
         ],

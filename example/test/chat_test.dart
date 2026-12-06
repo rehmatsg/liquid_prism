@@ -3,6 +3,7 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/primitives.dart' show PrismPressable;
 
 import 'package:liquid_prism_example/data/models.dart';
 import 'package:liquid_prism_example/features/chat/assistant_reply.dart';
@@ -38,7 +39,7 @@ void main() {
     final mic = find.byKey(Composer.voiceKey);
     final micPosition = tester.getCenter(mic);
     final sendPosition = tester.getCenter(send);
-    expect(tester.widget<PrismButton>(send).onPressed, isNull);
+    expect(tester.widget<PrismPressable>(send).onPressed, isNull);
     await tester.enterText(_field, 'Hi');
     await tester.pump();
     expect(tester.getCenter(mic), micPosition);
