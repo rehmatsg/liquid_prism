@@ -47,6 +47,11 @@ look, on both `PrismButton` and `PrismToolbarItem`. Set
 should stand alone without glass, instead of custom content. Each button requires
 `label`, including icon, menu and custom-child buttons. Use
 `PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.
+Keep glass for the controls layer; inside content (forms, cards) use
+`variant: PrismButtonVariant.bordered`, `borderless` or `plain`, the SwiftUI
+`.bordered`, `.borderless` and `.plain` styles. They build no glass and keep
+the sizes, roles, loading and disabled behaviour of glass buttons; do not wrap
+Cupertino or Material buttons for this.
 
 Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups. Add
 `primaryAction` to run an action on tap and open the menu on long press.

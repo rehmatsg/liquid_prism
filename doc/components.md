@@ -201,6 +201,25 @@ follows both. `onLongPress` plays the theme's long-press haptic
 hit area, so `PrismControlSize.small` (28 points) suits text actions in a
 bar's `trailing` slot.
 
+Glass belongs to the controls layer. For buttons inside content, such as forms
+and cards, use the flat variants, like SwiftUI's `.bordered`, `.borderless` and
+`.plain`: `PrismButtonVariant.bordered` fills a capsule with the tertiary system
+fill and draws its content in the accent, `borderless` draws accent content with
+no background, and `plain` draws label-colored content with no background. They
+build no glass surface and dim while held instead of stretching. Sizes, roles,
+loading, disabled, menus and icon-only buttons work as they do for glass. Style
+`tintColor` recolors their content, and a bordered button's fill takes the tint
+at the tertiary fill's opacity; the destructive role does the same in red.
+
+```dart
+PrismButton(
+  label: 'Add to list',
+  variant: PrismButtonVariant.bordered,
+  size: PrismControlSize.small,
+  onPressed: addToList,
+)
+```
+
 `PrismButton.toggle` is an on/off button, like SwiftUI's `.toggleStyle(.button)`
 with `.buttonStyle(.glass)`: regular glass while `selected` is false and
 prominent while it is true. A tap proposes `!selected` to `onChanged`, and
