@@ -60,13 +60,7 @@ void main() {
     await tapVisible(tester, switchLabelled('Reduce Motion'));
     expect(MediaQuery.disableAnimationsOf(tester.element(tabs)), isTrue);
 
-    await tapVisible(
-      tester,
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is PrismSwitch && widget.label == 'Reduce Transparency',
-      ),
-    );
+    await tapVisible(tester, switchLabelled('Reduce Transparency'));
     expect(PrismTheme.of(tester.element(tabs)).reduceTransparency, isTrue);
 
     await openTab(tester, 'Chats');
