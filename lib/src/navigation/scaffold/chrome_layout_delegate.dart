@@ -91,7 +91,6 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.titleAlignment,
     required this.contentPadding,
     required this.expandedHeight,
-    required this.expandedLead,
     required this.largeTitleTop,
     required this.collapseExtent,
     required this.scrollOffset,
@@ -158,7 +157,6 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   final double titleRowHeight;
   final double controlRowHeight;
   final double expandedHeight;
-  final double expandedLead;
   final double collapseExtent;
   final double titleGutter;
   final double largeTitleTop;
@@ -280,7 +278,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         ? size.width - sidebarWidth * occupied
         : size.width;
     final barRow = topBar ? titleRowHeight + contentPadding.bottom : 0.0;
-    final lead = expandedHeight > 0 ? expandedLead : 0.0;
+    final lead = expandedHeight > 0 ? barFrameClearance : 0.0;
     final expanded = expandedHeight + lead;
     final collapse = collapseExtent == 0
         ? (scrollOffset.value > 0 ? 1.0 : 0.0)
@@ -688,7 +686,6 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       titleAlignment != old.titleAlignment ||
       contentPadding != old.contentPadding ||
       expandedHeight != old.expandedHeight ||
-      expandedLead != old.expandedLead ||
       largeTitleTop != old.largeTitleTop ||
       collapseExtent != old.collapseExtent ||
       titleGutter != old.titleGutter ||

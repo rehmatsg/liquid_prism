@@ -874,21 +874,18 @@ class _PrismScaffoldState extends State<PrismScaffold>
         scaler.scale(rowTitleStyle.fontSize!) * (rowTitleStyle.height ?? 1.2);
     final barHeight =
         navigation.controlRowHeight ??
-        (nativeDuoRow
-            ? 58.0
-            : rail
-            ? 48.0
-            : PrismScaffold.topBarHeight);
+        (rail || nativeDuoRow ? 48.0 : PrismScaffold.topBarHeight);
+    final subtitleLine = hasSubtitle
+        ? scaler.scale(rowSubtitleStyle.fontSize!) *
+              (rowSubtitleStyle.height ?? 1.2)
+        : 0.0;
     final controlRowHeight = inlineTitle == null
         ? barHeight
         : math.max(
             barHeight,
             titleLine +
                 8 +
-                (nativeDuoRow && hasSubtitle
-                    ? scaler.scale(rowSubtitleStyle.fontSize!) *
-                          (rowSubtitleStyle.height ?? 1.2)
-                    : 0),
+                (nativeDuoRow ? subtitleLine - barFrameClearance : 0),
           );
     final titleControlHeight =
         prismToolbarStyleFor(
@@ -933,8 +930,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       : scaler.scale(largeSubtitleStyle.fontSize ?? 11) * 1.2 +
                             6.13);
     final extent = navigation.revealExtent ?? expandedHeight;
-    final expandedLead = horizontalDuo ? 0.0 : largeTitleLead;
-    _layoutCap = math.max(extent, expandedHeight) + expandedLead + 1;
+    _layoutCap = math.max(extent, expandedHeight) + barFrameClearance + 1;
     _layoutOffset.value = math.min(_scrollOffset.value, _layoutCap);
     final revealExtent =
         PrismScrollEdgeStyle.resolve(
@@ -1094,7 +1090,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         prismToolbarHasContent(barActions);
     _minimization.configure(
       navigation,
-      collapseExtent: expandedTitle == null ? 0 : extent + expandedLead,
+      collapseExtent: expandedTitle == null ? 0 : extent + barFrameClearance,
     );
 
     final titleAlignment = prismDefaultTitleAlignment(
@@ -1132,14 +1128,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
         contentSpacing:
             navigation.contentSpacing ??
             (nativeDuoRow && widget.accessory == null
-                ? 0
+                ? barFrameClearance
                 : rail || sidebarTabs != null || corner != null
                 ? 16
                 : PrismScaffold.topBarClearance),
         titleAlignment: titleAlignment,
         contentPadding: contentPadding,
         expandedHeight: expandedHeight,
-        expandedLead: expandedLead,
         largeTitleTop: widget.subtitle == null ? 3.67 : 6.67,
         collapseExtent: extent,
         scrollOffset: _layoutOffset,
@@ -1160,7 +1155,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       widget.scrollEdgeStyle,
                     ).variant ==
                     PrismScrollEdgeVariant.hard
-            ? 10
+            ? barFrameClearance
             : 0,
         edgeInset: topEdgeInset(
           inlineTitle,
@@ -1794,8 +1789,8 @@ enum _Slot {
   tabBar,
 }
 
-/// Default spacing above the expanded large title.
-const double largeTitleLead = 10;
+/// Native navigation bar frame's extent below its control row.
+const double barFrameClearance = 10;
 
 /// Resolves the top scroll edge inset for glass title chrome.
 double topEdgeInset(

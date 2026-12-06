@@ -1204,6 +1204,53 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     );
 
+    testWidgets(
+      'beside a corner status bar a title centres in the 48-point control row '
+      'of the 58-point bar',
+      (tester) async {
+        window(tester, (
+          size: const Size(669, 951),
+          padding: const FakeViewPadding(top: 82, bottom: 34),
+        ));
+        await report(tester, {
+          'verticalBarEdge': null,
+          'occlusions': [
+            [535.0, 0.0, 134.0, 82.0],
+          ],
+        });
+        for (final (mode, size) in [
+          (PrismTitleDisplayMode.inline, 17.0),
+          (PrismTitleDisplayMode.inlineLarge, 34.0),
+        ]) {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpWidget(
+            CupertinoApp(
+              home: PrismScaffold(
+                navigationBarStyle: PrismNavigationBarStyle(
+                  titleDisplayMode: mode,
+                ),
+                title: const Text('Library'),
+                body: const SizedBox.expand(key: _body),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final title = find.text('Library');
+          expect(
+            DefaultTextStyle.of(tester.element(title)).style.fontSize,
+            size,
+          );
+          expect(tester.getCenter(title).dy, 24 + 48 / 2, reason: mode.name);
+          expect(
+            MediaQuery.paddingOf(tester.element(find.byKey(_body))).top,
+            24 + 58,
+            reason: mode.name,
+          );
+        }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+
     for (final rtl in [false, true]) {
       testWidgets('a wide centered title stays usable between controls '
           'with a ${rtl ? 'left' : 'right'} corner status bar', (tester) async {

@@ -263,7 +263,7 @@ separate scopes, native timings and input guarantees.
 | `PrismNavigationBarStyle.largeTitleStyle` | 34-point bold horizontally. 28 on the Duo rail, or 22 with a subtitle. |
 | `titleAlignment` / `largeTitleAlignment` | Centered inline / leading expanded; automatic follows those defaults |
 | `gutter` / `controlGap` | 16 (measured large-title inset) / 12; `gutter` insets the titles only, controls keep the measured 16-point edge |
-| `contentSpacing` | 12 below a standard bar, 0 below a bare Duo title row, 16 below a Duo accessory or in other rail/sidebar layouts |
+| `contentSpacing` | 12 below a standard bar, 10 below a bare Duo title row (the rest of its 58-point bar), 16 below a Duo accessory or in other rail/sidebar layouts |
 | `minimizationBehavior` | `automatic` reveals titled rail bars on reversal and pins horizontal bars. Also accepts `never`, `onScrollDown`, `onScrollUp`. |
 | `minimizationRestoration` | Automatic restores on reversal. Pair `atScrollEdge` with explicit `onScrollDown` for edge restoration. |
 | `minimizationSafeArea` | Automatic moves the pinned clearance with the bar on a rail and keeps it fixed horizontally. `enabled` and `disabled` override this. Scroll extent and caller-owned body padding stay stable. |
@@ -294,7 +294,7 @@ haptics flags. Scaffold titles resolve `navigationBarStyle` above theme
 | `minimumSize`, `maximumSize` | Native preset minimum / unbounded visual maximum; hit area at least 44 where possible |
 | `PrismToolbarStyle.textStyle` | 17-point semibold text actions; labels measure their width |
 | `PrismNavigationBarStyle.titleAlignment` | Automatic centers the inline title; explicit leading/trailing remain available |
-| `controlRowHeight`, `contentPadding`, `largeTitleExtent` | 44 for standard bars or 58 for the Duo title row / zero / measured typography |
+| `controlRowHeight`, `contentPadding`, `largeTitleExtent` | 44 for standard bars or 48 for the Duo title row, whose bar frame ends 10 points lower / zero / measured typography |
 | `PrismScaffoldStyle.tabBarMargin`, `tabBarMaxWidth`, `tabBarAlignment` | Bottom 21 at the sides and bottom (native); explicit top/side 12 all around / 440 / center |
 | `bottomBarMargin`, `bottomBarMaxWidth`, `bottomBarAlignment` | iOS: 28 from the bottom, 10 above the keyboard (native); 8 above tabs / unbounded / center |
 
