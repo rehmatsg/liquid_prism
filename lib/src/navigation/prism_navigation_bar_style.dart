@@ -149,7 +149,7 @@ class PrismNavigationBarStyle {
   /// Expanded large subtitle text style override.
   final TextStyle? largeSubtitleStyle;
 
-  /// Horizontal outer gutter for bar controls.
+  /// Inset of the titles from the bar's edges; controls keep the native edge.
   final double? gutter;
 
   /// Spacing between leading/trailing controls and the title.

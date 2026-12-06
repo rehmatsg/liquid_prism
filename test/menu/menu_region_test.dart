@@ -327,12 +327,26 @@ void main() {
                   onLongPress: show,
                 ),
               ),
+              PrismMenuRegion.builder(
+                menu: menu,
+                trigger: .longPress,
+                builder: (context, show) => PrismButton(
+                  label: 'Reply',
+                  onPressed: () => opened++,
+                  onLongPress: show,
+                ),
+              ),
             ],
           ),
         ),
       ),
     );
-    Matcher control(String label, {bool longPress = false}) => matchesSemantics(
+    const showMenu = [CustomSemanticsAction(label: 'Show menu')];
+    Matcher control(
+      String label, {
+      bool longPress = false,
+      List<CustomSemanticsAction>? customActions,
+    }) => matchesSemantics(
       label: label,
       isButton: true,
       hasEnabledState: true,
@@ -340,6 +354,7 @@ void main() {
       hasSelectedState: true,
       hasTapAction: true,
       hasLongPressAction: longPress,
+      customActions: customActions,
     );
     expect(
       t.getSemantics(find.byType(Column)),
@@ -350,9 +365,11 @@ void main() {
             label: 'Sunset',
             isImage: true,
             hasLongPressAction: true,
+            customActions: showMenu,
           ),
           control('Share'),
           control('Draft', longPress: true),
+          control('Reply', longPress: true, customActions: showMenu),
         ],
       ),
     );
@@ -367,8 +384,16 @@ void main() {
     perform('Share', .tap);
     perform('Draft', .tap);
     perform('Draft', .longPress);
+    for (final label in ['Sunset', 'Reply']) {
+      final node = t.getSemantics(find.bySemanticsLabel(label));
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(showMenu.single),
+      );
+    }
     await t.pump();
-    expect(platform.shows, hasLength(4));
+    expect(platform.shows, hasLength(6));
     expect(opened, 1);
     semantics.dispose();
     imageCache.clearLiveImages();

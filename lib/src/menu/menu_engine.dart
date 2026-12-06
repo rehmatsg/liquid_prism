@@ -176,7 +176,7 @@ final class PrismMenuEngine {
       case final PrismMenuDeferred deferred:
         final wireId = deferred.id ?? MenuIds.mint();
         session.deferred[wireId] = deferred.loader;
-        return {'type': 'deferred', 'id': wireId};
+        return {...deferred.toMap(), 'id': wireId};
     }
   }
 

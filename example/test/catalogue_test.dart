@@ -102,12 +102,7 @@ void main() {
       tester.widget<PrismButton>(button).variant,
       PrismButtonVariant.prominent,
     );
-    await tapVisible(
-      tester,
-      find.byWidgetPredicate(
-        (widget) => widget is PrismSwitch && widget.label == 'Prominent',
-      ),
-    );
+    await tapVisible(tester, switchLabelled('Prominent'));
     await tester.drag(
       find
           .descendant(

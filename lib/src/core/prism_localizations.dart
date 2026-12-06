@@ -37,6 +37,9 @@ abstract class PrismLocalizations {
   /// Accessible name of the toolbar overflow menu.
   String get moreButtonLabel;
 
+  /// Accessible name of the action that opens a control's menu.
+  String get showMenuActionLabel;
+
   /// Accessible name of the control that shows the sidebar.
   String get showSidebarButtonLabel;
 
@@ -80,6 +83,9 @@ class PrismDefaultLocalizations extends PrismLocalizations {
 
   @override
   String get moreButtonLabel => 'More';
+
+  @override
+  String get showMenuActionLabel => 'Show menu';
 
   @override
   String get showSidebarButtonLabel => 'Show sidebar';
