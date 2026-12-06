@@ -1216,7 +1216,7 @@ Form(
 `validator`, `onSaved`, `autovalidateMode` and `reset`, and shows its message
 inside the row. Outside a section it is a glass field with the message below.
 `PrismFormRow` takes a `leading` widget, a `label`, a `child`, a `trailing`
-control and an `onTap`.
+control and an `onTap`, and keeps 12 points between the parts it shows.
 
 For a long list, put `PrismSliverFormSection` in a `CustomScrollView` or
 `PrismScaffold.slivers`. It looks the same as `PrismFormSection` and takes the
