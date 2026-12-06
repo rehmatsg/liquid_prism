@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/controls/prism_button_style.dart';
 import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
+import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
@@ -45,6 +48,9 @@ enum PrismToolbarAxisBehavior {
   verticalPreferred,
 }
 
+@internal
+enum PrismToolbarSurface { shared, prominent, none }
+
 /// Typed content placed in a toolbar or scaffold region.
 @immutable
 sealed class PrismToolbarContent {
@@ -64,15 +70,19 @@ final class PrismToolbarItem extends PrismToolbarContent {
   const new({
     required this.label,
     required this.onPressed,
-    this.icon,
+    Widget? icon,
     super.key,
     super.placement,
+    this.role,
     this.selected = false,
+    this.prominent = false,
+    this.sharedBackground = true,
     this.foregroundColor,
     this.badge,
     this.width,
     this.axisBehavior = PrismToolbarAxisBehavior.automatic,
-  }) : menu = null,
+  }) : icon = icon ?? (role == PrismButtonRole.close ? _closeGlyph : null),
+       menu = null,
        onMenuSelected = null,
        _menuEnabled = false,
        child = null,
@@ -82,17 +92,21 @@ final class PrismToolbarItem extends PrismToolbarContent {
   const new menu({
     required this.label,
     required PrismMenu this.menu,
-    this.icon,
+    Widget? icon,
     ValueChanged<Object?>? onSelected,
     bool enabled = true,
     super.key,
     super.placement,
+    this.role,
     this.selected = false,
+    this.prominent = false,
+    this.sharedBackground = true,
     this.foregroundColor,
     this.badge,
     this.width,
     this.axisBehavior = PrismToolbarAxisBehavior.automatic,
-  }) : onPressed = null,
+  }) : icon = icon ?? (role == PrismButtonRole.close ? _closeGlyph : null),
+       onPressed = null,
        onMenuSelected = onSelected,
        _menuEnabled = enabled,
        child = null,
@@ -111,10 +125,15 @@ final class PrismToolbarItem extends PrismToolbarContent {
        menu = null,
        onMenuSelected = null,
        _menuEnabled = false,
+       role = null,
        selected = false,
+       prominent = false,
+       sharedBackground = true,
        foregroundColor = null,
        badge = null,
        assert(width == null || width >= 0, 'width must be >= 0.');
+
+  static const _closeGlyph = PrismCloseGlyph();
 
   /// Optional action icon; an omitted icon displays the label.
   final Widget? icon;
@@ -128,8 +147,17 @@ final class PrismToolbarItem extends PrismToolbarContent {
   /// Activation callback; null disables the action.
   final FutureOr<void> Function()? onPressed;
 
+  /// What this action does; sets its default look and glyph.
+  final PrismButtonRole? role;
+
   /// Whether this action reports selected semantics.
   final bool selected;
+
+  /// Whether this action stands alone in a capsule of tinted glass.
+  final bool prominent;
+
+  /// Whether this action sits on glass; false stands it alone without glass.
+  final bool sharedBackground;
 
   /// Optional foreground color for this item.
   final Color? foregroundColor;
@@ -148,6 +176,41 @@ final class PrismToolbarItem extends PrismToolbarContent {
   @internal
   bool get isEnabled => menu == null ? onPressed != null : _menuEnabled;
 
+  /// The glass drawn by this item's capsule.
+  @internal
+  PrismToolbarSurface get surface => !sharedBackground
+      ? PrismToolbarSurface.none
+      : prominent || role == PrismButtonRole.confirm
+      ? PrismToolbarSurface.prominent
+      : PrismToolbarSurface.shared;
+
+  /// Whether this item takes a capsule of its own.
+  @internal
+  bool get standsAlone => surface != PrismToolbarSurface.shared;
+
+  /// The row this item becomes in an overflow menu.
+  ///
+  /// An enabled native menu becomes a submenu whose selections reach
+  /// [onMenuSelected] through [prismToolbarOverflowSelected].
+  @internal
+  PrismMenuElement get overflowElement {
+    final menu = this.menu;
+    if (menu == null || !_menuEnabled) {
+      return PrismMenuAction<Object?>(
+        title: label,
+        enabled: isEnabled,
+        onSelected: onPressed,
+      );
+    }
+    return PrismSubmenu(
+      title: label,
+      children: [
+        for (final child in menu.children)
+          child.mapValues((value) => _OverflowSelection(this, value)),
+      ],
+    );
+  }
+
   /// Main-axis extent; null uses the native item measurement.
   final double? width;
 
@@ -164,7 +227,10 @@ final class PrismToolbarItem extends PrismToolbarContent {
           other.child == child &&
           other.label == label &&
           other.onPressed == onPressed &&
+          other.role == role &&
           other.selected == selected &&
+          other.prominent == prominent &&
+          other.sharedBackground == sharedBackground &&
           other.foregroundColor == foregroundColor &&
           other.badge == badge &&
           other.menu == menu &&
@@ -181,7 +247,10 @@ final class PrismToolbarItem extends PrismToolbarContent {
     child,
     label,
     onPressed,
+    role,
     selected,
+    prominent,
+    sharedBackground,
     foregroundColor,
     badge,
     menu,
@@ -190,6 +259,21 @@ final class PrismToolbarItem extends PrismToolbarContent {
     width,
     axisBehavior,
   ]);
+}
+
+final class _OverflowSelection {
+  const new(this.item, this.value);
+
+  final PrismToolbarItem item;
+  final Object? value;
+}
+
+/// Delivers an overflow menu result to the folded item that produced it.
+@internal
+void prismToolbarOverflowSelected(Object? selected) {
+  if (selected case _OverflowSelection(:final item, :final value)) {
+    item.onMenuSelected?.call(value);
+  }
 }
 
 /// Ordered items sharing one animated glass capsule.
@@ -202,6 +286,11 @@ final class PrismToolbarGroup extends PrismToolbarContent {
 
   /// Local appearance overrides merged over the component theme.
   final PrismToolbarStyle? style;
+
+  /// The glass drawn by this group's capsule.
+  @internal
+  PrismToolbarSurface get surface =>
+      items.length == 1 ? items.single.surface : PrismToolbarSurface.shared;
 
   @override
   bool operator ==(Object other) =>
@@ -253,17 +342,41 @@ List<PrismToolbarContent> prismToolbarSegments(
   List<PrismToolbarContent> content,
 ) {
   final result = <PrismToolbarContent>[];
-  List<PrismToolbarItem>? loose;
+  List<PrismToolbarItem>? shared;
+  void place(PrismToolbarItem item, [PrismToolbarGroup? owner]) {
+    final key = owner != null && identical(item, owner.items.first)
+        ? owner.key
+        : null;
+    final capsule = item.standsAlone ? null : shared;
+    if (capsule != null) {
+      capsule.add(item);
+      return;
+    }
+    final items = [item];
+    shared = item.standsAlone ? null : items;
+    result.add(
+      PrismToolbarGroup(
+        key: key,
+        items: items,
+        style: owner?.style,
+        placement: owner?.placement ?? PrismToolbarPlacement.automatic,
+      ),
+    );
+  }
+
   for (final entry in content) {
-    if (entry is PrismToolbarItem && entry.child == null) {
-      if (loose == null) {
-        loose = [];
-        result.add(PrismToolbarGroup(items: loose));
-      }
-      loose.add(entry);
-    } else {
-      loose = null;
-      result.add(entry);
+    switch (entry) {
+      case PrismToolbarItem(child: null):
+        place(entry);
+      case PrismToolbarGroup(:final items) when items.isNotEmpty:
+        shared = null;
+        for (final item in items) {
+          place(item, entry);
+        }
+        shared = null;
+      default:
+        shared = null;
+        result.add(entry);
     }
   }
   return result;
@@ -280,6 +393,20 @@ List<PrismToolbarContent> prismToolbarAt(
             entry.placement == PrismToolbarPlacement.automatic))
       entry,
 ];
+
+@internal
+class PrismCloseGlyph extends StatelessWidget {
+  const new({super.key, this.style});
+
+  final PrismToolbarStyle? style;
+
+  @override
+  Widget build(BuildContext context) =>
+      (PrismTheme.of(context).toolbar ?? const PrismToolbarStyle())
+          .merge(style)
+          .closeIcon ??
+      const Icon(CupertinoIcons.xmark);
+}
 
 @internal
 TextStyle prismToolbarTextStyle(

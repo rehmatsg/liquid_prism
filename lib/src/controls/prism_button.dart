@@ -9,13 +9,14 @@ import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_region.dart';
+import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
-export 'prism_button_style.dart' show PrismButtonVariant;
+export 'prism_button_style.dart' show PrismButtonRole, PrismButtonVariant;
 
 /// A glass action with text, icons, loading, and native menus.
 class PrismButton extends StatefulWidget {
@@ -25,13 +26,15 @@ class PrismButton extends StatefulWidget {
     required this.onPressed,
     required this.label,
     this.child,
-    this.icon,
+    Widget? icon,
     this.trailingIcon,
     this.enabled = true,
     this.onLongPress,
     this.isLoading = false,
     this.autoLoading = false,
-    this.destructive = false,
+    @Deprecated('Use role: PrismButtonRole.destructive.')
+    bool destructive = false,
+    PrismButtonRole? role,
     this.selected = false,
     this.semanticLabel,
     this.variant,
@@ -49,23 +52,31 @@ class PrismButton extends StatefulWidget {
          child == null || trailingIcon == null,
          'Child and trailingIcon are mutually exclusive.',
        ),
+       icon =
+           icon ??
+           (child == null && role == PrismButtonRole.close
+               ? const PrismCloseGlyph()
+               : null),
+       role = role ?? (destructive ? PrismButtonRole.destructive : null),
        _iconOnly = false,
        _toggle = false,
        onChanged = null,
        menu = null,
        onMenuSelected = null;
 
-  /// Creates an icon-only action with an accessible label.
+  /// Creates an icon-only action; the close role supplies its icon.
   const new icon({
     super.key,
     required this.onPressed,
-    required Widget this.icon,
     required this.label,
+    Widget? icon,
     this.enabled = true,
     this.onLongPress,
     this.isLoading = false,
     this.autoLoading = false,
-    this.destructive = false,
+    @Deprecated('Use role: PrismButtonRole.destructive.')
+    bool destructive = false,
+    PrismButtonRole? role,
     this.selected = false,
     this.semanticLabel,
     this.variant,
@@ -75,7 +86,13 @@ class PrismButton extends StatefulWidget {
     this.autofocus = false,
     this.onFocusChange,
     this.mouseCursor,
-  }) : child = null,
+  }) : assert(
+         icon != null || role == PrismButtonRole.close,
+         'Icon is required unless the role is close.',
+       ),
+       icon = icon ?? const PrismCloseGlyph(),
+       role = role ?? (destructive ? PrismButtonRole.destructive : null),
+       child = null,
        trailingIcon = null,
        _iconOnly = true,
        _toggle = false,
@@ -89,12 +106,14 @@ class PrismButton extends StatefulWidget {
     required PrismMenu this.menu,
     required this.label,
     this.child,
-    this.icon,
+    Widget? icon,
     this.trailingIcon,
     ValueChanged<Object?>? onSelected,
     this.enabled = true,
     this.isLoading = false,
-    this.destructive = false,
+    @Deprecated('Use role: PrismButtonRole.destructive.')
+    bool destructive = false,
+    PrismButtonRole? role,
     this.selected = false,
     this.semanticLabel,
     this.variant,
@@ -112,6 +131,12 @@ class PrismButton extends StatefulWidget {
          child == null || trailingIcon == null,
          'Child and trailingIcon are mutually exclusive.',
        ),
+       icon =
+           icon ??
+           (child == null && role == PrismButtonRole.close
+               ? const PrismCloseGlyph()
+               : null),
+       role = role ?? (destructive ? PrismButtonRole.destructive : null),
        _iconOnly = false,
        _toggle = false,
        onChanged = null,
@@ -132,7 +157,7 @@ class PrismButton extends StatefulWidget {
     this.enabled = true,
     this.onLongPress,
     this.isLoading = false,
-    this.destructive = false,
+    this.role,
     this.semanticLabel,
     this.size,
     this.style,
@@ -185,8 +210,12 @@ class PrismButton extends StatefulWidget {
   /// Whether to show progress while the returned future is pending.
   final bool autoLoading;
 
+  /// What this action does; sets its default look and glyph.
+  final PrismButtonRole? role;
+
   /// Whether to use the destructive native foreground or prominent tint.
-  final bool destructive;
+  @Deprecated('Use role: PrismButtonRole.destructive.')
+  bool get destructive => role == PrismButtonRole.destructive;
 
   /// Accessible name overriding the visible label.
   final String? semanticLabel;
@@ -243,9 +272,7 @@ class PrismButton extends StatefulWidget {
       ..add(
         FlagProperty('autoLoading', value: autoLoading, ifTrue: 'autoLoading'),
       )
-      ..add(
-        FlagProperty('destructive', value: destructive, ifTrue: 'destructive'),
-      )
+      ..add(EnumProperty('role', role))
       ..add(FlagProperty('selected', value: selected, ifTrue: 'selected'))
       ..add(
         ObjectFlagProperty<FutureOr<void> Function()>.has(
@@ -255,6 +282,39 @@ class PrismButton extends StatefulWidget {
       )
       ..add(ObjectFlagProperty<VoidCallback>.has('onLongPress', onLongPress));
   }
+}
+
+@internal
+typedef PrismProminentLook = ({
+  PrismGlass glass,
+  Color foreground,
+  bool disabledProminent,
+});
+
+@internal
+PrismProminentLook prismProminentLook(
+  BuildContext context, {
+  required PrismGlass base,
+  required bool enabled,
+  Color? tintColor,
+  Color? foregroundColor,
+  bool destructive = false,
+}) {
+  final resolver = PrismColorResolver.of(context);
+  final colors = PrismTheme.colorsOf(context);
+  final tint = resolver.maybe(tintColor);
+  final native = tint == null && base.tintColor == null;
+  return (
+    glass: tint != null
+        ? base.tint(tint)
+        : native
+        ? base.tint(destructive ? colors.red : PrismTheme.tintOf(context))
+        : base,
+    foreground: !enabled
+        ? colors.disabledLabel
+        : resolver.maybe(foregroundColor) ?? const Color(0xFFFFFFFF),
+    disabledProminent: !enabled && native,
+  );
 }
 
 class _PrismButtonState extends State<PrismButton> {
@@ -284,9 +344,15 @@ class _PrismButtonState extends State<PrismButton> {
         .merge(widget.style)
         .resolve(resolver);
     final colors = PrismTheme.colorsOf(context);
-    final tint = PrismTheme.tintOf(context);
+    final role = widget.role;
+    final destructive = role == PrismButtonRole.destructive;
     final prominent =
-        (widget.variant ?? appearance.variant ?? PrismButtonVariant.regular) ==
+        (widget.variant ??
+            (role == PrismButtonRole.confirm
+                ? PrismButtonVariant.prominent
+                : null) ??
+            appearance.variant ??
+            PrismButtonVariant.regular) ==
         PrismButtonVariant.prominent;
     final metrics = _ButtonMetrics.resolve(
       widget.size ?? appearance.size ?? PrismControlSize.large,
@@ -318,23 +384,28 @@ class _PrismButtonState extends State<PrismButton> {
       theme.button?.foregroundColor ?? theme.button?.textStyle?.color,
     );
     final base = appearance.glass ?? theme.glass ?? PrismGlass.regular;
-    final themedTint = widget.destructive ? null : theme.button?.tintColor;
+    final themedTint = destructive ? null : theme.button?.tintColor;
     final tintColor = resolver.maybe(local?.tintColor ?? themedTint);
-    final material = tintColor != null
-        ? base.tint(tintColor)
-        : prominent && base.tintColor == null
-        ? base.tint(widget.destructive ? colors.red : tint)
-        : base;
-    final foreground = !enabled
-        ? colors.disabledLabel
-        : directForeground ??
-              (prominent
-                  ? themedForeground ?? const Color(0xFFFFFFFF)
-                  : widget.destructive
-                  ? colors.red
-                  : themedForeground ??
-                        resolver.maybe(theme.foregroundColor) ??
-                        tint);
+    final look = prominent
+        ? prismProminentLook(
+            context,
+            base: base,
+            enabled: enabled,
+            tintColor: tintColor,
+            foregroundColor: directForeground ?? themedForeground,
+            destructive: destructive,
+          )
+        : (
+            glass: tintColor != null ? base.tint(tintColor) : base,
+            foreground: !enabled
+                ? colors.disabledLabel
+                : directForeground ??
+                      (destructive
+                          ? colors.red
+                          : themedForeground ?? colors.label),
+            disabledProminent: false,
+          );
+    final foreground = look.foreground;
     final alignment = appearance.alignment ?? Alignment.center;
     final iconSize =
         appearance.iconSize ??
@@ -391,18 +462,14 @@ class _PrismButtonState extends State<PrismButton> {
                 ? bounds
                 : bounds.tighten(width: fillWidth),
             child: RawPrismSurface(
-              glass: material.interactive(false),
+              glass: look.glass.interactive(false),
               shape:
                   appearance.shape ??
                   (widget._iconOnly ? PrismShape.circle : null),
               optics: appearance.optics,
               blur: appearance.blur,
               role: PrismRole.button,
-              disabledProminent:
-                  !enabled &&
-                  prominent &&
-                  tintColor == null &&
-                  base.tintColor == null,
+              disabledProminent: look.disabledProminent,
               child: Padding(
                 padding:
                     appearance.padding ?? metrics.padding(widget._iconOnly),

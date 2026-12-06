@@ -11,7 +11,10 @@ optical packets replace as a whole. `copyWith(null)` retains an override rather
 than clearing it; construct a replacement style to remove that override.
 
 Use `PrismColors.of(context)` and inherited icon/text styling for appearance-aware
-colors. Glass follows the app theme's brightness; set a Prism brightness only when
+colors. Theme `tint` is the accent; theme `foregroundColor` only replaces it on
+accent-colored labels and icons (the selected tab and sidebar icons). Regular
+glass buttons, toolbar icons and segmented labels use the label color; color them
+with `PrismButtonStyle.foregroundColor` or `PrismToolbarStyle.foregroundColor`. Glass follows the app theme's brightness; set a Prism brightness only when
 glass should differ from it. Preserve clear/regular native material defaults before tuning optics.
 `glassTint: null` follows the device setting where supported; an explicit value
 fixes it for the subtree. An explicit blur or optical packet can override the
@@ -28,6 +31,17 @@ focus, semantics and activation. Ordinary toolbar items receive glass treatment;
 raw `leading`/`trailing` widgets retain their own styling. Custom toolbar content
 does not automatically become an individual glass button; grouping can supply a
 shared capsule. Use `PrismToolbar.group(items: ...)` for a standalone capsule
+and `PrismToolbarGroup(items: ...)` as typed toolbar content. Set
+`PrismToolbarItem(prominent: true)` for a primary action such as Done: it
+stands alone in a tinted capsule instead of hosting a prominent `PrismButton`
+in custom content. `role: PrismButtonRole.confirm` does the same; `close`
+supplies the close glyph, `destructive` the system red (prefer it over the
+deprecated `PrismButton(destructive: true)`), and `cancel` keeps the regular
+look, on both `PrismButton` and `PrismToolbarItem`. Set
+`PrismToolbarItem(sharedBackground: false)` for an item such as an avatar that
+should stand alone without glass, instead of custom content. Each button requires
+`label`, including icon, menu and custom-child buttons.
+
 and `PrismToolbarGroup(items: ...)` as typed toolbar content. Each button requires
 `label`, including icon, menu and custom-child buttons. Use
 `PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.

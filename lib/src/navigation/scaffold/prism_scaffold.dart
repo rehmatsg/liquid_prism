@@ -9,7 +9,6 @@ import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
-import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
 import 'package:liquid_prism/src/navigation/navigation_title_motion.dart';
@@ -223,18 +222,9 @@ class PrismScaffold extends StatefulWidget {
     icon: const _Ellipsis(),
     label: label,
     menu: PrismMenu(
-      children: [
-        for (final item in actions)
-          if (item.menu case final menu?)
-            PrismSubmenu(title: item.label, children: menu.children)
-          else
-            PrismMenuAction<void>(
-              title: item.label,
-              enabled: item.onPressed != null,
-              onSelected: () => item.onPressed?.call(),
-            ),
-      ],
+      children: [for (final item in actions) item.overflowElement],
     ),
+    onSelected: prismToolbarOverflowSelected,
   );
 }
 
@@ -754,9 +744,6 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final features = addFeatures
         ? system?.displayFeatures ?? const []
         : const <DisplayFeature>[];
-    final top = widget.sheet
-        ? _ChromeLayout._sheetTop
-        : math.max(viewPadding.top, _ChromeLayout._minimumTop);
     final merged =
         (PrismTheme.of(context).navigationBar ??
                 const PrismNavigationBarStyle())
@@ -789,6 +776,14 @@ class _PrismScaffoldState extends State<PrismScaffold>
       hasTitle:
           widget.header == null &&
           (inlineTitle != null || expandedTitle != null),
+    );
+    final contentPadding = (navigation.contentPadding ?? EdgeInsets.zero)
+        .resolve(Directionality.of(context));
+    final top = _ChromeLayout.barTop(
+      sheet: widget.sheet,
+      corner: corner,
+      viewPadding: padding,
+      contentPadding: contentPadding,
     );
     final colors = PrismColors.of(context);
     final hasSubtitle = widget.subtitle != null;
@@ -1100,9 +1095,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 ? 16
                 : PrismScaffold.topBarClearance),
         titleAlignment: titleAlignment,
-        contentPadding: (navigation.contentPadding ?? EdgeInsets.zero).resolve(
-          Directionality.of(context),
-        ),
+        contentPadding: contentPadding,
         expandedHeight: expandedHeight,
         expandedLead: expandedLead,
         largeTitleTop: widget.subtitle == null ? 3.67 : 6.67,
@@ -1602,6 +1595,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     bool supported(PrismToolbarItem item) =>
         item.child == null &&
         item.badge == null &&
+        item.surface != PrismToolbarSurface.none &&
         (item.icon == null || item.icon is Icon);
     return content.every(
       (entry) => switch (entry) {
