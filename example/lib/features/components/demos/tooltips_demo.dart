@@ -4,6 +4,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// Tooltips: on hold or hover, rich content, placement and code control.
 class TooltipsDemo extends StatefulWidget {

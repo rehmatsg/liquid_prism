@@ -5,6 +5,7 @@ import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// Lenses: the lifted handle shared by switches, sliders, segments and tabs.
 class LensesDemo extends StatefulWidget {

@@ -143,14 +143,8 @@ class _Hint extends StatelessWidget {
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
           : const Duration(milliseconds: 180),
-      child: Text(
+      child: const WallpaperCaption(
         'Drag anywhere to move the lens. Pinch to resize.',
-        textAlign: TextAlign.center,
-        style: AppText.subheadline.copyWith(
-          color: const Color(0xFFFFFFFF),
-          fontWeight: FontWeight.w600,
-          shadows: const [Shadow(color: Color(0x66000000), blurRadius: 8)],
-        ),
       ),
     ),
   );

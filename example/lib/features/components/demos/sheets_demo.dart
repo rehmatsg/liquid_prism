@@ -6,6 +6,7 @@ import 'package:liquid_prism_example/features/components/pages/scaffold_lab/scaf
 import 'package:liquid_prism_example/features/components/pages/sheet_route.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// Sheets: a scaffold inside a sheet, and a sheet that stretches.
 class SheetsDemo extends StatelessWidget {
