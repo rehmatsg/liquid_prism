@@ -9,7 +9,6 @@ import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
-import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
 import 'package:liquid_prism/src/navigation/navigation_title_motion.dart';
@@ -223,18 +222,9 @@ class PrismScaffold extends StatefulWidget {
     icon: const _Ellipsis(),
     label: label,
     menu: PrismMenu(
-      children: [
-        for (final item in actions)
-          if (item.menu case final menu?)
-            PrismSubmenu(title: item.label, children: menu.children)
-          else
-            PrismMenuAction<void>(
-              title: item.label,
-              enabled: item.onPressed != null,
-              onSelected: () => item.onPressed?.call(),
-            ),
-      ],
+      children: [for (final item in actions) item.overflowElement],
     ),
+    onSelected: prismToolbarOverflowSelected,
   );
 }
 
