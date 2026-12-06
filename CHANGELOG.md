@@ -23,6 +23,7 @@
 - Choose the glass a `PrismTransition.matchedGeometry` visibility grows from, or flows back into, at its first paint instead of while building. Toggling the visibility in the frame a sheet was pushed turned the whole glass group into an error until the page rebuilt. The nearest glass is now measured from that frame's layout rather than the previous one.
 - Paint the sidebar's frost behind its content instead of around it, so the Hide sidebar button's glass no longer renders inside the frost's backdrop pass. In right-to-left layouts and while the sidebar slides, the button refracted an offset backdrop; it now refracts what is behind it, as the Show sidebar button does. Layout, hit testing and semantics are unchanged.
 - Skip the backdrop pass of glass faded fully out through `PrismPresence` or `PrismVisibility.driven`, such as the inline title capsule while the large title shows. It reappears without a rebuild.
+- Add `PrismSliverFormSection`: a `PrismFormSection` for a `CustomScrollView` or `PrismScaffold.slivers` that builds its rows from `itemBuilder` and `itemCount` only as they near the screen, with the same header, footer, separators, rounded corners and `PrismFormStyle`.
 
 ## 1.3.0
 

@@ -43,7 +43,8 @@ PrismFormStyle _resolve(
     .merge(local)
     .resolve(PrismColorResolver.of(context));
 
-Color _separator(PrismColors colors) => colors.brightness == Brightness.dark
+Color _separatorColor(PrismColors colors) =>
+    colors.brightness == Brightness.dark
     ? const Color.from(
         alpha: .5,
         red: 84 / 255,
@@ -56,6 +57,75 @@ Color _separator(PrismColors colors) => colors.brightness == Brightness.dark
         green: 60 / 255,
         blue: 67 / 255,
       );
+
+typedef _Section = ({
+  PrismFormStyle style,
+  EdgeInsetsGeometry margin,
+  Radius radius,
+  Color background,
+  Widget top,
+  Widget? footer,
+  Widget? separator,
+});
+
+_Section _section(
+  BuildContext context,
+  PrismFormStyle? local,
+  Widget? header,
+  Widget? footer,
+) {
+  final colors = PrismTheme.colorsOf(context);
+  final style = _resolve(context, local);
+  final secondary = prismTextStyle(
+    context,
+    TextStyle(color: colors.secondaryLabel),
+  );
+  return (
+    style: style,
+    margin: style.margin ?? const EdgeInsets.symmetric(horizontal: 20),
+    radius: Radius.circular(style.cornerRadius ?? 26),
+    background:
+        style.backgroundColor ??
+        (colors.brightness == Brightness.dark
+            ? const Color(0xFF1C1C1E)
+            : const Color(0xFFFFFFFF)),
+    top: header == null
+        ? SizedBox(height: style.sectionSpacing ?? 35)
+        : Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 10, 20, 10),
+            child: DefaultTextStyle.merge(
+              style: secondary
+                  .copyWith(fontSize: 17, fontWeight: FontWeight.w600)
+                  .merge(style.headerStyle),
+              child: header,
+            ),
+          ),
+    footer: footer == null
+        ? null
+        : Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 5),
+            child: DefaultTextStyle.merge(
+              style: secondary
+                  .copyWith(fontSize: 13, height: 1.3)
+                  .merge(style.footerStyle),
+              child: footer,
+            ),
+          ),
+    separator: style.showSeparators ?? true
+        ? Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: style.separatorInset ?? 20,
+            ),
+            child: SizedBox(
+              height: 1 / MediaQuery.devicePixelRatioOf(context),
+              child: ColoredBox(
+                color: style.separatorColor ?? _separatorColor(colors),
+              ),
+            ),
+          )
+        : null,
+  );
+}
 
 /// An inset grouped section of form rows with an optional header and footer.
 class PrismFormSection extends StatelessWidget {
@@ -82,75 +152,111 @@ class PrismFormSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = PrismTheme.colorsOf(context);
-    final appearance = _resolve(context, style);
-    final dark = colors.brightness == Brightness.dark;
-    final radius = appearance.cornerRadius ?? 26;
-    final inset = appearance.separatorInset ?? 20;
-    final secondary = prismTextStyle(
-      context,
-      TextStyle(color: colors.secondaryLabel),
-    );
+    final section = _section(context, style, header, footer);
     return PrismFormScope(
-      style: appearance,
+      style: section.style,
       child: Padding(
-        padding:
-            appearance.margin ?? const EdgeInsets.symmetric(horizontal: 20),
+        padding: section.margin,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (header == null)
-              SizedBox(height: appearance.sectionSpacing ?? 35)
-            else
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(20, 10, 20, 10),
-                child: DefaultTextStyle.merge(
-                  style: secondary
-                      .copyWith(fontSize: 17, fontWeight: FontWeight.w600)
-                      .merge(appearance.headerStyle),
-                  child: header!,
-                ),
-              ),
+            section.top,
             ClipRSuperellipse(
-              borderRadius: BorderRadius.circular(radius),
+              borderRadius: BorderRadius.all(section.radius),
               child: ColoredBox(
-                color:
-                    appearance.backgroundColor ??
-                    (dark ? const Color(0xFF1C1C1E) : const Color(0xFFFFFFFF)),
+                color: section.background,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (var index = 0; index < children.length; index++) ...[
-                      if (index > 0 && (appearance.showSeparators ?? true))
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: inset),
-                          child: SizedBox(
-                            height: 1 / MediaQuery.devicePixelRatioOf(context),
-                            child: ColoredBox(
-                              color:
-                                  appearance.separatorColor ??
-                                  _separator(colors),
-                            ),
-                          ),
-                        ),
+                      if (index > 0) ?section.separator,
                       children[index],
                     ],
                   ],
                 ),
               ),
             ),
-            if (footer case final footer?)
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 5),
-                child: DefaultTextStyle.merge(
-                  style: secondary
-                      .copyWith(fontSize: 13, height: 1.3)
-                      .merge(appearance.footerStyle),
-                  child: footer,
+            ?section.footer,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A [PrismFormSection] for a [CustomScrollView] that builds rows lazily.
+class PrismSliverFormSection extends StatelessWidget {
+  /// Creates a grouped section of [itemCount] rows built by [itemBuilder].
+  const new({
+    super.key,
+    required this.itemBuilder,
+    required this.itemCount,
+    this.header,
+    this.footer,
+    this.style,
+  }) : assert(itemCount >= 0, 'Item count must be non-negative.');
+
+  /// Builds the row at an index, only once it nears the viewport.
+  final IndexedWidgetBuilder itemBuilder;
+
+  /// Number of rows.
+  final int itemCount;
+
+  /// Content above the section, typically a short title.
+  final Widget? header;
+
+  /// Explanatory content below the section.
+  final Widget? footer;
+
+  /// Visual overrides merged over the form theme.
+  final PrismFormStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final section = _section(context, style, header, footer);
+    Widget row(BuildContext context, int index) {
+      final first = index == 0;
+      final last = index == itemCount - 1;
+      return ClipRSuperellipse(
+        borderRadius: BorderRadius.vertical(
+          top: first ? section.radius : Radius.zero,
+          bottom: last ? section.radius : Radius.zero,
+        ),
+        clipBehavior: first || last ? Clip.antiAlias : Clip.none,
+        child: itemBuilder(context, index),
+      );
+    }
+
+    return PrismFormScope(
+      style: section.style,
+      child: SliverPadding(
+        padding: section.margin,
+        sliver: SliverMainAxisGroup(
+          slivers: [
+            SliverToBoxAdapter(child: section.top),
+            DecoratedSliver(
+              decoration: ShapeDecoration(
+                color: section.background,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.all(section.radius),
                 ),
               ),
+              sliver: switch (section.separator) {
+                final separator? => SliverList.separated(
+                  itemCount: itemCount,
+                  itemBuilder: row,
+                  separatorBuilder: (_, _) => separator,
+                ),
+                null => SliverList.builder(
+                  itemCount: itemCount,
+                  itemBuilder: row,
+                ),
+              },
+            ),
+            if (section.footer case final footer?)
+              SliverToBoxAdapter(child: footer),
           ],
         ),
       ),

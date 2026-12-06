@@ -10,7 +10,11 @@ export 'src/controls/prism_button_style.dart'
         PrismControlSize,
         PrismLabelPlacement;
 export 'src/controls/prism_form.dart'
-    show PrismFormRow, PrismFormSection, PrismTextFormField;
+    show
+        PrismFormRow,
+        PrismFormSection,
+        PrismSliverFormSection,
+        PrismTextFormField;
 export 'src/controls/prism_form_style.dart' show PrismFormStyle;
 export 'src/controls/prism_search_field.dart'
     show PrismSearchField, PrismSearchFieldBuilder, PrismSearchSuffixBuilder;
