@@ -414,24 +414,20 @@ void main() {
             context: context,
             removeTop: true,
             removeBottom: true,
-            child: Overlay(
-              initialEntries: [
-                OverlayEntry(
-                  builder: (_) => SafeArea(
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 60),
-                        child: PrismTooltip(
-                          key: key,
-                          message: 'Below the island',
-                          child: const SizedBox(width: 40, height: 40),
-                        ),
-                      ),
+            child: Overlay.wrap(
+              child: SafeArea(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 60),
+                    child: PrismTooltip(
+                      key: key,
+                      message: 'Below the island',
+                      child: const SizedBox(width: 40, height: 40),
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -456,20 +452,16 @@ void main() {
                 top: 200,
                 width: 300,
                 height: 300,
-                child: Overlay(
+                child: Overlay.wrap(
                   key: ValueKey(root),
-                  initialEntries: [
-                    OverlayEntry(
-                      builder: (_) => Center(
-                        child: PrismTooltip(
-                          key: key,
-                          message: 'Lifted',
-                          useRootOverlay: root,
-                          child: const SizedBox(width: 40, height: 40),
-                        ),
-                      ),
+                  child: Center(
+                    child: PrismTooltip(
+                      key: key,
+                      message: 'Lifted',
+                      useRootOverlay: root,
+                      child: const SizedBox(width: 40, height: 40),
                     ),
-                  ],
+                  ),
                 ),
               ),
               const Positioned.fill(
