@@ -429,12 +429,14 @@ class _PrismVisibilityState extends State<PrismVisibility>
 
   bool _eligible(RenderPrismSurface member, RenderObject? own) {
     for (RenderObject? node = member; node != null; node = node.parent) {
-      if (node == own) return false;
+      if (node == own ||
+          (node is _RenderLocateAtPaint && !node.availableAsMatchSource)) {
+        return false;
+      }
     }
     return member.attached &&
         !member.recipe.isLens &&
-        member.recipe.presence >= 1 &&
-        member.stretch.isIdentity;
+        member.recipe.presence >= 1;
   }
 
   void _locate() {
@@ -552,6 +554,7 @@ class _PrismVisibilityState extends State<PrismVisibility>
     }
     return _LocateAtPaint(
       locate: _matched && _source == null ? _locate : null,
+      availableAsMatchSource: widget.visible,
       child: IgnorePointer(
         ignoring: !widget.visible,
         child: ExcludeSemantics(
@@ -574,13 +577,20 @@ class _PrismVisibilityState extends State<PrismVisibility>
 }
 
 class _LocateAtPaint extends SingleChildRenderObjectWidget {
-  const new({required this.locate, super.child});
+  const new({
+    required this.locate,
+    required this.availableAsMatchSource,
+    super.child,
+  });
 
   final VoidCallback? locate;
+  final bool availableAsMatchSource;
 
   @override
   _RenderLocateAtPaint createRenderObject(BuildContext context) =>
-      _RenderLocateAtPaint()..locate = locate;
+      _RenderLocateAtPaint()
+        ..locate = locate
+        ..availableAsMatchSource = availableAsMatchSource;
 
   @override
   void updateRenderObject(
@@ -590,12 +600,15 @@ class _LocateAtPaint extends SingleChildRenderObjectWidget {
     if (locate != null && locate != renderObject.locate) {
       renderObject.markNeedsPaint();
     }
-    renderObject.locate = locate;
+    renderObject
+      ..locate = locate
+      ..availableAsMatchSource = availableAsMatchSource;
   }
 }
 
 class _RenderLocateAtPaint extends RenderProxyBox {
   VoidCallback? locate;
+  bool availableAsMatchSource = true;
 
   @override
   void paint(PaintingContext context, Offset offset) {

@@ -30,6 +30,7 @@ import 'package:liquid_prism/src/navigation/prism_toolbar.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
+import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/edge_fade.dart' show PrismEdge;
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
@@ -239,7 +240,7 @@ class PrismScaffold extends StatefulWidget {
 
 class _PrismScaffoldState extends State<PrismScaffold>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  bool _sidebarHidden = false;
+  bool? _sidebarHidden;
   late final _titleHeight = RetargetablePrismSpring(vsync: this)
     ..addListener(() {
       if (mounted && !_configuringTitleHeight) setState(() {});
@@ -270,6 +271,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   final GlobalKey<State<StatefulWidget>> _statusBarKey = GlobalKey();
   final _refreshKey = GlobalKey<PrismRefreshLayerState>();
+  final GlobalKey _railLeadingKey = GlobalKey();
   final _refreshBoundary = ValueNotifier<Rect>(Rect.zero);
   final _refreshDisplacement = ValueNotifier<double>(0);
   final _appPointers = <int>{};
@@ -429,6 +431,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     });
 
   void _setSidebarHidden(bool hidden) {
+    if (_sidebarHidden == null && !hidden) _reveal.value = 0;
     setState(() => _sidebarHidden = hidden);
     springPrism(
       _reveal,
@@ -555,9 +558,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
             tabBar is PrismTabBar
         ? tabBar
         : null;
+    final overlaySidebar = !rail && size.width < size.height;
+    final sidebarHidden = _sidebarHidden ?? overlaySidebar;
     final sidebar =
-        sidebarTabs != null && (!_sidebarHidden || _reveal.value > 0);
-    final sidebarToggle = sidebarTabs != null && _sidebarHidden;
+        sidebarTabs != null &&
+        (!sidebarHidden || (_sidebarHidden != null && _reveal.value > 0));
+    final sidebarToggle = sidebarTabs != null && sidebarHidden;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final sidebarLeft = !(resolved == PrismChromePlacement.leftRail) && !rtl;
 
@@ -695,6 +701,56 @@ class _PrismScaffoldState extends State<PrismScaffold>
             )
         ? _overflowRailContent(trailingSplit.vertical)
         : trailingSplit.vertical;
+    final route = ModalRoute.of(context);
+    final routeToolbarMotion =
+        route is PageRoute &&
+        route.maintainState &&
+        !route.fullscreenDialog &&
+        !widget.sheet &&
+        !prismReducedMotionOf(context) &&
+        this.context.findAncestorStateOfType<_PrismScaffoldState>() == null;
+    final animateActions = routeToolbarMotion && _canFlyToolbar(content);
+    final animateRail =
+        rail &&
+        animateActions &&
+        widget.leading == null &&
+        _canFlyToolbar(leadingContent);
+    final actions = PrismToolbar(
+      key: const ValueKey('top-actions'),
+      content: content,
+      style: prismToolbarStyleFor(
+        context,
+        rail || corner != null
+            ? PrismToolbarSize.bottom
+            : PrismToolbarSize.navigation,
+      ),
+      axis: rail ? Axis.vertical : Axis.horizontal,
+    );
+    final routeActions = switch ((rail, animateRail, animateActions)) {
+      (true, true, _) => prismToolbarRouteFlight(
+        slot: PrismToolbarFlightSlot.rail,
+        spacing: prismToolbarMergeSpacing,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (leading != null)
+              ConstrainedBox(
+                key: _railLeadingKey,
+                constraints: const BoxConstraints(maxWidth: 48),
+                child: leading,
+              ),
+            if (leading != null) const SizedBox(height: _ChromeLayout._railGap),
+            PrismToolbarAnchor(control: _railLeadingKey, child: actions),
+          ],
+        ),
+      ),
+      (false, _, true) => prismToolbarRouteFlight(
+        slot: PrismToolbarFlightSlot.trailing,
+        spacing: prismToolbarMergeSpacing,
+        child: PrismToolbarAnchor(trailing: true, child: actions),
+      ),
+      _ => content.isEmpty ? null : actions,
+    };
     final features = addFeatures
         ? system?.displayFeatures ?? const []
         : const <DisplayFeature>[];
@@ -1040,7 +1096,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
             navigation.contentSpacing ??
             (nativeDuoRow && widget.accessory == null
                 ? 0
-                : rail || sidebar || corner != null
+                : rail || sidebarTabs != null || corner != null
                 ? 16
                 : PrismScaffold.topBarClearance),
         titleAlignment: titleAlignment,
@@ -1080,6 +1136,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         sidebar: sidebar
             ? (sidebarLeft ? AxisDirection.left : AxisDirection.right)
             : null,
+        overlaySidebar: overlaySidebar,
         reveal: _reveal,
       ),
       children:
@@ -1285,7 +1342,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               LayoutId(
                 id: _Slot.sidebarToggle,
                 child: PrismVisibility(
-                  visible: sidebarToggle,
+                  visible: sidebarToggle || overlaySidebar,
                   transition: sidebarToggle
                       ? PrismTransition.materialize
                       : PrismTransition.identity,
@@ -1293,50 +1350,30 @@ class _PrismScaffoldState extends State<PrismScaffold>
                     enterSpring: PrismSpring.physical(NativeSidebar.spring),
                     materializeScale: NativeSidebar.toggleEntryScale,
                   ),
-                  child: SidebarToggle(
-                    label:
-                        widget.showSidebarLabel ??
-                        PrismLocalizations.of(context).showSidebarButtonLabel,
-                    onPressed: () => _setSidebarHidden(false),
-                  ),
-                ),
-              ),
-            if (sidebar)
-              LayoutId(
-                id: _Slot.sidebar,
-                child: IgnorePointer(
-                  ignoring: _sidebarHidden,
                   child: ExcludeSemantics(
-                    excluding: _sidebarHidden,
-                    child: PrismSidebar(
-                      tabBar: sidebarTabs,
-                      top: top,
-                      hideLabel: widget.hideSidebarLabel,
-                      onHide: () => _setSidebarHidden(true),
+                    excluding: !sidebarToggle,
+                    child: ExcludeFocus(
+                      excluding: !sidebarToggle,
+                      child: SidebarToggle(
+                        label:
+                            widget.showSidebarLabel ??
+                            PrismLocalizations.of(context)
+                                .showSidebarButtonLabel,
+                        onPressed: () => _setSidebarHidden(false),
+                      ),
                     ),
                   ),
                 ),
               ),
-            if (leading case final leading?)
+            if (!animateRail && leading != null)
               LayoutId(
                 id: _Slot.leading,
                 child: PrismGroupMembers(child: leading),
               ),
-            if (content.isNotEmpty)
+            if (routeActions != null)
               LayoutId(
                 id: _Slot.actions,
-                child: PrismGroupMembers(
-                  child: PrismToolbar(
-                    content: content,
-                    style: prismToolbarStyleFor(
-                      context,
-                      rail || corner != null
-                          ? PrismToolbarSize.bottom
-                          : PrismToolbarSize.navigation,
-                    ),
-                    axis: rail ? Axis.vertical : Axis.horizontal,
-                  ),
-                ),
+                child: PrismGroupMembers(child: routeActions),
               ),
             if (prismToolbarHasContent(barLeading))
               LayoutId(
@@ -1393,7 +1430,50 @@ class _PrismScaffoldState extends State<PrismScaffold>
                     placement: resolved,
                     viewPadding: viewPadding,
                     axis: verticalTabs ? Axis.vertical : Axis.horizontal,
+                    systemTabRail: rail && explicitDock == null,
                     child: tabBar,
+                  ),
+                ),
+              ),
+            if (overlaySidebar && sidebar)
+              LayoutId(
+                id: _Slot.sidebarScrim,
+                child: IgnorePointer(
+                  ignoring: sidebarHidden,
+                  child: AnimatedBuilder(
+                    animation: _reveal,
+                    builder: (context, _) => ModalBarrier(
+                      color: Color.from(
+                        alpha: .25 * _reveal.value.clamp(0.0, 1.0),
+                        red: 0,
+                        green: 0,
+                        blue: 0,
+                      ),
+                      onDismiss: () => _setSidebarHidden(true),
+                      barrierSemanticsDismissible: false,
+                    ),
+                  ),
+                ),
+              ),
+            if (sidebar)
+              LayoutId(
+                id: _Slot.sidebar,
+                child: IgnorePointer(
+                  ignoring: sidebarHidden,
+                  child: ExcludeFocus(
+                    excluding: sidebarHidden,
+                    child: ExcludeSemantics(
+                      excluding: sidebarHidden,
+                      child: PrismSidebar(
+                        tabBar: sidebarTabs,
+                        top: top,
+                        hideLabel: widget.hideSidebarLabel,
+                        onHide: () => _setSidebarHidden(true),
+                        onSelect: overlaySidebar
+                            ? () => _setSidebarHidden(true)
+                            : null,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1409,16 +1489,26 @@ class _PrismScaffoldState extends State<PrismScaffold>
               _Slot.tabBar => explicitDock == PrismTabBarPlacement.top,
               _ => false,
             };
-            return moves
-                ? LayoutId(
-                    id: child.id,
-                    child: NavigationBarPresence(
-                      progress: _minimization.progress,
-                      fades: !hidesOnScrollDown,
-                      child: child.child,
-                    ),
-                  )
-                : child;
+            final protectsOverlay =
+                child.id != _Slot.sidebar && child.id != _Slot.sidebarScrim;
+            final obscured =
+                protectsOverlay && overlaySidebar && sidebar && !sidebarHidden;
+            if (!moves && !protectsOverlay) return child;
+            var content = child.child;
+            if (moves) {
+              content = NavigationBarPresence(
+                progress: _minimization.progress,
+                fades: !hidesOnScrollDown,
+                child: content,
+              );
+            }
+            if (protectsOverlay) {
+              content = ExcludeFocus(
+                excluding: obscured,
+                child: ExcludeSemantics(excluding: obscured, child: content),
+              );
+            }
+            return LayoutId(id: child.id, child: content);
           }).toList(),
     );
     Widget hosted = Listener(
@@ -1504,6 +1594,20 @@ class _PrismScaffoldState extends State<PrismScaffold>
         if (extent == _headerExtent || !mounted) return;
         setState(() => _headerExtent = extent);
         _syncTitle();
+      },
+    );
+  }
+
+  bool _canFlyToolbar(List<PrismToolbarContent> content) {
+    bool supported(PrismToolbarItem item) =>
+        item.child == null &&
+        item.badge == null &&
+        (item.icon == null || item.icon is Icon);
+    return content.every(
+      (entry) => switch (entry) {
+        PrismToolbarItem() => supported(entry),
+        PrismToolbarGroup(:final items) => items.every(supported),
+        PrismToolbarSpacer() => true,
       },
     );
   }
@@ -1621,6 +1725,7 @@ enum _Slot {
   scrollEdge,
   accessory,
   sidebar,
+  sidebarScrim,
   sidebarToggle,
   leading,
   actions,

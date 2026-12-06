@@ -95,6 +95,7 @@ class PrismSidebar extends StatelessWidget {
     required this.tabBar,
     required this.top,
     required this.onHide,
+    this.onSelect,
     this.hideLabel,
   });
 
@@ -106,6 +107,9 @@ class PrismSidebar extends StatelessWidget {
 
   /// Callback that hides the sidebar.
   final VoidCallback onHide;
+
+  /// Called after a destination is selected.
+  final VoidCallback? onSelect;
 
   /// Accessible name of the hide toggle; null uses [PrismLocalizations].
   final String? hideLabel;
@@ -185,6 +189,7 @@ class PrismSidebar extends StatelessWidget {
         );
       }
       onSelected(index);
+      onSelect?.call();
     }
 
     void longPress() {
@@ -251,7 +256,12 @@ class PrismSidebar extends StatelessWidget {
                           size: 22,
                           color: onSelected == null
                               ? colors.disabledLabel
-                              : accent,
+                              : selected
+                              ? accent
+                              : PrismColorResolver.of(context).maybe(
+                                      PrismTheme.of(context).foregroundColor,
+                                    ) ??
+                                    accent,
                         ),
                         child: PrismBadgedIcon(
                           badge: tab.badge,

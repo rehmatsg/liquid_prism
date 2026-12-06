@@ -109,6 +109,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.edgeInset,
     required this.corner,
     required this.sidebar,
+    required this.overlaySidebar,
     required this.reveal,
   }) : super(
          relayout: Listenable.merge([
@@ -171,6 +172,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   final bool topBar;
 
   final AxisDirection? sidebar;
+  final bool overlaySidebar;
 
   final Animation<double> reveal;
 
@@ -266,13 +268,14 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     final railRight = size.width - viewPadding.right;
     const sidebarWidth = NativeSidebar.width;
     final shown = sidebar == null ? 0.0 : reveal.value.clamp(0.0, 1.0);
+    final occupied = overlaySidebar ? 0.0 : shown;
     var contentLeft = sidebar == AxisDirection.left
-        ? railLeft + (math.max(railLeft, sidebarWidth) - railLeft) * shown
+        ? railLeft + (math.max(railLeft, sidebarWidth) - railLeft) * occupied
         : railLeft;
     var contentRight = sidebar == AxisDirection.right
         ? railRight -
               (railRight - math.min(railRight, size.width - sidebarWidth)) *
-                  shown
+                  occupied
         : railRight;
     final barRow = topBar ? titleRowHeight + contentPadding.bottom : 0.0;
     final lead = expandedHeight > 0 ? expandedLead : 0.0;
@@ -447,6 +450,10 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       );
     }
 
+    if (hasChild(_Slot.sidebarScrim)) {
+      layoutChild(_Slot.sidebarScrim, BoxConstraints.tight(size));
+      positionChild(_Slot.sidebarScrim, Offset.zero);
+    }
     if (hasChild(_Slot.sidebar)) {
       layoutChild(
         _Slot.sidebar,
@@ -476,17 +483,25 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         BoxConstraints.loose(size),
       );
       const inset = NativeSidebar.toggleInset;
+      final sidebarOnRight =
+          sidebar == AxisDirection.right ||
+          (sidebar == null &&
+              (placement == PrismChromePlacement.leftRail || rtl));
       positionChild(
         _Slot.sidebarToggle,
-        Offset(rtl ? railRight - inset - toggle.width : railLeft + inset, top),
+        Offset(
+          sidebarOnRight ? barRight - inset - toggle.width : barLeft + inset,
+          centred(toggle),
+        ),
       );
       if (!toggle.isEmpty) leadingOffset = inset + toggle.width + 8;
       if (!toggle.isEmpty) {
-        if (rtl) {
+        if (sidebarOnRight) {
           trailingStart = barRight - leadingOffset;
         } else {
           leadingEnd = barLeft + leadingOffset;
         }
+        if (sidebarOnRight != rtl) leadingOffset = _edge;
       }
     }
     double railX(double width) => right
@@ -513,18 +528,20 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
             : barRight -
                   (corner != null && barRight < contentRight ? 0 : _edge) -
                   actions.width;
-        if (rtl) {
-          leadingEnd = x + actions.width;
-        } else {
-          trailingStart = x;
+        if (!actions.isEmpty) {
+          if (rtl) {
+            leadingEnd = x + actions.width;
+          } else {
+            trailingStart = x;
+          }
+          refreshHeaderBottom = math.max(
+            refreshHeaderBottom,
+            top +
+                math.max<double>(0, (controlRow - actions.height) / 2) +
+                actions.height,
+          );
+          actionsInBar = true;
         }
-        refreshHeaderBottom = math.max(
-          refreshHeaderBottom,
-          top +
-              math.max<double>(0, (controlRow - actions.height) / 2) +
-              actions.height,
-        );
-        actionsInBar = true;
         positionChild(
           _Slot.actions,
           Offset(
@@ -880,5 +897,6 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       edgeInset != old.edgeInset ||
       corner != old.corner ||
       sidebar != old.sidebar ||
+      overlaySidebar != old.overlaySidebar ||
       reveal != old.reveal;
 }

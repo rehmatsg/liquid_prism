@@ -613,8 +613,9 @@ proportional; its painted size follows the transition while its state stays
 mounted. It fades only when entering or leaving the title-only layout. The scaffold animates its title
 height with the composition, including accessory and body placement. Keep the
 same title widget identity to preserve the transition; rapid changes retarget the
-spring, and Reduce Motion snaps to the new layout. The Conversation showcase
-cycles through all three by tapping its title.
+spring, and Reduce Motion snaps to the new layout. The showcase's Conversation
+page (Components › Navigation Titles) cycles through all three by tapping its
+title.
 
 `PrismTitle` puts the title in a glass capsule, as SwiftUI chat and
 contact screens do. `child` is the title (usually `Text`, or any widget),
@@ -680,8 +681,8 @@ layouts, ordinary automatic titles lead when the page has trailing actions and
 center when it has none; glass titles remain centered and explicit alignment
 wins.
 
-Toolbar groups materialize as complete, unclipped capsules while their reserved
-layout extent changes. The parent toolbar owns this transition for its groups;
+Toolbar groups retain their full glass contour while their reserved layout
+extent changes. The parent toolbar owns this transition for its groups;
 standalone groups own their own. Activity badges without a count use the full native
 badge height, placed consistently in horizontal and vertical bars. Counted toolbar badges grow inward from their trailing edge; tab/sidebar badge centers stay fixed as text grows.
 
@@ -877,8 +878,8 @@ CupertinoApp(
 - To keep interactive content off a bent fold, read
   `MediaQuery.displayFeaturesOf(context)` for a feature in
   `DisplayFeatureState.postureHalfOpened` and lay out on either side of its
-  bounds. The showcase's `LargeTitlePage` splits its sections into two columns
-  this way. Scrolling content may cross the fold.
+  bounds. The showcase's `PageScrollView` keeps its column on the wider side
+  of the fold this way. Scrolling content may cross the fold.
 
 The report is null on other platforms, before iOS 27.1 and without the plugin.
 
@@ -945,17 +946,28 @@ Items may come and go: an item added to `items` materializes in while the
 capsule widens, and a removed one leaves the same way. Items are matched by
 `key`, else by `label`. An empty list materializes the whole capsule away and
 draws nothing, so a list whose items all depend on state is fine. In an action-only
-toolbar, regrouping the same ordered actions between capsules keeps them fully
-present and interactive;
-it does not replay item entry/exit transitions. Use keys or distinct labels to
-identify actions. Toolbars containing custom content or spacers retain their
-normal transition behavior.
+toolbar, regrouping the same ordered actions updates horizontal bars at once.
+On the vertical rail, a new capsule materializes around its action and a
+rejoining capsule grows as the action enters. Only one copy of each action is
+drawn. Use keys or distinct labels to identify actions. Toolbars containing
+spacers or unidentified custom content use the regular insertion and removal
+transitions.
 `PrismToolbarStyle.itemTransition: PrismTransition.identity` swaps at once, as
 Reduce Motion does; `itemTransitionStyle` sets the springs.
 
+A capsule added to a toolbar grows from the nearest existing capsule and
+shrinks back into it when removed. With no neighbor it materializes in place.
+Keep an explicit group key when its items and position can both change.
+
+`PrismScaffold` carries its top action capsules through ordinary page pushes
+and pops. A surviving capsule anchors new and departing glass, including an
+existing Back button on the Duo rail. Replaced icons crossfade through blur
+inside the shared capsule. The effect applies to standard icon and text actions
+on full pages. Reduce Motion disables the glass flight.
+
 Several capsules in one bar are one `PrismToolbar`, with typed content
-laid out with style `groupSpacing` (default 8) between them. Declare every group the bar can show and
-let emptiness animate, so groups keep their positions:
+laid out with style `groupSpacing` (default 8) between them. An empty group can
+reserve its place in the content list while its capsule is hidden:
 
 ```dart
 PrismToolbar(

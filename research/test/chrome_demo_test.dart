@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../benchmarks/chrome_demo.dart';
 
-import 'package:liquid_prism_example/showcase/sheet_route.dart';
+import 'package:liquid_prism_example/features/components/pages/sheet_route.dart';
 
 void main() {
   testWidgets(
