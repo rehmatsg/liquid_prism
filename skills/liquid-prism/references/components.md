@@ -51,8 +51,10 @@ string with its widget parameter (`PrismBackButton.label`,
 `PrismScaffold.overflowLabel`/`showSidebarLabel`/`hideSidebarLabel`/
 `refreshingAnnouncement`), or register a
 `LocalizationsDelegate<PrismLocalizations>` that returns a
-`PrismDefaultLocalizations` subclass for app-wide translations. A registered
-delegate replaces the Cupertino-backed strings for its locales.
+`PrismDefaultLocalizations` subclass for app-wide translations. Construct the
+subclass with the locale's `CupertinoLocalizations` (for example from
+`GlobalCupertinoLocalizations.delegate.load(locale)`) so strings it does not
+override keep Flutter's translations.
 
 Tab bars are compact by default; opt into a bounded full width with
 `PrismTabBarStyle(sizing: PrismTabBarSizing.fill)`.

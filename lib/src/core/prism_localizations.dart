@@ -6,16 +6,15 @@ abstract class PrismLocalizations {
   /// Creates localizations; subclass [PrismDefaultLocalizations] to override.
   const new();
 
-  /// Registered localizations, else Flutter's Cupertino strings with English.
+  /// Registered localizations, else defaults from the ambient Cupertino ones.
   static PrismLocalizations of(BuildContext context) =>
       Localizations.of<PrismLocalizations>(context, PrismLocalizations) ??
-      switch (Localizations.of<CupertinoLocalizations>(
-        context,
-        CupertinoLocalizations,
-      )) {
-        final cupertino? => _CupertinoPrismLocalizations(cupertino),
-        null => const PrismDefaultLocalizations(),
-      };
+      PrismDefaultLocalizations(
+        Localizations.of<CupertinoLocalizations>(
+          context,
+          CupertinoLocalizations,
+        ),
+      );
 
   /// Accessible name of a back button.
   String get backButtonLabel;
@@ -51,28 +50,33 @@ abstract class PrismLocalizations {
   String get newActivityBadgeLabel;
 }
 
-/// US English Prism strings, worded as Flutter's Cupertino defaults.
+/// Prism strings from [cupertino] where Flutter has them, else US English.
 class PrismDefaultLocalizations extends PrismLocalizations {
-  /// Creates the English strings.
-  const new();
+  /// Creates the strings, taking Flutter's from [cupertino] when given.
+  const new([this.cupertino]);
+
+  /// Flutter's Cupertino strings for the same locale, if any.
+  final CupertinoLocalizations? cupertino;
 
   @override
-  String get backButtonLabel => 'Back';
+  String get backButtonLabel => cupertino?.backButtonLabel ?? 'Back';
 
   @override
   String get closeButtonLabel => 'Close';
 
   @override
-  String get searchFieldPlaceholder => 'Search';
+  String get searchFieldPlaceholder =>
+      cupertino?.searchTextFieldPlaceholderLabel ?? 'Search';
 
   @override
-  String get clearSearchButtonLabel => 'Clear';
+  String get clearSearchButtonLabel => cupertino?.clearButtonLabel ?? 'Clear';
 
   @override
-  String get cancelSearchButtonLabel => 'Cancel';
+  String get cancelSearchButtonLabel =>
+      cupertino?.cancelButtonLabel ?? 'Cancel';
 
   @override
-  String get clearTextButtonLabel => 'Clear';
+  String get clearTextButtonLabel => cupertino?.clearButtonLabel ?? 'Clear';
 
   @override
   String get moreButtonLabel => 'More';
@@ -88,26 +92,4 @@ class PrismDefaultLocalizations extends PrismLocalizations {
 
   @override
   String get newActivityBadgeLabel => 'New activity';
-}
-
-final class _CupertinoPrismLocalizations extends PrismDefaultLocalizations {
-  const new(this.cupertino);
-
-  final CupertinoLocalizations cupertino;
-
-  @override
-  String get backButtonLabel => cupertino.backButtonLabel;
-
-  @override
-  String get searchFieldPlaceholder =>
-      cupertino.searchTextFieldPlaceholderLabel;
-
-  @override
-  String get clearSearchButtonLabel => cupertino.clearButtonLabel;
-
-  @override
-  String get cancelSearchButtonLabel => cupertino.cancelButtonLabel;
-
-  @override
-  String get clearTextButtonLabel => cupertino.clearButtonLabel;
 }

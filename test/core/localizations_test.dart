@@ -53,6 +53,53 @@ void main() {
     );
   });
 
+  testWidgets('a subclass keeps Flutter strings it does not override', (
+    tester,
+  ) async {
+    await _expectSpoken(
+      tester,
+      (home) => _german(home, prism: const _Two(_GermanCupertino())),
+      [
+        'Zurück',
+        'Close',
+        'Suche',
+        'Löschen',
+        'Abbrechen',
+        'Löschen',
+        'Mehr',
+        'Show sidebar',
+        'Hide sidebar',
+        'Aktualisieren',
+        'New activity',
+      ],
+    );
+  });
+
+  testWidgets('the documented delegate keeps Flutter translations', (
+    tester,
+  ) async {
+    Widget host(Widget home) => CupertinoApp(
+      locale: const Locale('fr'),
+      supportedLocales: const [Locale('en'), Locale('fr')],
+      localizationsDelegates: const [
+        AppPrismLocalizationsDelegate(),
+        ...GlobalCupertinoLocalizations.delegates,
+      ],
+      home: home,
+    );
+    await tester.pumpWidget(host(_controls()));
+    await tester.pumpAndSettle();
+    final cupertino = CupertinoLocalizations.of(
+      tester.element(find.byKey(_back)),
+    );
+    expect(cupertino.backButtonLabel, isNot('Back'));
+    await _expectSpoken(
+      tester,
+      host,
+      _strings(FrenchPrismLocalizations(cupertino)),
+    );
+  });
+
   testWidgets('per-widget overrides beat delegates and Flutter strings', (
     tester,
   ) async {
@@ -384,4 +431,43 @@ class _Custom extends PrismDefaultLocalizations {
 
   @override
   String get newActivityBadgeLabel => 'Custom activity';
+}
+
+class _Two extends PrismDefaultLocalizations {
+  const new([super.cupertino]);
+
+  @override
+  String get moreButtonLabel => 'Mehr';
+
+  @override
+  String get refreshingAnnouncement => 'Aktualisieren';
+}
+
+class FrenchPrismLocalizations extends PrismDefaultLocalizations {
+  const new([super.cupertino]);
+
+  @override
+  String get moreButtonLabel => 'Plus';
+
+  @override
+  String get refreshingAnnouncement => 'Actualisation';
+}
+
+class AppPrismLocalizationsDelegate
+    extends LocalizationsDelegate<PrismLocalizations> {
+  const new();
+
+  @override
+  bool isSupported(Locale locale) => ['en', 'fr'].contains(locale.languageCode);
+
+  @override
+  Future<PrismLocalizations> load(Locale locale) async {
+    final cupertino = await GlobalCupertinoLocalizations.delegate.load(locale);
+    return locale.languageCode == 'fr'
+        ? FrenchPrismLocalizations(cupertino)
+        : PrismDefaultLocalizations(cupertino);
+  }
+
+  @override
+  bool shouldReload(AppPrismLocalizationsDelegate old) => false;
 }
