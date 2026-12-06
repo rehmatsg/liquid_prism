@@ -137,7 +137,7 @@ class _StudioPlaygroundState extends State<StudioPlayground> {
   }
 
   Widget _motionPreview() => PrismGroup(
-    spacing: 18,
+    spacing: _transition == PrismTransition.matchedGeometry ? 18 : 0,
     child: FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(

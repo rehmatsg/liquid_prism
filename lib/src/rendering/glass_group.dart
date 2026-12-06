@@ -248,6 +248,17 @@ class PrismBatch {
   final _filterCache = PrismFilterCache();
 }
 
+double _boundsGap(Rect a, Rect b) {
+  final dx = math.max<double>(0, math.max(a.left - b.right, b.left - a.right));
+  final dy = math.max<double>(0, math.max(a.top - b.bottom, b.top - a.bottom));
+  return Offset(dx, dy).distance;
+}
+
+double _smoothUnit(double value) {
+  final t = value.clamp(0.0, 1.0);
+  return t * t * (3 - 2 * t);
+}
+
 @internal
 class PrismMergeCluster {
   new() : shader = PrismShaderCache.mergeProgram!.fragmentShader() {
@@ -327,13 +338,17 @@ class PrismMergeCluster {
           final b = members[j];
           final ra = contours[a]!.getBounds();
           final rb = contours[b]!.getBounds();
-          if (!ra.inflate(spacing * 0.5).overlaps(rb)) continue;
+          final gap = _boundsGap(ra, rb);
+          final contactRange = spacing * 0.5;
+          if (gap >= contactRange) continue;
           final ca = centers[a]!;
           final cb = centers[b]!;
           final delta = cb - ca;
           final dist = delta.distance;
           if (dist < 0.001) continue;
-          final thickness = math.min(extents[a]!, extents[b]!) * 0.55;
+          final connection = _smoothUnit(1 - gap / contactRange);
+          final thickness =
+              math.min(extents[a]!, extents[b]!) * .55 * connection;
           final bridge = _bridgePath(ca, cb, thickness);
           silhouette = Path.combine(PathOperation.union, silhouette!, bridge);
         }
@@ -781,7 +796,7 @@ class PrismGroupData {
             m,
       ];
       final visited = <RenderPrismSurface>{};
-      final reach = spacing * 0.55;
+      final reach = spacing;
       for (final start in eligible) {
         if (!visited.add(start)) continue;
         final component = <RenderPrismSurface>[start];
@@ -802,7 +817,12 @@ class PrismGroupData {
                 ], startClipBounds)) {
               continue;
             }
-            if (curRect.overlaps(geometry[candidate]!.tightBounds)) {
+            if (curRect.overlaps(geometry[candidate]!.tightBounds) &&
+                _boundsGap(
+                      geometry[current]!.tightBounds,
+                      geometry[candidate]!.tightBounds,
+                    ) <
+                    reach) {
               visited.add(candidate);
               component.add(candidate);
             }
@@ -821,15 +841,25 @@ class PrismGroupData {
           }
           final cluster = _mergeClusters[used++];
           var union = geometry[chunk.first]!.tightBounds;
+          var gap = reach;
           for (var i = 1; i < chunk.length; i++) {
-            union = union.expandToInclude(geometry[chunk[i]]!.tightBounds);
+            final bounds = geometry[chunk[i]]!.tightBounds;
+            for (var j = 0; j < i; j++) {
+              gap = math.min(
+                gap,
+                _boundsGap(geometry[chunk[j]]!.tightBounds, bounds),
+              );
+            }
+            union = union.expandToInclude(bounds);
           }
+          final mergeSpacing =
+              spacing * _smoothUnit((reach - gap) / (reach * .5));
           final dpr = chunk.first.pixelRatio;
           final values = <double>[
             0,
             0,
             chunk.length.toDouble(),
-            spacing,
+            mergeSpacing,
             dpr,
             PrismDisplay.headroom.value,
             union.left * dpr,
@@ -854,7 +884,7 @@ class PrismGroupData {
           cluster
             ..members = chunk
             ..globalBounds = union
-            ..spacing = spacing
+            ..spacing = mergeSpacing
             ..clips = startClips
             ..rendered = false
             ..filter = cluster._filterCache.resolve(
