@@ -30,7 +30,7 @@ class ChatsStore extends ChangeNotifier {
   var _serial = 0;
 
   /// Which conversations the list shows.
-  final filter = ValueNotifier(ChatFilter.all);
+  final ValueNotifier<ChatFilter> filter = ValueNotifier(ChatFilter.all);
 
   /// Pinned conversations, in the order they were pinned.
   List<Conversation> get pinned => [
@@ -168,9 +168,9 @@ class ChatsStore extends ChangeNotifier {
           conversation,
     ];
     if (candidates.isEmpty) return;
-    final conversation = candidates[_serial % candidates.length];
-    conversation
-      ..messages.add(message(Sender.them, _arrivals[_serial % 3]))
+    final arrival = message(Sender.them, _arrivals[_serial % 3]);
+    candidates[_serial % candidates.length]
+      ..messages.add(arrival)
       ..unread = true;
     notifyListeners();
   }

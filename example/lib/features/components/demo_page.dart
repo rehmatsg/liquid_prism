@@ -39,7 +39,7 @@ class DemoPage extends StatelessWidget {
   final List<PrismToolbarContent> toolbar;
 
   /// The key of the preview area, for tests.
-  static const previewKey = ValueKey('demo-preview');
+  static const ValueKey<String> previewKey = ValueKey('demo-preview');
 
   @override
   Widget build(BuildContext context) {
@@ -191,6 +191,49 @@ class WallpaperCaption extends StatelessWidget {
       color: onWallpaper,
       fontWeight: FontWeight.w600,
       shadows: const [Shadow(color: Color(0x66000000), blurRadius: 8)],
+    ),
+  );
+}
+
+/// A whole page laid out at [size] and scaled to fit the preview, so a
+/// scaffold can be shown as if on its own window.
+class PreviewWindow extends StatelessWidget {
+  /// Creates a preview window.
+  const new({
+    super.key,
+    required this.size,
+    required this.child,
+    this.padding = EdgeInsets.zero,
+  });
+
+  /// The window size the page lays out at.
+  final Size size;
+
+  /// The page.
+  final Widget child;
+
+  /// The safe-area padding the page sees.
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => AspectRatio(
+    aspectRatio: size.aspectRatio,
+    child: FittedBox(
+      child: SizedBox.fromSize(
+        size: size,
+        child: ClipRSuperellipse(
+          borderRadius: BorderRadius.circular(32),
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              size: size,
+              padding: padding,
+              viewPadding: padding,
+              viewInsets: EdgeInsets.zero,
+            ),
+            child: child,
+          ),
+        ),
+      ),
     ),
   );
 }

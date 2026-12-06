@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism/primitives.dart';
 
 import 'package:liquid_prism_example/data/wallpapers.dart';
 import 'package:liquid_prism_example/features/studio/studio_model.dart';
@@ -19,10 +18,10 @@ class LensCanvas extends StatelessWidget {
   final StudioModel studio;
 
   /// The key of the canvas.
-  static const canvasKey = ValueKey('studio-canvas');
+  static const ValueKey<String> canvasKey = ValueKey('studio-canvas');
 
   /// The key of the lens surface.
-  static const lensKey = ValueKey('studio-lens');
+  static const ValueKey<String> lensKey = ValueKey('studio-lens');
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -38,47 +37,51 @@ class LensCanvas extends StatelessWidget {
       final optics = studio.optics.copyWith(
         edgeWidth: math.min(studio.optics.edgeWidth, radius),
       );
-      return WallpaperView(
-        wallpaper: wallpapers[studio.wallpaper],
-        child: Stack(
-          children: [
-            _Hint(visible: !studio.moved),
-            Positioned(
-              left: (center.dx - lens.width / 2).clamp(
-                0,
-                math.max(0, canvas.width - lens.width),
-              ),
-              top: (center.dy - lens.height / 2).clamp(
-                0,
-                math.max(0, canvas.height - lens.height),
-              ),
-              width: lens.width,
-              height: lens.height,
-              child: _LensGestures(
-                studio: studio,
-                canvas: canvas,
-                child: PrismSurface(
-                  key: lensKey,
-                  shape: switch (studio.shape) {
-                    LensShape.circle => PrismShape.circle,
-                    LensShape.squircle => PrismShape.rect(
-                      cornerRadius: lens.height * .3,
-                    ),
-                    LensShape.capsule => PrismShape.capsule,
-                  },
-                  optics: optics,
-                  child: const SizedBox.expand(),
+      return _CanvasGestures(
+        studio: studio,
+        canvas: canvas,
+        child: WallpaperView(
+          wallpaper: wallpapers[studio.wallpaper],
+          child: Stack(
+            children: [
+              _Hint(visible: !studio.moved),
+              Positioned(
+                left: (center.dx - lens.width / 2).clamp(
+                  0,
+                  math.max(0, canvas.width - lens.width),
+                ),
+                top: (center.dy - lens.height / 2).clamp(
+                  0,
+                  math.max(0, canvas.height - lens.height),
+                ),
+                width: lens.width,
+                height: lens.height,
+                child: Semantics(
+                  label: 'Lens',
+                  hint: 'Drag anywhere to move, pinch to resize',
+                  child: PrismSurface(
+                    key: lensKey,
+                    shape: switch (studio.shape) {
+                      LensShape.circle => PrismShape.circle,
+                      LensShape.squircle => PrismShape.rect(
+                        cornerRadius: lens.height * .3,
+                      ),
+                      LensShape.capsule => PrismShape.capsule,
+                    },
+                    optics: optics,
+                    child: const SizedBox.expand(),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     },
   );
 }
 
-class _LensGestures extends StatefulWidget {
+class _CanvasGestures extends StatefulWidget {
   const new({required this.studio, required this.canvas, required this.child});
 
   final StudioModel studio;
@@ -86,27 +89,25 @@ class _LensGestures extends StatefulWidget {
   final Widget child;
 
   @override
-  State<_LensGestures> createState() => _LensGesturesState();
+  State<_CanvasGestures> createState() => _CanvasGesturesState();
 }
 
-class _LensGesturesState extends State<_LensGestures> {
-  var _startSize = 0.0;
+class _CanvasGesturesState extends State<_CanvasGestures> {
+  double _startSize = 0;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'Lens',
-    hint: 'Drag to move, pinch to resize',
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onScaleStart: (_) => _startSize = widget.studio.size,
-      onScaleUpdate: (details) {
-        if (details.pointerCount > 1) {
-          widget.studio.size = _startSize * details.scale;
-        }
-        widget.studio.move(details.focalPointDelta, widget.canvas);
-      },
-      child: widget.child,
-    ),
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTapUp: (details) =>
+        widget.studio.moveTo(details.localPosition, widget.canvas),
+    onScaleStart: (_) => _startSize = widget.studio.size,
+    onScaleUpdate: (details) {
+      if (details.pointerCount > 1) {
+        widget.studio.size = _startSize * details.scale;
+      }
+      widget.studio.move(details.focalPointDelta, widget.canvas);
+    },
+    child: widget.child,
   );
 }
 
@@ -127,7 +128,7 @@ class _Hint extends StatelessWidget {
           opacity: visible ? 1 : 0,
           duration: const Duration(milliseconds: 400),
           child: Text(
-            'Drag the lens anywhere. Pinch to resize.',
+            'Drag anywhere to move the lens. Pinch to resize.',
             textAlign: TextAlign.center,
             style: AppText.subheadline.copyWith(
               color: const Color(0xFFFFFFFF),

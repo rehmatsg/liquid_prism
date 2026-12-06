@@ -76,7 +76,7 @@ class _ReplyActionsState extends State<ReplyActions> {
 
   static String _plain(String markup) => markup
       .replaceAll('**', '')
-      .replaceAll(RegExp(r'^#+ ', multiLine: true), '');
+      .replaceAll(RegExp('^#+ ', multiLine: true), '');
 
   PrismMenu _shareMenu(BuildContext context) {
     final chats = AppScope.of(context).chats;

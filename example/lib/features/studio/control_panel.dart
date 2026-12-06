@@ -20,10 +20,10 @@ class ControlPanel extends StatelessWidget {
   final double maxHeight;
 
   /// The key of the panel's glass.
-  static const panelKey = ValueKey('studio-panel');
+  static const ValueKey<String> panelKey = ValueKey('studio-panel');
 
   /// The key of the expand and collapse button.
-  static const toggleKey = ValueKey('studio-panel-toggle');
+  static const ValueKey<String> toggleKey = ValueKey('studio-panel-toggle');
 
   @override
   Widget build(BuildContext context) {

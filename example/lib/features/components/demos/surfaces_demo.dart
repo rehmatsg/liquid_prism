@@ -19,12 +19,12 @@ class SurfacesDemo extends StatefulWidget {
 }
 
 class _SurfacesDemoState extends State<SurfacesDemo> {
-  var _material = _Material.regular;
-  var _shape = _Shape.rect;
+  _Material _material = _Material.regular;
+  _Shape _shape = _Shape.rect;
   var _blur = 0.0;
   var _customBlur = false;
   var _shadow = true;
-  var _offset = Offset.zero;
+  Offset _offset = Offset.zero;
 
   PrismGlass _glass(Color tint) => switch (_material) {
     _Material.regular => PrismGlass.regular,

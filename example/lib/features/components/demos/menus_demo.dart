@@ -177,10 +177,13 @@ class _MenusDemoState extends State<MenusDemo> {
                       color: PrismColors.of(context).secondaryLabel,
                     ),
                     const SizedBox(width: Space.s),
-                    Text(
-                      'Hold here',
-                      style: AppText.body.copyWith(
-                        color: PrismColors.of(context).secondaryLabel,
+                    Flexible(
+                      child: Text(
+                        'Hold here',
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.body.copyWith(
+                          color: PrismColors.of(context).secondaryLabel,
+                        ),
                       ),
                     ),
                   ],

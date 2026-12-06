@@ -1,0 +1,112 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_prism/liquid_prism.dart';
+
+import 'package:liquid_prism_example/app/app_settings.dart';
+import 'package:liquid_prism_example/app/shell.dart';
+import 'package:liquid_prism_example/features/chats/chat_list.dart';
+import 'package:liquid_prism_example/features/components/catalogue_tab.dart';
+import 'package:liquid_prism_example/features/settings/settings_tab.dart';
+import 'package:liquid_prism_example/features/studio/lens_canvas.dart';
+
+import 'support.dart';
+
+void main() {
+  testWidgets('boots on Chats and opens every tab', (tester) async {
+    await pumpApp(tester);
+    expect(find.byType(ChatList), findsOneWidget);
+    expect(find.text('Chats'), findsWidgets);
+    for (final (label, page) in [
+      ('Components', CatalogueList),
+      ('Studio', LensCanvas),
+      ('Settings', SettingsPage),
+      ('Chats', ChatList),
+    ]) {
+      await openTab(tester, label);
+      expect(find.byType(page), findsOneWidget, reason: label);
+      expect(tester.takeException(), isNull, reason: label);
+    }
+  });
+
+  testWidgets('settings change the theme across the app at once', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester);
+    await openTab(tester, 'Settings');
+    final tabs = find.byKey(Shell.tabBarKey);
+    expect(brightnessAt(tester, tabs), Brightness.light);
+
+    await tapVisible(tester, find.text('Dark'));
+    expect(app.settings.appearance, Appearance.dark);
+    expect(brightnessAt(tester, tabs), Brightness.dark);
+
+    await tapVisible(tester, find.bySemanticsLabel('Use Purple accent'));
+    expect(PrismTheme.tintOf(tester.element(tabs)), PrismColors.dark.purple);
+
+    await tapVisible(tester, find.text('Clear'));
+    expect(PrismTheme.of(tester.element(tabs)).glass, PrismGlass.clear);
+
+    await tapVisible(
+      tester,
+      find.byWidgetPredicate(
+        (widget) => widget is PrismSwitch && widget.label == 'Match Device',
+      ),
+    );
+    expect(PrismTheme.of(tester.element(tabs)).glassTint, .5);
+
+    await tapVisible(tester, find.text('Hidden'));
+    expect(
+      PrismTheme.of(tester.element(tabs)).tabBar?.labelBehavior,
+      PrismTabLabelBehavior.never,
+    );
+
+    await tapVisible(
+      tester,
+      find.byWidgetPredicate(
+        (widget) => widget is PrismSwitch && widget.label == 'Reduce Motion',
+      ),
+    );
+    expect(MediaQuery.disableAnimationsOf(tester.element(tabs)), isTrue);
+
+    await openTab(tester, 'Chats');
+    expect(brightnessAt(tester, find.byType(ChatList)), Brightness.dark);
+
+    app.settings.reset();
+    await settle(tester);
+    expect(app.settings.appearance, Appearance.system);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a wide window lists the tabs in a sidebar', (tester) async {
+    await pumpApp(tester, size: const Size(1180, 820));
+    expect(find.byType(ChatList), findsOneWidget);
+    await openTab(tester, 'Components');
+    expect(find.byType(CatalogueList), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a foldable rail keeps content beside it', (tester) async {
+    await pumpApp(
+      tester,
+      size: const Size(466, 678),
+      padding: const EdgeInsets.only(right: 84, bottom: 34),
+    );
+    final tabs = tester.getRect(find.byKey(Shell.tabBarKey));
+    expect(tabs.left, greaterThanOrEqualTo(466 - 84));
+    final search = tester.getRect(find.byType(PrismSearchField).first);
+    expect(search.right, lessThanOrEqualTo(466 - 84));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('large text keeps every tab free of overflow', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpApp(tester, size: const Size(320, 640));
+    for (final label in ['Components', 'Studio', 'Settings', 'Chats']) {
+      await openTab(tester, label);
+      final error = tester.takeException();
+      if (error is FlutterError) debugPrint(error.toStringDeep());
+      expect(error, isNull, reason: label);
+    }
+  });
+}

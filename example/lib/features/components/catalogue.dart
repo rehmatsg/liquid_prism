@@ -49,7 +49,7 @@ enum ComponentGroup {
   /// The device and building blocks.
   platform('Platform');
 
-  const ComponentGroup(this.title);
+  new(this.title);
 
   /// The section title.
   final String title;

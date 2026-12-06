@@ -20,7 +20,7 @@ class ConversationTitlePage extends StatefulWidget {
 class _ConversationTitlePageState extends State<ConversationTitlePage> {
   var _layout = 0;
 
-  static final _lines = [
+  static final List<Message> _lines = [
     for (final (index, (mine, text)) in const [
       (false, 'Are we still on for the market on Saturday?'),
       (true, 'Yes! Nine at the north gate?'),

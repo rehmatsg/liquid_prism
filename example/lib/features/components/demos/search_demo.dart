@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
@@ -62,7 +60,7 @@ class _SearchDemoState extends State<SearchDemo> {
         children: [
           VariantBlock(
             label: 'Disabled',
-            child: PrismSearchField(placeholder: 'Search', enabled: false),
+            child: PrismSearchField(enabled: false),
           ),
         ],
       ),
@@ -83,10 +81,8 @@ class _SearchDemoState extends State<SearchDemo> {
             key: const ValueKey('open-search-page'),
             label: 'Search Page',
             subtitle: 'A pinned field with an always-visible close',
-            onTap: () => unawaited(
-              Navigator.of(context).push<void>(
-                CupertinoPageRoute(builder: (_) => const SearchPage()),
-              ),
+            onTap: () => Navigator.of(context).push<void>(
+              CupertinoPageRoute(builder: (_) => const SearchPage()),
             ),
           ),
         ],

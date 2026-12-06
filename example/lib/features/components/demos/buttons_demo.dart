@@ -18,8 +18,8 @@ class _ButtonsDemoState extends State<ButtonsDemo> {
   var _taps = 0;
   var _favorite = false;
   var _prominent = true;
-  var _size = PrismControlSize.regular;
-  var _placement = PrismLabelPlacement.leading;
+  PrismControlSize _size = PrismControlSize.regular;
+  PrismLabelPlacement _placement = PrismLabelPlacement.leading;
   var _destructive = false;
   var _enabled = true;
 

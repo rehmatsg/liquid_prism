@@ -1,14 +1,13 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
-import 'package:material_ui/material_ui.dart' show DefaultMaterialLocalizations;
-
 import 'package:liquid_prism_example/app/app_scope.dart';
 import 'package:liquid_prism_example/app/app_settings.dart';
 import 'package:liquid_prism_example/app/shell.dart';
 import 'package:liquid_prism_example/features/chats/chats_store.dart';
 import 'package:liquid_prism_example/features/studio/studio_model.dart';
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:material_ui/material_ui.dart' show DefaultMaterialLocalizations;
 
 /// Prism: a messaging app built from Liquid Prism, and its component guide.
 class ShowcaseApp extends StatefulWidget {

@@ -21,7 +21,7 @@ class _SegmentedDemoState extends State<SegmentedDemo> {
   var _plain = 'week';
   var _fit = 0;
 
-  static const _icons = [
+  static const List<IconData> _icons = [
     CupertinoIcons.sun_max,
     CupertinoIcons.sunset,
     CupertinoIcons.moon_stars,

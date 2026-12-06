@@ -25,7 +25,6 @@ class _StretchDemoState extends State<StretchDemo> {
     final colors = PrismColors.of(context);
     return DemoPage(
       id: 'stretch',
-      wallpaper: 0,
       preview: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

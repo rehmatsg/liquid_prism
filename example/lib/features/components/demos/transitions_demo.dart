@@ -16,7 +16,7 @@ class TransitionsDemo extends StatefulWidget {
 
 class _TransitionsDemoState extends State<TransitionsDemo> {
   var _editing = false;
-  var _transition = PrismTransition.matchedGeometry;
+  PrismTransition _transition = PrismTransition.matchedGeometry;
   var _presence = 1.0;
   var _shown = true;
 

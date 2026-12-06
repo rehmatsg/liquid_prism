@@ -24,12 +24,12 @@ class _GroupsDemoState extends State<GroupsDemo>
   var _spacing = 40.0;
   var _gap = 8.0;
   var _orb = const Offset(72, 0);
-  var _from = Offset.zero;
-  var _to = Offset.zero;
-  late final _snap = AnimationController.unbounded(vsync: this)
-    ..addListener(
-      () => setState(() => _orb = Offset.lerp(_from, _to, _snap.value)!),
-    );
+  Offset _from = Offset.zero;
+  Offset _to = Offset.zero;
+  late final AnimationController _snap =
+      AnimationController.unbounded(vsync: this)..addListener(
+        () => setState(() => _orb = Offset.lerp(_from, _to, _snap.value)!),
+      );
 
   @override
   void dispose() {

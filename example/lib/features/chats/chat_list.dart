@@ -74,7 +74,6 @@ class _ChatListState extends State<ChatList> {
                 child: PrismSearchField(
                   key: const ValueKey('chats-search'),
                   controller: _query,
-                  placeholder: 'Search',
                 ),
               ),
             ),

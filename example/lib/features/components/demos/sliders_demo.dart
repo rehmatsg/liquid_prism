@@ -23,7 +23,6 @@ class _SlidersDemoState extends State<SlidersDemo> {
   @override
   Widget build(BuildContext context) => DemoPage(
     id: 'sliders',
-    wallpaper: 0,
     preview: Column(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
@@ -21,12 +19,10 @@ TabPage catalogueTab(BuildContext context, ScrollController controller) =>
 /// Opens the catalogue page for [entry].
 void openEntry(BuildContext context, ComponentEntry entry) {
   FocusManager.instance.primaryFocus?.unfocus();
-  unawaited(
-    Navigator.of(context).push<void>(
-      CupertinoPageRoute(
-        settings: RouteSettings(name: '/components/${entry.id}'),
-        builder: entry.builder,
-      ),
+  Navigator.of(context).push<void>(
+    CupertinoPageRoute(
+      settings: RouteSettings(name: '/components/${entry.id}'),
+      builder: entry.builder,
     ),
   );
 }
@@ -40,7 +36,7 @@ class CatalogueList extends StatefulWidget {
   final ScrollController? controller;
 
   /// The key of the search field.
-  static const searchKey = ValueKey('catalogue-search');
+  static const ValueKey<String> searchKey = ValueKey('catalogue-search');
 
   @override
   State<CatalogueList> createState() => _CatalogueListState();

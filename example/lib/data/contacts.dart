@@ -4,7 +4,7 @@ import 'package:liquid_prism_example/data/models.dart';
 const prism = Contact(id: 'prism', name: 'Prism', hue: 250, assistant: true);
 
 /// Everyone in the address book, the assistant first.
-const contacts = [
+const List<Contact> contacts = [
   prism,
   Contact(
     id: 'maya',

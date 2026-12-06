@@ -16,7 +16,7 @@ class TabBarDemo extends StatefulWidget {
 
 class _TabBarDemoState extends State<TabBarDemo> {
   var _tab = 0;
-  var _labels = PrismTabLabelBehavior.always;
+  PrismTabLabelBehavior _labels = PrismTabLabelBehavior.always;
   var _fill = false;
   var _badge = true;
   String? _held;

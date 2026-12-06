@@ -46,15 +46,17 @@ class _LensesDemoState extends State<LensesDemo> {
               onChanged: (value) => setState(() => _level = value),
             ),
             const SizedBox(height: Space.l),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: Space.l,
+              runSpacing: Space.l,
               children: [
                 PrismSwitch(
                   label: 'Lens switch',
                   value: _on,
                   onChanged: (value) => setState(() => _on = value),
                 ),
-                const SizedBox(width: Space.l),
                 PrismSegmentedControl<int>(
                   label: 'Lens segments',
                   selectedValue: _segment,

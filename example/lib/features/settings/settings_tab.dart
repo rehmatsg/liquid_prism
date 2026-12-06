@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
@@ -150,10 +148,8 @@ class SettingsPage extends StatelessWidget {
                     color: colors.orange,
                   ),
                   label: 'Image Credits',
-                  onTap: () => unawaited(
-                    Navigator.of(context).push<void>(
-                      CupertinoPageRoute(builder: (_) => const CreditsPage()),
-                    ),
+                  onTap: () => Navigator.of(context).push<void>(
+                    CupertinoPageRoute(builder: (_) => const CreditsPage()),
                   ),
                 ),
                 PrismFormRow(

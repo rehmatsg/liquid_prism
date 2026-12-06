@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
@@ -23,8 +21,8 @@ class TitlesDemo extends StatefulWidget {
 }
 
 class _TitlesDemoState extends State<TitlesDemo> {
-  var _composition = _Composition.avatar;
-  var _alignment = PrismTitleAlignment.automatic;
+  _Composition _composition = _Composition.avatar;
+  PrismTitleAlignment _alignment = PrismTitleAlignment.automatic;
   var _subtitle = false;
 
   static const _bar = Size(380, 200);
@@ -48,7 +46,6 @@ class _TitlesDemoState extends State<TitlesDemo> {
     };
     return DemoPage(
       id: 'titles',
-      wallpaper: 0,
       previewHeight: 240,
       preview: AspectRatio(
         aspectRatio: _bar.aspectRatio,
@@ -126,21 +123,17 @@ class _TitlesDemoState extends State<TitlesDemo> {
               key: const ValueKey('open-conversation-title'),
               label: 'Conversation',
               subtitle: 'A glass title with an avatar and a text button',
-              onTap: () => unawaited(
-                Navigator.of(context).push<void>(
-                  CupertinoPageRoute(
-                    builder: (_) => const ConversationTitlePage(),
-                  ),
+              onTap: () => Navigator.of(context).push<void>(
+                CupertinoPageRoute(
+                  builder: (_) => const ConversationTitlePage(),
                 ),
               ),
             ),
             LinkRow(
               label: 'Large Titles and Display Modes',
               subtitle: 'Every title mode, alignment and minimization',
-              onTap: () => unawaited(
-                Navigator.of(context).push<void>(
-                  CupertinoPageRoute(builder: (_) => const ScaffoldLabPage()),
-                ),
+              onTap: () => Navigator.of(context).push<void>(
+                CupertinoPageRoute(builder: (_) => const ScaffoldLabPage()),
               ),
             ),
           ],

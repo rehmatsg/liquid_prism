@@ -75,7 +75,7 @@ class ConversationRow extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: Space.m),
-                child: ContactAvatar(contact: contact, size: _avatar),
+                child: ContactAvatar(contact: contact),
               ),
               const SizedBox(width: Space.m),
               Expanded(
@@ -105,6 +105,7 @@ class ConversationRow extends StatelessWidget {
                           Row(
                             children: [
                               Expanded(
+                                flex: 2,
                                 child: Text(
                                   contact.name,
                                   maxLines: 1,
@@ -123,10 +124,15 @@ class ConversationRow extends StatelessWidget {
                                 const SizedBox(width: Space.xs),
                               ],
                               if (last != null)
-                                Text(
-                                  listTime(last.time, now),
-                                  style: AppText.subheadline.copyWith(
-                                    color: colors.secondaryLabel,
+                                Flexible(
+                                  child: Text(
+                                    listTime(last.time, now),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.fade,
+                                    softWrap: false,
+                                    style: AppText.subheadline.copyWith(
+                                      color: colors.secondaryLabel,
+                                    ),
                                   ),
                                 ),
                               const SizedBox(width: Space.xs),

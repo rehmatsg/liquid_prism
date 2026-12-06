@@ -29,10 +29,10 @@ class ChatThread extends StatefulWidget {
   final ValueChanged<String> onSuggestion;
 
   /// The key of the scroll-to-bottom button.
-  static const jumpKey = ValueKey('chat-jump');
+  static const ValueKey<String> jumpKey = ValueKey('chat-jump');
 
   /// The key of the scroll view.
-  static const scrollKey = ValueKey('chat-scroll');
+  static const ValueKey<String> scrollKey = ValueKey('chat-scroll');
 
   @override
   State<ChatThread> createState() => _ChatThreadState();
@@ -40,7 +40,7 @@ class ChatThread extends StatefulWidget {
 
 class _ChatThreadState extends State<ChatThread> {
   final _scroll = ScrollController();
-  final _away = ValueNotifier(false);
+  final ValueNotifier<bool> _away = ValueNotifier(false);
   var _following = true;
   var _bottomInset = 0.0;
   var _count = 0;

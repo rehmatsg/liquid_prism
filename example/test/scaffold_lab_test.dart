@@ -1,8 +1,8 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism_example/showcase/scaffold_lab_options.dart';
-import 'package:liquid_prism_example/showcase/scaffold_lab_page.dart';
+import 'package:liquid_prism_example/features/components/pages/scaffold_lab/scaffold_lab_options.dart';
+import 'package:liquid_prism_example/features/components/pages/scaffold_lab/scaffold_lab_page.dart';
 
 void main() {
   for (final width in [320.0, 440.0]) {
@@ -151,6 +151,11 @@ void main() {
         350,
         scrollable: find.byType(Scrollable).first,
       );
+      await Scrollable.ensureVisible(
+        tester.element(composition),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(composition);
       await tester.pumpAndSettle();
       expect(find.byType(PrismTitle), findsOneWidget);
@@ -199,6 +204,8 @@ void main() {
         scrollable: find.byType(Scrollable).first,
         maxScrolls: 30,
       );
+      await Scrollable.ensureVisible(tester.element(reset), alignment: .5);
+      await tester.pumpAndSettle();
       await tester.tap(reset);
       await tester.pumpAndSettle();
       expect(

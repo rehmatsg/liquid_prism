@@ -1,5 +1,5 @@
-import 'package:flutter/painting.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:liquid_prism/primitives.dart';
 
 /// The outline of the Studio lens.
@@ -99,7 +99,7 @@ class StudioModel extends ChangeNotifier {
 
   /// Changes whenever a choice shown in the bar's menus changes: the
   /// wallpaper or a preset. Dragging and slider changes leave it alone.
-  final choices = ValueNotifier(0);
+  final ValueNotifier<int> choices = ValueNotifier(0);
 
   /// The index of the wallpaper under the lens.
   int get wallpaper => _wallpaper;
@@ -155,6 +155,13 @@ class StudioModel extends ChangeNotifier {
       canvas.height == 0 ? .5 : y / canvas.height,
     );
   });
+
+  /// Centres the lens on [point] of a [canvas] of that size, as far as it
+  /// fits.
+  void moveTo(Offset point, Size canvas) => move(
+    point - Offset(_center.dx * canvas.width, _center.dy * canvas.height),
+    canvas,
+  );
 
   /// Applies [preset].
   void apply(LensPreset preset) {

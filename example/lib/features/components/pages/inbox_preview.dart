@@ -4,14 +4,14 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 
 /// An embedded demo of navigation, badges, and tab actions.
-class PackageFeaturesDemo extends StatefulWidget {
-  /// Creates a [PackageFeaturesDemo].
+class InboxPreview extends StatefulWidget {
+  /// Creates a [InboxPreview].
   const new({super.key});
   @override
-  State<PackageFeaturesDemo> createState() => _PackageFeaturesDemoState();
+  State<InboxPreview> createState() => _InboxPreviewState();
 }
 
-class _PackageFeaturesDemoState extends State<PackageFeaturesDemo> {
+class _InboxPreviewState extends State<InboxPreview> {
   int tab = 0;
   int segment = 0;
   String? held;

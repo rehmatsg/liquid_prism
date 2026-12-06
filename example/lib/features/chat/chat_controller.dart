@@ -18,7 +18,7 @@ enum ChatMode {
   /// Thinks longer before answering.
   thorough('Thorough', 'brain', Duration(milliseconds: 1600), 30);
 
-  const ChatMode(this.label, this.symbol, this.thinking, this.wordMillis);
+  new(this.label, this.symbol, this.thinking, this.wordMillis);
 
   /// The name on the composer's chip.
   final String label;

@@ -114,8 +114,8 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
         sliver: SliverList.list(
           children: [
             PrismFormSection(
-              header: Text('Heading'),
-              footer: Text(
+              header: const Text('Heading'),
+              footer: const Text(
                 'Automatic follows the bar placement. Sticky keeps the bar '
                 'visible. Scroll away restores it at the top. Reveal '
                 'restores it on reversal.',
@@ -140,8 +140,8 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
               ],
             ),
             PrismFormSection(
-              header: Text('Edge effect'),
-              footer: Text(
+              header: const Text('Edge effect'),
+              footer: const Text(
                 'Content under the bar blurs and fades. The glass refracts '
                 'it as it is, before the effect.',
               ),
@@ -154,7 +154,7 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
               ],
             ),
             PrismFormSection(
-              header: Text('Chrome'),
+              header: const Text('Chrome'),
               children: [
                 _toggle('Accessory row', _accessory, (v) => _accessory = v),
                 _toggle('Bottom bar', _bottomBar, (v) => _bottomBar = v),

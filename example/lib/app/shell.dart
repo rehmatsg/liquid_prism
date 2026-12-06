@@ -7,6 +7,7 @@ import 'package:liquid_prism_example/features/chats/chats_tab.dart';
 import 'package:liquid_prism_example/features/components/catalogue_tab.dart';
 import 'package:liquid_prism_example/features/settings/settings_tab.dart';
 import 'package:liquid_prism_example/features/studio/studio_tab.dart';
+import 'package:liquid_prism_example/shared/design.dart';
 
 /// The app's top-level destinations.
 enum AppTab {
@@ -30,7 +31,7 @@ enum AppTab {
   /// Preferences.
   settings('Settings', CupertinoIcons.gear_alt, CupertinoIcons.gear_alt_fill);
 
-  const AppTab(this.label, this.icon, this.selectedIcon);
+  new(this.label, this.icon, this.selectedIcon);
 
   /// The tab's name.
   final String label;
@@ -51,15 +52,17 @@ class Shell extends StatefulWidget {
   const new({super.key});
 
   /// The key of the tab bar, for tests and drivers.
-  static const tabBarKey = ValueKey('app-tabs');
+  static const ValueKey<String> tabBarKey = ValueKey('app-tabs');
 
   @override
   State<Shell> createState() => _ShellState();
 }
 
 class _ShellState extends State<Shell> {
-  var _tab = AppTab.chats;
-  final _scroll = {for (final tab in AppTab.values) tab: ScrollController()};
+  AppTab _tab = AppTab.chats;
+  final Map<AppTab, ScrollController> _scroll = {
+    for (final tab in AppTab.values) tab: ScrollController(),
+  };
 
   @override
   void dispose() {

@@ -31,7 +31,7 @@ class ChatPage extends StatefulWidget {
   final Conversation conversation;
 
   /// The key of the pane switcher.
-  static const paneKey = ValueKey('chat-pane');
+  static const ValueKey<String> paneKey = ValueKey('chat-pane');
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -41,7 +41,7 @@ class _ChatPageState extends State<ChatPage> {
   late final ChatController _chat;
   late final _text = TextEditingController(text: widget.conversation.draft);
   final _focus = FocusNode();
-  var _pane = ChatPane.chat;
+  ChatPane _pane = ChatPane.chat;
 
   @override
   void initState() {
@@ -62,11 +62,9 @@ class _ChatPageState extends State<ChatPage> {
 
   void _newChat() {
     final chats = AppScope.of(context).chats;
-    unawaited(
-      Navigator.of(context).pushReplacement(
-        CupertinoPageRoute<void>(
-          builder: (_) => ChatPage(conversation: chats.newAssistantChat()),
-        ),
+    Navigator.of(context).pushReplacement(
+      CupertinoPageRoute<void>(
+        builder: (_) => ChatPage(conversation: chats.newAssistantChat()),
       ),
     );
   }

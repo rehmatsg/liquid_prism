@@ -25,10 +25,10 @@ class Composer extends StatefulWidget {
   final FocusNode focus;
 
   /// The key of the text field, for tests and drivers.
-  static const fieldKey = ValueKey('composer-field');
+  static const ValueKey<String> fieldKey = ValueKey('composer-field');
 
   /// The key of the send button.
-  static const sendKey = ValueKey('composer-send');
+  static const ValueKey<String> sendKey = ValueKey('composer-send');
 
   @override
   State<Composer> createState() => _ComposerState();
@@ -90,14 +90,13 @@ class _ComposerState extends State<Composer> {
                   ),
                 ),
                 PrismGroup(
-                  spacing: Space.s,
                   child: Row(
                     children: [
-                      PrismButton.menu(
+                      const PrismButton.menu(
                         label: 'Attach',
-                        icon: const Icon(CupertinoIcons.paperclip),
+                        icon: Icon(CupertinoIcons.paperclip),
                         style: _round,
-                        menu: const PrismMenu(
+                        menu: PrismMenu(
                           title: 'Attachments are not part of this demo',
                           children: [
                             PrismMenuAction<String>(
@@ -121,11 +120,15 @@ class _ComposerState extends State<Composer> {
                           ],
                         ),
                       ),
-                      if (assistant) ...[
-                        const SizedBox(width: Space.s),
-                        Flexible(child: _ModeChip(chat: _chat)),
-                      ],
-                      const Spacer(),
+                      const SizedBox(width: Space.s),
+                      Expanded(
+                        child: assistant
+                            ? Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: _ModeChip(chat: _chat),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
                       PrismTooltip(
                         key: _voice,
                         message: 'Voice input is not part of this demo',

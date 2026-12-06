@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
@@ -13,10 +11,8 @@ import 'package:liquid_prism_example/features/chats/chats_store.dart';
 /// Opens [conversation] in a pushed chat screen.
 void openConversation(BuildContext context, Conversation conversation) {
   FocusManager.instance.primaryFocus?.unfocus();
-  unawaited(
-    Navigator.of(context).push<void>(
-      CupertinoPageRoute(builder: (_) => ChatPage(conversation: conversation)),
-    ),
+  Navigator.of(context).push<void>(
+    CupertinoPageRoute(builder: (_) => ChatPage(conversation: conversation)),
   );
 }
 
