@@ -864,6 +864,29 @@ top/bottom bar coverage. The body's `MediaQuery.padding` already includes both;
 do not add these insets again there. An explicit `placement` argument overrides
 the nearest scaffold or system placement.
 
+A scaffold nested in another scaffold's body shares its window: it inherits the
+host's rail, safe area, size class and status bar reserved regions. To draw a
+page as its own window instead, such as a scaled phone preview, give it its
+own `MediaQuery` and wrap it in `PrismSystemChromeScope`:
+
+```dart
+MediaQuery(
+  data: MediaQuery.of(context).copyWith(
+    size: const Size(360, 460),
+    padding: const EdgeInsets.only(top: 20),
+    viewPadding: const EdgeInsets.only(top: 20),
+    displayFeatures: const [],
+  ),
+  child: const PrismSystemChromeScope(child: LibraryPage()),
+)
+```
+
+Scaffolds inside the scope take their safe area from that `MediaQuery` alone,
+place their chrome as if no system report existed, ignore the device's Dynamic
+Island and leave the status bar style to the host. Pass `data` to simulate a
+`PrismSystemChromeData` report inside the scope, for example a rail with
+`PrismSystemChromeData(verticalBarEdge: AxisDirection.right)`.
+
 When the rail is too short for both the actions and the tab bar, the actions
 collapse into one "More" item whose native menu lists them, as native bars do
 before compressing the tab bar. A menu item becomes a submenu whose choices
@@ -965,6 +988,8 @@ CupertinoApp(
   setting, on every iOS version. Glass turns opaque while it is on; override
   it with `PrismThemeData.reduceTransparency`.
 - A `PrismScaffold` inside a sheet lays out its own rail too.
+- `PrismSystemChromeScope` replaces the report for a subtree that pretends to
+  be another window; see [Adaptive layout](#adaptive-layout).
 - To keep interactive content off a bent fold, read
   `MediaQuery.displayFeaturesOf(context)` for a feature in
   `DisplayFeatureState.postureHalfOpened` and lay out on either side of its
