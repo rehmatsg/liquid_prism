@@ -53,6 +53,8 @@ final _scenarios = <_Scenario>[
   ],
   for (final dark in [true, false])
     _Scenario('shapes${dark ? '' : '-light'}', dark, _shapes),
+  for (final dark in [true, false])
+    _Scenario('shapes-new${dark ? '' : '-light'}', dark, _newShapes),
   _Scenario('buttons8', true, () => _grid(8, 104, 48)),
   // Content painted between surfaces: each needs its own fill capture.
   _Scenario('split8', true, () => _grid(8, 104, 48, split: true)),
@@ -358,6 +360,77 @@ Widget _shapes() => SafeArea(
             children: [
               _shaped(const PrismShape.roundedRect(cornerRadius: 16), 96, 48),
               _shaped(PrismShape.circle, 48, 48),
+            ],
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+
+/// Per-corner radii, ellipses and custom borders, alone and in a group.
+Widget _newShapes() => SafeArea(
+  child: Padding(
+    padding: const EdgeInsets.all(16),
+    child: Wrap(
+      spacing: 16,
+      runSpacing: 16,
+      children: [
+        _shaped(
+          const PrismShape.uneven(
+            topLeading: 28,
+            topTrailing: 28,
+            bottomLeading: 8,
+            bottomTrailing: 8,
+          ),
+          200,
+          100,
+        ),
+        _shaped(
+          const PrismShape.uneven(
+            topLeading: 40,
+            bottomTrailing: 20,
+            smooth: false,
+          ),
+          160,
+          90,
+        ),
+        _shaped(const PrismShape.uneven(topLeading: 60), 140, 80),
+        Directionality(
+          textDirection: TextDirection.rtl,
+          child: _shaped(const PrismShape.uneven(topLeading: 60), 140, 80),
+        ),
+        _shaped(PrismShape.ellipse, 180, 100),
+        _shaped(PrismShape.ellipse, 60, 120),
+        _shaped(
+          const PrismShape.custom(StarBorder(points: 5, innerRadiusRatio: .5)),
+          120,
+          120,
+        ),
+        _shaped(
+          const PrismShape.custom(
+            BeveledRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(16)),
+            ),
+          ),
+          140,
+          70,
+        ),
+        PrismGroup(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              _shaped(
+                const PrismShape.uneven(topLeading: 24, bottomLeading: 24),
+                96,
+                48,
+              ),
+              _shaped(
+                const PrismShape.uneven(topTrailing: 24, bottomTrailing: 24),
+                96,
+                48,
+              ),
             ],
           ),
         ),
