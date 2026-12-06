@@ -174,6 +174,58 @@ The tab bar selection pill (light) reads 235 over white and 157 over black
 The light side rim is unchanged (217, 177 over white). In dark the rim light
 is slightly lower (47, 71, 57 over a 30 to 38 face).
 
+## How Liquid Prism follows Reduce Transparency
+
+`PrismColorResolver.of` resolves the setting once: `PrismThemeData.reduceTransparency`,
+else `PrismSystemChrome.reduceTransparency` (live). `PrismRecipe.resolve`
+turns it into `PrismRecipe.opaque`, the fill every surface paints instead of
+glass (`NativeOpaqueGlass` in `lib/src/rendering/recipe.dart`).
+
+| Part | Measured | Liquid Prism |
+| --- | --- | --- |
+| Glass fill | 255 light, 20 dark; up to 30 levels of backdrop chroma survive over saturated colour | `NativeOpaqueGlass.fill`: flat 255 and 20, no backdrop |
+| Prominent glass | the opaque accent | the material tint over the fill (the accent itself when it is opaque) |
+| Disabled prominent | 226 light, 45 dark | `NativeOpaqueGlass.disabledProminent` |
+| Rim | light: dark line 38.7 levels·pt on the sides, 10 at the top; dark: rim light at top and bottom only (peak 65 over 20), plus an inner glow | `PrismOpaqueRim`: a 2/3-point stroke whose strength follows a vertical gradient over the corner radius, side and top strengths fitted to the light measurements and the dark peak; no inner glow |
+| Shadow | kept | the surface's exterior shadow, unchanged |
+| Selection pill | 237 light, 0 dark | `NativeOpaqueGlass.selection`; a custom `PrismSelection.color` is laid over the opaque fill |
+| Bar background | 255 light, 0 dark, hairline 10% at one device pixel, at rest | a navigation `PrismScrollEdge` paints its colour (else `NativeOpaqueGlass.bar`) and the hard hairline, faded in by the package's reveal like the hard hairline |
+| Edge blurs | (no capture) | `PrismEdgeBlur` and `PrismScrollEdge.fade` drop blur and haze and keep their fades |
+| Switches, sliders, segmented, resting thumbs | unchanged | unchanged |
+
+No surface in this mode builds a `RenderPrismSurface`, so it adds no backdrop
+filter layer and takes no part in a `PrismGroup`.
+
+Offscreen macOS harness (`research/benchmarks/gpu_bench_main.dart`,
+`ax-rt-*` scenarios, Impeller Metal, 2x, 8-bit sRGB) against these captures,
+fills only (8-bit levels, largest channel difference):
+
+| Element | Over white and black | Over stripes |
+| --- | --- | --- |
+| Back button, nav capsule, tab bar, confirm, prominent | 0 to 2 | 2 (light), 12 (dark: native keeps backdrop chroma) |
+| Glass button, disabled glass button | 0 (white), 5 (light over black: native 250) | 15 to 30 (native backdrop chroma) |
+| Disabled prominent | 0 to 3 | 16 to 17 (native backdrop chroma) |
+| Selection pill | 0 | 0 to 9 |
+| Bar background | 0 | 0 |
+| Rim, light (white backdrop) | sides 216, 217 at 2x against 217, 177 at 3x: 38.5 levels·pt against 38.7; top 10 against 10.3 | |
+
+Remaining differences, all deliberate or unmeasured:
+
+- Native lets a little backdrop chroma through the opaque fills; Liquid Prism
+  paints them flat.
+- Native shows the bar background at rest; Liquid Prism fades it in with
+  the scroll edge's reveal, as it already does for the hard hairline.
+- Native gives the vertical rail an opaque background column with a hairline
+  at its leading edge; Liquid Prism has no rail background element, so in the
+  rail only the scroll edge strip is opaque.
+- The dark inner glow under the rim light is not drawn.
+
+Needs native measurement (left on the nearest measured value): the sidebar
+(uses the bar background), clear glass (uses the regular fill), lifted lenses
+such as a held tab pill or dragged switch thumb (use the glass fill), search
+and text fields (use the glass fill), and the bar background behind a bar that
+is not in the rail (uses the measured title bar).
+
 ## What the captures cannot tell
 
 - How either setting changes glass while it is pressed or lifted (held tab
