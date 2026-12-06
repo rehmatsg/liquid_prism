@@ -260,7 +260,7 @@ final catalogue = <ComponentEntry>[
   ComponentEntry(
     id: 'search',
     title: 'Search Fields',
-    summary: 'Clear, cancel, scopes, tokens and your own suggestions.',
+    summary: 'Scopes, tokens, a toolbar button and your own suggestions.',
     icon: CupertinoIcons.search,
     group: ComponentGroup.input,
     symbols: [

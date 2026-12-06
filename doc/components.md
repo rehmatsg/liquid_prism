@@ -1366,6 +1366,39 @@ a software-keyboard backspace when the caret is already at the start, so there
 token deletion relies on a hardware keyboard, the Delete action or the clear
 button.
 
+### Minimized search
+
+```dart
+Row(
+  children: [
+    PrismToolbar.group(items: [filter, sort]),
+    const SizedBox(width: 8),
+    Expanded(
+      child: Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: PrismSearchField(minimized: true, onChanged: filterIdeas),
+      ),
+    ),
+  ],
+)
+```
+
+`minimized: true` rests search as a lone glass toolbar button with a magnifier,
+the way `searchToolbarBehavior(.minimize)` does: a 48-point circle, the measured
+size of a lone bottom toolbar item. Tapping it focuses the editor, and the field
+widens out of the button on the focus spring while the button fades away. The
+field stays open while it is focused or holds text or tokens; cancel clears it
+and it shrinks back into the button. A pinned search
+(`PrismSearchCancelVisibility.always`) never minimizes. The editor stays
+mounted throughout, so focus, the keyboard connection and the text survive, and
+toggling `minimized` keeps it mounted too. Under Reduce Motion the field opens
+and closes without animating. While minimized the field is as wide as the
+button when its parent allows it and grows to the width it is offered, so put
+it in a bounded slot: `Expanded` puts the button at the slot's end, and an
+`Align` inside it lets neighbours keep their place. The button is named by
+`PrismLocalizations.searchButtonLabel`. Hide neighbouring toolbar items from
+`onFocusChange` if search should take the whole bar.
+
 ### Hosting autocomplete
 
 The field owns its glass housing, focus spring, clear and cancel actions. Host
@@ -1640,6 +1673,9 @@ placeholder, the clear and cancel actions, the search token Delete action, the
 rail's overflow menu, the sidebar
 
 placeholder, the clear and cancel actions, the toolbar overflow menu, the sidebar
+
+placeholder and minimized button, the clear and cancel actions, the search
+token Delete action, the rail's overflow menu, the sidebar
 toggles, the refresh announcement and a dot badge. They come from
 `PrismLocalizations` and follow the app locale at three levels.
 

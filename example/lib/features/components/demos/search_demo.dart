@@ -7,8 +7,8 @@ import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
-/// Search fields: clear and cancel, scopes and tokens, hosted suggestions
-/// and a search page.
+/// Search fields: clear and cancel, scopes and tokens, a minimized toolbar
+/// search, hosted suggestions and a search page.
 class SearchDemo extends StatefulWidget {
   /// Creates the page.
   const new({super.key});
@@ -58,6 +58,14 @@ class _SearchDemoState extends State<SearchDemo> {
         children: [VariantBlock(label: 'Scoped', child: _Scoped())],
       ),
       const PrismFormSection(
+        header: Text('Minimized'),
+        footer: Text(
+          'Search rests as a toolbar button beside other items, expands into '
+          'the field on tap and collapses again on cancel.',
+        ),
+        children: [VariantBlock(label: 'Toolbar', child: _Minimized())],
+      ),
+      const PrismFormSection(
         header: Text('Suggestions'),
         footer: Text(
           'The field hosts your own dropdown through fieldBuilder, groupId '
@@ -96,6 +104,41 @@ class _SearchDemoState extends State<SearchDemo> {
             ),
           ),
         ],
+      ),
+    ],
+  );
+}
+
+class _Minimized extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      PrismToolbar.group(
+        items: [
+          PrismToolbarItem(
+            label: 'Filter',
+            icon: const Icon(CupertinoIcons.line_horizontal_3_decrease),
+            onPressed: () {},
+          ),
+          PrismToolbarItem(
+            label: 'Sort',
+            icon: const Icon(CupertinoIcons.arrow_up_arrow_down),
+            onPressed: () {},
+          ),
+        ],
+      ),
+      const SizedBox(width: Space.s),
+      const Expanded(
+        child: Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: PrismSearchField(
+            key: ValueKey('search-minimized'),
+            minimized: true,
+            placeholder: 'Search ideas',
+          ),
+        ),
       ),
     ],
   );

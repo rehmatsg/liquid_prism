@@ -25,6 +25,9 @@ abstract class PrismLocalizations {
   /// Placeholder of an empty search field.
   String get searchFieldPlaceholder;
 
+  /// Accessible name of a minimized search field's button.
+  String get searchButtonLabel;
+
   /// Accessible name of the search field's clear action.
   String get clearSearchButtonLabel;
 
@@ -72,6 +75,10 @@ class PrismDefaultLocalizations extends PrismLocalizations {
 
   @override
   String get searchFieldPlaceholder =>
+      cupertino?.searchTextFieldPlaceholderLabel ?? 'Search';
+
+  @override
+  String get searchButtonLabel =>
       cupertino?.searchTextFieldPlaceholderLabel ?? 'Search';
 
   @override
