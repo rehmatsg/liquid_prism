@@ -15,6 +15,7 @@ import 'package:liquid_prism/src/rendering/prism_display.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Live backdrop glass with sharp foreground content.
@@ -235,7 +236,9 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
       );
     }
     final theme = _theme;
-    final optics = widget.optics ?? theme.optics;
+    final colors = PrismColorResolver.of(context);
+    final material = _material.resolve(colors);
+    final optics = (widget.optics ?? theme.optics)?.resolve(colors);
     final shape =
         widget.shape ??
         (widget.optics == null
@@ -265,7 +268,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     final tint = _tint = GlassTint.resolve(theme.glassTint, _deviceTint.value);
     final recipe =
         PrismRecipe.resolve(
-              _material,
+              material,
               PrismTheme.materialBrightnessOf(context),
               widget.role,
               customOptics: optics != null,
@@ -331,7 +334,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
       ),
     );
     final fallbackTint = Color.alphaBlend(
-      _material.tintColor ?? const Color(0x00000000),
+      material.tintColor ?? const Color(0x00000000),
       optics?.tint ?? Color(recipe.dark ? 0x99000000 : 0x99FFFFFF),
     );
     final glass = CustomPaint(

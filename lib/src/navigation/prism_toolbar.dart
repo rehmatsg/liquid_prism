@@ -17,6 +17,7 @@ import 'package:liquid_prism/src/rendering/chrome_material.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/foreground.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
@@ -632,7 +633,8 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
         (widget.axis ?? PrismChrome.maybeOf(context)?.axis) == Axis.vertical;
     final theme = PrismTheme.of(context);
     final colors = PrismColors.of(context);
-    final appearance = _appearance;
+    final resolver = PrismColorResolver.of(context);
+    final appearance = _appearance.resolve(resolver);
     final placement = widget.size ?? appearance.size ?? PrismToolbarSize.bottom;
     final navigation = placement == PrismToolbarSize.navigation;
     final height = appearance.height ?? (navigation ? 44.0 : 48.0);
@@ -640,7 +642,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     final gap = appearance.spacing ?? (navigation ? 16.0 : 14.0);
     final foreground =
         appearance.foregroundColor ??
-        theme.foregroundColor ??
+        resolver.maybe(theme.foregroundColor) ??
         prismAccent(PrismTheme.tintOf(context), colors.brightness);
     final present = [
       for (final entry in _entries)
@@ -950,7 +952,9 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
                   final press = PrismPressFeedback.of(context);
                   final color = !item.isEnabled
                       ? colors.disabledLabel
-                      : item.foregroundColor ?? foreground;
+                      : PrismColorResolver.of(context)
+                                .maybe(item.foregroundColor) ??
+                            foreground;
                   return SizedBox(
                     width: vertical ? height : extent,
                     height: vertical ? extent : height,

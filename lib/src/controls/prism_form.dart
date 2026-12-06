@@ -5,6 +5,7 @@ import 'package:liquid_prism/src/controls/prism_form_style.dart';
 import 'package:liquid_prism/src/controls/prism_text_field.dart';
 import 'package:liquid_prism/src/controls/prism_text_field_style.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -34,8 +35,13 @@ class PrismFormScope extends InheritedWidget {
       style != oldWidget.style || inRow != oldWidget.inRow;
 }
 
-PrismFormStyle _resolve(BuildContext context, PrismFormStyle? local) =>
-    (PrismTheme.of(context).form ?? const PrismFormStyle()).merge(local);
+PrismFormStyle _resolve(
+  BuildContext context,
+  PrismFormStyle? local, [
+  PrismFormStyle? scoped,
+]) => (scoped ?? PrismTheme.of(context).form ?? const PrismFormStyle())
+    .merge(local)
+    .resolve(PrismColorResolver.of(context));
 
 Color _separator(PrismColors colors) => colors.brightness == Brightness.dark
     ? const Color.from(
@@ -200,7 +206,7 @@ class PrismFormRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = PrismTheme.colorsOf(context);
     final scope = PrismFormScope.maybeOf(context);
-    final appearance = (scope?.style ?? _resolve(context, null)).merge(style);
+    final appearance = _resolve(context, style, scope?.style);
     final base = prismTextStyle(
       context,
       TextStyle(fontSize: 17, color: colors.label),
@@ -382,10 +388,14 @@ class PrismTextFormField extends FormField<String> {
                  padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 16, 0),
                  child: Text(
                    error,
-                   style: prismTextStyle(
-                     context,
-                     TextStyle(fontSize: 13, color: colors.red),
-                   ).merge(formStyle?.errorStyle),
+                   style:
+                       prismTextStyle(
+                         context,
+                         TextStyle(fontSize: 13, color: colors.red),
+                       ).merge(
+                         PrismColorResolver.of(context)
+                             .text(formStyle?.errorStyle),
+                       ),
                  ),
                ),
              ],

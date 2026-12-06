@@ -31,6 +31,7 @@ import 'package:liquid_prism/src/rendering/edge_fade.dart' show PrismEdge;
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 part 'chrome_layout_delegate.dart';
@@ -683,7 +684,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final merged =
         (PrismTheme.of(context).navigationBar ??
                 const PrismNavigationBarStyle())
-            .merge(widget.navigationBarStyle);
+            .merge(widget.navigationBarStyle)
+            .resolve(PrismColorResolver.of(context));
     final horizontalDuo =
         !rail &&
         (clearOfRail ||
@@ -1458,7 +1460,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
       );
     }
     return switch (widget.backgroundColor) {
-      final color? => ColoredBox(color: color, child: hosted),
+      final color? => ColoredBox(
+        color: PrismColorResolver.of(context)(color),
+        child: hosted,
+      ),
       null => hosted,
     };
   }

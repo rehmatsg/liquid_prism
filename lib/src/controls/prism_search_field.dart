@@ -11,6 +11,7 @@ import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/rendering/chrome_material.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -269,7 +270,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
   @override
   Widget build(BuildContext context) {
     final colors = PrismTheme.colorsOf(context);
-    final appearance = _appearance;
+    final appearance = _appearance.resolve(PrismColorResolver.of(context));
     final style = prismTextStyle(
       context,
       TextStyle(

@@ -9,6 +9,7 @@ import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -241,16 +242,18 @@ class PrismSidebar extends StatelessWidget {
                         ),
                         child: PrismBadgedIcon(
                           badge: tab.badge,
-                          color:
-                              (PrismTheme.of(context).tabBar
-                                          ?.merge(tabBar.style) ??
-                                      tabBar.style)
-                                  ?.badgeColor,
-                          textStyle:
-                              (PrismTheme.of(context).tabBar
-                                          ?.merge(tabBar.style) ??
-                                      tabBar.style)
-                                  ?.badgeTextStyle,
+                          color: PrismColorResolver.of(context).maybe(
+                            (PrismTheme.of(context).tabBar
+                                        ?.merge(tabBar.style) ??
+                                    tabBar.style)
+                                ?.badgeColor,
+                          ),
+                          textStyle: PrismColorResolver.of(context).text(
+                            (PrismTheme.of(context).tabBar
+                                        ?.merge(tabBar.style) ??
+                                    tabBar.style)
+                                ?.badgeTextStyle,
+                          ),
                           child: selected
                               ? tab.selectedIcon ?? tab.icon
                               : tab.icon,

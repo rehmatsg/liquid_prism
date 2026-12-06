@@ -11,6 +11,7 @@ import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menus.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -229,9 +230,10 @@ class _PrismButtonState extends State<PrismButton> {
   @override
   Widget build(BuildContext context) {
     final theme = PrismTheme.of(context);
-    final appearance = (theme.button ?? const PrismButtonStyle()).merge(
-      widget.style,
-    );
+    final resolver = PrismColorResolver.of(context);
+    final appearance = (theme.button ?? const PrismButtonStyle())
+        .merge(widget.style)
+        .resolve(resolver);
     final colors = PrismTheme.colorsOf(context);
     final tint = PrismTheme.tintOf(context);
     final prominent =
@@ -269,12 +271,15 @@ class _PrismButtonState extends State<PrismButton> {
             widget.onLongPress!();
           };
     final local = widget.style;
-    final directForeground = local?.foregroundColor ?? local?.textStyle?.color;
-    final themedForeground =
-        theme.button?.foregroundColor ?? theme.button?.textStyle?.color;
+    final directForeground = resolver.maybe(
+      local?.foregroundColor ?? local?.textStyle?.color,
+    );
+    final themedForeground = resolver.maybe(
+      theme.button?.foregroundColor ?? theme.button?.textStyle?.color,
+    );
     final base = appearance.glass ?? theme.glass ?? PrismGlass.regular;
     final themedTint = widget.destructive ? null : theme.button?.tintColor;
-    final tintColor = local?.tintColor ?? themedTint;
+    final tintColor = resolver.maybe(local?.tintColor ?? themedTint);
     final material = tintColor != null
         ? base.tint(tintColor)
         : prominent && base.tintColor == null
@@ -287,7 +292,9 @@ class _PrismButtonState extends State<PrismButton> {
                   ? themedForeground ?? const Color(0xFFFFFFFF)
                   : widget.destructive
                   ? colors.red
-                  : themedForeground ?? theme.foregroundColor ?? tint);
+                  : themedForeground ??
+                        resolver.maybe(theme.foregroundColor) ??
+                        tint);
     final alignment = appearance.alignment ?? Alignment.center;
     final iconSize =
         appearance.iconSize ??

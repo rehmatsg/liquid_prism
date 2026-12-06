@@ -7,6 +7,7 @@ import 'package:liquid_prism/src/controls/prism_tooltip_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -142,7 +143,7 @@ class PrismTooltipState extends State<PrismTooltip> {
   }
 
   Widget _bubble(BuildContext overlayContext) {
-    final appearance = _appearance;
+    final appearance = _appearance.resolve(PrismColorResolver.of(context));
     final colors = PrismTheme.colorsOf(context);
     final target = context.findRenderObject();
     final overlay = Overlay.of(overlayContext).context.findRenderObject();
