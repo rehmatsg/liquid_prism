@@ -114,6 +114,13 @@ the body, such as aligning a route's drag indicator with its title. It does not
 return app-bar/accessory heights or the entire body padding. Its optional
 `placement` is for an overlay associated with a different chrome placement.
 
+The scaffold is opaque by default: it paints `PrismColors.systemBackground`
+and its scroll edges fade toward it. Pass `PrismColors.systemGroupedBackground`
+behind form sections, and a fully transparent `backgroundColor` only for a page
+over a wallpaper or an embedded preview. The outermost scaffold sets the status
+bar style from the theme brightness; set
+`PrismScaffoldStyle(setsSystemOverlayStyle: false)` when the app owns it.
+
 Read resolved chrome geometry instead of copying gaps between arbitrary
 widgets. Configure shared spacing through `PrismNavigationBarStyle`, and dock
 margins and alignment through `PrismScaffoldStyle`.

@@ -59,6 +59,7 @@ class _TitlesDemoState extends State<TitlesDemo> {
                 viewPadding: EdgeInsets.zero,
               ),
               child: PrismScaffold(
+                backgroundColor: const Color(0x00000000),
                 automaticallyImplyLeading: false,
                 leading: PrismBackButton(onPressed: () {}),
                 title: title,
