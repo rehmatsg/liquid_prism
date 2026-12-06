@@ -146,12 +146,10 @@ class LiquidGlassPage extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        CustomPaint(
-                          size: const Size(26, 19),
-                          painter: _GlassGlyph(
-                            colors.secondaryLabel,
-                            filled: false,
-                          ),
+                        const Image(
+                          image: AssetImage('assets/symbols/liquid_glass.png'),
+                          width: 28,
+                          color: Color(0xFF8A8A8E),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -164,12 +162,12 @@ class LiquidGlassPage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        CustomPaint(
-                          size: const Size(26, 19),
-                          painter: _GlassGlyph(
-                            colors.secondaryLabel,
-                            filled: true,
+                        const Image(
+                          image: AssetImage(
+                            'assets/symbols/liquid_glass_fill.png',
                           ),
+                          width: 28,
+                          color: Color(0xFF8A8A8E),
                         ),
                       ],
                     ),
@@ -194,67 +192,4 @@ class LiquidGlassPage extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The Liquid Glass setting glyph: a pane refracted by a capsule in front of
-/// it when clear, and two filled shapes when tinted.
-class _GlassGlyph extends CustomPainter {
-  const new(this.ink, {required this.filled});
-
-  final Color ink;
-  final bool filled;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final weight = size.height * .1;
-    final back = RRect.fromRectAndRadius(
-      Rect.fromLTWH(weight / 2, weight / 2, size.width * .7, size.height * .64),
-      Radius.circular(size.height * .17),
-    );
-    final frontRect = Rect.fromLTWH(
-      size.width * .23,
-      size.height * .31,
-      size.width * .77 - weight / 2,
-      size.height * .69 - weight / 2,
-    );
-    final front = RRect.fromRectAndRadius(
-      frontRect,
-      Radius.circular(frontRect.height / 2),
-    );
-    final behind = Path.combine(
-      PathOperation.difference,
-      Path()..addRect(Offset.zero & size),
-      Path()..addRRect(filled ? front.inflate(weight) : front),
-    );
-    final stroke = Paint()
-      ..color = ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = weight;
-    canvas
-      ..save()
-      ..clipPath(behind)
-      ..drawRRect(
-        back,
-        filled ? (Paint()..color = ink.withValues(alpha: .6)) : stroke,
-      )
-      ..restore();
-    if (filled) {
-      canvas.drawRRect(front, Paint()..color = ink);
-      return;
-    }
-    final centre = frontRect.center;
-    canvas
-      ..save()
-      ..clipRRect(front)
-      ..translate(centre.dx, centre.dy)
-      ..scale(.72)
-      ..translate(-centre.dx, -centre.dy)
-      ..drawRRect(back, stroke..strokeWidth = weight / .72)
-      ..restore()
-      ..drawRRect(front, stroke..strokeWidth = weight);
-  }
-
-  @override
-  bool shouldRepaint(_GlassGlyph oldDelegate) =>
-      oldDelegate.ink != ink || oldDelegate.filled != filled;
 }
