@@ -1454,19 +1454,18 @@ class _PrismScaffoldState extends State<PrismScaffold>
         ),
       ],
     );
-    if (widget.tabBar != null) {
-      hosted = PrismTabReselection.scope(
-        reselection: _reselection,
-        child: hosted,
-      );
-    }
-    return switch (widget.backgroundColor) {
-      final color? => ColoredBox(
-        color: PrismColorResolver.of(context)(color),
+    return CustomPaint(
+      painter: switch (widget.backgroundColor) {
+        final color? => _Background(PrismColorResolver.of(context)(color)),
+        null => null,
+      },
+      child: PrismTabReselection.scope(
+        reselection: widget.tabBar == null
+            ? PrismTabReselection.maybeOf(context) ?? _reselection
+            : _reselection,
         child: hosted,
       ),
-      null => hosted,
-    };
+    );
   }
 
   Widget? _impliedLeading(BuildContext context) {
@@ -1574,6 +1573,18 @@ class _PrismScaffoldState extends State<PrismScaffold>
     }
     return length;
   }
+}
+
+class _Background extends CustomPainter {
+  new(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      canvas.drawRect(Offset.zero & size, Paint()..color = color);
+
+  @override
+  bool shouldRepaint(_Background old) => color != old.color;
 }
 
 enum _Slot {

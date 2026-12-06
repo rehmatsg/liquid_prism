@@ -308,6 +308,48 @@ void main() {
     expect(controller.offset, 0);
   });
 
+  testWidgets('the body stays mounted as the tab bar and background toggle', (
+    tester,
+  ) async {
+    phone(tester);
+    Future<void> mount({required bool tabs, required bool background}) =>
+        tester.pumpWidget(
+          CupertinoApp(
+            home: PrismScaffold(
+              backgroundColor: background ? const Color(0xFF102030) : null,
+              tabBar: tabs
+                  ? PrismTabBar(
+                      selectedIndex: 0,
+                      onSelected: (_) {},
+                      tabs: const [
+                        PrismTab(label: 'A', icon: Icon(CupertinoIcons.house)),
+                        PrismTab(label: 'B', icon: Icon(CupertinoIcons.star)),
+                      ],
+                    )
+                  : null,
+              body: ListView.builder(
+                itemCount: 60,
+                itemBuilder: (context, i) =>
+                    SizedBox(height: 50, child: Text('Row $i')),
+              ),
+            ),
+          ),
+        );
+    ScrollableState scrollable() => tester.state(find.byType(Scrollable));
+    await mount(tabs: false, background: false);
+    final state = scrollable()..position.jumpTo(600);
+    for (final (tabs, background) in const [
+      (true, false),
+      (true, true),
+      (false, true),
+      (false, false),
+    ]) {
+      await mount(tabs: tabs, background: background);
+      expect(scrollable(), same(state));
+      expect(state.position.pixels, 600);
+    }
+  });
+
   testWidgets('a status bar tap scrolls to the top on iOS', (tester) async {
     phone(tester);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
