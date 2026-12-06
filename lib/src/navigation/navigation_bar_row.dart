@@ -67,9 +67,9 @@ final class NavigationBarRow {
   final double gutter;
   final double gap;
 
-  late double leadingEnd = left;
-  late double trailingStart = right;
-  double leadingInset = edge;
+  late double _leadingEnd = left;
+  late double _trailingStart = right;
+  double _leadingInset = edge;
   bool _trailing = false;
 
   bool get _rtl => textDirection == TextDirection.rtl;
@@ -84,29 +84,57 @@ final class NavigationBarRow {
   double _centred(Size child) =>
       top + math.max<double>(0, (controlHeight - child.height) / 2);
 
+  Rect? edgeControl(
+    Object id, {
+    required bool onRight,
+    required double inset,
+    required double top,
+  }) {
+    final child = _layout.layoutChild(id, BoxConstraints.loose(size));
+    final frame =
+        Offset(onRight ? right - inset - child.width : left + inset, top) &
+        child;
+    _layout.positionChild(id, frame.topLeft);
+    if (child.isEmpty) return null;
+    if (onRight) {
+      _trailingStart = frame.left;
+    } else {
+      _leadingEnd = frame.right;
+    }
+    if (onRight != _rtl) {
+      _trailing = true;
+    } else {
+      _leadingInset =
+          (onRight ? right - frame.left : frame.right - left) + groupGap;
+    }
+    return frame;
+  }
+
   Rect? trailing(Object id) {
     final child = _layout.layoutChild(id, BoxConstraints.loose(size));
     final x = _rtl
-        ? (_trailing ? leadingEnd + groupGap : left + _trailingEdge)
-        : (_trailing ? trailingStart - groupGap : right - _trailingEdge) -
+        ? (_trailing ? _leadingEnd + groupGap : left + _trailingEdge)
+        : (_trailing ? _trailingStart - groupGap : right - _trailingEdge) -
               child.width;
     final frame = Offset(x, _centred(child)) & child;
     _layout.positionChild(id, frame.topLeft);
     if (child.isEmpty) return null;
     if (_rtl) {
-      leadingEnd = frame.right;
+      _leadingEnd = frame.right;
     } else {
-      trailingStart = frame.left;
+      _trailingStart = frame.left;
     }
     _trailing = true;
     return frame;
   }
 
   Rect? leading(Object id) {
-    final inset = placement.isRail && _railOnRight == _rtl ? 0.0 : leadingInset;
+    final inset = placement.isRail && _railOnRight == _rtl
+        ? 0.0
+        : _leadingInset;
     final room = _rtl
-        ? right - inset - (_trailing ? leadingEnd + gap : left + edge)
-        : (_trailing ? trailingStart - gap : right - edge) - left - inset;
+        ? right - inset - (_trailing ? _leadingEnd + gap : left + edge)
+        : (_trailing ? _trailingStart - gap : right - edge) - left - inset;
     final child = _layout.layoutChild(
       id,
       BoxConstraints.loose(Size(math.max<double>(0, room), size.height)),
@@ -120,9 +148,9 @@ final class NavigationBarRow {
     _layout.positionChild(id, frame.topLeft);
     if (child.isEmpty) return null;
     if (_rtl) {
-      trailingStart = frame.left;
+      _trailingStart = frame.left;
     } else {
-      leadingEnd = frame.right;
+      _leadingEnd = frame.right;
     }
     return frame;
   }
@@ -134,11 +162,11 @@ final class NavigationBarRow {
   }) {
     final start = math.max(
       left + gutter,
-      leadingEnd + (leadingEnd > left ? gap : 0),
+      _leadingEnd + (_leadingEnd > left ? gap : 0),
     );
     final end = math.min(
       right - gutter,
-      trailingStart - (trailingStart < right ? gap : 0),
+      _trailingStart - (_trailingStart < right ? gap : 0),
     );
     final centeredWidth = math.max<double>(
       0,

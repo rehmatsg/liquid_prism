@@ -1655,6 +1655,70 @@ void main() {
       expect(tester.getRect(find.text('Tab 15')).center.dy, 669 - 34 - 22);
     });
 
+    testWidgets('a leading title starts 12 points after the toggle', (
+      tester,
+    ) async {
+      window(tester, duoUnfolded);
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: PrismScaffold(
+            tabBarPlacement: PrismTabBarPlacement.sidebar,
+            title: const Text('Inbox'),
+            navigationBarStyle: const PrismNavigationBarStyle(
+              titleAlignment: PrismTitleAlignment.leading,
+            ),
+            tabBar: PrismTabBar(
+              selectedIndex: 0,
+              onSelected: (_) {},
+              tabs: _tabs,
+            ),
+            body: const SizedBox.expand(key: _body),
+          ),
+        ),
+      );
+      await tester.tap(find.bySemanticsLabel('Hide sidebar'));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.text('Inbox')).left, 20 + 48 + 12);
+    });
+
+    testWidgets('a trailing toggle keeps the trailing widget beside it', (
+      tester,
+    ) async {
+      window(tester, (
+        size: const Size(951, 669),
+        padding: const FakeViewPadding(left: 84, bottom: 34),
+      ));
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: PrismScaffold(
+            tabBarPlacement: PrismTabBarPlacement.sidebar,
+            title: const Text('Inbox'),
+            trailing: const SizedBox(
+              key: ValueKey('pill'),
+              width: 60,
+              height: 30,
+            ),
+            tabBar: PrismTabBar(
+              selectedIndex: 0,
+              onSelected: (_) {},
+              tabs: _tabs,
+            ),
+            body: const SizedBox.expand(key: _body),
+          ),
+        ),
+      );
+      await tester.tap(find.bySemanticsLabel('Hide sidebar'));
+      await tester.pumpAndSettle();
+      final toggle = tester.getRect(find.bySemanticsLabel('Show sidebar'));
+      final pill = tester.getRect(find.byKey(const ValueKey('pill')));
+      expect(toggle.right, 951 - 20);
+      expect(pill.right, toggle.left - 8);
+      expect(
+        tester.getRect(find.text('Inbox')).right,
+        lessThanOrEqualTo(pill.left - 12),
+      );
+    });
+
     testWidgets('keeps the tab bar at compact width', (tester) async {
       window(tester, duo);
       await tester.pumpWidget(app(onSelected: (_) {}));

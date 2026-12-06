@@ -476,31 +476,15 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     }
 
     if (hasChild(_Slot.sidebarToggle)) {
-      final toggle = layoutChild(
+      row.edgeControl(
         _Slot.sidebarToggle,
-        BoxConstraints.loose(size),
+        onRight:
+            sidebar == AxisDirection.right ||
+            (sidebar == null &&
+                (placement == PrismChromePlacement.leftRail || rtl)),
+        inset: NativeSidebar.toggleInset,
+        top: top,
       );
-      const inset = NativeSidebar.toggleInset;
-      final sidebarOnRight =
-          sidebar == AxisDirection.right ||
-          (sidebar == null &&
-              (placement == PrismChromePlacement.leftRail || rtl));
-      positionChild(
-        _Slot.sidebarToggle,
-        Offset(
-          sidebarOnRight ? row.right - inset - toggle.width : row.left + inset,
-          top,
-        ),
-      );
-      if (!toggle.isEmpty) {
-        final reserved = inset + toggle.width + 8;
-        if (sidebarOnRight) {
-          row.trailingStart = row.right - reserved;
-        } else {
-          row.leadingEnd = row.left + reserved;
-        }
-        if (sidebarOnRight == rtl) row.leadingInset = reserved;
-      }
     }
     double railX(double width) => right
         ? railRight + _railGap + (48 - width) / 2
