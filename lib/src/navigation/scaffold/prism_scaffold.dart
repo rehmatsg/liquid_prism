@@ -245,28 +245,12 @@ class PrismScaffold extends StatefulWidget {
 class _PrismScaffoldState extends State<PrismScaffold>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   bool? _sidebarHidden;
-  late final _titleHeight = RetargetablePrismSpring(vsync: this)
-    ..addListener(() {
-      if (mounted && !_configuringTitleHeight) setState(() {});
-    });
-  double? _titleHeightTarget;
-  bool _configuringTitleHeight = false;
-
-  double _animateTitleHeight(double target, {required bool immediate}) {
-    if (_titleHeightTarget != target ||
-        (immediate && _titleHeight.isAnimating)) {
-      _configuringTitleHeight = true;
-      springPrism(
-        _titleHeight,
-        target,
-        titleCompositionSpring.description,
-        immediate: immediate || _titleHeightTarget == null,
-      );
-      _titleHeightTarget = target;
-      _configuringTitleHeight = false;
-    }
-    return math.max<double>(0, _titleHeight.value);
-  }
+  late final _titleHeight = TitleRowHeight(
+    vsync: this,
+    onChanged: () {
+      if (mounted) setState(() {});
+    },
+  );
 
   double _headerExtent = 0;
 
@@ -855,7 +839,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       context,
       large: false,
       rail: rail,
-      hasSubtitle: hasSubtitle,
+      hasSubtitle: hasSubtitle && inlineTitle is! PrismTitle,
       color: colors.label,
       override: titles.compactStyle,
     );
@@ -924,18 +908,16 @@ class _PrismScaffoldState extends State<PrismScaffold>
           ),
           titleLine,
           controlHeight: titleControlHeight,
-          subtitleHeight: widget.subtitle == null
-              ? 0
-              : scaler.scale(subtitleStyle.fontSize ?? 12) *
-                        (subtitleStyle.height ?? 1.2) +
-                    2,
+          subtitleHeight: hasSubtitle
+              ? PrismTitleLayout.subtitleExtent(rowSubtitleStyle, scaler)
+              : 0,
         ),
       ),
       _ => controlRowHeight,
     };
     final titleRowHeight = math.max(
       controlRowHeight,
-      _animateTitleHeight(
+      _titleHeight.follow(
         targetTitleRowHeight,
         immediate: prismReducedMotionOf(context) || inlineTitle is! PrismTitle,
       ),
