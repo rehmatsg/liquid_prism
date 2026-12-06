@@ -4,6 +4,8 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
+import '../support/rendering.dart';
+
 Widget harness(Widget child, {bool reduceMotion = false}) => CupertinoApp(
   home: MediaQuery(
     data: MediaQueryData(disableAnimations: reduceMotion),
@@ -270,8 +272,8 @@ void main() {
     final first = tester.getRect(capsules.first);
     final second = tester.getRect(capsules.last);
     expect(first.width, 44, reason: 'a lone item is a circle');
-    expect(second.left - first.right, 8);
-    expect(tester.getSize(find.byType(PrismToolbar)).width, 44 + 8 + 100);
+    expect(second.left - first.right, 12);
+    expect(tester.getSize(find.byType(PrismToolbar)).width, 44 + 12 + 100);
 
     await tester.pumpWidget(
       toolbar([
@@ -294,7 +296,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(capsules, findsNWidgets(2));
-    expect(tester.getSize(find.byType(PrismToolbar)).width, 152);
+    expect(tester.getSize(find.byType(PrismToolbar)).width, 156);
   });
 
   testWidgets(
@@ -519,6 +521,11 @@ void main() {
           .where((e) => !(e.widget as Transform).transform.isIdentity()),
       isEmpty,
       reason: 'nothing scales or slides the item',
+    );
+    expect(
+      stretchesAbove(tester, icon).where((stretch) => !stretch.isIdentity),
+      isEmpty,
+      reason: 'no glass stretch scales or slides the item',
     );
     await tester.pumpAndSettle();
     expect(tester.getRect(icon), settled);

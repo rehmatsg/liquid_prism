@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 
+import '../support/rendering.dart';
+
 Widget _glass(String label) => PrismSurface(
   child: SizedBox(width: 60, height: 48, child: Center(child: Text(label))),
 );
@@ -44,12 +46,10 @@ Widget _row(
   ),
 );
 
-double _scale(WidgetTester tester, String label) => tester
-    .widgetList<Transform>(
-      find.ancestor(of: find.text(label), matching: find.byType(Transform)),
-    )
-    .map((transform) => transform.transform.storage[0])
-    .firstWhere((scale) => scale != 1, orElse: () => 1);
+double _scale(WidgetTester tester, String label) =>
+    stretchesAbove(tester, find.text(label))
+        .map((stretch) => stretch.scaleX)
+        .firstWhere((scale) => scale != 1, orElse: () => 1);
 
 double _opacity(WidgetTester tester, String label) => tester
     .widget<Opacity>(

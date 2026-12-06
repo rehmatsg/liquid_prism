@@ -7,9 +7,7 @@ import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
-const _issue =
-    'Issue 111: the glass stretch reads ancestor transforms during build, so '
-    'these fail until that read moves to paint.';
+import '../support/rendering.dart';
 
 late ui.FragmentProgram _program;
 
@@ -52,7 +50,9 @@ class _Source extends StatelessWidget {
         bleed: 0,
         sizedLens: false,
         press: 0,
-        stretch: PrismStretchTransform.identity,
+        held: PrismStretchTransform.identity,
+        geometry: null,
+        presence: null,
         group: PrismGroupScope.of(context),
         pixelRatio: 1,
         child: SizedBox(key: box, width: 60, height: 48),
@@ -81,19 +81,12 @@ Widget _row(
   ),
 );
 
-Iterable<Transform> _transforms(WidgetTester tester) => tester.widgetList(
-  find.ancestor(of: find.text('Extra'), matching: find.byType(Transform)),
-);
+PrismStretchTransform _stretch(WidgetTester tester) =>
+    stretchesAbove(tester, find.text('Extra')).single;
 
-double _translate(WidgetTester tester) =>
-    _transforms(tester)
-        .map((transform) => transform.transform.storage[12])
-        .firstWhere((dx) => dx != 0, orElse: () => 0);
+double _translate(WidgetTester tester) => _stretch(tester).offset.dx;
 
-double _scale(WidgetTester tester) =>
-    _transforms(tester)
-        .map((transform) => transform.transform.storage[0])
-        .firstWhere((scale) => scale != 1, orElse: () => 1);
+double _scale(WidgetTester tester) => _stretch(tester).scaleX;
 
 Route<void> _sheet() => CupertinoSheetRoute<void>(
   scrollableBuilder: (context, controller) => const SizedBox.expand(),
@@ -130,7 +123,7 @@ class _PageState extends State<_Page> {
 
 typedef _Wrap = Widget Function(Widget child);
 
-void _locateCase(String name, _Wrap wrap) {
+void _reparentCases(String name, _Wrap wrap) {
   testWidgets('locate survives a reparent under a new $name', (tester) async {
     final keep = GlobalKey();
     await tester.pumpWidget(
@@ -141,9 +134,7 @@ void _locateCase(String name, _Wrap wrap) {
     );
     expect(tester.takeException(), isNull);
   });
-}
 
-void _stretchCase(String name, _Wrap wrap) {
   testWidgets('stretchFor survives a reparent under a new $name', (
     tester,
   ) async {
@@ -161,9 +152,7 @@ void _stretchCase(String name, _Wrap wrap) {
     );
     expect(tester.takeException(), isNull);
   });
-}
 
-void _tooltipCase(String name, _Wrap wrap) {
   testWidgets('a shown tooltip survives a reparent under a new $name', (
     tester,
   ) async {
@@ -186,12 +175,6 @@ void _tooltipCase(String name, _Wrap wrap) {
     await tester.pumpWidget(app(true));
     expect(tester.takeException(), isNull);
   });
-}
-
-void _reparentCases(String name, _Wrap wrap) {
-  _locateCase(name, wrap);
-  _stretchCase(name, wrap);
-  _tooltipCase(name, wrap);
 }
 
 final _layoutDependent = <String, _Wrap>{
@@ -236,8 +219,7 @@ void main() {
 
   group('ancestors whose paint transform needs layout', () {
     for (final MapEntry(key: name, value: wrap) in _layoutDependent.entries) {
-      _tooltipCase(name, wrap);
-      _locateCase(name, wrap);
+      _reparentCases(name, wrap);
     }
 
     testWidgets('hiding matched glass in the frame a sheet is pushed', (
@@ -336,37 +318,6 @@ void main() {
         );
       }
     });
-  });
-
-  testWidgets('matched glass grows from the nearest glass as laid out', (
-    tester,
-  ) async {
-    Widget app(bool visible, double left) => CupertinoApp(
-      home: Center(
-        child: PrismGroup(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const _Source(),
-              SizedBox(width: left),
-              _matched(visible),
-              SizedBox(width: 50 - left),
-              const _Source(),
-            ],
-          ),
-        ),
-      ),
-    );
-    await tester.pumpWidget(app(false, 10));
-    await tester.pumpWidget(app(true, 40));
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(_translate(tester), greaterThan(0));
-  });
-
-  group('build-time geometry reads', skip: _issue, () {
-    for (final MapEntry(key: name, value: wrap) in _layoutDependent.entries) {
-      _stretchCase(name, wrap);
-    }
 
     testWidgets('matched glass in flight while a sheet is pushed', (
       tester,
@@ -408,9 +359,59 @@ void main() {
         final progress = (_scale(tester) - .2) / .8;
         expect(
           _translate(tester),
-          closeTo((source.dx - extra.dx) * (1 - progress), .5),
+          closeTo((source.dx - extra.dx) * (1 - progress), 1e-9),
         );
       }
     });
+  });
+
+  testWidgets('matched glass grows from the nearest glass as laid out', (
+    tester,
+  ) async {
+    Widget app(bool visible, double left) => CupertinoApp(
+      home: Center(
+        child: PrismGroup(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const _Source(),
+              SizedBox(width: left),
+              _matched(visible),
+              SizedBox(width: 50 - left),
+              const _Source(),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(app(false, 10));
+    await tester.pumpWidget(app(true, 40));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(_translate(tester), greaterThan(0));
+  });
+
+  testWidgets('matched glass does not grow from glass that is leaving', (
+    tester,
+  ) async {
+    Widget app(bool extra) => CupertinoApp(
+      home: Center(
+        child: PrismGroup(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const _Source(),
+              const SizedBox(width: 50),
+              PrismVisibility(visible: !extra, child: const _Source()),
+              const SizedBox(width: 10),
+              _matched(extra),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(app(false));
+    await tester.pumpWidget(app(true));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(_translate(tester), lessThan(-100));
   });
 }
