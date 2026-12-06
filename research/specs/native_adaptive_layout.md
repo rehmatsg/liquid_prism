@@ -76,6 +76,31 @@ the rail and bottom ones at its bottom, with the tab bar bottom-aligned; when
 the rail runs out of room, bar items collapse into an overflow menu before the
 tab bar compresses (`UIVerticalBarCompressionBehaviorAutomatic`).
 
+### Toolbar overflow APIs
+
+Checked in Apple's SwiftUI documentation on 2026-12-06; not captured on a
+device.
+
+- `ToolbarOverflowMenu { ... }` (iOS 27.0) holds actions "always placed in the
+  toolbar's overflow menu, regardless of the toolbar mode, platform, or
+  customizability"; on iOS it goes into the navigation bar's overflow menu.
+  `View.toolbarOverflowMenu(content:)` configures the same menu.
+- `ToolbarContent.visibilityPriority(_:)` (iOS 27.0, macOS 26.1) takes a
+  `ToolbarItemVisibilityPriority`: `automatic` (the system decides), `low`,
+  `high`, `init(lowerThan:)` and `init(higherThan:)`. "When a toolbar runs out
+  of space, it moves items into an overflow menu ... items with a lower
+  priority move first."
+- `View.toolbarVerticalCompressionBehavior(_:)` (iOS 27.1) with
+  `ToolbarVerticalCompressionBehavior.prefersToolbarItems` keeps toolbar items
+  ahead of the tab bar when a vertical bar runs out of room.
+
+Liquid Prism maps these to `PrismToolbarItem.overflow`
+(`PrismToolbarOverflow.priority(n)`, `never`, `always`) and
+`PrismScaffold.overflowMenu`. Not yet measured: which items the rail keeps
+when several share the default priority, where the overflow button sits, and
+whether it shares a capsule with the kept items. Liquid Prism folds from the
+end and places the button last, joining a capsule of loose items before it.
+
 With the vertical bar disabled (`preferredVerticalBarBehavior = .disabled`)
 on the unfolded Duo, iOS 27.1 reported no edge, a right safe area of 0, and the
 status bar's occlusion region at x 817, y 0, 134 × 82 in the top-right corner.
@@ -317,3 +342,31 @@ Captured with the `rail-scroll` mode of `research/probes/native_stretch_merge_pr
 | `.ignoresSafeArea(.container, edges: .horizontal)` | Yes |
 
 A SwiftUI scroll view that touches the safe-area edge treats the safe area as a content inset rather than a clip. Liquid Prism's equivalent is `PrismSliverEdgeToEdge`: the scaffold skips its horizontal inset for that sliver, and a horizontal list inside it rests on `MediaQuery.paddingOf` and scrolls under the rail.
+
+## Layout margins (December 2026)
+
+Captured on the folded iPhone Duo simulator (iOS 27.1, rail on the right,
+466 × 678 pt at 3×): a SwiftUI `NavigationStack` with an automatic large title
+over an `.insetGrouped` `List`, with the UIKit values printed into the page.
+Screenshot kept locally as `duo-d1.png`.
+
+| Value | Measured |
+| --- | --- |
+| Root view `directionalLayoutMargins` | leading 20, trailing 84, bottom 34 |
+| Root view controller `systemMinimumLayoutMargins` | leading 20, trailing 0 |
+| Safe area | right 84, bottom 34 |
+| `UINavigationBar` frame | (0, 24, 466, 58) |
+| `UINavigationBar` `directionalLayoutMargins` | leading 20, trailing 84 |
+| Large title ink | starts at x 63 px (the "S" side bearing puts the label at 20 pt) |
+| Inset grouped cards | x 60–1146 px: 20 pt from the leading edge, ending at the 382-pt safe-area edge |
+| Row text and separators | 20 pt inside the card; separators end 20 pt before its trailing edge |
+
+The large title and the inset grouped sections sit on the window's system
+minimum layout margin: 20 pt on this 466-pt window, against the 16-pt large
+title inset measured on the 402-pt iPhone 17 Pro (`navigation_bar_spec.json`).
+On the rail side the minimum margin is 0, so the cards run to the safe-area
+edge. Sheets keep a 16-pt title inset on both Duo postures
+(`native_sheet_spec.md`), so the window's margin applies to full-window pages.
+Only the Duo runtime is installed, so wider and narrower iPhones were not
+captured. The plugin reports `systemMinimumLayoutMargins` as
+`PrismSystemChromeData.layoutMargins`, and bar titles use its leading side.

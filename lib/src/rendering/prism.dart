@@ -15,6 +15,15 @@ abstract final class Prism {
       PrismShaderCache.ensureLoaded(enableHDR: enableHDR);
 }
 
+/// How glass surfaces render their material.
+enum PrismRenderMode {
+  /// The optical shader where the renderer supports it, else [frosted].
+  auto,
+
+  /// A tinted backdrop blur with a hairline rim, without the optical shader.
+  frosted,
+}
+
 /// Shared shader programs, samplers, and blur-fill filters.
 @internal
 abstract final class PrismShaderCache {
@@ -60,6 +69,12 @@ abstract final class PrismShaderCache {
 
   static ui.Image? _linearSampler;
   static Future<void>? _loading;
+
+  @visibleForTesting
+  static void debugInstall(ui.FragmentProgram? program, ui.Image? sampler) {
+    _program = program;
+    _linearSampler = sampler;
+  }
 
   static Future<void> ensureLoaded({bool? enableHDR}) async {
     if (Prism.isShaderSupported) await PrismDisplay.configure(enableHDR);

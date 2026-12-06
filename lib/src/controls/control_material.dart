@@ -30,6 +30,9 @@ abstract final class NativeControl {
   /// Native gap between the slider track and its tick row.
   static const sliderTickGap = 4.0;
 
+  /// Provisional gap beside a slider value label, from the 12-point search gap.
+  static const sliderValueLabelGap = 12.0;
+
   /// Creates a spring from native duration and damping inputs.
   static SpringDescription spring(int milliseconds, double ratio) =>
       SpringDescription.withDurationAndBounce(
@@ -157,6 +160,9 @@ class ControlDisabled extends StatelessWidget {
   /// Control content without glass, dimmed as one group when disabled.
   final Widget child;
 
+  /// Native opacity of a disabled control, composited as one group.
+  static const opacity = .5;
+
   /// Whether [context] paints inside a dimmed group, which glass cannot sample.
   static bool dims(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_DisabledGroup>()?.dims ??
@@ -187,7 +193,7 @@ class ControlDisabled extends StatelessWidget {
               0,
               0,
               0,
-              .5,
+              opacity,
               0,
             ]),
             child: child,

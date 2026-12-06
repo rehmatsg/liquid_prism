@@ -61,15 +61,8 @@ final class PrismMenus {
   }
 
   static PrismMenuAnchor _rectOf(BuildContext context) {
-    final box = context.findRenderObject();
-    if (box is RenderBox && box.hasSize) {
-      return .rect(
-        Rect.fromPoints(
-          box.localToGlobal(.zero),
-          box.localToGlobal(box.size.bottomRight(.zero)),
-        ),
-      );
-    }
+    final bounds = globalBoundsOf(context);
+    if (bounds != null) return .rect(bounds);
     final size = MediaQuery.maybeSizeOf(context) ?? .zero;
     return .point(size.center(.zero));
   }

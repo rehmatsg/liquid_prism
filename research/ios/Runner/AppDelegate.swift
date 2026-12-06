@@ -1,6 +1,7 @@
 import Flutter
 import SwiftUI
 import UIKit
+import WebKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -15,7 +16,50 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LiquidPrismHDRProbe") {
       HDRProbe.register(registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LiquidPrismStress") {
+      registrar.register(StressWebViewFactory(), withId: "liquid_prism/stress_web")
+    }
   }
+}
+
+/// Research only, for benchmarks/stress_main.dart: a web view that animates
+/// local content every frame, so the scenario's glass sits over a native view
+/// whose pixels keep changing without a network.
+final class StressWebViewFactory: NSObject, FlutterPlatformViewFactory {
+  func create(withFrame frame: CGRect, viewIdentifier viewId: Int64, arguments args: Any?) -> FlutterPlatformView {
+    StressWebView(frame: frame)
+  }
+}
+
+private final class StressWebView: NSObject, FlutterPlatformView {
+  private let webView: WKWebView
+
+  init(frame: CGRect) {
+    webView = WKWebView(frame: frame)
+    webView.isOpaque = true
+    webView.backgroundColor = .black
+    webView.isUserInteractionEnabled = false
+    webView.scrollView.isScrollEnabled = false
+    super.init()
+    webView.loadHTMLString(Self.page, baseURL: nil)
+  }
+
+  func view() -> UIView { webView }
+
+  private static let page = """
+    <!doctype html><html><head>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+    .stripes { position: absolute; inset: -200px; animation: slide 3s linear infinite;
+      background: repeating-linear-gradient(45deg, #ff2d55 0 24px, #0a84ff 24px 48px,
+        #ffd60a 48px 72px, #30d158 72px 96px); }
+    h1 { position: absolute; top: 40%; width: 100%; text-align: center; color: #fff;
+      font: 700 44px -apple-system; text-shadow: 0 2px 8px #000; }
+    @keyframes slide { to { transform: translate(135.76px, 135.76px); } }
+    </style></head>
+    <body><div class="stripes"></div><h1>Native web view</h1></body></html>
+    """
 }
 
 /// Research only: inspects the engine-owned output surface without replacing it.

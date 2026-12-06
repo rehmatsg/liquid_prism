@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/rendering/layer_transform.dart';
+import 'package:liquid_prism/src/rendering/prism.dart';
 import 'package:liquid_prism/src/rendering/superellipse.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
@@ -131,6 +132,9 @@ class _ContentLensWindowState extends State<ContentLensWindow> {
     final tone = PrismTheme.materialBrightnessOf(context) == Brightness.light
         ? 1.0
         : .16;
+    final shader = PrismTheme.of(context).renderMode == PrismRenderMode.frosted
+        ? null
+        : _shader;
     Widget paint(_WindowRegion region, Widget child) => _SelectionWindowPaint(
       region: region,
       tone: tone,
@@ -138,7 +142,7 @@ class _ContentLensWindowState extends State<ContentLensWindow> {
       lens: widget.lens,
       lift: widget.lift,
       shape: widget.shape,
-      shader: region == _WindowRegion.outside ? null : _shader,
+      shader: region == _WindowRegion.outside ? null : shader,
       refraction: widget.refraction,
       depth: widget.depth,
       wrapper: widget.wrapper,

@@ -284,4 +284,45 @@ void main() {
       expect(tester.getSize(find.byType(PrismToolbar)).width, width);
     }
   });
+
+  testWidgets('an item entering a centred toolbar moves without jumping', (
+    tester,
+  ) async {
+    Widget toolbar({required bool extra}) => CupertinoApp(
+      home: Center(
+        child: PrismToolbar(
+          content: [
+            PrismToolbarGroup(items: [if (extra) _item('Star')]),
+            PrismToolbarGroup(
+              items: [
+                _item('Add'),
+                _item('Share'),
+                if (extra) _item('Compose'),
+                _item('More'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    final compose = find.byKey(const ValueKey('icon-Compose'));
+    for (final extra in [true, false, true]) {
+      await tester.pumpWidget(toolbar(extra: extra));
+      await tester.pump(const Duration(milliseconds: 8));
+      await tester.pump(const Duration(milliseconds: 8));
+      var last = tester.getCenter(compose).dx;
+      for (
+        var frame = 0;
+        frame < 40 && compose.evaluate().isNotEmpty;
+        frame++
+      ) {
+        await tester.pump(const Duration(milliseconds: 8));
+        if (compose.evaluate().isEmpty) break;
+        final x = tester.getCenter(compose).dx;
+        expect((x - last).abs(), lessThan(8), reason: 'frame $frame');
+        last = x;
+      }
+      await tester.pumpAndSettle();
+    }
+  });
 }

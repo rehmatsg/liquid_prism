@@ -42,7 +42,6 @@ class _PagesDemoState extends State<PagesDemo> {
           padding: const EdgeInsets.only(top: Space.l),
           child: PrismScaffold(
             key: const ValueKey('pages-preview'),
-            placement: PreviewWindow.placement,
             automaticallyImplyLeading: false,
             backgroundColor: colors.systemGroupedBackground,
             title: const Text('Library'),

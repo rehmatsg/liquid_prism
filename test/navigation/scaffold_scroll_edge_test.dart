@@ -264,7 +264,11 @@ void main() {
             final restored = tester.widget<PrismEdgeBlur>(blur).edges.single;
             expect(restored.fadeFloor, isNull);
             expect(restored.sigma, PrismScrollEdgeStyle.defaultSigma);
-            expect(restored.extent, 82 + PrismScrollEdgeStyle.defaultExtension);
+            expect(
+              restored.extent,
+              24 + 48 + PrismScrollEdgeStyle.defaultExtension,
+              reason: 'the reach counts from the 48-point control row',
+            );
             await scroll(420);
             expect(blur, findsNothing, reason: 'hidden again');
           }

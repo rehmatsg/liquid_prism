@@ -22,6 +22,11 @@ material's adaptive frost, so inspect app themes before diagnosing the renderer.
 With iOS Reduce Transparency on (or `reduceTransparency: true` in the theme),
 glass renders as opaque fills with a hairline rim and no backdrop pass; opaque
 glass under a test or screenshot is that setting, not a renderer fault.
+`renderMode: PrismRenderMode.frosted` in the theme (or on a `PrismSurface`)
+draws glass as a flat tinted blur without refraction or rim lighting, the
+same path renderers without shader filters take; flat glass on a capable
+device may be that setting. Prefer `reduceTransparency: true` when the goal is
+no backdrop pass at all.
 `MediaQueryData.highContrast` (Increase Contrast) makes glass more opaque and
 switches `PrismTheme.colorsOf` to `PrismColors(..., highContrast: true)`.
 
@@ -51,19 +56,36 @@ supplies the close glyph, `destructive` the system red (prefer it over the
 deprecated `PrismButton(destructive: true)`), and `cancel` keeps the regular
 look, on both `PrismButton` and `PrismToolbarItem`. Set
 `PrismToolbarItem(sharedBackground: false)` for an item such as an avatar that
-should stand alone without glass, instead of custom content. Each button requires
-`label`, including icon, menu and custom-child buttons.
-
-and `PrismToolbarGroup(items: ...)` as typed toolbar content. Each button requires
+should stand alone without glass, instead of custom content. Set
+`PrismToolbarItem(overflow:)` to choose what folds into the overflow "More"
+menu when the Duo rail runs out of room: `PrismToolbarOverflow.priority(n)`
+(lower folds first, ties from the end), `never` (stays; the rail scrolls) or
+`always` (menu only, in every layout). `PrismScaffold.overflowMenu` adds
+menu-only `PrismMenuElement`s; `PrismToolbarStyle.overflowIcon` swaps the
+glyph. Each button requires
 `label`, including icon, menu and custom-child buttons. Use
 `PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.
 
-Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups.
+
+should stand alone without glass, instead of custom content. Each button requires
+`label`, including icon, menu and custom-child buttons. Use
+`PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.
+Keep glass for the controls layer; inside content (forms, cards) use
+`variant: PrismButtonVariant.bordered`, `borderless` or `plain`, the SwiftUI
+`.bordered`, `.borderless` and `.plain` styles. They build no glass and keep
+the sizes, roles, loading and disabled behaviour of glass buttons; do not wrap
+Cupertino or Material buttons for this.
 
 Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups. Add
 `primaryAction` to run an action on tap and open the menu on long press.
 Do not recreate the native popup in Flutter or add another gesture detector
 around a menu trigger, button, tab bar or control.
+
+`PrismColorWell(color:, onChanged:, onChangeEnd:)` presents the native iOS
+color picker; `onChanged` streams selections and `onChangeEnd` gets the final
+color on dismissal. Off iOS there is no picker: pass `fallback` to open the
+app's own, otherwise the tap does nothing. Do not build a Flutter picker for
+iOS.
 
 Values remain parent-owned. Handle proposals in callbacks and rebuild with the
 accepted value; external updates and rejected changes are valid. Null callbacks
@@ -72,7 +94,25 @@ exclusivity remains app-owned. Preserve borrowed
 controllers/focus nodes and dispose only those the app owns.
 
 Prism's own spoken strings (back, close, search placeholder, clear, cancel,
-overflow, sidebar toggles, refresh announcement, dot badge) come from
+overflow, sidebar toggles, refresh announcement, dot badge, color well
+value) come from
+
+`PrismSearchField(scopes: PrismSearchScopes<T>(...))` shows a glass segmented
+scope bar under the field while search is active; give the type argument so the
+callback is typed. For tokens pass a `PrismSearchController<T>` (a
+`TextEditingController` with typed `PrismSearchToken`s) as `controller`;
+backspace at the start selects then deletes the last token, chips carry a
+Delete semantics action, clear and cancel remove tokens too, and
+`onTokenRemoved` reports removals. iOS software keyboards do not report a
+backspace at the start of the text, so do not rely on it as the only way out.
+`PrismSearchField(minimized: true)` rests as a 48-point toolbar search button
+that expands into the focused field on tap and shrinks back on cancel; give it
+a bounded slot such as `Expanded(child: Align(alignment:
+AlignmentDirectional.centerEnd, child: ...))` and do not wrap it in another
+button or gesture detector.
+
+Prism's own spoken strings (back, close, search placeholder and button, clear,
+cancel, search token delete, overflow, sidebar toggles, refresh announcement, dot badge) come from
 `PrismLocalizations`. With no setup the back, search, clear and cancel strings
 follow Flutter's `CupertinoLocalizations` and the rest are English. Override one
 string with its widget parameter (`PrismBackButton.label`,
@@ -109,6 +149,8 @@ unset there.
 ## Titles and motion
 
 `PrismTitle` supports plain, inline-leading and above-avatar composition.
+The bar's `subtitle` becomes the capsule's second line: pass it to the scaffold
+or sliver bar, not inside the title's child.
 Retain the same title/avatar identity
 while changing properties so position and scale can animate together. Do not
 cross-fade separately keyed copies or add another size animation around the
@@ -120,7 +162,11 @@ for lifted lens appearance. Keep slider growth independent from underlay
 minification, switch tap lift at its 220 ms default, continuous slider endpoint
 fill, velocity deformation and independent tab foreground refraction.
 A stepped `PrismSlider` draws no ticks, like native, until its style or the
-theme's `slider` style sets `showTicks: true`.
+theme's `slider` style sets `showTicks: true`. For iOS 26 track configuration
+use the constructor: `neutralValue` (fill grows from that value),
+`enabledMin`/`enabledMax` (input clamps there; the rest of the track is dimmed
+and inert), `ticks: [PrismSliderTick(v)]` with `snapsToTicks`, and decorative
+`minimumValueLabel`/`maximumValueLabel` widgets that shorten the track.
 
 Use `PrismVisibility` or `PrismVisibility.driven` for glass presence. Preserve interruption,
 Reduce Motion and input ownership. Do not transplant a button's press spring

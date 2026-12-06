@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/controls/prism_button_style.dart';
+import 'package:liquid_prism/src/controls/prism_color_well_style.dart';
 import 'package:liquid_prism/src/controls/prism_form_style.dart';
 import 'package:liquid_prism/src/controls/prism_search_style.dart';
 import 'package:liquid_prism/src/controls/prism_segmented_style.dart';
@@ -21,6 +22,7 @@ import 'package:liquid_prism/src/navigation/prism_scaffold_style.dart';
 import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
+import 'package:liquid_prism/src/rendering/prism.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
@@ -41,6 +43,7 @@ class PrismThemeData {
     this.refraction,
     this.glassTint,
     this.reduceTransparency,
+    this.renderMode,
     this.shadow,
     this.shape,
     this.motion,
@@ -57,6 +60,7 @@ class PrismThemeData {
     this.textField,
     this.form,
     this.tooltip,
+    this.colorWell,
     this.controlMotion,
     this.transition,
     this.scrollEdge,
@@ -109,6 +113,9 @@ class PrismThemeData {
   /// Whether glass is opaque; null follows the device's Reduce Transparency.
   final bool? reduceTransparency;
 
+  /// How glass renders; null renders [PrismRenderMode.auto].
+  final PrismRenderMode? renderMode;
+
   /// Whether exterior and inset material shadows are painted.
   final bool? shadow;
 
@@ -157,6 +164,9 @@ class PrismThemeData {
   /// Default tooltip appearance.
   final PrismTooltipStyle? tooltip;
 
+  /// Default color well geometry.
+  final PrismColorWellStyle? colorWell;
+
   /// Default motion overrides for small controls.
   final PrismControlMotion? controlMotion;
 
@@ -180,6 +190,7 @@ class PrismThemeData {
     double? refraction,
     double? glassTint,
     bool? reduceTransparency,
+    PrismRenderMode? renderMode,
     bool? shadow,
     PrismShape? shape,
     PrismMotion? motion,
@@ -196,6 +207,7 @@ class PrismThemeData {
     PrismTextFieldStyle? textField,
     PrismFormStyle? form,
     PrismTooltipStyle? tooltip,
+    PrismColorWellStyle? colorWell,
     PrismControlMotion? controlMotion,
     PrismTransitionStyle? transition,
     PrismScrollEdgeStyle? scrollEdge,
@@ -212,6 +224,7 @@ class PrismThemeData {
     refraction: refraction ?? this.refraction,
     glassTint: glassTint ?? this.glassTint,
     reduceTransparency: reduceTransparency ?? this.reduceTransparency,
+    renderMode: renderMode ?? this.renderMode,
     shadow: shadow ?? this.shadow,
     shape: shape ?? this.shape,
     motion: motion ?? this.motion,
@@ -228,6 +241,7 @@ class PrismThemeData {
     textField: textField ?? this.textField,
     form: form ?? this.form,
     tooltip: tooltip ?? this.tooltip,
+    colorWell: colorWell ?? this.colorWell,
     controlMotion: controlMotion ?? this.controlMotion,
     transition: transition ?? this.transition,
     scrollEdge: scrollEdge ?? this.scrollEdge,
@@ -247,6 +261,7 @@ class PrismThemeData {
     refraction: other.refraction ?? refraction,
     glassTint: other.glassTint ?? glassTint,
     reduceTransparency: other.reduceTransparency ?? reduceTransparency,
+    renderMode: other.renderMode ?? renderMode,
     shadow: other.shadow ?? shadow,
     shape: other.shape ?? shape,
     motion: other.motion ?? motion,
@@ -293,6 +308,9 @@ class PrismThemeData {
     tooltip: tooltip == null && other.tooltip == null
         ? null
         : (tooltip ?? const PrismTooltipStyle()).merge(other.tooltip),
+    colorWell: colorWell == null && other.colorWell == null
+        ? null
+        : (colorWell ?? const PrismColorWellStyle()).merge(other.colorWell),
     controlMotion: controlMotion == null && other.controlMotion == null
         ? null
         : (controlMotion ?? const PrismControlMotion()).merge(
@@ -322,6 +340,7 @@ class PrismThemeData {
           other.refraction == refraction &&
           other.glassTint == glassTint &&
           other.reduceTransparency == reduceTransparency &&
+          other.renderMode == renderMode &&
           other.shadow == shadow &&
           other.shape == shape &&
           other.motion == motion &&
@@ -338,6 +357,7 @@ class PrismThemeData {
           other.textField == textField &&
           other.form == form &&
           other.tooltip == tooltip &&
+          other.colorWell == colorWell &&
           other.controlMotion == controlMotion &&
           other.transition == transition &&
           other.scrollEdge == scrollEdge;
@@ -356,6 +376,7 @@ class PrismThemeData {
     refraction,
     glassTint,
     reduceTransparency,
+    renderMode,
     shadow,
     shape,
     motion,
@@ -372,6 +393,7 @@ class PrismThemeData {
     textField,
     form,
     tooltip,
+    colorWell,
     controlMotion,
     transition,
     scrollEdge,
