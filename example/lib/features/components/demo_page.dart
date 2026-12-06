@@ -4,6 +4,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/data/wallpapers.dart';
 import 'package:liquid_prism_example/features/components/catalogue.dart';
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/page_layout.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// The template of every catalogue page: a live preview over a wallpaper,
@@ -49,74 +50,78 @@ class DemoPage extends StatelessWidget {
       backgroundColor: colors.systemGroupedBackground,
       title: Text(entry.title),
       toolbar: toolbar,
-      slivers: [
-        SliverList.list(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.page,
-                Space.s,
-                Space.page,
-                0,
-              ),
-              child: ClipRSuperellipse(
-                borderRadius: BorderRadius.circular(26),
-                child: ConstrainedBox(
-                  key: previewKey,
-                  constraints: BoxConstraints(minHeight: previewHeight),
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: WallpaperView(wallpaper: wallpapers[wallpaper]),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(Space.page),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: previewHeight - Space.page * 2,
+      body: PageScrollView(
+        slivers: [
+          SliverList.list(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.page,
+                  Space.s,
+                  Space.page,
+                  0,
+                ),
+                child: ClipRSuperellipse(
+                  borderRadius: BorderRadius.circular(Corner.preview),
+                  child: ConstrainedBox(
+                    key: previewKey,
+                    constraints: BoxConstraints(minHeight: previewHeight),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: WallpaperView(
+                            wallpaper: wallpapers[wallpaper],
                           ),
-                          child: Center(child: preview),
                         ),
-                      ),
-                    ],
+                        Padding(
+                          padding: const EdgeInsets.all(Space.page),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: previewHeight - Space.page * 2,
+                            ),
+                            child: Center(child: preview),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.page * 2,
-                Space.m,
-                Space.page * 2,
-                0,
-              ),
-              child: Text(
-                entry.summary,
-                style: AppText.subheadline.copyWith(
-                  color: colors.secondaryLabel,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.page * 2,
+                  Space.m,
+                  Space.page * 2,
+                  0,
+                ),
+                child: Text(
+                  entry.summary,
+                  style: AppText.subheadline.copyWith(
+                    color: colors.secondaryLabel,
+                  ),
                 ),
               ),
-            ),
-            ...sections,
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.page * 2,
-                Space.xl,
-                Space.page * 2,
-                Space.xl,
-              ),
-              child: Text(
-                entry.symbols.join(' · '),
-                style: AppText.footnote.copyWith(
-                  color: colors.tertiaryLabel,
-                  fontFamily: 'Menlo',
-                  fontSize: 12,
+              ...sections,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.page * 2,
+                  Space.xl,
+                  Space.page * 2,
+                  0,
+                ),
+                child: Text(
+                  entry.symbols.join(' · '),
+                  style: AppText.footnote.copyWith(
+                    color: colors.tertiaryLabel,
+                    fontFamily: 'Menlo',
+                    fontSize: 12,
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -172,31 +177,12 @@ class VariantBlock extends StatelessWidget {
   );
 }
 
-/// Ink for content drawn straight on a wallpaper.
-const Color onWallpaper = Color(0xFFFFFFFF);
-
-/// A caption for content drawn straight on a wallpaper.
-class WallpaperCaption extends StatelessWidget {
-  /// Creates a caption.
-  const new(this.text, {super.key});
-
-  /// The caption.
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    textAlign: TextAlign.center,
-    style: AppText.subheadline.copyWith(
-      color: onWallpaper,
-      fontWeight: FontWeight.w600,
-      shadows: const [Shadow(color: Color(0x66000000), blurRadius: 8)],
-    ),
-  );
-}
-
 /// A whole page laid out at [size] and scaled to fit the preview, so a
 /// scaffold can be shown as if on its own window.
+///
+/// The window has its own size and safe area and no hinge. A scaffold in it
+/// still inherits the host page's rail, which no public API can reset, so
+/// it passes [placement] to keep its bars where a standalone window would.
 class PreviewWindow extends StatelessWidget {
   /// Creates a preview window.
   const new({
@@ -215,6 +201,9 @@ class PreviewWindow extends StatelessWidget {
   /// The safe-area padding the page sees.
   final EdgeInsets padding;
 
+  /// The chrome placement of the page's scaffold.
+  static const PrismChromePlacement placement = PrismChromePlacement.bottom;
+
   @override
   Widget build(BuildContext context) => AspectRatio(
     aspectRatio: size.aspectRatio,
@@ -222,13 +211,14 @@ class PreviewWindow extends StatelessWidget {
       child: SizedBox.fromSize(
         size: size,
         child: ClipRSuperellipse(
-          borderRadius: BorderRadius.circular(32),
+          borderRadius: BorderRadius.circular(Corner.window),
           child: MediaQuery(
             data: MediaQuery.of(context).copyWith(
               size: size,
               padding: padding,
               viewPadding: padding,
               viewInsets: EdgeInsets.zero,
+              displayFeatures: const [],
             ),
             child: child,
           ),

@@ -9,7 +9,7 @@ import 'package:liquid_prism_example/features/chats/conversation_row.dart';
 import 'package:liquid_prism_example/features/chats/pinned_row.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/empty_state.dart';
-import 'package:liquid_prism_example/shared/page_scroll_view.dart';
+import 'package:liquid_prism_example/shared/page_layout.dart';
 import 'package:liquid_prism_example/shared/search.dart';
 
 /// The Chats tab body: search, pinned conversations and the rest, newest first.

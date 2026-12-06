@@ -52,6 +52,7 @@ class _RefreshDemoState extends State<RefreshDemo> {
           size: _window,
           child: PrismScaffold(
             key: const ValueKey('refresh-preview'),
+            placement: PreviewWindow.placement,
             automaticallyImplyLeading: false,
             backgroundColor: colors.systemGroupedBackground,
             title: const Text('Inbox'),
@@ -59,7 +60,7 @@ class _RefreshDemoState extends State<RefreshDemo> {
             refreshController: _refresh,
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.all(Space.l),
+                padding: const EdgeInsets.all(Space.page),
                 sliver: SliverList.builder(
                   itemCount: 8,
                   itemBuilder: (context, index) => Container(

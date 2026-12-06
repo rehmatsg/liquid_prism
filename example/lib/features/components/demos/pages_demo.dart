@@ -37,69 +37,53 @@ class _PagesDemoState extends State<PagesDemo> {
       previewHeight: 340,
       preview: SizedBox(
         height: 300,
-        child: AspectRatio(
-          aspectRatio: _window.aspectRatio,
-          child: FittedBox(
-            child: SizedBox.fromSize(
-              size: _window,
-              child: ClipRSuperellipse(
-                borderRadius: BorderRadius.circular(32),
-                child: MediaQuery(
-                  data: MediaQuery.of(context).copyWith(
-                    size: _window,
-                    padding: const EdgeInsets.only(top: Space.l),
-                    viewPadding: const EdgeInsets.only(top: Space.l),
-                    viewInsets: EdgeInsets.zero,
-                  ),
-                  child: PrismScaffold(
-                    key: const ValueKey('pages-preview'),
-                    automaticallyImplyLeading: false,
-                    backgroundColor: colors.systemGroupedBackground,
-                    title: const Text('Library'),
-                    largeTitle: _largeTitle ? const Text('Library') : null,
-                    toolbar: [
-                      PrismToolbarItem(
-                        icon: const Icon(CupertinoIcons.square_arrow_up),
-                        label: 'Share',
-                        onPressed: () {},
+        child: PreviewWindow(
+          size: _window,
+          padding: const EdgeInsets.only(top: Space.l),
+          child: PrismScaffold(
+            key: const ValueKey('pages-preview'),
+            placement: PreviewWindow.placement,
+            automaticallyImplyLeading: false,
+            backgroundColor: colors.systemGroupedBackground,
+            title: const Text('Library'),
+            largeTitle: _largeTitle ? const Text('Library') : null,
+            toolbar: [
+              PrismToolbarItem(
+                icon: const Icon(CupertinoIcons.square_arrow_up),
+                label: 'Share',
+                onPressed: () {},
+              ),
+            ],
+            bottomBar: _bottomBar
+                ? PrismButton(
+                    label: 'Continue',
+                    variant: PrismButtonVariant.prominent,
+                    onPressed: () {},
+                  )
+                : null,
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: Space.page),
+                sliver: SliverList.builder(
+                  itemCount: 16,
+                  itemBuilder: (context, index) => Container(
+                    height: 56,
+                    margin: const EdgeInsets.only(bottom: Space.s),
+                    decoration: ShapeDecoration(
+                      color: HSLColor.fromAHSL(
+                        1,
+                        (index * 29) % 360,
+                        .6,
+                        .62,
+                      ).toColor(),
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                    ],
-                    bottomBar: _bottomBar
-                        ? PrismButton(
-                            label: 'Continue',
-                            variant: PrismButtonVariant.prominent,
-                            onPressed: () {},
-                          )
-                        : null,
-                    slivers: [
-                      SliverPadding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Space.l,
-                        ),
-                        sliver: SliverList.builder(
-                          itemCount: 16,
-                          itemBuilder: (context, index) => Container(
-                            height: 56,
-                            margin: const EdgeInsets.only(bottom: Space.s),
-                            decoration: ShapeDecoration(
-                              color: HSLColor.fromAHSL(
-                                1,
-                                (index * 29) % 360,
-                                .6,
-                                .62,
-                              ).toColor(),
-                              shape: RoundedSuperellipseBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),

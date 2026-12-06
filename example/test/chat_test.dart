@@ -12,6 +12,7 @@ import 'package:liquid_prism_example/features/chat/chat_thread.dart';
 import 'package:liquid_prism_example/features/chat/composer.dart';
 import 'package:liquid_prism_example/features/chat/conversation_info.dart';
 import 'package:liquid_prism_example/features/chat/message_views.dart';
+import 'package:liquid_prism_example/shared/design.dart';
 
 import 'support.dart';
 
@@ -182,6 +183,54 @@ void main() {
     expect(tester.getRect(find.byType(Composer)).overlaps(fold), isFalse);
     expect(tester.takeException(), isNull);
   });
+
+  for (final (name, size, padding, hinge, column) in [
+    (
+      'a phone',
+      phone,
+      const EdgeInsets.only(top: 62, bottom: 34),
+      null,
+      (0.0, 402.0),
+    ),
+    (
+      'a wide window',
+      const Size(1180, 820),
+      const EdgeInsets.only(top: 24, bottom: 20),
+      null,
+      (250.0, 930.0),
+    ),
+    (
+      'a split window whose rail is wider than its safe area',
+      const Size(951, 669),
+      const EdgeInsets.only(right: 60, bottom: 34),
+      const Rect.fromLTWH(420, 0, 40, 669),
+      (0.0, 420.0),
+    ),
+  ]) {
+    testWidgets('the composer and the thread share one column on $name', (
+      tester,
+    ) async {
+      if (hinge != null) {
+        tester.view.displayFeatures = [
+          DisplayFeature(
+            bounds: hinge,
+            type: DisplayFeatureType.fold,
+            state: DisplayFeatureState.postureHalfOpened,
+          ),
+        ];
+      }
+      await pumpApp(tester, size: size, padding: padding);
+      await _openPinned(tester, 'maya');
+      final (left, right) = column;
+      final message = tester.getRect(find.byType(MessageBubble).first);
+      expect(message.left, left + Space.page);
+      expect(message.right, right - Space.page);
+      final composer = tester.getRect(find.byType(Composer));
+      expect(composer.left, left + Space.floating);
+      expect(composer.right, right - Space.floating);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('the Duo rail keeps the Prism title reachable after scrolling', (
     tester,

@@ -6,6 +6,7 @@ import 'package:liquid_prism_example/features/components/catalogue_tab.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/empty_state.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/page_layout.dart';
 import 'package:liquid_prism_example/shared/symbol_tile.dart';
 
 /// A search screen: a field pinned in the bar's accessory whose cancel stays
@@ -42,9 +43,9 @@ class _SearchPageState extends State<SearchPage> {
         preferredSize: const Size.fromHeight(60),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
-            Space.l,
+            Space.page,
             Space.s,
-            Space.l,
+            Space.page,
             Space.s,
           ),
           child: PrismSearchField(
@@ -63,35 +64,39 @@ class _SearchPageState extends State<SearchPage> {
           ),
         ),
       ),
-      slivers: [
-        if (found.isEmpty)
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Center(
-              child: EmptyState(
-                icon: CupertinoIcons.search,
-                title: 'No Results for “$query”',
-                message: 'Check the spelling or try a new search.',
+      body: PageScrollView(
+        slivers: [
+          if (found.isEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.only(top: Space.xxl * 2),
+              sliver: SliverToBoxAdapter(
+                child: EmptyState(
+                  icon: CupertinoIcons.search,
+                  title: 'No Results for “$query”',
+                  message: 'Check the spelling or try a new search.',
+                ),
+              ),
+            )
+          else
+            SliverToBoxAdapter(
+              child: PrismFormSection(
+                header: Text(query.isEmpty ? 'Suggestions' : 'Components'),
+                children: [
+                  for (final entry in query.isEmpty ? found.take(5) : found)
+                    LinkRow(
+                      leading: SymbolTile(
+                        entry.icon,
+                        color: entry.color(colors),
+                      ),
+                      label: entry.title,
+                      subtitle: entry.summary,
+                      onTap: () => openEntry(context, entry),
+                    ),
+                ],
               ),
             ),
-          )
-        else
-          SliverToBoxAdapter(
-            child: PrismFormSection(
-              header: Text(query.isEmpty ? 'Suggestions' : 'Components'),
-              children: [
-                for (final entry in query.isEmpty ? found.take(5) : found)
-                  LinkRow(
-                    leading: SymbolTile(entry.icon, color: entry.color(colors)),
-                    label: entry.title,
-                    subtitle: entry.summary,
-                    onTap: () => openEntry(context, entry),
-                  ),
-              ],
-            ),
-          ),
-        const SliverToBoxAdapter(child: SizedBox(height: Space.xl)),
-      ],
+        ],
+      ),
     );
   }
 }

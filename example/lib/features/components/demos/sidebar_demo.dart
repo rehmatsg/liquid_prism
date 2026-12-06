@@ -29,77 +29,59 @@ class _SidebarDemoState extends State<SidebarDemo> {
       id: 'sidebar',
       wallpaper: 6,
       previewHeight: 280,
-      preview: AspectRatio(
-        aspectRatio: _window.aspectRatio,
-        child: FittedBox(
-          child: SizedBox.fromSize(
-            size: _window,
-            child: ClipRSuperellipse(
-              borderRadius: BorderRadius.circular(28),
-              child: MediaQuery(
-                data: MediaQuery.of(context).copyWith(
-                  size: _window,
-                  padding: EdgeInsets.zero,
-                  viewPadding: EdgeInsets.zero,
-                  viewInsets: EdgeInsets.zero,
-                ),
-                child: PrismScaffold(
-                  key: const ValueKey('sidebar-preview'),
-                  automaticallyImplyLeading: false,
-                  backgroundColor: colors.systemGroupedBackground,
-                  title: Text(['Library', 'Albums', 'Search'][_tab]),
-                  largeTitle: Text(['Library', 'Albums', 'Search'][_tab]),
-                  tabBarPlacement: _sidebar
-                      ? PrismTabBarPlacement.sidebar
-                      : PrismTabBarPlacement.bottom,
-                  tabBar: PrismTabBar(
-                    selectedIndex: _tab,
-                    onSelected: (index) => setState(() => _tab = index),
-                    tabs: const [
-                      PrismTab(
-                        label: 'Library',
-                        icon: Icon(CupertinoIcons.photo_on_rectangle),
-                      ),
-                      PrismTab(
-                        label: 'Albums',
-                        icon: Icon(CupertinoIcons.rectangle_stack),
-                      ),
-                      PrismTab(
-                        label: 'Search',
-                        icon: Icon(CupertinoIcons.search),
-                      ),
-                    ],
-                  ),
-                  slivers: [
-                    SliverPadding(
-                      padding: const EdgeInsets.all(Space.page),
-                      sliver: SliverGrid.count(
-                        crossAxisCount: 4,
-                        mainAxisSpacing: Space.s,
-                        crossAxisSpacing: Space.s,
-                        children: [
-                          for (var i = 0; i < 16; i++)
-                            DecoratedBox(
-                              decoration: ShapeDecoration(
-                                color: HSLColor.fromAHSL(
-                                  1,
-                                  (i * 37 + _tab * 90) % 360,
-                                  .55,
-                                  .62,
-                                ).toColor(),
-                                shape: RoundedSuperellipseBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                            ),
-                        ],
+      preview: PreviewWindow(
+        size: _window,
+        child: PrismScaffold(
+          key: const ValueKey('sidebar-preview'),
+          placement: PreviewWindow.placement,
+          automaticallyImplyLeading: false,
+          backgroundColor: colors.systemGroupedBackground,
+          title: Text(['Library', 'Albums', 'Search'][_tab]),
+          largeTitle: Text(['Library', 'Albums', 'Search'][_tab]),
+          tabBarPlacement: _sidebar
+              ? PrismTabBarPlacement.sidebar
+              : PrismTabBarPlacement.bottom,
+          tabBar: PrismTabBar(
+            selectedIndex: _tab,
+            onSelected: (index) => setState(() => _tab = index),
+            tabs: const [
+              PrismTab(
+                label: 'Library',
+                icon: Icon(CupertinoIcons.photo_on_rectangle),
+              ),
+              PrismTab(
+                label: 'Albums',
+                icon: Icon(CupertinoIcons.rectangle_stack),
+              ),
+              PrismTab(label: 'Search', icon: Icon(CupertinoIcons.search)),
+            ],
+          ),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.all(Space.page),
+              sliver: SliverGrid.count(
+                crossAxisCount: 4,
+                mainAxisSpacing: Space.s,
+                crossAxisSpacing: Space.s,
+                children: [
+                  for (var i = 0; i < 16; i++)
+                    DecoratedBox(
+                      decoration: ShapeDecoration(
+                        color: HSLColor.fromAHSL(
+                          1,
+                          (i * 37 + _tab * 90) % 360,
+                          .55,
+                          .62,
+                        ).toColor(),
+                        shape: RoundedSuperellipseBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                     ),
-                  ],
-                ),
+                ],
               ),
             ),
-          ),
+          ],
         ),
       ),
       sections: [

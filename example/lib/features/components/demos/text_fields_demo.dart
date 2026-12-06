@@ -4,6 +4,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// Text fields: single line, secure, multiline, plain and disabled.
 class TextFieldsDemo extends StatefulWidget {

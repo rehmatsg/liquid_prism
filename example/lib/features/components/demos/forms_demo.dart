@@ -3,6 +3,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// Forms: sections, rows and validated fields.
 class FormsDemo extends StatefulWidget {

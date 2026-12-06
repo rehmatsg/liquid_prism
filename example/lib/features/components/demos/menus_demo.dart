@@ -3,6 +3,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// Native menus: from a button, a toolbar item, a long press and code.
 class MenusDemo extends StatefulWidget {

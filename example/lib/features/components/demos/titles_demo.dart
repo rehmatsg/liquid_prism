@@ -47,51 +47,39 @@ class _TitlesDemoState extends State<TitlesDemo> {
     return DemoPage(
       id: 'titles',
       previewHeight: 240,
-      preview: AspectRatio(
-        aspectRatio: _bar.aspectRatio,
-        child: FittedBox(
-          child: SizedBox.fromSize(
-            size: _bar,
-            child: MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                size: _bar,
-                padding: EdgeInsets.zero,
-                viewPadding: EdgeInsets.zero,
-              ),
-              child: PrismScaffold(
-                backgroundColor: const Color(0x00000000),
-                automaticallyImplyLeading: false,
-                leading: PrismBackButton(onPressed: () {}),
-                title: title,
-                titleMenu: _composition == _Composition.menu
-                    ? const PrismMenu(
-                        children: [
-                          PrismMenuAction<String>(
-                            title: 'Rename',
-                            icon: PrismMenuSfSymbol('pencil'),
-                          ),
-                          PrismMenuAction<String>(
-                            title: 'Mute',
-                            icon: PrismMenuSfSymbol('bell.slash'),
-                          ),
-                        ],
-                      )
-                    : null,
-                subtitle: _subtitle ? const Text('Active now') : null,
-                navigationBarStyle: PrismNavigationBarStyle(
-                  titleAlignment: _alignment,
-                ),
-                toolbar: [
-                  PrismToolbarItem(
-                    icon: const Icon(CupertinoIcons.phone),
-                    label: 'Call',
-                    onPressed: () {},
-                  ),
-                ],
-                body: const SizedBox.expand(),
-              ),
-            ),
+      preview: PreviewWindow(
+        size: _bar,
+        child: PrismScaffold(
+          placement: PreviewWindow.placement,
+          automaticallyImplyLeading: false,
+          leading: PrismBackButton(onPressed: () {}),
+          title: title,
+          subtitle: _subtitle ? const Text('Active now') : null,
+          titleMenu: _composition == _Composition.menu
+              ? const PrismMenu(
+                  children: [
+                    PrismMenuAction<String>(
+                      title: 'Rename',
+                      icon: PrismMenuSfSymbol('pencil'),
+                    ),
+                    PrismMenuAction<String>(
+                      title: 'Mute',
+                      icon: PrismMenuSfSymbol('bell.slash'),
+                    ),
+                  ],
+                )
+              : null,
+          navigationBarStyle: PrismNavigationBarStyle(
+            titleAlignment: _alignment,
           ),
+          toolbar: [
+            PrismToolbarItem(
+              icon: const Icon(CupertinoIcons.phone),
+              label: 'Call',
+              onPressed: () {},
+            ),
+          ],
+          body: const SizedBox.expand(),
         ),
       ),
       sections: [

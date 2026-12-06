@@ -6,7 +6,7 @@ import 'package:liquid_prism_example/features/components/catalogue.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/empty_state.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
-import 'package:liquid_prism_example/shared/page_scroll_view.dart';
+import 'package:liquid_prism_example/shared/page_layout.dart';
 import 'package:liquid_prism_example/shared/search.dart';
 import 'package:liquid_prism_example/shared/symbol_tile.dart';
 

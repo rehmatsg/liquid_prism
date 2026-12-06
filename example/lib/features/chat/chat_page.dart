@@ -12,7 +12,7 @@ import 'package:liquid_prism_example/features/chat/conversation_info.dart';
 import 'package:liquid_prism_example/features/chats/conversation_menu.dart';
 import 'package:liquid_prism_example/shared/avatar.dart';
 import 'package:liquid_prism_example/shared/design.dart';
-import 'package:liquid_prism_example/shared/fold_layout.dart';
+import 'package:liquid_prism_example/shared/page_layout.dart';
 
 /// A conversation: floating glass controls over a thread that scrolls under
 /// them, and a composer card pinned above the keyboard.
@@ -128,14 +128,20 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => _page(
+      context,
+      PageLayout.of(context, constraints.biggest, column: PageColumn.readable),
+    ),
+  );
+
+  Widget _page(BuildContext context, PageLayout layout) {
     final colors = PrismColors.of(context);
     final contact = widget.conversation.contact;
     final media = MediaQuery.of(context);
-    final pane = showcasePane(context, media.size, media.viewPadding);
-    final split = showcaseFold(context, Axis.vertical) != null;
+    final split = layout.verticalHinge != null;
     final inline = media.size.height < 460;
-    final horizontalFold = showcaseFold(context, Axis.horizontal);
+    final horizontalFold = layout.horizontalHinge;
     final keyboard = media.viewInsets.bottom;
     final floor = media.size.height - (keyboard > 0 ? keyboard : 21);
     final liftOverFold =
@@ -143,20 +149,14 @@ class _ChatPageState extends State<ChatPage> {
         floor > horizontalFold.top &&
         floor - horizontalFold.bottom < 72;
     final bottomMargin = liftOverFold
-        ? floor - horizontalFold.top + Space.s + (keyboard > 0 ? 0 : 21)
+        ? floor - horizontalFold.top + Space.floating + (keyboard > 0 ? 0 : 21)
         : keyboard > 0
-        ? Space.s
+        ? Space.floating
         : null;
     final avatar = ContactAvatar(contact: contact, size: inline ? 22 : 36);
     return PrismScaffold(
       backgroundColor: colors.systemBackground,
       style: PrismScaffoldStyle(
-        bottomBarAlignment: split
-            ? (pane.left > media.viewPadding.left
-                  ? Alignment.centerRight
-                  : Alignment.centerLeft)
-            : null,
-        bottomBarMaxWidth: split && pane.width > 0 ? pane.width : null,
         bottomBarMargin: bottomMargin == null
             ? null
             : EdgeInsets.only(bottom: bottomMargin),
@@ -220,17 +220,15 @@ class _ChatPageState extends State<ChatPage> {
         ),
       ],
       bottomBar: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.s),
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: Space.readable),
-            child: Composer(chat: _chat, text: _text, focus: _focus),
-          ),
+        padding: EdgeInsets.only(
+          left: layout.column.left - layout.bounds.left + Space.floating,
+          right: layout.bounds.right - layout.column.right + Space.floating,
         ),
+        child: Composer(chat: _chat, text: _text, focus: _focus),
       ),
       body: ChatThread(
         chat: _chat,
+        layout: layout,
         onSuggestion: (prompt) => _chat.send(prompt),
       ),
     );
