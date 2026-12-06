@@ -148,19 +148,19 @@ class PrismTooltipState extends State<PrismTooltip> {
     super.dispose();
   }
 
-  Widget _bubble(BuildContext overlayContext) {
+  Widget _bubble(BuildContext overlayContext, OverlayChildLayoutInfo info) {
     final appearance = _appearance.resolve(PrismColorResolver.of(context));
     final colors = PrismTheme.colorsOf(context);
-    final target = context.findRenderObject();
-    final overlay = Overlay.of(
-      overlayContext,
-      rootOverlay: widget.useRootOverlay,
-    ).context.findRenderObject();
-    if (target is! RenderBox || overlay is! RenderBox || !target.attached) {
-      return const SizedBox.shrink();
-    }
-    final origin = target.localToGlobal(Offset.zero, ancestor: overlay);
-    final rect = origin & target.size;
+    final overlay =
+        Overlay.of(
+              overlayContext,
+              rootOverlay: widget.useRootOverlay,
+            ).context.findRenderObject()!
+            as RenderBox;
+    final rect = MatrixUtils.transformRect(
+      info.childPaintTransform,
+      Offset.zero & info.childSize,
+    );
     final margin = appearance.margin ?? 12;
     final gap = appearance.offset ?? 8;
     final view = MediaQueryData.fromView(View.of(overlayContext));
@@ -168,7 +168,7 @@ class PrismTooltipState extends State<PrismTooltip> {
     final bounds = Rect.fromPoints(
       overlay.globalToLocal(screen.topLeft),
       overlay.globalToLocal(screen.bottomRight),
-    ).intersect(Offset.zero & overlay.size);
+    ).intersect(Offset.zero & info.overlaySize);
     final below = appearance.preferBelow ?? false;
     final spaceAbove = rect.top - bounds.top - margin;
     final spaceBelow = bounds.bottom - margin - rect.bottom;
@@ -223,10 +223,10 @@ class PrismTooltipState extends State<PrismTooltip> {
   @override
   Widget build(BuildContext context) => Semantics(
     tooltip: widget.message,
-    child: OverlayPortal(
+    child: OverlayPortal.overlayChildLayoutBuilder(
       controller: _portal,
-      overlayChildBuilder: (overlayContext) =>
-          PrismGroupScope(data: null, child: _bubble(overlayContext)),
+      overlayChildBuilder: (overlayContext, info) =>
+          PrismGroupScope(data: null, child: _bubble(overlayContext, info)),
       overlayLocation: widget.useRootOverlay
           ? OverlayChildLocation.rootOverlay
           : OverlayChildLocation.nearestOverlay,

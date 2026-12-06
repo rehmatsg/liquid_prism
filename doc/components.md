@@ -1181,6 +1181,12 @@ yourself.
 Set `useRootOverlay` to show the bubble in the root overlay, above a tab bar
 or toolbar hosted in an outer one.
 
+The bubble is placed during layout, from where its target sits in that frame,
+so it follows a target that moves, including one moved by an animated
+transform or a route transition. Keep a `CompositedTransformFollower` out of
+the path between the tooltip and its overlay: it positions only when the scene
+is composed, so the bubble cannot track it, and debug builds report it.
+
 ## Platform and fold state
 
 `PrismPlatform` reports what the host device says about itself. Values arrive

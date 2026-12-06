@@ -8,8 +8,8 @@ import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 const _issue =
-    'Issue 111: matched geometry and tooltips read ancestor transforms during '
-    'build, so these fail on main until those reads move to layout or paint.';
+    'Issue 111: matched geometry reads ancestor transforms during build, so '
+    'these fail until those reads move to paint.';
 
 late ui.FragmentProgram _program;
 
@@ -130,7 +130,7 @@ class _PageState extends State<_Page> {
 
 typedef _Wrap = Widget Function(Widget child);
 
-void _reparentCases(String name, _Wrap wrap) {
+void _locateCase(String name, _Wrap wrap) {
   testWidgets('locate survives a reparent under a new $name', (tester) async {
     final keep = GlobalKey();
     await tester.pumpWidget(
@@ -141,7 +141,9 @@ void _reparentCases(String name, _Wrap wrap) {
     );
     expect(tester.takeException(), isNull);
   });
+}
 
+void _stretchCase(String name, _Wrap wrap) {
   testWidgets('stretchFor survives a reparent under a new $name', (
     tester,
   ) async {
@@ -159,7 +161,9 @@ void _reparentCases(String name, _Wrap wrap) {
     );
     expect(tester.takeException(), isNull);
   });
+}
 
+void _tooltipCase(String name, _Wrap wrap) {
   testWidgets('a shown tooltip survives a reparent under a new $name', (
     tester,
   ) async {
@@ -183,6 +187,21 @@ void _reparentCases(String name, _Wrap wrap) {
     expect(tester.takeException(), isNull);
   });
 }
+
+void _reparentCases(String name, _Wrap wrap) {
+  _locateCase(name, wrap);
+  _stretchCase(name, wrap);
+  _tooltipCase(name, wrap);
+}
+
+final _layoutDependent = <String, _Wrap>{
+  'Transform.scale': (child) => Transform.scale(scale: 1, child: child),
+  'FractionalTranslation': (child) =>
+      FractionalTranslation(translation: Offset.zero, child: child),
+  'FittedBox': (child) => FittedBox(child: child),
+  'ListView item': (child) =>
+      SizedBox(width: 60, height: 48, child: ListView(children: [child])),
+};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -215,21 +234,102 @@ void main() {
     });
   });
 
+  group('ancestors whose paint transform needs layout', () {
+    for (final MapEntry(key: name, value: wrap) in _layoutDependent.entries) {
+      _tooltipCase(name, wrap);
+    }
+
+    testWidgets('a shown tooltip while a sheet is pushed', (tester) async {
+      final tip = GlobalKey<PrismTooltipState>();
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: Center(
+            child: PrismTooltip(
+              key: tip,
+              message: 'Tip',
+              child: const SizedBox(width: 60, height: 48),
+            ),
+          ),
+        ),
+      );
+      tip.currentState!.show(temporary: false);
+      await tester.pumpAndSettle();
+      Navigator.of(tip.currentContext!).push(_sheet());
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a shown tooltip follows a target its parent moves', (
+      tester,
+    ) async {
+      final tip = GlobalKey<PrismTooltipState>();
+      final box = GlobalKey();
+      Widget app(double left) => CupertinoApp(
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: Padding(
+            padding: EdgeInsets.only(left: left, top: 200),
+            child: PrismTooltip(
+              key: tip,
+              message: 'Tip',
+              child: SizedBox(key: box, width: 60, height: 48),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(app(40));
+      tip.currentState!.show(temporary: false);
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(app(240));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getCenter(find.text('Tip')).dx,
+        closeTo(tester.getCenter(find.byKey(box)).dx, 1),
+      );
+    });
+
+    testWidgets('a shown tooltip follows a target moved only at paint', (
+      tester,
+    ) async {
+      final tip = GlobalKey<PrismTooltipState>();
+      final box = GlobalKey();
+      final shift = ValueNotifier<double>(0);
+      addTearDown(shift.dispose);
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: Center(
+            child: ValueListenableBuilder<double>(
+              valueListenable: shift,
+              builder: (context, dx, child) =>
+                  Transform.translate(offset: Offset(dx, 0), child: child),
+              child: PrismTooltip(
+                key: tip,
+                message: 'Tip',
+                child: SizedBox(key: box, width: 60, height: 48),
+              ),
+            ),
+          ),
+        ),
+      );
+      tip.currentState!.show(temporary: false);
+      await tester.pumpAndSettle();
+      for (final dx in [-120.0, 90.0, 150.0]) {
+        shift.value = dx;
+        await tester.pump();
+        await tester.pump();
+        expect(
+          tester.getCenter(find.text('Tip')).dx,
+          closeTo(tester.getCenter(find.byKey(box)).dx, 1),
+        );
+      }
+    });
+  });
+
   group('build-time geometry reads', skip: _issue, () {
-    _reparentCases(
-      'Transform.scale',
-      (child) => Transform.scale(scale: 1, child: child),
-    );
-    _reparentCases(
-      'FractionalTranslation',
-      (child) => FractionalTranslation(translation: Offset.zero, child: child),
-    );
-    _reparentCases('FittedBox', (child) => FittedBox(child: child));
-    _reparentCases(
-      'ListView item',
-      (child) =>
-          SizedBox(width: 60, height: 48, child: ListView(children: [child])),
-    );
+    for (final MapEntry(key: name, value: wrap) in _layoutDependent.entries) {
+      _locateCase(name, wrap);
+      _stretchCase(name, wrap);
+    }
 
     testWidgets('hiding matched glass in the frame a sheet is pushed', (
       tester,
@@ -252,26 +352,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       expect(_translate(tester), lessThan(0));
       Navigator.of(page.context).push(_sheet());
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('a shown tooltip while a sheet is pushed', (tester) async {
-      final tip = GlobalKey<PrismTooltipState>();
-      await tester.pumpWidget(
-        CupertinoApp(
-          home: Center(
-            child: PrismTooltip(
-              key: tip,
-              message: 'Tip',
-              child: const SizedBox(width: 60, height: 48),
-            ),
-          ),
-        ),
-      );
-      tip.currentState!.show(temporary: false);
-      await tester.pumpAndSettle();
-      Navigator.of(tip.currentContext!).push(_sheet());
       await tester.pump();
       expect(tester.takeException(), isNull);
     });
@@ -306,35 +386,6 @@ void main() {
           closeTo((source.dx - extra.dx) * (1 - progress), .5),
         );
       }
-    });
-
-    testWidgets('a shown tooltip follows a target its parent moves', (
-      tester,
-    ) async {
-      final tip = GlobalKey<PrismTooltipState>();
-      final box = GlobalKey();
-      Widget app(double left) => CupertinoApp(
-        home: Align(
-          alignment: Alignment.topLeft,
-          child: Padding(
-            padding: EdgeInsets.only(left: left, top: 200),
-            child: PrismTooltip(
-              key: tip,
-              message: 'Tip',
-              child: SizedBox(key: box, width: 60, height: 48),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpWidget(app(40));
-      tip.currentState!.show(temporary: false);
-      await tester.pumpAndSettle();
-      await tester.pumpWidget(app(240));
-      await tester.pumpAndSettle();
-      expect(
-        tester.getCenter(find.text('Tip')).dx,
-        closeTo(tester.getCenter(find.byKey(box)).dx, 1),
-      );
     });
   });
 }
