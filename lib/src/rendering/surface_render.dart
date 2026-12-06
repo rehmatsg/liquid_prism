@@ -300,6 +300,7 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
     required this.presence,
     required this.group,
     required this.pixelRatio,
+    this.union,
     super.child,
   });
   final ui.FragmentShader shader;
@@ -315,6 +316,7 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
   final Listenable? presence;
   final PrismGroupData? group;
   final double pixelRatio;
+  final Object? union;
   @override
   RenderPrismSurface createRenderObject(BuildContext context) =>
       RenderPrismSurface(
@@ -331,7 +333,8 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
         )
         ..held = held
         ..geometry = geometry
-        ..presence = presence;
+        ..presence = presence
+        ..union = union;
   @override
   void updateRenderObject(
     BuildContext context,
@@ -351,7 +354,8 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
       ..geometry = geometry
       ..presence = presence
       ..group = group
-      ..pixelRatio = pixelRatio;
+      ..pixelRatio = pixelRatio
+      ..union = union;
   }
 }
 
@@ -417,7 +421,7 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     return null;
   }
 
-  List<double> get fillUniforms {
+  List<double> _fillUniformsAt(double depth) {
     final sigma = fillSigma;
     if (sigma == null) return const [0, 0, 0, -1];
     var directional = 0.0;
@@ -433,8 +437,8 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     return [
       directional,
       normal,
-      bleedOpacity,
-      NativeGlassDepth.bleedRadius(_depthExtent, sigma),
+      _bleedOpacityAt(depth),
+      NativeGlassDepth.bleedRadius(depth, sigma),
     ];
   }
 
@@ -462,7 +466,7 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
   }
 
   bool sizedLens;
-  double get _lens => sizedLens ? NativeGlassDepth.lens(_depthExtent) : 1;
+  double _lensAt(double depth) => sizedLens ? NativeGlassDepth.lens(depth) : 1;
 
   double _bleed;
   double get bleed => _bleed;
@@ -472,10 +476,10 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     markNeedsPaint();
   }
 
-  double get bleedOpacity =>
-      _bleed *
-      NativeGlassDepth.bleedBlend *
-      NativeGlassDepth.amount(_depthExtent);
+  double get bleedOpacity => _bleedOpacityAt(_depthExtent);
+
+  double _bleedOpacityAt(double depth) =>
+      _bleed * NativeGlassDepth.bleedBlend * NativeGlassDepth.amount(depth);
 
   PrismShape _shape;
   late PrismShape _drawn = _shape.live;
@@ -530,6 +534,10 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
   }
 
   double pixelRatio;
+
+  /// The union this glass joins in its group, if any.
+  Object? union;
+
   PrismGroupData? _group;
   PrismGroupData? get group => _group;
   set group(PrismGroupData? value) {
@@ -563,15 +571,19 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
   Size? _contourSize;
   PrismShape? _contourShape;
   List<double> _contour = List.filled(superellipseUniformCount, 0);
-  List<double> uniforms([Matrix4? resolvedTransform]) {
-    if (size != _contourSize || shape != _contourShape) {
-      _contourSize = size;
+
+  /// The glass packet, drawn over [extent] instead of this box when given.
+  List<double> uniforms([Matrix4? resolvedTransform, Size? extent]) {
+    final bounds = extent ?? size;
+    if (bounds != _contourSize || shape != _contourShape) {
+      _contourSize = bounds;
       _contourShape = shape;
-      _contour = contourUniforms(shape, size);
+      _contour = contourUniforms(shape, bounds);
     }
     final transform = resolvedTransform ?? glassTransform();
     final m = transform.storage;
-    final rect = shape.rect(size);
+    final rect = extent == null ? shape.rect(size) : Offset.zero & extent;
+    final lens = _lensAt(rect.shortestSide);
     final origin = MatrixUtils.transformPoint(transform, rect.topLeft);
     final values = <double>[
       0,
@@ -585,9 +597,9 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
       m[1],
       m[5],
       style.edgeWidth,
-      style.refraction * _lens,
+      style.refraction * lens,
       style.frost,
-      style.dispersion * _lens,
+      style.dispersion * lens,
       style.tint.r,
       style.tint.g,
       style.tint.b,
@@ -602,9 +614,9 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
       style.brightness,
       ...recipe.uniforms,
       ..._contour,
-      ..._derivedUniforms(rect, m),
+      ..._derivedUniforms(rect, m, lens),
       ...recipe.faceUniformsFor(rect.shortestSide),
-      ...fillUniforms,
+      ..._fillUniformsAt(rect.shortestSide),
       PrismDisplay.headroom.value,
     ];
     assert(
@@ -617,10 +629,9 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     return values;
   }
 
-  List<double> _derivedUniforms(Rect rect, List<double> m) {
+  List<double> _derivedUniforms(Rect rect, List<double> m, double lens) {
     final minExtent = math.min(rect.width, rect.height);
     final edge = math.min(style.edgeWidth, minExtent * 0.49);
-    final lens = _lens;
     final displacement = math.min(style.refraction * lens, minExtent * 0.55);
     final dpr = pixelRatio;
     final sigma = style.frost * dpr;
