@@ -69,6 +69,11 @@ styles: `button`, `switchStyle`,
 2. Nested themes merge non-null fields, including nested styles and lenses.
 3. Native defaults apply to fields still unspecified.
 
+Glass, colors, selection pills and native menus share one brightness,
+`PrismTheme.brightnessOf(context)`: the nearest `PrismTheme` brightness, then the
+app theme's (`CupertinoThemeData.brightness`, or the `ThemeData` a `MaterialApp`
+picks for its `themeMode`), then the platform brightness.
+
 Keep visual, geometry, optical, motion and haptic overrides in the component
 style. Semantic and behavioral inputs remain on widgets. The retained button
 `variant`/`size` and toolbar `size` shortcuts take precedence over their style

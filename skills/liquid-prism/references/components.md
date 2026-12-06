@@ -11,8 +11,8 @@ optical packets replace as a whole. `copyWith(null)` retains an override rather
 than clearing it; construct a replacement style to remove that override.
 
 Use `PrismColors.of(context)` and inherited icon/text styling for appearance-aware
-colors. Set theme brightness only when the app intentionally differs from the
-system. Preserve clear/regular native material defaults before tuning optics.
+colors. Glass follows the app theme's brightness; set a Prism brightness only when
+glass should differ from it. Preserve clear/regular native material defaults before tuning optics.
 `glassTint: null` follows the device setting where supported; an explicit value
 fixes it for the subtree. An explicit blur or optical packet can override the
 material's adaptive frost, so inspect app themes before diagnosing the renderer.
