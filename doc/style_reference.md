@@ -175,6 +175,8 @@ are listed below.
 | `shape`, `glass`, `optics`, `blur` | Capsule and component material overrides |
 | `focusSpring` | 380 ms with zero bounce; field focus, shortening and cancel exit |
 | `cancelSpring` | 520 ms with 0.22 bounce; cancel slides in, scales up and fades in |
+| `scopeSpacing`, `scopeStyle` | 12 above the scope bar / glass segmented control filling the field width |
+| `tokenColor`, `selectedTokenColor` | Tertiary system fill / theme accent with white text; 28-point capsule chips |
 
 Apply this through search `style` or theme `search`.
 `PrismSearchStyle.textStyle` sets the editor typography. Input configuration,
