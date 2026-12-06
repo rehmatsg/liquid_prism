@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
@@ -44,13 +45,23 @@ void main() {
               onValueChanged: (_) {},
               children: const {0: Text('Day'), 1: Text('Week')},
             ),
-            const PrismTextField(placeholder: 'Name'),
+            const PrismTextField(label: 'Name'),
             const PrismSearchField(),
             const PrismMenuRegion(
               menu: _menu,
               child: SizedBox.square(
                 dimension: 44,
                 child: Icon(CupertinoIcons.ellipsis, semanticLabel: 'More'),
+              ),
+            ),
+            const PrismMenuRegion(
+              menu: _menu,
+              trigger: PrismMenuTrigger.longPress,
+              child: PrismSurface(
+                child: Padding(
+                  padding: EdgeInsets.all(18),
+                  child: Text('Hold for options'),
+                ),
               ),
             ),
           ],
@@ -63,35 +74,51 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a menu region exposes one labelled button node', (tester) async {
+  testWidgets('a text field is one full-height node that focuses on tap', (
+    tester,
+  ) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
-      _app(
-        Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const PrismMenuRegion(
-                menu: _menu,
-                child: Icon(CupertinoIcons.ellipsis, semanticLabel: 'More'),
-              ),
-              PrismMenuRegion(
-                menu: _menu,
-                trigger: PrismMenuTrigger.longPress,
-                child: PrismButton(label: 'Send', onPressed: () {}),
-              ),
-            ],
+      const CupertinoApp(
+        home: Center(
+          child: SizedBox(
+            width: 360,
+            child: Column(
+              key: ValueKey('fields'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PrismTextField(label: 'Name'),
+                PrismTextField(placeholder: 'Email'),
+                PrismSearchField(),
+              ],
+            ),
           ),
         ),
       ),
     );
-    expect(find.semantics.byLabel('More'), findsOne);
-    expect(
-      tester.getSemantics(find.bySemanticsLabel('More')),
-      isSemantics(label: 'More', isButton: true, hasTapAction: true),
+    Matcher field(String label, {String value = ''}) => isSemantics(
+      label: label,
+      value: value,
+      isTextField: true,
+      hasTapAction: true,
+      size: const Size(360, 48),
+      children: const <Matcher>[],
     );
-    expect(find.semantics.byLabel('Send'), findsOne);
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    expect(
+      tester.getSemantics(find.byKey(const ValueKey('fields'))),
+      isSemantics(children: [field('Name'), field('Email'), field('Search')]),
+    );
+    final node = tester.getSemantics(find.bySemanticsLabel('Name'));
+    node.owner!.performAction(node.id, SemanticsAction.tap);
+    await tester.pump();
+    final editors = find.byType(EditableText);
+    expect(tester.widget<EditableText>(editors.first).focusNode.hasFocus, true);
+    await tester.enterText(editors.at(1), 'maya@example.com');
+    await tester.pump();
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Email')),
+      field('Email', value: 'maya@example.com'),
+    );
     semantics.dispose();
   });
 
@@ -111,11 +138,25 @@ void main() {
               PrismSwitch(label: 'Wi-Fi', value: true, onChanged: (_) {}),
               'Connected',
             ),
+            row(
+              const Expanded(child: PrismTextField(label: 'Name')),
+              'Required',
+            ),
+            row(const Expanded(child: PrismSearchField()), 'Recent'),
           ],
         ),
       ),
     );
-    for (final label in ['Send', 'Draft saved', 'Wi-Fi', 'Connected']) {
+    for (final label in [
+      'Send',
+      'Draft saved',
+      'Wi-Fi',
+      'Connected',
+      'Name',
+      'Required',
+      'Search',
+      'Recent',
+    ]) {
       expect(find.semantics.byLabel(label), findsOne, reason: label);
     }
     semantics.dispose();

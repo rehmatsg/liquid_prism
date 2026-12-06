@@ -45,10 +45,12 @@ For custom motion, put `PrismControlMotion` in small-control styles and
 
 ## Add an action with a popup
 
-Use `PrismButton.menu` or `PrismToolbarItem.menu`. For an existing custom
-trigger, use `PrismMenuRegion` or `prismMenus.show<T>` with its context. Do not
-wrap a menu button in another competing press recognizer. Model menus using
-sections, symbols, submenus and item state; UIKit owns the iOS presentation.
+Use `PrismButton.menu` or `PrismToolbarItem.menu`. Wrap a custom visual that is
+not a control in `PrismMenuRegion`; a control that owns its gesture, such as a
+`PrismButton` whose `onLongPress` opens the menu, uses `PrismMenuRegion.builder`
+or `prismMenus.show<T>` with its context. Do not wrap a menu button in another
+competing press recognizer. Model menus using sections, symbols, submenus and
+item state; UIKit owns the iOS presentation.
 
 Do not add Flutter copies of iOS popups. Test both bridge wire models and the
 Material fallback; native menus require a simulator/device test as well.

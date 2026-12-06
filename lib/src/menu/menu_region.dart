@@ -1,7 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:liquid_prism/src/controls/prism_button.dart';
-import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_anchor.dart';
 import 'package:liquid_prism/src/menu/menu_engine.dart';
@@ -26,7 +24,7 @@ enum PrismMenuAnchorMode {
 
 /// Opens a menu using a region gesture or an existing child handler.
 final class PrismMenuRegion extends StatefulWidget {
-  /// Creates a PrismMenuRegion.
+  /// Makes a non-interactive [child] the trigger and one accessible element.
   const new({
     super.key,
     required this.menu,
@@ -36,7 +34,7 @@ final class PrismMenuRegion extends StatefulWidget {
     this.onSelected,
   }) : builder = null;
 
-  /// Creates a region using the child’s existing activation handler.
+  /// Lets a control that owns its gesture, such as a button, call `show`.
   const new builder({
     super.key,
     required this.menu,
@@ -109,22 +107,21 @@ class _PrismMenuRegionState extends State<PrismMenuRegion> {
   Widget build(BuildContext context) {
     final child = widget.child ?? widget.builder!(context, _show);
     final trigger = widget.trigger;
-    if (trigger == null) {
-      return Listener(onPointerDown: _recordPointer, child: child);
-    }
-    final button = child is PrismButton || child is PrismPressable;
-    final detector = GestureDetector(
-      behavior: .translucent,
-      excludeFromSemantics: button,
-      onTap: trigger == .tap ? _show : null,
-      onLongPress: trigger == .longPress ? _show : null,
-      child: child,
-    );
     return Listener(
       onPointerDown: _recordPointer,
-      child: button
-          ? detector
-          : Semantics(container: true, button: true, child: detector),
+      child: trigger == null
+          ? child
+          : MergeSemantics(
+              child: Semantics(
+                button: trigger == .tap,
+                child: GestureDetector(
+                  behavior: .translucent,
+                  onTap: trigger == .tap ? _show : null,
+                  onLongPress: trigger == .longPress ? _show : null,
+                  child: child,
+                ),
+              ),
+            ),
     );
   }
 }

@@ -316,50 +316,56 @@ class _PrismSearchFieldState extends State<PrismSearchField>
           optics: appearance.optics,
           blur: appearance.blur,
           shape: appearance.shape,
-          child: CupertinoTextField(
-            controller: _controller,
-            focusNode: _node,
-            enabled: widget.enabled,
-            autofocus: widget.autofocus,
-            keyboardType: widget.keyboardType,
-            inputFormatters: widget.inputFormatters,
-            textCapitalization: widget.textCapitalization,
-            autocorrect: widget.autocorrect,
-            enableSuggestions: widget.enableSuggestions,
-            readOnly: widget.readOnly,
-            textAlign: widget.textAlign,
-            onTap: widget.onTap,
-            onEditingComplete: widget.onEditingComplete,
-            onTapOutside: widget.onTapOutside,
-            groupId: widget.groupId,
-            placeholder: widget.placeholder,
-            placeholderStyle: style
-                .copyWith(color: colors.secondaryLabel)
-                .merge(appearance.placeholderStyle),
-            style: style,
-            cursorColor: appearance.cursorColor ?? PrismTheme.tintOf(context),
-            decoration: null,
-            padding: appearance.padding ?? EdgeInsets.zero,
-            textInputAction: widget.textInputAction,
-            onChanged: widget.onChanged,
-            onSubmitted: widget.onSubmitted,
-            prefix:
-                widget.prefix ??
-                Padding(
-                  padding:
-                      appearance.prefixPadding ??
-                      const EdgeInsetsDirectional.only(start: 12, end: 8),
-                  child: ExcludeSemantics(
-                    child: Icon(
-                      CupertinoIcons.search,
-                      size: appearance.iconSize ?? 20 + 1 / 3,
-                      color: appearance.iconColor ?? colors.label,
+          child: Semantics(
+            container: true,
+            child: CupertinoTextField(
+              controller: _controller,
+              focusNode: _node,
+              enabled: widget.enabled,
+              autofocus: widget.autofocus,
+              keyboardType: widget.keyboardType,
+              inputFormatters: widget.inputFormatters,
+              textCapitalization: widget.textCapitalization,
+              autocorrect: widget.autocorrect,
+              enableSuggestions: widget.enableSuggestions,
+              readOnly: widget.readOnly,
+              textAlign: widget.textAlign,
+              onTap: widget.onTap,
+              onEditingComplete: widget.onEditingComplete,
+              onTapOutside: widget.onTapOutside,
+              groupId: widget.groupId,
+              placeholder: widget.placeholder,
+              placeholderStyle: style
+                  .copyWith(color: colors.secondaryLabel)
+                  .merge(appearance.placeholderStyle),
+              style: style,
+              cursorColor: appearance.cursorColor ?? PrismTheme.tintOf(context),
+              decoration: null,
+              padding: appearance.padding ?? EdgeInsets.zero,
+              textInputAction: widget.textInputAction,
+              onChanged: widget.onChanged,
+              onSubmitted: widget.onSubmitted,
+              prefix:
+                  widget.prefix ??
+                  Padding(
+                    padding:
+                        appearance.prefixPadding ??
+                        const EdgeInsetsDirectional.only(start: 12, end: 8),
+                    child: ExcludeSemantics(
+                      child: Icon(
+                        CupertinoIcons.search,
+                        size: appearance.iconSize ?? 20 + 1 / 3,
+                        color: appearance.iconColor ?? colors.label,
+                      ),
                     ),
                   ),
-                ),
-            suffix:
-                widget.suffix ??
-                (widget.suffixBuilder ?? _defaultSuffix)(context, clearButton),
+              suffix:
+                  widget.suffix ??
+                  (widget.suffixBuilder ?? _defaultSuffix)(
+                    context,
+                    clearButton,
+                  ),
+            ),
           ),
         ),
       ),

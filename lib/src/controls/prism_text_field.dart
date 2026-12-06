@@ -297,8 +297,10 @@ class _PrismTextFieldState extends State<PrismTextField> {
       suffix: widget.suffix ?? clear,
     );
     final field = Semantics(
-      label: widget.label ?? widget.placeholder,
-      textField: true,
+      container: true,
+      label:
+          widget.label ??
+          (_controller.text.isEmpty ? null : widget.placeholder),
       child: editor,
     );
     if (plain) {
