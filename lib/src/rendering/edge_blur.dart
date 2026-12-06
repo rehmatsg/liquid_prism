@@ -751,28 +751,6 @@ class _RenderEdgeBlur extends RenderProxyBox {
   }
 }
 
-bool _isolatesBackdrop(Layer layer) {
-  for (Layer? ancestor = layer.parent; ancestor != null;) {
-    final isolating = switch (ancestor) {
-      OpacityLayer(:final alpha) => alpha != null && alpha < 255,
-      ImageFilterLayer() ||
-      ShaderMaskLayer() ||
-      ColorFilterLayer() ||
-      BackdropFilterLayer() => true,
-      ClipRectLayer(:final clipBehavior) ||
-      ClipRRectLayer(:final clipBehavior) ||
-      ClipRSuperellipseLayer(:final clipBehavior) ||
-      ClipPathLayer(
-        :final clipBehavior,
-      ) => clipBehavior == Clip.antiAliasWithSaveLayer,
-      _ => false,
-    };
-    if (isolating) return true;
-    ancestor = ancestor.parent;
-  }
-  return false;
-}
-
 class _EdgeContentLayer extends ContainerLayer {
   _RenderEdgeBlur? blur;
 
@@ -793,7 +771,8 @@ class _EdgeContentLayer extends ContainerLayer {
   @override
   void addToScene(ui.SceneBuilder builder) {
     final owner = blur;
-    final isolated = owner != null && owner.attached && _isolatesBackdrop(this);
+    final isolated =
+        owner != null && owner.attached && isolatingAncestor(this) != null;
     owner?._isolated = isolated;
     if (!isolated || !owner.hasChild || !owner._blurring) {
       if (owner != null && owner.attached) owner._locateOnScreen();
