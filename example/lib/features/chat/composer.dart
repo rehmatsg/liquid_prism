@@ -4,8 +4,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/features/chat/chat_controller.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 
-/// The floating glass card at the bottom of a chat: a growing text field,
-/// attach, mode, voice and send.
+/// A floating composer that grows above its anchored controls.
 class Composer extends StatefulWidget {
   /// Creates the composer for [chat].
   const new({
@@ -30,6 +29,9 @@ class Composer extends StatefulWidget {
   /// The key of the send button.
   static const ValueKey<String> sendKey = ValueKey('composer-send');
 
+  /// The key of the dictation button.
+  static const ValueKey<String> voiceKey = ValueKey('composer-voice');
+
   @override
   State<Composer> createState() => _ComposerState();
 }
@@ -48,165 +50,195 @@ class _ComposerState extends State<Composer> {
     widget.text.clear();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final assistant = _chat.conversation.contact.assistant;
-    return ListenableBuilder(
-      listenable: Listenable.merge([_chat, widget.text]),
-      builder: (context, _) {
-        final hasText = widget.text.text.trim().isNotEmpty;
-        final busy = _chat.busy && assistant;
-        return PrismSurface(
-          shape: const PrismShape.rect(cornerRadius: 28),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.s,
-              Space.xs,
-              Space.s,
-              Space.s,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PrismTextField(
-                  key: Composer.fieldKey,
-                  controller: widget.text,
-                  focusNode: widget.focus,
-                  placeholder: assistant
-                      ? 'Ask anything'
-                      : 'Message ${_chat.conversation.contact.firstName}',
-                  minLines: 1,
-                  maxLines: 6,
-                  textCapitalization: TextCapitalization.sentences,
-                  textInputAction: TextInputAction.newline,
-                  keyboardType: TextInputType.multiline,
-                  style: const PrismTextFieldStyle(
-                    plain: true,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: Space.s,
-                      vertical: Space.s + 2,
-                    ),
-                  ),
-                ),
-                PrismGroup(
-                  child: Row(
-                    children: [
-                      const PrismButton.menu(
-                        label: 'Attach',
-                        style: _round,
-                        menu: PrismMenu(
-                          title: 'Attachments are not part of this demo',
-                          children: [
-                            PrismMenuAction<String>(
-                              id: 'attach-photos',
-                              title: 'Photos',
-                              icon: PrismMenuSfSymbol('photo.on.rectangle'),
-                              enabled: false,
-                            ),
-                            PrismMenuAction<String>(
-                              id: 'attach-camera',
-                              title: 'Camera',
-                              icon: PrismMenuSfSymbol('camera'),
-                              enabled: false,
-                            ),
-                            PrismMenuAction<String>(
-                              id: 'attach-files',
-                              title: 'Files',
-                              icon: PrismMenuSfSymbol('folder'),
-                              enabled: false,
-                            ),
-                          ],
-                        ),
-                        child: Icon(CupertinoIcons.paperclip, size: 18),
-                      ),
-                      const SizedBox(width: Space.s),
-                      Expanded(
-                        child: assistant
-                            ? Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: _ModeChip(chat: _chat),
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                      PrismTooltip(
-                        key: _voice,
-                        message: 'Voice input is not part of this demo',
-                        child: PrismButton.icon(
-                          label: 'Dictate',
-                          icon: const Icon(CupertinoIcons.mic),
-                          style: _round,
-                          onPressed: () => _voice.currentState?.show(),
-                        ),
-                      ),
-                      const SizedBox(width: Space.s),
-                      PrismVisibility(
-                        visible: hasText || busy,
-                        transition: PrismTransition.matchedGeometry,
-                        child: PrismButton.icon(
-                          key: Composer.sendKey,
-                          label: busy ? 'Stop' : 'Send',
-                          icon: Icon(
-                            busy
-                                ? CupertinoIcons.stop_fill
-                                : CupertinoIcons.arrow_up,
-                          ),
-                          variant: PrismButtonVariant.prominent,
-                          style: _round,
-                          onPressed: hasText || busy ? _send : null,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+  static const double _control = Space.tap;
+  static const double _gap = Space.xs + 2;
+  static const _round = PrismButtonStyle(
+    minimumSize: Size.square(_control),
+    maximumSize: Size.square(_control),
+    padding: EdgeInsets.zero,
+    iconSize: 19,
+  );
+
+  bool _needsMoreRoom(BuildContext context, double width) {
+    final draft = widget.text.text;
+    if (draft.isEmpty) return false;
+    final painter = TextPainter(
+      text: TextSpan(text: draft, style: AppText.body),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: width.clamp(0, double.infinity));
+    final wraps = painter.didExceedMaxLines;
+    painter.dispose();
+    return wraps;
   }
 
-  static const _round = PrismButtonStyle(
-    minimumSize: Size.square(36),
-    iconSize: 18,
+  PrismMenu _options(bool assistant) => PrismMenu(
+    children: [
+      if (assistant)
+        PrismMenuSection(
+          title: 'Response Mode',
+          children: [
+            for (final mode in ChatMode.values)
+              PrismMenuAction<ChatMode>(
+                id: 'mode-${mode.name}',
+                title: mode.label,
+                value: mode,
+                icon: PrismMenuSfSymbol(mode.symbol),
+                state: _chat.mode == mode
+                    ? PrismMenuElementState.on
+                    : PrismMenuElementState.off,
+                onSelected: () => _chat.setMode(mode),
+              ),
+          ],
+        ),
+      const PrismMenuSection(
+        title: 'Attachments · Demo',
+        children: [
+          PrismMenuAction<String>(
+            id: 'attach-photos',
+            title: 'Photos',
+            icon: PrismMenuSfSymbol('photo.on.rectangle'),
+            enabled: false,
+          ),
+          PrismMenuAction<String>(
+            id: 'attach-camera',
+            title: 'Camera',
+            icon: PrismMenuSfSymbol('camera'),
+            enabled: false,
+          ),
+          PrismMenuAction<String>(
+            id: 'attach-files',
+            title: 'Files',
+            icon: PrismMenuSfSymbol('folder'),
+            enabled: false,
+          ),
+        ],
+      ),
+    ],
   );
-}
-
-class _ModeChip extends StatelessWidget {
-  const new({required this.chat});
-
-  final ChatController chat;
 
   @override
-  Widget build(BuildContext context) => PrismButton.menu(
-    key: const ValueKey('composer-mode'),
-    label: chat.mode.label,
-    semanticLabel: 'Response mode: ${chat.mode.label}',
-    icon: const Icon(CupertinoIcons.lightbulb),
-    trailingIcon: const Icon(CupertinoIcons.chevron_down),
-    style: const PrismButtonStyle(
-      minimumSize: Size(0, 36),
-      iconSize: 15,
-      spacing: 6,
-      padding: EdgeInsets.symmetric(horizontal: Space.m),
-      textStyle: AppText.subheadline,
-    ),
-    menu: PrismMenu(
-      title: 'Response mode',
-      children: [
-        for (final mode in ChatMode.values)
-          PrismMenuAction<ChatMode>(
-            id: 'mode-${mode.name}',
-            title: mode.label,
-            value: mode,
-            icon: PrismMenuSfSymbol(mode.symbol),
-            state: chat.mode == mode
-                ? PrismMenuElementState.on
-                : PrismMenuElementState.off,
-            onSelected: () => chat.setMode(mode),
-          ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final contact = _chat.conversation.contact;
+    final colors = PrismColors.of(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([_chat, widget.text]),
+      builder: (context, _) => LayoutBuilder(
+        builder: (context, constraints) {
+          final stopping = _chat.busy && contact.assistant;
+          final enabled =
+              stopping || (!_chat.busy && widget.text.text.trim().isNotEmpty);
+          final multiline = _needsMoreRoom(
+            context,
+            constraints.maxWidth - _control * 3 - _gap * 6,
+          );
+          final motion = MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 140);
+          return PrismSurface(
+            shape: const PrismShape.rect(cornerRadius: 28),
+            child: Padding(
+              padding: const EdgeInsets.all(_gap),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: _control),
+                child: Stack(
+                  alignment: AlignmentDirectional.bottomStart,
+                  children: [
+                    Padding(
+                      padding: multiline
+                          ? const EdgeInsets.fromLTRB(
+                              Space.s,
+                              0,
+                              Space.s,
+                              _control + Space.xs,
+                            )
+                          : const EdgeInsetsDirectional.only(
+                              start: _control + _gap,
+                              end: _control * 2 + _gap * 2,
+                            ),
+                      child: PrismTextField(
+                        key: Composer.fieldKey,
+                        controller: widget.text,
+                        focusNode: widget.focus,
+                        placeholder: contact.assistant
+                            ? 'Ask Prism'
+                            : 'Message ${contact.firstName}',
+                        minLines: 1,
+                        maxLines: MediaQuery.sizeOf(context).height < 460
+                            ? 3
+                            : 6,
+                        textCapitalization: TextCapitalization.sentences,
+                        textInputAction: TextInputAction.newline,
+                        keyboardType: TextInputType.multiline,
+                        style: PrismTextFieldStyle(
+                          plain: true,
+                          textStyle: AppText.body,
+                          placeholderStyle: TextStyle(
+                            color: colors.secondaryLabel,
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                        ),
+                      ),
+                    ),
+                    PositionedDirectional(
+                      start: 0,
+                      bottom: 0,
+                      child: PrismButton.menu(
+                        label: contact.assistant
+                            ? 'Attachments and response mode'
+                            : 'Attachments',
+                        style: _round,
+                        menu: _options(contact.assistant),
+                        child: const Icon(CupertinoIcons.plus, size: 19),
+                      ),
+                    ),
+                    PositionedDirectional(
+                      end: 0,
+                      bottom: 0,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          PrismTooltip(
+                            key: _voice,
+                            message: 'Dictation is unavailable in this demo',
+                            child: PrismButton.icon(
+                              key: Composer.voiceKey,
+                              label: 'Dictate',
+                              icon: const Icon(CupertinoIcons.mic),
+                              style: _round,
+                              onPressed: () => _voice.currentState?.show(),
+                            ),
+                          ),
+                          const SizedBox(width: _gap),
+                          PrismButton.icon(
+                            key: Composer.sendKey,
+                            label: stopping ? 'Stop' : 'Send',
+                            icon: AnimatedSwitcher(
+                              duration: motion,
+                              child: Icon(
+                                stopping
+                                    ? CupertinoIcons.stop_fill
+                                    : CupertinoIcons.arrow_up,
+                                key: ValueKey(stopping),
+                              ),
+                            ),
+                            variant: enabled
+                                ? PrismButtonVariant.prominent
+                                : PrismButtonVariant.regular,
+                            style: _round,
+                            onPressed: enabled ? _send : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }

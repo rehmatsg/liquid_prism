@@ -32,7 +32,15 @@ void main() {
     final conversation = app.chats.byId('prism')!;
     final before = conversation.messages.length;
 
-    expect(find.byKey(Composer.sendKey), findsNothing);
+    final send = find.byKey(Composer.sendKey);
+    final mic = find.byKey(Composer.voiceKey);
+    final micPosition = tester.getCenter(mic);
+    final sendPosition = tester.getCenter(send);
+    expect(tester.widget<PrismButton>(send).onPressed, isNull);
+    await tester.enterText(_field, 'Hi');
+    await tester.pump();
+    expect(tester.getCenter(mic), micPosition);
+    expect(tester.getCenter(send), sendPosition);
     await tester.enterText(_field, 'Plan a weekend in Lisbon');
     await tester.pump();
     await tester.tap(find.byKey(Composer.sendKey));
@@ -150,7 +158,11 @@ void main() {
   testWidgets('the info pane shows the conversation settings', (tester) async {
     final app = await pumpApp(tester);
     await _openPinned(tester, 'leo');
-    await tester.tap(find.text('Info'));
+    expect(
+      tester.widget<PrismTitle>(find.byKey(ChatPage.titleKey)).avatar,
+      isNotNull,
+    );
+    await tester.tap(find.bySemanticsLabel('Leo Brandt, Conversation Info'));
     await settle(tester);
     expect(find.byType(ConversationInfo), findsOneWidget);
     expect(find.byType(Composer), findsNothing);
@@ -161,7 +173,7 @@ void main() {
       ),
     );
     expect(app.chats.byId('leo')!.muted, isTrue);
-    await tester.tap(find.text('Chat'));
+    Navigator.of(tester.element(find.byType(ConversationInfo))).pop();
     await settle(tester);
     expect(find.byType(Composer), findsOneWidget);
     expect(tester.takeException(), isNull);

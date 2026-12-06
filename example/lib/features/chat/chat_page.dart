@@ -10,16 +10,8 @@ import 'package:liquid_prism_example/features/chat/chat_thread.dart';
 import 'package:liquid_prism_example/features/chat/composer.dart';
 import 'package:liquid_prism_example/features/chat/conversation_info.dart';
 import 'package:liquid_prism_example/features/chats/conversation_menu.dart';
+import 'package:liquid_prism_example/shared/avatar.dart';
 import 'package:liquid_prism_example/shared/design.dart';
-
-/// The two views of a conversation.
-enum ChatPane {
-  /// The messages and the composer.
-  chat,
-
-  /// Details and settings.
-  info,
-}
 
 /// A conversation: floating glass controls over a thread that scrolls under
 /// them, and a composer card pinned above the keyboard.
@@ -30,8 +22,8 @@ class ChatPage extends StatefulWidget {
   /// The conversation shown.
   final Conversation conversation;
 
-  /// The key of the pane switcher.
-  static const ValueKey<String> paneKey = ValueKey('chat-pane');
+  /// The key of the conversation title button.
+  static const ValueKey<String> titleKey = ValueKey('chat-title');
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -41,7 +33,6 @@ class _ChatPageState extends State<ChatPage> {
   late final ChatController _chat;
   late final _text = TextEditingController(text: widget.conversation.draft);
   final _focus = FocusNode();
-  ChatPane _pane = ChatPane.chat;
 
   @override
   void initState() {
@@ -65,6 +56,18 @@ class _ChatPageState extends State<ChatPage> {
     Navigator.of(context).pushReplacement(
       CupertinoPageRoute<void>(
         builder: (_) => ChatPage(conversation: chats.newAssistantChat()),
+      ),
+    );
+  }
+
+  void _openInfo() {
+    _focus.unfocus();
+    Navigator.of(context).push<void>(
+      CupertinoPageRoute(
+        builder: (context) => PrismScaffold(
+          title: const Text('Conversation Info'),
+          body: ConversationInfo(conversation: widget.conversation),
+        ),
       ),
     );
   }
@@ -110,46 +113,56 @@ class _ChatPageState extends State<ChatPage> {
   @override
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
-    final assistant = widget.conversation.contact.assistant;
+    final contact = widget.conversation.contact;
+    final inline = MediaQuery.sizeOf(context).height < 460;
+    final avatar = ContactAvatar(contact: contact, size: inline ? 24 : 44);
     return PrismScaffold(
       backgroundColor: colors.background,
       navigationBarStyle: const PrismNavigationBarStyle(
         titleAlignment: PrismTitleAlignment.center,
+        titleStyle: TextStyle(fontSize: 15, letterSpacing: -.23),
+      ),
+      title: PrismTitle(
+        key: ChatPage.titleKey,
+        avatar: inline ? null : avatar,
+        leading: inline ? avatar : null,
+        style: const PrismTitleStyle(
+          avatarSize: 44,
+          leadingSize: 24,
+          minHeight: Space.tap,
+          padding: EdgeInsets.symmetric(horizontal: Space.m, vertical: 8),
+        ),
+        semanticLabel: '${contact.name}, Conversation Info',
+        onPressed: _openInfo,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                contact.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: Space.xs),
+            Icon(
+              CupertinoIcons.chevron_forward,
+              size: 10,
+              color: colors.secondaryLabel,
+            ),
+          ],
+        ),
       ),
       toolbar: [
-        PrismToolbarItem.custom(
-          placement: PrismToolbarPlacement.principal,
-          child: PrismSegmentedControl<ChatPane>(
-            key: ChatPage.paneKey,
-            label: 'View',
-            selectedValue: _pane,
-            onValueChanged: (pane) {
-              _focus.unfocus();
-              setState(() => _pane = pane);
-            },
-            style: const PrismSegmentedStyle(
-              variant: PrismSegmentedVariant.glass,
-              sizing: PrismSegmentedSizing.fitLabels,
-            ),
-            children: const {
-              ChatPane.chat: Text('Chat'),
-              ChatPane.info: Text('Info'),
-            },
-          ),
-        ),
-        if (assistant)
-          PrismToolbarGroup(
-            items: [
+        PrismToolbarGroup(
+          items: [
+            if (contact.assistant)
               PrismToolbarItem(
                 key: const ValueKey('chat-new'),
                 icon: const Icon(CupertinoIcons.square_pencil),
                 label: 'New chat',
                 onPressed: _newChat,
               ),
-            ],
-          ),
-        PrismToolbarGroup(
-          items: [
             PrismToolbarItem.menu(
               key: const ValueKey('chat-more'),
               icon: const Icon(CupertinoIcons.ellipsis),
@@ -159,25 +172,20 @@ class _ChatPageState extends State<ChatPage> {
           ],
         ),
       ],
-      bottomBar: _pane == ChatPane.chat
-          ? Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.s),
-              child: Center(
-                heightFactor: 1,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: Space.readable),
-                  child: Composer(chat: _chat, text: _text, focus: _focus),
-                ),
-              ),
-            )
-          : null,
-      body: switch (_pane) {
-        ChatPane.chat => ChatThread(
-          chat: _chat,
-          onSuggestion: (prompt) => _chat.send(prompt),
+      bottomBar: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.s),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: Space.readable),
+            child: Composer(chat: _chat, text: _text, focus: _focus),
+          ),
         ),
-        ChatPane.info => ConversationInfo(conversation: widget.conversation),
-      },
+      ),
+      body: ChatThread(
+        chat: _chat,
+        onSuggestion: (prompt) => _chat.send(prompt),
+      ),
     );
   }
 }

@@ -60,10 +60,7 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
           scaffoldBackgroundColor: colors.groupedBackground,
           textTheme: CupertinoTextThemeData(
             primaryColor: tint,
-            textStyle: AppText.body.copyWith(
-              fontFamily: '.SF Pro Text',
-              color: colors.label,
-            ),
+            textStyle: AppText.body.copyWith(color: colors.label),
           ),
         ),
         builder: (context, child) {

@@ -8,7 +8,6 @@ import 'package:liquid_prism_example/data/replies.dart';
 import 'package:liquid_prism_example/features/chat/assistant_reply.dart';
 import 'package:liquid_prism_example/features/chat/chat_controller.dart';
 import 'package:liquid_prism_example/features/chat/message_views.dart';
-import 'package:liquid_prism_example/shared/avatar.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/empty_state.dart';
 
@@ -148,7 +147,6 @@ class _ChatThreadState extends State<ChatThread> {
                       ),
                       sliver: SliverList.list(
                         children: [
-                          _Header(contact: _chat.conversation.contact),
                           for (final (index, message) in messages.indexed)
                             Padding(
                               key: ValueKey(message.id),
@@ -205,43 +203,13 @@ class _ChatThreadState extends State<ChatThread> {
   };
 
   static double _gap(List<Message> messages, int index) {
-    if (index == 0) return Space.xl;
+    if (index == 0) return Space.m;
     final same = messages[index - 1].sender == messages[index].sender;
     if (messages[index].sender == Sender.assistant ||
         messages[index - 1].sender == Sender.assistant) {
       return Space.xl;
     }
     return same ? Space.xs : Space.m;
-  }
-}
-
-class _Header extends StatelessWidget {
-  const new({required this.contact});
-
-  final Contact contact;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = PrismColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.s),
-      child: Column(
-        children: [
-          ContactAvatar(contact: contact, size: 64),
-          const SizedBox(height: Space.s),
-          Text(
-            contact.name,
-            style: AppText.headline.copyWith(color: colors.label),
-          ),
-          Text(
-            contact.assistant
-                ? 'Replies are simulated on this device'
-                : 'Today',
-            style: AppText.footnote.copyWith(color: colors.secondaryLabel),
-          ),
-        ],
-      ),
-    );
   }
 }
 

@@ -35,81 +35,96 @@ abstract final class Space {
 abstract final class AppText {
   /// Large page titles.
   static const largeTitle = TextStyle(
+    fontFamily: 'CupertinoSystemDisplay',
     fontSize: 34,
     fontWeight: FontWeight.w700,
     letterSpacing: .4,
-    height: 1.2,
+    height: 41 / 34,
   );
 
   /// Prominent headings inside content.
   static const title1 = TextStyle(
+    fontFamily: 'CupertinoSystemDisplay',
     fontSize: 28,
     fontWeight: FontWeight.w700,
-    letterSpacing: .36,
-    height: 1.2,
+    letterSpacing: .38,
+    height: 34 / 28,
   );
 
   /// Section headings inside content.
   static const title2 = TextStyle(
+    fontFamily: 'CupertinoSystemDisplay',
     fontSize: 22,
     fontWeight: FontWeight.w700,
     letterSpacing: -.26,
-    height: 1.27,
+    height: 28 / 22,
   );
 
   /// Minor headings.
   static const title3 = TextStyle(
+    fontFamily: 'CupertinoSystemText',
     fontSize: 20,
     fontWeight: FontWeight.w600,
     letterSpacing: -.45,
-    height: 1.25,
+    height: 25 / 20,
   );
 
   /// Emphasized body text.
   static const headline = TextStyle(
+    fontFamily: 'CupertinoSystemText',
     fontSize: 17,
     fontWeight: FontWeight.w600,
     letterSpacing: -.43,
-    height: 1.29,
+    height: 22 / 17,
   );
 
   /// Body text.
   static const body = TextStyle(
+    fontFamily: 'CupertinoSystemText',
     fontSize: 17,
     letterSpacing: -.43,
-    height: 1.29,
+    height: 22 / 17,
   );
 
   /// Body text set for comfortable reading of long passages.
   static const reading = TextStyle(
+    fontFamily: 'CupertinoSystemText',
     fontSize: 17,
     letterSpacing: -.43,
-    height: 1.41,
+    height: 24 / 17,
   );
 
   /// Secondary body text.
   static const callout = TextStyle(
+    fontFamily: 'CupertinoSystemText',
     fontSize: 16,
     letterSpacing: -.31,
-    height: 1.31,
+    height: 21 / 16,
   );
 
   /// Supporting text under titles.
   static const subheadline = TextStyle(
+    fontFamily: 'CupertinoSystemText',
     fontSize: 15,
     letterSpacing: -.23,
-    height: 1.33,
+    height: 20 / 15,
   );
 
   /// Footnotes and timestamps.
   static const footnote = TextStyle(
+    fontFamily: 'CupertinoSystemText',
     fontSize: 13,
     letterSpacing: -.08,
-    height: 1.38,
+    height: 18 / 13,
   );
 
   /// The smallest legible labels.
-  static const caption = TextStyle(fontSize: 12, height: 1.33);
+  static const caption = TextStyle(
+    fontFamily: 'CupertinoSystemText',
+    fontSize: 12,
+    letterSpacing: 0,
+    height: 16 / 12,
+  );
 }
 
 /// Surface colors the package palette leaves to the app.
