@@ -806,9 +806,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       controlRowHeight,
       _animateTitleHeight(
         targetTitleRowHeight,
-        immediate:
-            MediaQuery.disableAnimationsOf(context) ||
-            inlineTitle is! PrismTitle,
+        immediate: prismReducedMotionOf(context) || inlineTitle is! PrismTitle,
       ),
     );
     final expandedHeight = expandedTitle == null
@@ -946,7 +944,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               ? PrismPresence(
                   progress: AlwaysStoppedAnimation(opacity),
                   contentBlur: titleBlur,
-                  materialize: !MediaQuery.disableAnimationsOf(context),
+                  materialize: !prismReducedMotionOf(context),
                   child: moved,
                 )
               : PrismContentPresence(
