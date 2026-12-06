@@ -9,7 +9,8 @@
 // GPU_BENCH_SHOTS: write gpu_bench_<scene>_<PRISM_EXP>.png to the temp
 // folder instead of timing.
 //
-// The ax-<setting>-<appearance>-<backdrop> scenarios lay out bars and
+// The ax-<setting>-<appearance>-<backdrop> scenarios (base, rt for Reduce
+// Transparency, ic for Increase Contrast) lay out bars and
 // controls over the backdrops of the native accessibility captures
 // (research/specs/native_accessibility_display.md) and print each element's
 // rectangle as AX_RECT lines; they are for GPU_BENCH_SHOTS, not timing.
@@ -24,11 +25,18 @@ import 'package:liquid_prism/liquid_prism.dart';
 final _scene = ValueNotifier<_Scenario>(_scenarios.first);
 
 class _Scenario {
-  const _Scenario(this.name, this.dark, this.build, {this.reduceTransparency});
+  const _Scenario(
+    this.name,
+    this.dark,
+    this.build, {
+    this.reduceTransparency,
+    this.highContrast = false,
+  });
   final String name;
   final bool dark;
   final Widget Function() build;
   final bool? reduceTransparency;
+  final bool highContrast;
 }
 
 final _scenarios = <_Scenario>[
@@ -48,7 +56,7 @@ final _scenarios = <_Scenario>[
   _Scenario('split8', true, () => _grid(8, 104, 48, split: true)),
   _Scenario('cards3', true, () => _grid(3, 354, 120, radius: 28)),
   _Scenario('bars4', true, () => _grid(4, 370, 64)),
-  for (final setting in ['base', 'rt'])
+  for (final setting in ['base', 'rt', 'ic'])
     for (final dark in [false, true])
       for (final backdrop in ['stripes', 'white', 'black'])
         _Scenario(
@@ -56,6 +64,7 @@ final _scenarios = <_Scenario>[
           dark,
           () => _AxPanel(backdrop),
           reduceTransparency: setting == 'rt' ? true : null,
+          highContrast: setting == 'ic',
         ),
 ];
 
@@ -383,13 +392,18 @@ class _App extends StatelessWidget {
       return CupertinoApp(
         debugShowCheckedModeBanner: false,
         theme: CupertinoThemeData(brightness: brightness),
-        builder: (context, child) => PrismTheme(
-          data: PrismThemeData(
-            brightness: brightness,
-            glass: PrismGlass.regular,
-            reduceTransparency: scene.reduceTransparency,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(highContrast: scene.highContrast),
+          child: PrismTheme(
+            data: PrismThemeData(
+              brightness: brightness,
+              glass: PrismGlass.regular,
+              reduceTransparency: scene.reduceTransparency,
+            ),
+            child: child!,
           ),
-          child: child!,
         ),
         home: scene.name.startsWith('ax-')
             ? scene.build()
