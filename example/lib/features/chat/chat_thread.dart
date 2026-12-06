@@ -10,7 +10,7 @@ import 'package:liquid_prism_example/features/chat/chat_controller.dart';
 import 'package:liquid_prism_example/features/chat/message_views.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/empty_state.dart';
-import 'package:liquid_prism_example/shared/fold_layout.dart';
+import 'package:liquid_prism_example/shared/page_layout.dart';
 
 /// The messages of a conversation, oldest at the top.
 ///
@@ -19,11 +19,19 @@ import 'package:liquid_prism_example/shared/fold_layout.dart';
 /// and new ones arrive at the bottom. The list follows the newest message
 /// while the reader is at the bottom, and offers a button back when not.
 class ChatThread extends StatefulWidget {
-  /// Creates the thread for [chat].
-  const new({super.key, required this.chat, required this.onSuggestion});
+  /// Creates the thread for [chat], laid out in [layout].
+  const new({
+    super.key,
+    required this.chat,
+    required this.layout,
+    required this.onSuggestion,
+  });
 
   /// The conversation's controller.
   final ChatController chat;
+
+  /// The conversation's page layout, shared with its composer.
+  final PageLayout layout;
 
   /// Called with a suggested prompt from the empty state.
   final ValueChanged<String> onSuggestion;
@@ -115,6 +123,7 @@ class _ChatThreadState extends State<ChatThread> {
   @override
   Widget build(BuildContext context) {
     final insets = MediaQuery.paddingOf(context);
+    final layout = widget.layout;
     return ListenableBuilder(
       listenable: _chat,
       builder: (context, _) {
@@ -122,82 +131,81 @@ class _ChatThreadState extends State<ChatThread> {
         if (messages.isEmpty && !_chat.busy) {
           return _Empty(
             contact: _chat.conversation.contact,
+            layout: layout,
             onSuggestion: widget.onSuggestion,
           );
         }
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final pane = showcasePane(context, constraints.biggest, insets);
-            final side = math.max(
-              Space.page,
-              (pane.width - Space.readable) / 2,
-            );
-            return Stack(
-              children: [
-                CustomScrollView(
-                  key: ChatThread.scrollKey,
-                  controller: _scroll,
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  slivers: [
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(
-                        pane.left + side,
-                        insets.top,
-                        constraints.maxWidth - pane.right + side,
-                        insets.bottom + Space.l,
-                      ),
-                      sliver: SliverList.list(
-                        children: [
-                          for (final (index, message) in messages.indexed)
-                            Padding(
-                              key: ValueKey(message.id),
-                              padding: EdgeInsets.only(
-                                top: _gap(messages, index),
+        return Stack(
+          children: [
+            CustomScrollView(
+              key: ChatThread.scrollKey,
+              controller: _scroll,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.only(
+                    top: insets.top,
+                    bottom: insets.bottom + Space.l,
+                  ),
+                  sliver: SliverPageColumn(
+                    layout: layout,
+                    slivers: [
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.page,
+                        ),
+                        sliver: SliverList.list(
+                          children: [
+                            for (final (index, message) in messages.indexed)
+                              Padding(
+                                key: ValueKey(message.id),
+                                padding: EdgeInsets.only(
+                                  top: _gap(messages, index),
+                                ),
+                                child: MessageEntrance(
+                                  animate: _chat.isFresh(message),
+                                  child: _message(message),
+                                ),
                               ),
-                              child: MessageEntrance(
-                                animate: _chat.isFresh(message),
-                                child: _message(message),
+                            if (_chat.typing)
+                              Padding(
+                                padding: const EdgeInsets.only(top: Space.m),
+                                child: TypingIndicator(
+                                  bubble: !_chat.conversation.contact.assistant,
+                                ),
                               ),
-                            ),
-                          if (_chat.typing)
-                            Padding(
-                              padding: const EdgeInsets.only(top: Space.m),
-                              child: TypingIndicator(
-                                bubble: !_chat.conversation.contact.assistant,
-                              ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                PositionedDirectional(
-                  end:
-                      (Directionality.of(context) == TextDirection.ltr
-                          ? constraints.maxWidth - pane.right
-                          : pane.left) +
-                      Space.l,
-                  bottom: insets.bottom + Space.s,
-                  child: ValueListenableBuilder<bool>(
-                    valueListenable: _away,
-                    builder: (context, away, _) => PrismVisibility(
-                      visible: away,
-                      child: PrismButton.icon(
-                        key: ChatThread.jumpKey,
-                        label: 'Scroll to latest message',
-                        icon: const Icon(CupertinoIcons.chevron_down),
-                        onPressed: () {
-                          _following = true;
-                          _toBottom(animate: true);
-                        },
-                      ),
-                    ),
+                    ],
                   ),
                 ),
               ],
-            );
-          },
+            ),
+            PositionedDirectional(
+              end:
+                  (Directionality.of(context) == TextDirection.ltr
+                      ? layout.size.width - layout.column.right
+                      : layout.column.left) +
+                  Space.l,
+              bottom: insets.bottom + Space.s,
+              child: ValueListenableBuilder<bool>(
+                valueListenable: _away,
+                builder: (context, away, _) => PrismVisibility(
+                  visible: away,
+                  child: PrismButton.icon(
+                    key: ChatThread.jumpKey,
+                    label: 'Scroll to latest message',
+                    icon: const Icon(CupertinoIcons.chevron_down),
+                    onPressed: () {
+                      _following = true;
+                      _toBottom(animate: true);
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
@@ -220,28 +228,29 @@ class _ChatThreadState extends State<ChatThread> {
 }
 
 class _Empty extends StatelessWidget {
-  const new({required this.contact, required this.onSuggestion});
+  const new({
+    required this.contact,
+    required this.layout,
+    required this.onSuggestion,
+  });
 
   final Contact contact;
+  final PageLayout layout;
   final ValueChanged<String> onSuggestion;
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    final pane = showcasePane(context, media.size, media.padding);
-    final fold = showcaseFold(context, Axis.horizontal);
-    final bottom = fold == null || fold.top <= pane.top + 120
-        ? pane.bottom
-        : math.min(pane.bottom, fold.top);
+    final insets = MediaQuery.paddingOf(context);
+    final height = layout.size.height;
+    final top = insets.top;
+    final fold = layout.horizontalHinge;
+    final bottom = fold == null || fold.top <= top + 120
+        ? height - insets.bottom
+        : math.min(height - insets.bottom, fold.top);
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        pane.left,
-        pane.top,
-        media.size.width - pane.right,
-        media.size.height - bottom,
-      ),
+      padding: layout.columnMargins.copyWith(top: top, bottom: height - bottom),
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: math.max(0, bottom - pane.top)),
+        constraints: BoxConstraints(minHeight: math.max(0, bottom - top)),
         child: Center(
           child: EmptyState(
             icon: contact.assistant
