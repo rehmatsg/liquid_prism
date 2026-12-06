@@ -273,6 +273,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
               (railRight - math.min(railRight, size.width - sidebarWidth)) *
                   occupied
         : railRight;
+    final pageLeft = sidebar == AxisDirection.left
+        ? sidebarWidth * occupied
+        : 0.0;
+    final pageRight = sidebar == AxisDirection.right
+        ? size.width - sidebarWidth * occupied
+        : size.width;
     final barRow = topBar ? titleRowHeight + contentPadding.bottom : 0.0;
     final lead = expandedHeight > 0 ? expandedLead : 0.0;
     final expanded = expandedHeight + lead;
@@ -406,13 +412,10 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       layoutChild(
         _Slot.scrollEdge,
         BoxConstraints.tight(
-          Size(
-            math.max<double>(0, contentRight - contentLeft),
-            math.max<double>(0, height),
-          ),
+          Size(pageRight - pageLeft, math.max<double>(0, height)),
         ),
       );
-      positionChild(_Slot.scrollEdge, Offset(contentLeft, 0));
+      positionChild(_Slot.scrollEdge, Offset(pageLeft, 0));
     }
     if (hasChild(_Slot.accessory)) {
       refreshHeaderBottom = math.max(
@@ -636,13 +639,10 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         layoutChild(
           _Slot.bottomScrollEdge,
           BoxConstraints.tight(
-            Size(
-              math.max<double>(0, contentRight - contentLeft),
-              size.height - barTop,
-            ),
+            Size(pageRight - pageLeft, size.height - barTop),
           ),
         );
-        positionChild(_Slot.bottomScrollEdge, Offset(contentLeft, barTop));
+        positionChild(_Slot.bottomScrollEdge, Offset(pageLeft, barTop));
       }
     } else {
       bottomBarExtent.value = 0;
