@@ -95,7 +95,7 @@ class PrismSliverAppBar extends StatelessWidget {
   Widget _build(BuildContext context, PrismSystemChromeData? system) {
     final media = MediaQuery.of(context);
     final systemPlacement = prismSystemChromePlacement(
-      media.viewPadding,
+      PrismChrome.viewPaddingOf(context),
       system,
     );
     final rail = (PrismScaffold.placementOf(context) ?? systemPlacement).isRail;

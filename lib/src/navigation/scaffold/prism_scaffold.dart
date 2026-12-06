@@ -178,7 +178,7 @@ class PrismScaffold extends StatefulWidget {
     BuildContext context, {
     PrismChromePlacement? placement,
   }) {
-    final padding = MediaQuery.viewPaddingOf(context);
+    final padding = PrismChrome.viewPaddingOf(context);
     return _ChromeLayout.withRail(
       padding,
       placement ??
@@ -290,7 +290,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   ({double target, double height, PrismScrollEdgeStyle style}) _compactEdge(
     BuildContext context,
-    MediaQueryData media, {
+    EdgeInsets viewPadding, {
     required bool statusBarAboveContent,
   }) {
     final island = SystemChromeListener.instance.island.value;
@@ -298,7 +298,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         ? 0.0
         : island != null
         ? island.bottom + math.max(0.0, island.top)
-        : media.viewPadding.top;
+        : viewPadding.top;
     final extension = math.min(
       PrismScrollEdgeStyle.resolve(context, widget.scrollEdgeStyle).extension ??
           PrismScrollEdgeStyle.defaultExtension,
@@ -465,16 +465,17 @@ class _PrismScaffoldState extends State<PrismScaffold>
       return _build(context, system, addFeatures: addFeatures);
     }
     final media = MediaQuery.of(context);
+    final viewPadding = PrismChrome.viewPaddingOf(context);
     // A sheet builds the same tree with or without a rail, so a fold that
     // adds or removes the rail keeps the page's state.
     return LayoutBuilder(
       builder: (context, constraints) {
         final clear =
-            prismSystemChromePlacement(media.viewPadding, system).isRail &&
+            prismSystemChromePlacement(viewPadding, system).isRail &&
             prismSheetClearsRail(
               sheetWidth: constraints.maxWidth,
               windowWidth: media.size.width,
-              viewPadding: media.viewPadding,
+              viewPadding: viewPadding,
             );
         return MediaQuery(
           data: clear
@@ -502,11 +503,15 @@ class _PrismScaffoldState extends State<PrismScaffold>
     bool clearOfRail = false,
   }) {
     final media = MediaQuery.of(context);
+    final inherited = PrismChrome.viewPaddingOf(context);
+    final viewPadding = clearOfRail
+        ? inherited.copyWith(left: 0, right: 0)
+        : inherited;
     final resolved =
         widget.placement ??
         (clearOfRail
             ? PrismChromePlacement.bottom
-            : prismSystemChromePlacement(media.viewPadding, system));
+            : prismSystemChromePlacement(viewPadding, system));
     final rail = resolved.isRail;
     final explicitDock = switch (widget.tabBarPlacement) {
       PrismTabBarPlacement.bottom ||
@@ -547,7 +552,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       for (final region in system?.occlusions ?? const <PrismReservedRegion>[])
         if (region.active) region.frame,
     ];
-    final padding = _ChromeLayout.withRail(media.viewPadding, resolved);
+    final padding = _ChromeLayout.withRail(viewPadding, resolved);
     final actionsTop = _ChromeLayout.railActionsTop(
       media.size,
       padding,
@@ -680,7 +685,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         : const <DisplayFeature>[];
     final top = widget.sheet
         ? _ChromeLayout._sheetTop
-        : math.max(media.viewPadding.top, _ChromeLayout._minimumTop);
+        : math.max(viewPadding.top, _ChromeLayout._minimumTop);
     final merged =
         (PrismTheme.of(context).navigationBar ??
                 const PrismNavigationBarStyle())
@@ -690,7 +695,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         !rail &&
         (clearOfRail ||
             corner != null ||
-            prismSystemChromePlacement(media.viewPadding, system).isRail);
+            prismSystemChromePlacement(viewPadding, system).isRail);
     final titles = PrismNavigationTitles(
       title: suppliedTitle,
       largeTitle: rail && principal.isNotEmpty ? null : widget.largeTitle,
@@ -846,11 +851,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
         expandedTitle != null;
     final compactEdge = _compactEdge(
       context,
-      media,
+      viewPadding,
       statusBarAboveContent:
           !widget.sheet &&
           corner == null &&
-          !(system?.hasVerticalBar ?? (rail && media.viewPadding.top == 0)),
+          !(system?.hasVerticalBar ?? (rail && viewPadding.top == 0)),
     );
 
     final compactWhenHidden =
@@ -1068,6 +1073,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               id: _Slot.body,
               child: PrismChrome(
                 placement: resolved,
+                viewPadding: viewPadding,
                 child: _InsetBody(
                   consumeKeyboard: widget.resizeToAvoidBottomInset,
                   ownsScrollView: widget.slivers != null,
@@ -1374,6 +1380,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 child: PrismGroupMembers(
                   child: PrismChrome(
                     placement: resolved,
+                    viewPadding: viewPadding,
                     axis: verticalTabs ? Axis.vertical : Axis.horizontal,
                     child: tabBar,
                   ),
@@ -1417,7 +1424,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               top: 0,
               left: 0,
               right: 0,
-              height: math.max<double>(1, media.viewPadding.top),
+              height: math.max<double>(1, viewPadding.top),
               child: MetaData(
                 key: _statusBarKey,
                 behavior: HitTestBehavior.translucent,

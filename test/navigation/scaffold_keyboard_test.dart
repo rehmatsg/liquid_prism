@@ -35,6 +35,7 @@ void main() {
     final bodyContext = tester.element(find.byType(Scaffold).last);
     expect(MediaQuery.viewInsetsOf(bodyContext).bottom, 0);
     expect(MediaQuery.paddingOf(bodyContext).bottom, 200);
+    expect(MediaQuery.viewPaddingOf(bodyContext).bottom, 200);
     final once = tester.getRect(find.byKey(const Key('remaining'))).bottom;
     expect(once, 400);
     await mount(false);

@@ -763,7 +763,8 @@ measurements](../research/specs/native_adaptive_layout.md) record the native fra
 
 The body receives `MediaQuery.padding` that includes the space the chrome
 covers plus 16 points below the top bar's capsules, so scroll views keep
-content clear while it still shows through the glass. When the device is partly folded, the fold reaches the body as a
+content clear while it still shows through the glass. Its `viewPadding` is at
+least as large, so `SafeArea(maintainBottomViewPadding: true)` clears the bars too. When the device is partly folded, the fold reaches the body as a
 `MediaQuery.displayFeatures` entry; `DisplayFeatureSubScreen` keeps content out
 of it. Read `PrismScaffold.placementOf(context)` to adapt your own layout.
 For overlays outside the body, such as a sheet's drag handle, use

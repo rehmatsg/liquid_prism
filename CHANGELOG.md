@@ -15,6 +15,7 @@
 - Fallback menu rows with a checkmark now report their checked or mixed state to TalkBack and VoiceOver, and rows in a `singleSelection` section or submenu are announced as one exclusive group. The fallback menu now opens on the root navigator and converts its anchor into the root overlay's own coordinates, so a menu opened inside a nested navigator, or in an app that does not fill the screen from its top-left corner, is no longer clipped or misplaced.
 - A menu opened by `PrismButton.menu`, `PrismToolbarItem.menu` or `PrismMenuRegion`, native or the Flutter fallback, now closes when that widget is removed, for example when its route is popped while the menu is open, and its action callbacks no longer run afterwards. A menu opened by another widget stays open, even if the removed one was still waiting for its own menu to appear. Menus opened with `prismMenus.show` are unchanged.
 - Keep the `PrismScaffold` body mounted when `tabBar` or `backgroundColor` switches between null and a value, so scroll positions and state in the body survive.
+- Include the bars a `PrismScaffold` covers in its body's `MediaQuery.viewPadding`, not only `padding`, so `viewPadding` is never smaller than `padding` and `SafeArea(maintainBottomViewPadding: true)` clears the tab bar. `PrismScaffold.contentInsetsOf` and nested Prism chrome still use the physical safe insets.
 
 ## 1.3.0
 
