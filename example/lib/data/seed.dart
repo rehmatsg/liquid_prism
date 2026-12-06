@@ -42,6 +42,23 @@ List<Conversation> seedConversations(DateTime now) {
       'maya',
       const Duration(minutes: 12),
       [
+        (
+          Sender.them,
+          'The ferry was a good call. Best view of the bridge yet.',
+        ),
+        (Sender.me, 'Told you! Did you get the fog rolling in?'),
+        (
+          Sender.them,
+          'Whole roll of it. I’m dropping the film off tomorrow morning.',
+        ),
+        (Sender.me, 'Save me the one with the gulls.'),
+        (Sender.them, 'Already set aside. It’s going on your fridge.'),
+        (Sender.me, 'Dinner this week? I owe you for the tickets.'),
+        (
+          Sender.them,
+          'Thursday works. That noodle place by the pier, if we can get in.',
+        ),
+        (Sender.me, 'I’ll book it for seven.'),
         (Sender.them, 'Are we still on for the market on Saturday?'),
         (Sender.me, 'Yes! Nine at the north gate?'),
         (

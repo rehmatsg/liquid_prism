@@ -103,6 +103,33 @@ struct Toggles: View {
     }
 }
 
+struct Margins: View {
+    @State private var report = ""
+    var body: some View {
+        NavigationStack {
+            List {
+                Section { Text(report).font(.caption.monospaced()) }
+                Section { ForEach(0..<30, id: \.self) { Text("Row \($0)") } }
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.large)
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(600))
+            guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+                  let window = scene.windows.first, let root = window.rootViewController else { return }
+            func find(_ view: UIView) -> UINavigationBar? {
+                if let bar = view as? UINavigationBar { return bar }
+                for child in view.subviews { if let bar = find(child) { return bar } }
+                return nil
+            }
+            let bar = find(window)
+            report = "window \(window.bounds.size)\nroot margins \(root.view.directionalLayoutMargins)\nsystem min \(root.systemMinimumLayoutMargins)\nbar frame \(bar?.frame ?? .zero)\nbar margins \(bar?.directionalLayoutMargins ?? .zero)\nsafe \(window.safeAreaInsets)"
+        }
+    }
+}
+
 struct Bars: View {
     let variant = arg("--variant") ?? "confirm"
     var body: some View {
@@ -326,6 +353,7 @@ struct StateProbeApp: App {
         WindowGroup {
             switch arg("--scene") ?? "controls" {
             case "bars": Bars()
+            case "margins": Margins()
             case "kitticks": ZStack { Backdrop().ignoresSafeArea(); KitTicks() }
             case "kitwells": ZStack { Backdrop().ignoresSafeArea(); KitWells() }
             case "kitbuttons": ZStack { Backdrop().ignoresSafeArea(); KitButtons() }

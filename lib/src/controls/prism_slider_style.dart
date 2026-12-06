@@ -20,6 +20,7 @@ class PrismSliderStyle {
     this.thumbColor,
     this.tickColor,
     this.showTicks,
+    this.valueLabelSpacing,
     this.trackShape,
     this.lens,
     this.haptics,
@@ -37,6 +38,10 @@ class PrismSliderStyle {
        assert(
          heldScale == null || heldScale >= 1,
          'Held scale must be at least 1.',
+       ),
+       assert(
+         valueLabelSpacing == null || valueLabelSpacing >= 0,
+         'Value label spacing must not be negative.',
        );
 
   /// Preferred width before scaling.
@@ -69,8 +74,11 @@ class PrismSliderStyle {
   /// Tick mark color; defaults to the palette's opaque separator.
   final Color? tickColor;
 
-  /// Whether a stepped slider draws a tick for every value; native default off.
+  /// Whether the slider draws ticks; null draws only explicit ticks.
   final bool? showTicks;
+
+  /// Gap between the track and each value label before scaling.
+  final double? valueLabelSpacing;
 
   /// Contour shape of the track.
   final PrismShape? trackShape;
@@ -97,6 +105,7 @@ class PrismSliderStyle {
     Color? thumbColor,
     Color? tickColor,
     bool? showTicks,
+    double? valueLabelSpacing,
     PrismShape? trackShape,
     PrismLensStyle? lens,
     bool? haptics,
@@ -113,6 +122,7 @@ class PrismSliderStyle {
     thumbColor: thumbColor ?? this.thumbColor,
     tickColor: tickColor ?? this.tickColor,
     showTicks: showTicks ?? this.showTicks,
+    valueLabelSpacing: valueLabelSpacing ?? this.valueLabelSpacing,
     trackShape: trackShape ?? this.trackShape,
     lens: lens ?? this.lens,
     haptics: haptics ?? this.haptics,
@@ -134,6 +144,7 @@ class PrismSliderStyle {
           thumbColor: other.thumbColor ?? thumbColor,
           tickColor: other.tickColor ?? tickColor,
           showTicks: other.showTicks ?? showTicks,
+          valueLabelSpacing: other.valueLabelSpacing ?? valueLabelSpacing,
           trackShape: other.trackShape ?? trackShape,
           lens: lens == null && other.lens == null
               ? null
@@ -159,6 +170,7 @@ class PrismSliderStyle {
           other.thumbColor == thumbColor &&
           other.tickColor == tickColor &&
           other.showTicks == showTicks &&
+          other.valueLabelSpacing == valueLabelSpacing &&
           other.trackShape == trackShape &&
           other.lens == lens &&
           other.haptics == haptics &&
@@ -177,6 +189,7 @@ class PrismSliderStyle {
     thumbColor,
     tickColor,
     showTicks,
+    valueLabelSpacing,
     trackShape,
     lens,
     haptics,

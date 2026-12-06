@@ -180,9 +180,8 @@ class VariantBlock extends StatelessWidget {
 /// A whole page laid out at [size] and scaled to fit the preview, so a
 /// scaffold can be shown as if on its own window.
 ///
-/// The window has its own size and safe area and no hinge. A scaffold in it
-/// still inherits the host page's rail, which no public API can reset, so
-/// it passes [placement] to keep its bars where a standalone window would.
+/// The window has its own size and safe area, no hinge and no system chrome:
+/// a [PrismSystemChromeScope] keeps the host page's rail out of it.
 class PreviewWindow extends StatelessWidget {
   /// Creates a preview window.
   const new({
@@ -201,9 +200,6 @@ class PreviewWindow extends StatelessWidget {
   /// The safe-area padding the page sees.
   final EdgeInsets padding;
 
-  /// The chrome placement of the page's scaffold.
-  static const PrismChromePlacement placement = PrismChromePlacement.bottom;
-
   @override
   Widget build(BuildContext context) => AspectRatio(
     aspectRatio: size.aspectRatio,
@@ -220,7 +216,7 @@ class PreviewWindow extends StatelessWidget {
               viewInsets: EdgeInsets.zero,
               displayFeatures: const [],
             ),
-            child: child,
+            child: PrismSystemChromeScope(child: child),
           ),
         ),
       ),
