@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
+import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 
 @internal
@@ -37,7 +38,7 @@ final class NavigationBarRow {
   static const edge = 16.0;
   static const titleGutter = 16.0;
   static const controlGap = 12.0;
-  static const groupGap = 8.0;
+  static const double groupGap = prismToolbarGroupSpacing;
   static const minimumTop = 24.0;
   static const sheetTop = 16.0;
 

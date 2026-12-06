@@ -1083,7 +1083,7 @@ inside the shared capsule. The effect applies to standard icon and text actions
 on full pages. Reduce Motion disables the glass flight.
 
 Several capsules in one bar are one `PrismToolbar`, with typed content
-laid out with style `groupSpacing` (default 8) between them. An empty group can
+laid out with style `groupSpacing` (default 12) between them. An empty group can
 reserve its place in the content list while its capsule is hidden:
 
 ```dart

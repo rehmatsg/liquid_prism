@@ -1737,7 +1737,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         gap = 0;
       } else if (entry is PrismToolbarItem) {
         length += gap + (entry.width ?? 48);
-        gap = theme.groupSpacing ?? 8;
+        gap = theme.groupSpacing ?? prismToolbarGroupSpacing;
       } else if (entry is PrismToolbarGroup && entry.items.isNotEmpty) {
         final style = theme.merge(entry.style);
         final extent = style.height ?? 48;
@@ -1755,7 +1755,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
             vertical: true,
           );
         }
-        gap = theme.groupSpacing ?? 8;
+        gap = theme.groupSpacing ?? prismToolbarGroupSpacing;
       }
     }
     return length;

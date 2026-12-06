@@ -156,7 +156,7 @@ else white. These match native `.glassProminent` and `role: .confirm` bar items
 on iOS 27.1: a 48-point circle on the rail, system blue fill, white glyph and
 the same gap as between two ordinary groups (`research/probes/native_state_probe`,
 scene `bars`). Style `groupSpacing` defaults
-to 8 between capsules. `itemTransition` defaults to `PrismTransition.materialize`;
+to 12 between capsules. `itemTransition` defaults to `PrismTransition.materialize`;
 `itemTransitionStyle` overrides its springs and blur. Badge colors/typography
 are listed below.
 

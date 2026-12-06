@@ -1772,7 +1772,7 @@ void main() {
       final toggle = tester.getRect(find.bySemanticsLabel('Show sidebar'));
       final pill = tester.getRect(find.byKey(const ValueKey('pill')));
       expect(toggle.right, 951 - 20);
-      expect(pill.right, toggle.left - 8);
+      expect(pill.right, toggle.left - 12);
       expect(
         tester.getRect(find.text('Inbox')).right,
         lessThanOrEqualTo(pill.left - 12),
