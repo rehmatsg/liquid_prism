@@ -604,7 +604,11 @@ class PrismGroupData {
       final frost = member.frostLayer;
       final blur = member.blurPass;
       final sigma = member.fillSigma;
-      if (frost == null || (blur == null && sigma == null)) continue;
+      if (frost == null ||
+          member.recipe.presence == 0 ||
+          (blur == null && sigma == null)) {
+        continue;
+      }
       final contour = member.shape
           .path(member.size)
           .transform(entry.value.storage);
