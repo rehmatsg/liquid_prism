@@ -10,7 +10,6 @@ import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/menu/menu_event.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
-import 'package:material_ui/material_ui.dart' show Theme;
 
 /// Owns menu sessions, native events, and fallback presentation.
 final class PrismMenuEngine {
@@ -74,9 +73,7 @@ final class PrismMenuEngine {
     required PrismMenu menu,
     required PrismMenuAnchor anchor,
   }) async {
-    final appearance =
-        (PrismTheme.of(context).brightness ?? Theme.of(context).brightness)
-            .name;
+    final appearance = PrismTheme.brightnessOf(context).name;
     await ensureHandshaken();
     if (!context.mounted) return null;
     _finishCurrent(null);
