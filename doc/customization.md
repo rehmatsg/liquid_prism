@@ -167,6 +167,16 @@ tints and explicit foreground overrides retain their literal values.
 Prominent buttons default to white; disabled controls use a muted semantic color.
 Explicitly colored icons, styled text, and custom artwork retain their colors.
 
+Any of these colors, and every other color in a Prism style or theme, may be a
+`CupertinoDynamicColor` such as `CupertinoColors.systemBlue`. Prism picks its
+variant when the widget builds: dark or light from
+`PrismTheme.brightnessOf(context)`, so a `PrismTheme(brightness:)` override
+wins over the platform, high contrast from Increase Contrast, and elevated
+inside a `CupertinoUserInterfaceLevel`. Text style colors, background colors
+and decoration colors resolve the same way. Plain colors pass through unchanged.
+The SF Symbol `palette` of a native menu icon is sent as fixed values and is
+not resolved.
+
 ## Lens dispersion
 
 `PrismLensStyle.dispersion` sets the colour split of a lifted lens at full lift,

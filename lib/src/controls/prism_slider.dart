@@ -8,6 +8,7 @@ import 'package:liquid_prism/src/controls/prism_slider_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// A parent-controlled slider with continuous endpoint fill blending.
@@ -68,7 +69,9 @@ class PrismSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = PrismTheme.of(context);
-    final appearance = (theme.slider ?? const PrismSliderStyle()).merge(style);
+    final appearance = (theme.slider ?? const PrismSliderStyle())
+        .merge(style)
+        .resolve(PrismColorResolver.of(context));
     final timing = (theme.controlMotion ?? const PrismControlMotion()).merge(
       appearance.motion,
     );

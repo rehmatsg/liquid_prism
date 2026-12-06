@@ -8,6 +8,7 @@ import 'package:liquid_prism/src/controls/prism_switch_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// A parent-controlled switch with a lifted glass thumb.
@@ -44,9 +45,10 @@ class PrismSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = PrismTheme.of(context);
-    final appearance = (theme.switchStyle ?? const PrismSwitchStyle()).merge(
-      style,
-    );
+    final resolver = PrismColorResolver.of(context);
+    final appearance = (theme.switchStyle ?? const PrismSwitchStyle())
+        .merge(style)
+        .resolve(resolver);
     final timing = (theme.controlMotion ?? const PrismControlMotion()).merge(
       appearance.motion,
     );
@@ -134,7 +136,7 @@ class PrismSwitch extends StatelessWidget {
                     color: Color.lerp(
                       appearance.inactiveColor ?? colors.tertiaryLabel,
                       appearance.activeColor ??
-                          PrismTheme.of(context).tint ??
+                          resolver.maybe(PrismTheme.of(context).tint) ??
                           colors.green,
                       p,
                     )!,

@@ -12,6 +12,7 @@ import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 import 'package:liquid_prism/src/rendering/tab_content_lens.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -54,7 +55,8 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = PrismTheme.of(context);
     final appearance = (theme.segmentedControl ?? const PrismSegmentedStyle())
-        .merge(style);
+        .merge(style)
+        .resolve(PrismColorResolver.of(context));
     final timing = (theme.controlMotion ?? const PrismControlMotion()).merge(
       appearance.motion,
     );

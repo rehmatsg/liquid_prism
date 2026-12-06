@@ -19,6 +19,7 @@ import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/scaffold/prism_scaffold.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Scroll-aware navigation chrome for a custom sliver scroll view.
@@ -101,7 +102,8 @@ class PrismSliverAppBar extends StatelessWidget {
     final merged =
         (PrismTheme.of(context).navigationBar ??
                 const PrismNavigationBarStyle())
-            .merge(navigationBarStyle);
+            .merge(navigationBarStyle)
+            .resolve(PrismColorResolver.of(context));
     final principal = prismToolbarAt(toolbar, PrismToolbarPlacement.principal);
     final suppliedTitle = principal.isEmpty
         ? title

@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTheme;
 import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:material_ui/material_ui.dart'
     show MaterialBasedCupertinoThemeData, Theme;
@@ -29,5 +30,9 @@ TextStyle prismTextStyle(BuildContext context, TextStyle native) {
           fontFamily: family,
           fontFamilyFallback: app?.fontFamilyFallback,
         );
-  return base.merge(PrismTheme.of(context).textStyle).copyWith(inherit: false);
+  return base
+      .merge(
+        PrismColorResolver.of(context).text(PrismTheme.of(context).textStyle),
+      )
+      .copyWith(inherit: false);
 }

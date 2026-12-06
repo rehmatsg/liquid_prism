@@ -22,6 +22,7 @@ import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// App-wide glass, motion, and component style defaults.
 @immutable
@@ -414,7 +415,8 @@ class PrismTheme extends StatelessWidget {
 
   /// Returns the active accent tint color for [context].
   static Color tintOf(BuildContext context) =>
-      of(context).tint ?? colorsOf(context).blue;
+      PrismColorResolver.of(context).maybe(of(context).tint) ??
+      colorsOf(context).blue;
 
   @override
   Widget build(BuildContext context) => _PrismThemeScope(

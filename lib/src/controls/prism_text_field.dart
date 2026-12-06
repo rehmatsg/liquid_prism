@@ -8,6 +8,7 @@ import 'package:liquid_prism/src/controls/prism_text_field_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/rendering/chrome_material.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -216,9 +217,9 @@ class _PrismTextFieldState extends State<PrismTextField> {
   Widget build(BuildContext context) {
     final colors = PrismTheme.colorsOf(context);
     final appearance =
-        (PrismTheme.of(context).textField ?? const PrismTextFieldStyle()).merge(
-          widget.style,
-        );
+        (PrismTheme.of(context).textField ?? const PrismTextFieldStyle())
+            .merge(widget.style)
+            .resolve(PrismColorResolver.of(context));
     final form = PrismFormScope.maybeOf(context);
     final plain = appearance.plain ?? form != null;
     final multiline = widget.maxLines != 1;

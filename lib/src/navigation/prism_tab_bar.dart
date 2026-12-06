@@ -25,6 +25,7 @@ import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 import 'package:liquid_prism/src/rendering/tab_content_lens.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/foreground.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
@@ -701,10 +702,11 @@ class _PrismTabBarState extends State<PrismTabBar>
   @override
   Widget build(BuildContext context) {
     final colors = PrismTheme.colorsOf(context);
-    final style = _style;
+    final resolver = PrismColorResolver.of(context);
+    final style = _style.resolve(resolver);
     final accent =
         style.selectedColor ??
-        PrismTheme.of(context).foregroundColor ??
+        resolver.maybe(PrismTheme.of(context).foregroundColor) ??
         PrismTheme.tintOf(context);
     final calibrated =
         widget.onSelected != null &&
