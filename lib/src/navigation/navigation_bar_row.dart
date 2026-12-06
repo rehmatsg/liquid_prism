@@ -35,6 +35,8 @@ final class NavigationBarRow {
            padding.right;
 
   static const edge = 16.0;
+  static const titleGutter = 16.0;
+  static const controlGap = 12.0;
   static const groupGap = 8.0;
   static const minimumTop = 24.0;
   static const sheetTop = 16.0;
