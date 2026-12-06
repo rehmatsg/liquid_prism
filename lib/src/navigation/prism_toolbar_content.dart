@@ -49,7 +49,7 @@ enum PrismToolbarAxisBehavior {
 }
 
 @internal
-enum PrismToolbarSurface { shared, prominent }
+enum PrismToolbarSurface { shared, prominent, none }
 
 /// Typed content placed in a toolbar or scaffold region.
 @immutable
@@ -76,6 +76,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     this.role,
     this.selected = false,
     this.prominent = false,
+    this.sharedBackground = true,
     this.foregroundColor,
     this.badge,
     this.width,
@@ -99,6 +100,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     this.role,
     this.selected = false,
     this.prominent = false,
+    this.sharedBackground = true,
     this.foregroundColor,
     this.badge,
     this.width,
@@ -126,6 +128,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
        role = null,
        selected = false,
        prominent = false,
+       sharedBackground = true,
        foregroundColor = null,
        badge = null,
        assert(width == null || width >= 0, 'width must be >= 0.');
@@ -153,6 +156,9 @@ final class PrismToolbarItem extends PrismToolbarContent {
   /// Whether this action stands alone in a capsule of tinted glass.
   final bool prominent;
 
+  /// Whether this action sits on glass; false stands it alone without glass.
+  final bool sharedBackground;
+
   /// Optional foreground color for this item.
   final Color? foregroundColor;
 
@@ -172,8 +178,9 @@ final class PrismToolbarItem extends PrismToolbarContent {
 
   /// The glass drawn by this item's capsule.
   @internal
-  PrismToolbarSurface get surface =>
-      prominent || role == PrismButtonRole.confirm
+  PrismToolbarSurface get surface => !sharedBackground
+      ? PrismToolbarSurface.none
+      : prominent || role == PrismButtonRole.confirm
       ? PrismToolbarSurface.prominent
       : PrismToolbarSurface.shared;
 
@@ -223,6 +230,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
           other.role == role &&
           other.selected == selected &&
           other.prominent == prominent &&
+          other.sharedBackground == sharedBackground &&
           other.foregroundColor == foregroundColor &&
           other.badge == badge &&
           other.menu == menu &&
@@ -242,6 +250,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     role,
     selected,
     prominent,
+    sharedBackground,
     foregroundColor,
     badge,
     menu,

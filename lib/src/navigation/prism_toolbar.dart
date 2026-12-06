@@ -1123,26 +1123,29 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
             ),
           );
         }
-        Widget capsule = ChromeMaterial(
-          height: height,
-          role: PrismRole.toolbar,
-          glass: look?.glass ?? appearance.glass,
-          disabledProminent: look?.disabledProminent ?? false,
-          optics: appearance.optics,
-          blur: appearance.blur,
-          shape: appearance.shape,
-          child: ClipPath(
-            clipper: PrismShapeClipper(appearance.shape ?? PrismShape.capsule),
-            child: SingleChildScrollView(
-              scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
-              child: Flex(
-                direction: vertical ? Axis.vertical : Axis.horizontal,
-                mainAxisSize: MainAxisSize.min,
-                children: cells,
-              ),
+        final content = ClipPath(
+          clipper: PrismShapeClipper(appearance.shape ?? PrismShape.capsule),
+          child: SingleChildScrollView(
+            scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
+            child: Flex(
+              direction: vertical ? Axis.vertical : Axis.horizontal,
+              mainAxisSize: MainAxisSize.min,
+              children: cells,
             ),
           ),
         );
+        var capsule = widget.surface == PrismToolbarSurface.none
+            ? content
+            : ChromeMaterial(
+                height: height,
+                role: PrismRole.toolbar,
+                glass: look?.glass ?? appearance.glass,
+                disabledProminent: look?.disabledProminent ?? false,
+                optics: appearance.optics,
+                blur: appearance.blur,
+                shape: appearance.shape,
+                child: content,
+              );
         if (badged) {
           capsule = Stack(
             clipBehavior: Clip.none,

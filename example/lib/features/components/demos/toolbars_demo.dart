@@ -174,6 +174,27 @@ class _ToolbarsDemoState extends State<ToolbarsDemo> {
             ),
           ),
           VariantRow(
+            label: 'Without glass',
+            child: PrismToolbar(
+              content: [
+                PrismToolbarItem(
+                  icon: const Icon(
+                    CupertinoIcons.person_crop_circle_fill,
+                    size: 30,
+                  ),
+                  label: 'Account',
+                  sharedBackground: false,
+                  onPressed: _act,
+                ),
+                PrismToolbarItem(
+                  icon: const Icon(CupertinoIcons.square_pencil),
+                  label: 'Compose',
+                  onPressed: _act,
+                ),
+              ],
+            ),
+          ),
+          VariantRow(
             label: 'Selected',
             child: PrismToolbar.group(
               items: [

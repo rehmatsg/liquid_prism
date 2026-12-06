@@ -37,7 +37,9 @@ stands alone in a tinted capsule instead of hosting a prominent `PrismButton`
 in custom content. `role: PrismButtonRole.confirm` does the same; `close`
 supplies the close glyph, `destructive` the system red (prefer it over the
 deprecated `PrismButton(destructive: true)`), and `cancel` keeps the regular
-look, on both `PrismButton` and `PrismToolbarItem`. Each button requires
+look, on both `PrismButton` and `PrismToolbarItem`. Set
+`PrismToolbarItem(sharedBackground: false)` for an item such as an avatar that
+should stand alone without glass, instead of custom content. Each button requires
 `label`, including icon, menu and custom-child buttons.
 
 Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups.
