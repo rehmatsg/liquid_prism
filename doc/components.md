@@ -594,7 +594,7 @@ bars. The four values correspond to SwiftUI's toolbar title modes.
 
 On the Duo rail, large titles use 28-point bold type, or 22 points with an
 11-point subtitle. Compact titles use 17-point semibold type, or 15 points with
-a 12-point subtitle. The measured title row is 58 points. Text styles, row
+a 12-point subtitle; a `PrismTitle` keeps 17 points beside its subtitle. The measured title row is 58 points. Text styles, row
 height, padding, spacing and alignment still accept overrides. An explicit
 `largeTitleExtent` with a supplied `largeTitle` keeps a separate expanded row in
 automatic mode. Use `PrismSystemChrome.setVerticalBarBehavior` to select
@@ -714,7 +714,12 @@ and bottom at every height. A rounded-square logo passes its
 `leadingCornerRadius`, which moves it in until its corners clear the capsule's
 rounded end by as much; `leadingPadding` sets exact insets instead and overrides
 the radius. A scaffold or sliver bar's `subtitle` belongs
-inside the glass capsule beneath the title text. Inline capsules match the
+inside the glass capsule beneath the title text, as natively: the
+title keeps its size and place, and the glass grows downward to hold the second
+line, keeping the corner radius of the one-line capsule instead of becoming a
+taller capsule. Adding or removing the subtitle springs the glass and the bar
+together on the title's composition spring, so an avatar above stays still.
+Inline capsules match the
 bar's icon-button height by default (44 points on top bars, 48 on rails), using
 adaptive vertical insets around logos and subtitle lines. Custom toolbar heights
 are respected. Explicit title padding/minimum heights and larger accessibility
