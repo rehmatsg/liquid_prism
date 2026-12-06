@@ -311,6 +311,7 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
     required this.group,
     required this.pixelRatio,
     this.isolatedFace,
+    this.union,
     super.child,
   });
   final ui.FragmentShader shader;
@@ -329,6 +330,7 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
 
   /// Fill drawn in place of the optical pass while an ancestor isolates it.
   final Color? isolatedFace;
+  final Object? union;
   @override
   RenderPrismSurface createRenderObject(BuildContext context) =>
       RenderPrismSurface(
@@ -346,7 +348,8 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
         ..isolatedFace = isolatedFace
         ..held = held
         ..geometry = geometry
-        ..presence = presence;
+        ..presence = presence
+        ..union = union;
   @override
   void updateRenderObject(
     BuildContext context,
@@ -367,7 +370,8 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
       ..geometry = geometry
       ..presence = presence
       ..group = group
-      ..pixelRatio = pixelRatio;
+      ..pixelRatio = pixelRatio
+      ..union = union;
   }
 }
 
@@ -489,7 +493,7 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     return null;
   }
 
-  void _writeFillUniforms(List<double> out) {
+  void _writeFillUniforms(List<double> out, double depth) {
     final sigma = fillSigma;
     if (sigma == null) {
       out
@@ -512,8 +516,8 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     out
       ..[_fillSlot] = directional
       ..[_fillSlot + 1] = normal
-      ..[_fillSlot + 2] = bleedOpacity
-      ..[_fillSlot + 3] = NativeGlassDepth.bleedRadius(_depthExtent, sigma);
+      ..[_fillSlot + 2] = _bleedOpacityAt(depth)
+      ..[_fillSlot + 3] = NativeGlassDepth.bleedRadius(depth, sigma);
   }
 
   FrostPass? get blurPass {
@@ -540,7 +544,7 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
   }
 
   bool sizedLens;
-  double get _lens => sizedLens ? NativeGlassDepth.lens(_depthExtent) : 1;
+  double _lensAt(double depth) => sizedLens ? NativeGlassDepth.lens(depth) : 1;
 
   double _bleed;
   double get bleed => _bleed;
@@ -550,10 +554,10 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     markNeedsPaint();
   }
 
-  double get bleedOpacity =>
-      _bleed *
-      NativeGlassDepth.bleedBlend *
-      NativeGlassDepth.amount(_depthExtent);
+  double get bleedOpacity => _bleedOpacityAt(_depthExtent);
+
+  double _bleedOpacityAt(double depth) =>
+      _bleed * NativeGlassDepth.bleedBlend * NativeGlassDepth.amount(depth);
 
   PrismShape _shape;
   late PrismShape _drawn = _shape.live;
@@ -608,6 +612,10 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
   }
 
   double pixelRatio;
+
+  /// The union this glass joins in its group, if any.
+  Object? union;
+
   PrismGroupData? _group;
   PrismGroupData? get group => _group;
   set group(PrismGroupData? value) {
@@ -644,22 +652,30 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
 
   /// A fresh copy of the packet [writeUniforms] writes.
   @visibleForTesting
-  List<double> uniforms([Matrix4? resolvedTransform]) {
+  List<double> uniforms([Matrix4? resolvedTransform, Size? extent]) {
     final values = Float64List(glassUniformCount);
-    writeUniforms(values, resolvedTransform);
+    writeUniforms(values, resolvedTransform, extent);
     return values;
   }
 
-  /// Writes every slot of the surface shader packet into [out] in place.
-  void writeUniforms(List<double> out, [Matrix4? resolvedTransform]) {
-    if (size != _contourSize || shape != _contourShape) {
-      _contourSize = size;
+  /// Writes every slot of the surface shader packet into [out] in place,
+  /// drawn over [extent] instead of this box when given.
+  void writeUniforms(
+    List<double> out, [
+    Matrix4? resolvedTransform,
+    Size? extent,
+  ]) {
+    final bounds = extent ?? size;
+    if (bounds != _contourSize || shape != _contourShape) {
+      _contourSize = bounds;
       _contourShape = shape;
-      _contour = contourUniforms(shape, size);
+      _contour = contourUniforms(shape, bounds);
     }
     final transform = resolvedTransform ?? glassTransform();
     final m = transform.storage;
-    final rect = shape.rect(size);
+    final rect = extent == null ? shape.rect(size) : Offset.zero & extent;
+    final depth = rect.shortestSide;
+    final lens = _lensAt(depth);
     final origin = MatrixUtils.transformPoint(transform, rect.topLeft);
     out
       ..[0] = 0
@@ -673,9 +689,9 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
       ..[8] = m[1]
       ..[9] = m[5]
       ..[10] = style.edgeWidth
-      ..[11] = style.refraction * _lens
+      ..[11] = style.refraction * lens
       ..[12] = style.frost
-      ..[13] = style.dispersion * _lens
+      ..[13] = style.dispersion * lens
       ..[14] = style.tint.r
       ..[15] = style.tint.g
       ..[16] = style.tint.b
@@ -692,19 +708,23 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
       ..[_headroomSlot] = PrismDisplay.headroom.value;
     recipe
       ..writeUniforms(out, _recipeSlot)
-      ..writeFaceUniforms(out, _faceSlot, rect.shortestSide);
-    _writeDerivedUniforms(out, rect, m);
-    _writeFillUniforms(out);
+      ..writeFaceUniforms(out, _faceSlot, depth);
+    _writeDerivedUniforms(out, rect, m, lens);
+    _writeFillUniforms(out, depth);
     writeLensUnderlayUniform(out, recipe, rect);
     out
       ..[42] = press
       ..[43] = contourCode(shape);
   }
 
-  void _writeDerivedUniforms(List<double> out, Rect rect, List<double> m) {
+  void _writeDerivedUniforms(
+    List<double> out,
+    Rect rect,
+    List<double> m,
+    double lens,
+  ) {
     final minExtent = math.min(rect.width, rect.height);
     final edge = math.min(style.edgeWidth, minExtent * 0.49);
-    final lens = _lens;
     final displacement = math.min(style.refraction * lens, minExtent * 0.55);
     final dpr = pixelRatio;
     final sigma = style.frost * dpr;
