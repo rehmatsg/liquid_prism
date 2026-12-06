@@ -28,7 +28,8 @@
 - Add per-widget overrides for the strings that had none: `PrismScaffold.overflowLabel`, `showSidebarLabel`, `hideSidebarLabel` and `refreshingAnnouncement`.
 - `PrismSearchField.placeholder`, `clearLabel` and `cancelLabel`, `PrismTextField.clearLabel` and `PrismBadge.semanticLabel` are now nullable, and null means the `PrismLocalizations` string. Passing a string works as before; only code that reads these fields as a non-null `String` needs a change.
 - The English clear actions now read "Clear" instead of "Clear search" and "Clear text", and the search cancel action reads "Cancel" instead of "Cancel search", matching Flutter's Cupertino wording so that they can be translated. Pass `clearLabel` or `cancelLabel`, or override them in a `PrismDefaultLocalizations` subclass, to keep the old wording.
-- Toolbar icons now default to the label color (black in light appearance, white in dark), as native bar buttons do, instead of the accent tint. Set `PrismToolbarStyle.foregroundColor`, the theme's `foregroundColor` or an item's `foregroundColor` to tint them.
+- Toolbar icons now default to the label color (black in light appearance, white in dark), as native bar buttons do, instead of the accent tint. Set `PrismToolbarStyle.foregroundColor` or an item's `foregroundColor` to tint them.
+- `PrismThemeData.foregroundColor` now means one thing: the literal color for labels and icons Prism would otherwise draw in the accent, which are ordinary button labels, the selected tab and every sidebar icon. The selected sidebar icon now takes it too; before, only unselected sidebar icons did. **Behavior change:** toolbar icons, including `PrismBackButton`, no longer take the theme's `foregroundColor`. To keep tinting them, move the color to the toolbar style: `PrismThemeData(toolbar: PrismToolbarStyle(foregroundColor: ...))`.
 
 ## 1.3.0
 

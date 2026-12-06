@@ -47,7 +47,7 @@ with lens height like shadow metrics and are ignored when `optics` is supplied.
 | `minimumSize` | Standard/menu: no added minimum; icon: 48×48 |
 | `textStyle` | 17-point regular in the app font, merged over `PrismThemeData.textStyle` |
 | `iconSize` | Ambient icon size |
-| `foregroundColor` | Semantic tint; prominent defaults white |
+| `foregroundColor` | Theme `foregroundColor`, else semantic tint; prominent defaults white |
 | `tintColor` | Material tint override; prominent uses the theme accent by default |
 | `loadingIndicator` | Built-in activity indicator; optional replacement widget |
 
@@ -119,7 +119,7 @@ and artwork can override ambient styling themselves.
 | `sizing` | `PrismTabBarSizing.compact`; `.fill` fills a bounded main axis |
 | `minimumTabWidth`, `labelPadding` | 86 / 32; spacing uses the widest measured label |
 | `labelBehavior` | Always; selected/never hide visual labels, not semantic names |
-| `selectedColor`, `unselectedColor` | Calibrated accent / semantic label |
+| `selectedColor`, `unselectedColor` | Theme `foregroundColor`, else calibrated accent / semantic label |
 | `selectionColor`, `selectionBlur` | Native resting pill recipe / the native pill's 2-point extra blur (2.32 for the engine), 0–12 |
 | `shape`, `selectionShape`, `lens` | Capsule housing / capsule pill / shared-lens override |
 | `haptics` | True for user selection feedback |
@@ -138,7 +138,7 @@ and glyph refraction are separate effects. Tab motion uses style/theme
 | `size` | Bottom unless explicitly navigation |
 | `height`, `inset`, `spacing` | 44 / 4 / 16; bottom: 48 / 5 / 14 |
 | `iconSize` | 25.5 |
-| `foregroundColor`, `pressedColor` | Label color / no press fill (explicit color opts in) |
+| `foregroundColor`, `pressedColor` | Label color, not theme `foregroundColor` / no press fill (explicit color opts in) |
 | `shape`, `itemShape` | Capsule / capsule |
 | `glass`, `optics`, `blur`, `motion` | Component overrides of material/theme settings |
 | `backIcon`, `closeIcon` | Back chevron / close mark of `PrismBackButton` |

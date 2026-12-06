@@ -84,7 +84,7 @@ class PrismThemeData {
   /// Primary accent tint color.
   final Color? tint;
 
-  /// Literal accent foreground color for controls and selected tabs.
+  /// Literal color for accent-colored labels and icons, replacing [tint] there.
   final Color? foregroundColor;
 
   /// Base typography merged under every Prism label and title style.

@@ -11,7 +11,10 @@ optical packets replace as a whole. `copyWith(null)` retains an override rather
 than clearing it; construct a replacement style to remove that override.
 
 Use `PrismColors.of(context)` and inherited icon/text styling for appearance-aware
-colors. Glass follows the app theme's brightness; set a Prism brightness only when
+colors. Theme `tint` is the accent; theme `foregroundColor` only replaces it on
+accent-colored labels and icons (ordinary buttons, the selected tab, sidebar
+icons). Toolbar icons and segmented labels use the label color; tint toolbar
+icons with `PrismToolbarStyle.foregroundColor`. Glass follows the app theme's brightness; set a Prism brightness only when
 glass should differ from it. Preserve clear/regular native material defaults before tuning optics.
 `glassTint: null` follows the device setting where supported; an explicit value
 fixes it for the subtree. An explicit blur or optical packet can override the
