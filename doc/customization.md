@@ -119,6 +119,38 @@ Per-corner, ellipse and custom shapes share a `PrismGroup`'s backdrop capture
 but do not liquid-merge with their neighbours; only `rect`, `roundedRect`,
 `capsule` and `circle` merge.
 
+`PrismShape.concentric(minimum: ...)` follows the corners of the shape around
+it, as SwiftUI's `ConcentricRectangle` does: each corner takes the container
+corner's radius minus its distance to that corner (the larger of the
+horizontal and vertical gaps), never less than `minimum`, so a corner far from
+any container corner gets the minimum. Every glass surface publishes its own
+shape as the container for the glass inside it, so the bars and capsules of a
+scaffold, toolbar or tab bar need nothing more; wrap other content in
+`PrismContainerShape(shape: ..., child: ...)` to name a container, for example
+a card painted without glass, or to override the surface around it. Corners
+are continuous unless the container's are circular arcs. Radii resolve each
+time the glass paints, so they follow animated layouts. Without a container
+the shape is `fallback`, or a continuous rectangle with the `minimum` radius;
+the display's corners are not a container yet.
+
+```dart
+PrismSurface(
+  shape: const PrismShape.rect(cornerRadius: 32),
+  child: Padding(
+    padding: const EdgeInsets.all(8),
+    child: PrismButton(
+      label: 'Play',
+      style: const PrismButtonStyle(shape: PrismShape.concentric(minimum: 8)),
+      onPressed: play,
+    ),
+  ),
+)
+```
+
+A concentric surface that moves inside its container without repainting, such
+as one in a scrolled list whose container is outside the list, keeps the radii
+it last painted with until it repaints.
+
 ## Defaults and precedence
 
 `PrismThemeData` accepts `brightness`, `glass`, `tint`, `foregroundColor`,

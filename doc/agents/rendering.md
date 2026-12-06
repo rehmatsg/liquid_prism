@@ -71,6 +71,26 @@ corner's uniform contour. `PrismShape.resolve` places leading and trailing
 corners for the text direction and turns equal corners into the uniform shape,
 so a resolved uneven shape with four equal radii is code 0 or 1.
 
+## Concentric shapes
+
+`PrismShape.concentric` is resolved where it is drawn, at paint, never at
+build. `RawPrismSurface` wraps its output in `PrismContainerBox` with its own
+`PrismContainer`, which records the surface's box, its declared shape and the
+container around it (`PrismContainer.maybeOf`). The surface then binds a
+concentric shape to that container (`PrismShape.bind`), so every consumer
+inside it (`RenderPrismSurface`, `PrismShapeClip`, the exterior shadow, the
+fallback face `PrismFace` and the opaque rim) asks the same container for
+`live` geometry and draws one contour. `PrismContainer.contour` resolves
+recursively against the outer containers' contours, so nested concentric
+glass needs no paint order. `RenderPrismSurface` caches the resolved shape at
+the start of `paint` (`shape` returns it), and its packet takes the corner
+radius from that shape rather than from the optics, which the build fills
+with the declared radius. A resolved shape with four equal radii is a
+one-radius shape, so concentric members keep batching and merging.
+`PrismShapeClip` resolves an unbound concentric shape against the nearest
+container with its own box. A surface that moves relative to its container
+without repainting keeps its last radii until it repaints.
+
 ## Tab foreground pass
 
 The housing lens captures backdrop/bar before icons and labels. Its broad sampling

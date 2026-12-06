@@ -32,12 +32,13 @@ double contourCode(PrismShape shape) => switch (shape.contour) {
     shape.isSmooth ? ContourCode.unevenSuperellipse : ContourCode.unevenBox,
   PrismContour.ellipse => ContourCode.ellipse,
   PrismContour.custom => ContourCode.polygon,
+  PrismContour.concentric => contourCode(shape.live),
 };
 
 /// The `u_shapeA`–`u_shapeD` and `u_curve` block for [shape] within [size].
 @internal
 List<double> contourUniforms(PrismShape shape, Size size) =>
-    switch (contourCode(shape)) {
+    switch (contourCode(shape.live)) {
       ContourCode.superellipse => superellipseUniforms(size, shape.radius),
       ContourCode.unevenSuperellipse => _withRadii(
         unevenSuperellipseUniforms(size, shape.cornerRadii(size)),

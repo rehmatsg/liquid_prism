@@ -249,6 +249,41 @@ class PrismOpaqueRim extends CustomPainter {
 }
 
 @internal
+class PrismFace extends CustomPainter {
+  const new(
+    this.shape, {
+    required this.color,
+    required this.side,
+    required this.textDirection,
+  });
+  final PrismShape shape;
+  final Color color;
+  final BorderSide side;
+  final TextDirection textDirection;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    ShapeDecoration(
+        color: color,
+        shape: shape.border(side),
+      ).createBoxPainter(() {})
+      ..paint(
+        canvas,
+        Offset.zero,
+        ImageConfiguration(size: size, textDirection: textDirection),
+      )
+      ..dispose();
+  }
+
+  @override
+  bool shouldRepaint(PrismFace oldDelegate) =>
+      shape != oldDelegate.shape ||
+      color != oldDelegate.color ||
+      side != oldDelegate.side ||
+      textDirection != oldDelegate.textDirection;
+}
+
+@internal
 class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
   const new({
     super.key,
@@ -443,10 +478,14 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
       NativeGlassDepth.amount(_depthExtent);
 
   PrismShape _shape;
-  PrismShape get shape => _shape;
+  late PrismShape _drawn = _shape.live;
+
+  /// The contour drawn this frame, with a concentric shape resolved at paint.
+  PrismShape get shape => _drawn;
   set shape(PrismShape value) {
     if (value == _shape) return;
     _shape = value;
+    _drawn = value.live;
     markNeedsPaint();
   }
 
@@ -557,7 +596,7 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
       style.light,
       style.reflection,
       style.splay,
-      style.cornerRadius,
+      shape.radius,
       pixelRatio,
       style.reflectionReach,
       style.brightness,
@@ -593,7 +632,7 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
       rimEnd =
           rimWidth * (1 - math.pow(math.min(invisible, 1), 2 / 3).toDouble());
     }
-    final radius = math.min(style.cornerRadius, minExtent * 0.5);
+    final radius = math.min(shape.radius, minExtent * 0.5);
 
     final det = (m[0] * m[5] - m[4] * m[1]).abs();
     final pixel = 1 / (dpr * math.sqrt(math.max(det, 1e-8)));
@@ -678,6 +717,7 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
 
   @override
   void paint(PaintingContext context, Offset offset) {
+    _drawn = _shape.live;
     resolveStretch();
     if (size.isEmpty) return;
     _paintOffset = offset;
