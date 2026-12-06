@@ -66,7 +66,7 @@ class PrismBackButton extends StatelessWidget {
         );
     final Widget glyph;
     if (close) {
-      glyph = icon ?? appearance.closeIcon ?? const Icon(CupertinoIcons.xmark);
+      glyph = icon ?? PrismCloseGlyph(style: style);
     } else {
       final shift = appearance.backIconShift ?? .5;
       final mirrors = appearance.backIconMirrors ?? true;
@@ -1015,16 +1015,22 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     final inset = appearance.inset ?? (navigation ? 4.0 : 5.0);
     final gap = appearance.spacing ?? (navigation ? 16.0 : 14.0);
     final enabled = widget.items.any((item) => item.isEnabled);
+    final destructive = widget.items.every(
+      (item) => item.role == PrismButtonRole.destructive,
+    );
     final look = widget.surface == PrismToolbarSurface.prominent
         ? prismProminentLook(
             context,
             base: appearance.glass ?? theme.glass ?? PrismGlass.regular,
             enabled: enabled,
-            tintColor: appearance.glass?.tintColor ?? theme.button?.tintColor,
+            tintColor:
+                appearance.glass?.tintColor ??
+                (destructive ? null : theme.button?.tintColor),
             foregroundColor:
                 appearance.foregroundColor ??
                 theme.button?.foregroundColor ??
                 theme.button?.textStyle?.color,
+            destructive: destructive,
           )
         : null;
     final foreground =
@@ -1109,6 +1115,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
               inset,
               colors,
               foreground,
+              look?.foreground ?? colors.red,
               appearance,
               vertical,
               contentBlur,
@@ -1313,6 +1320,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     double inset,
     PrismColors colors,
     Color foreground,
+    Color destructiveForeground,
     PrismToolbarStyle appearance,
     bool vertical,
     double contentBlur,
@@ -1347,7 +1355,9 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
                       ? colors.disabledLabel
                       : PrismColorResolver.of(context)
                                 .maybe(item.foregroundColor) ??
-                            foreground;
+                            (item.role == PrismButtonRole.destructive
+                                ? destructiveForeground
+                                : foreground);
                   return SizedBox(
                     width: vertical ? height : extent,
                     height: vertical ? extent : height,

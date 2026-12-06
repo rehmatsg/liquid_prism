@@ -13,6 +13,21 @@ enum PrismButtonVariant {
   prominent,
 }
 
+/// What an action does, which sets its default look and glyph.
+enum PrismButtonRole {
+  /// Dismisses without saving; keeps the regular look.
+  cancel,
+
+  /// Completes the task; takes the prominent look and its own capsule.
+  confirm,
+
+  /// Closes the view; shows the system close glyph when no icon is given.
+  close,
+
+  /// Deletes or discards; uses the system red.
+  destructive,
+}
+
 /// Standard control size presets.
 enum PrismControlSize {
   /// Smallest control preset.
