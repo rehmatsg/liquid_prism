@@ -337,6 +337,11 @@ class _Presets extends StatelessWidget {
           size: PrismControlSize.small,
           selected: active,
           variant: active ? PrismButtonVariant.prominent : null,
+          style: active
+              ? null
+              : PrismButtonStyle(
+                  foregroundColor: PrismColors.of(context).label,
+                ),
           onPressed: () => studio.apply(preset),
         );
       },

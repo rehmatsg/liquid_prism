@@ -165,7 +165,11 @@ class _StudioPlaygroundState extends State<StudioPlayground> {
                   child: PrismSurface(
                     shape: PrismShape.circle,
                     glass: PrismGlass.regular.interactive(),
-                    child: Icon(icon, semanticLabel: label),
+                    child: Icon(
+                      icon,
+                      color: const Color(0xFFFFFFFF),
+                      semanticLabel: label,
+                    ),
                   ),
                 ),
               ),
