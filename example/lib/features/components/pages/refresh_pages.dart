@@ -2,6 +2,8 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 
+import 'package:liquid_prism_example/shared/design.dart';
+
 const _subjects = [
   ('Maya Chen', 'Coffee on Saturday?', 'The café by the park at ten works.'),
   ('Design Weekly', 'Glass that moves', 'Five details that make it feel real.'),
@@ -105,7 +107,12 @@ class _RefreshFeedPageState extends State<RefreshFeedPage> {
       slivers: [
         PrismSliverEdgeToEdge.box(child: const _PinnedSenders()),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          padding: const EdgeInsets.fromLTRB(
+            Space.page,
+            Space.xs,
+            Space.page,
+            Space.l,
+          ),
           sliver: SliverToBoxAdapter(
             child: ValueListenableBuilder<Rect?>(
               valueListenable: PrismSystemChrome.dynamicIsland,
@@ -125,7 +132,7 @@ class _RefreshFeedPageState extends State<RefreshFeedPage> {
           ),
         ),
         SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: Space.page),
           sliver: SliverList.builder(
             itemCount: _messages.length,
             itemBuilder: (context, index) {
@@ -161,10 +168,10 @@ class _PinnedSenders extends StatelessWidget {
         key: const ValueKey('refresh-pinned'),
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.fromLTRB(
-          16 + insets.left,
-          4,
-          16 + insets.right,
-          12,
+          Space.page + insets.left,
+          Space.xs,
+          Space.page + insets.right,
+          Space.m,
         ),
         itemCount: _subjects.length,
         separatorBuilder: (context, index) => const SizedBox(width: 10),
@@ -341,10 +348,10 @@ class _RefreshGalleryPageState extends State<RefreshGalleryPage> {
 
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(
-                padding.left + 16,
-                padding.top + 8,
-                padding.right + 16,
-                padding.bottom + 16,
+                padding.left + Space.page,
+                padding.top + Space.s,
+                padding.right + Space.page,
+                padding.bottom + Space.l,
               ),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,

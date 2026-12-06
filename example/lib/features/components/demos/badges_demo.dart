@@ -109,7 +109,7 @@ class _BadgesDemoState extends State<BadgesDemo> {
           'A whole scaffold: badges on bar actions and tabs, a large '
           'title, and a tab action on long press.',
         ),
-        children: [SizedBox(height: 420, child: InboxPreview())],
+        children: [InboxPreview()],
       ),
     ],
   );

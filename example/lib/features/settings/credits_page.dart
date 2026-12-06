@@ -3,6 +3,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/data/credits.dart';
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/page_layout.dart';
 
 /// Credits for the bundled photographs.
 class CreditsPage extends StatelessWidget {
@@ -15,10 +16,10 @@ class CreditsPage extends StatelessWidget {
     return PrismScaffold(
       backgroundColor: colors.systemGroupedBackground,
       title: const Text('Image Credits'),
-      slivers: [
-        SliverList.list(
-          children: [
-            PrismFormSection(
+      body: PageScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: PrismFormSection(
               footer: const Text(
                 'Photographs from Unsplash, used under the Unsplash License. '
                 'No photograph shows a person; contact pictures are animals.',
@@ -41,10 +42,9 @@ class CreditsPage extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: Space.xl),
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/features/chats/chats_store.dart';
 import 'package:liquid_prism_example/features/chats/conversation_row.dart';
+import 'package:liquid_prism_example/shared/avatar.dart';
 import 'package:liquid_prism_example/shared/confirm_dialog.dart';
 
 import 'support.dart';
@@ -25,6 +26,23 @@ Future<void> _choose(WidgetTester tester, String name, String title) async {
 }
 
 void main() {
+  testWidgets('conversation rows end where the search field ends', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final field = tester.getRect(find.byKey(const ValueKey('chats-search')));
+    final chevron = find.descendant(
+      of: _row('Weekend Hikes'),
+      matching: find.byIcon(CupertinoIcons.chevron_forward),
+    );
+    expect(tester.getRect(chevron).right, field.right);
+    final avatar = find.descendant(
+      of: _row('Weekend Hikes'),
+      matching: find.byType(ContactAvatar),
+    );
+    expect(tester.getRect(avatar).left, field.left);
+  });
+
   testWidgets('pinned conversations sit above the rest, newest first', (
     tester,
   ) async {

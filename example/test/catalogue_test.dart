@@ -1,3 +1,5 @@
+import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
@@ -74,6 +76,43 @@ void main() {
     for (final entry in catalogue) {
       await _visit(tester, entry);
     }
+  });
+
+  testWidgets('previews lay out as standalone windows on a split Duo', (
+    tester,
+  ) async {
+    tester.view.displayFeatures = const [
+      DisplayFeature(
+        bounds: Rect.fromLTWH(455.5, 0, 40, 669),
+        type: DisplayFeatureType.fold,
+        state: DisplayFeatureState.postureHalfOpened,
+      ),
+    ];
+    await pumpApp(
+      tester,
+      size: const Size(951, 669),
+      padding: const EdgeInsets.only(right: 84, bottom: 34),
+    );
+    await openTab(tester, 'Components');
+    for (final id in ['pages', 'sidebar', 'refresh']) {
+      await tapVisible(tester, find.byKey(ValueKey('catalogue-$id')));
+      final page = find
+          .descendant(
+            of: find.byKey(ValueKey('$id-preview')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      final context = tester.element(page);
+      expect(
+        PrismScaffold.placementOf(context),
+        PrismChromePlacement.bottom,
+        reason: id,
+      );
+      expect(MediaQuery.displayFeaturesOf(context), isEmpty, reason: id);
+      await tester.tap(find.byType(PrismBackButton).last);
+      await settle(tester);
+    }
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the catalogue filters by name and API', (tester) async {

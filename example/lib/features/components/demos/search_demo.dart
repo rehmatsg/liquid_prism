@@ -5,6 +5,7 @@ import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/features/components/pages/search_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// Search fields: clear and cancel, hosted suggestions and a search page.
 class SearchDemo extends StatefulWidget {

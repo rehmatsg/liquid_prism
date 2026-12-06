@@ -7,7 +7,7 @@ import 'package:liquid_prism_example/data/wallpapers.dart';
 import 'package:liquid_prism_example/features/chats/conversation_menu.dart';
 import 'package:liquid_prism_example/shared/avatar.dart';
 import 'package:liquid_prism_example/shared/design.dart';
-import 'package:liquid_prism_example/shared/page_scroll_view.dart';
+import 'package:liquid_prism_example/shared/page_layout.dart';
 import 'package:liquid_prism_example/shared/symbol_tile.dart';
 
 /// Details of a conversation: who it is with, its settings and shared photos.
@@ -26,7 +26,7 @@ class ConversationInfo extends StatelessWidget {
     return ListenableBuilder(
       listenable: chats,
       builder: (context, _) => PageScrollView(
-        maxWidth: Space.readable,
+        column: PageColumn.readable,
         slivers: [
           SliverToBoxAdapter(
             child: Padding(

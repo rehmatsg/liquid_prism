@@ -4,6 +4,7 @@ import 'package:liquid_prism/primitives.dart';
 
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// Device and fold: live platform, size class, bar and hinge readings.
 class PlatformDemo extends StatelessWidget {
