@@ -12,6 +12,7 @@ import 'package:liquid_prism_example/features/chat/conversation_info.dart';
 import 'package:liquid_prism_example/features/chats/conversation_menu.dart';
 import 'package:liquid_prism_example/shared/avatar.dart';
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/fold_layout.dart';
 
 /// A conversation: floating glass controls over a thread that scrolls under
 /// them, and a composer card pinned above the keyboard.
@@ -114,13 +115,41 @@ class _ChatPageState extends State<ChatPage> {
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
     final contact = widget.conversation.contact;
-    final inline = MediaQuery.sizeOf(context).height < 460;
+    final media = MediaQuery.of(context);
+    final pane = showcasePane(context, media.size, media.viewPadding);
+    final split = showcaseFold(context, Axis.vertical) != null;
+    final inline = media.size.height < 460;
+    final horizontalFold = showcaseFold(context, Axis.horizontal);
+    final keyboard = media.viewInsets.bottom;
+    final floor = media.size.height - (keyboard > 0 ? keyboard : 21);
+    final liftOverFold =
+        horizontalFold != null &&
+        floor > horizontalFold.top &&
+        floor - horizontalFold.bottom < 72;
+    final bottomMargin = liftOverFold
+        ? floor - horizontalFold.top + Space.s + (keyboard > 0 ? 0 : 21)
+        : keyboard > 0
+        ? Space.s
+        : null;
     final avatar = ContactAvatar(contact: contact, size: inline ? 24 : 44);
     return PrismScaffold(
       backgroundColor: colors.background,
-      navigationBarStyle: const PrismNavigationBarStyle(
-        titleAlignment: PrismTitleAlignment.center,
-        titleStyle: TextStyle(fontSize: 15, letterSpacing: -.23),
+      style: PrismScaffoldStyle(
+        bottomBarAlignment: split
+            ? (pane.left > media.viewPadding.left
+                  ? Alignment.centerRight
+                  : Alignment.centerLeft)
+            : null,
+        bottomBarMaxWidth: split && pane.width > 0 ? pane.width : null,
+        bottomBarMargin: bottomMargin == null
+            ? null
+            : EdgeInsets.only(bottom: bottomMargin),
+      ),
+      navigationBarStyle: PrismNavigationBarStyle(
+        titleAlignment: split
+            ? PrismTitleAlignment.leading
+            : PrismTitleAlignment.center,
+        titleStyle: const TextStyle(fontSize: 15, letterSpacing: -.23),
       ),
       title: PrismTitle(
         key: ChatPage.titleKey,

@@ -10,6 +10,7 @@ import 'package:liquid_prism_example/features/chat/chat_controller.dart';
 import 'package:liquid_prism_example/features/chat/message_views.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/empty_state.dart';
+import 'package:liquid_prism_example/shared/fold_layout.dart';
 
 /// The messages of a conversation, oldest at the top.
 ///
@@ -124,15 +125,16 @@ class _ChatThreadState extends State<ChatThread> {
             onSuggestion: widget.onSuggestion,
           );
         }
-        return Stack(
-          children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final side = math.max(
-                  Space.page,
-                  (constraints.maxWidth - Space.readable) / 2,
-                );
-                return CustomScrollView(
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final pane = showcasePane(context, constraints.biggest, insets);
+            final side = math.max(
+              Space.page,
+              (pane.width - Space.readable) / 2,
+            );
+            return Stack(
+              children: [
+                CustomScrollView(
                   key: ChatThread.scrollKey,
                   controller: _scroll,
                   keyboardDismissBehavior:
@@ -140,9 +142,9 @@ class _ChatThreadState extends State<ChatThread> {
                   slivers: [
                     SliverPadding(
                       padding: EdgeInsets.fromLTRB(
-                        insets.left + side,
+                        pane.left + side,
                         insets.top,
-                        insets.right + side,
+                        constraints.maxWidth - pane.right + side,
                         insets.bottom + Space.l,
                       ),
                       sliver: SliverList.list(
@@ -169,29 +171,33 @@ class _ChatThreadState extends State<ChatThread> {
                       ),
                     ),
                   ],
-                );
-              },
-            ),
-            PositionedDirectional(
-              end: insets.right + Space.l,
-              bottom: insets.bottom + Space.s,
-              child: ValueListenableBuilder<bool>(
-                valueListenable: _away,
-                builder: (context, away, _) => PrismVisibility(
-                  visible: away,
-                  child: PrismButton.icon(
-                    key: ChatThread.jumpKey,
-                    label: 'Scroll to latest message',
-                    icon: const Icon(CupertinoIcons.chevron_down),
-                    onPressed: () {
-                      _following = true;
-                      _toBottom(animate: true);
-                    },
+                ),
+                PositionedDirectional(
+                  end:
+                      (Directionality.of(context) == TextDirection.ltr
+                          ? constraints.maxWidth - pane.right
+                          : pane.left) +
+                      Space.l,
+                  bottom: insets.bottom + Space.s,
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: _away,
+                    builder: (context, away, _) => PrismVisibility(
+                      visible: away,
+                      child: PrismButton.icon(
+                        key: ChatThread.jumpKey,
+                        label: 'Scroll to latest message',
+                        icon: const Icon(CupertinoIcons.chevron_down),
+                        onPressed: () {
+                          _following = true;
+                          _toBottom(animate: true);
+                        },
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         );
       },
     );
@@ -221,13 +227,21 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final insets = MediaQuery.paddingOf(context);
+    final media = MediaQuery.of(context);
+    final pane = showcasePane(context, media.size, media.padding);
+    final fold = showcaseFold(context, Axis.horizontal);
+    final bottom = fold == null || fold.top <= pane.top + 120
+        ? pane.bottom
+        : math.min(pane.bottom, fold.top);
     return SingleChildScrollView(
-      padding: insets,
+      padding: EdgeInsets.fromLTRB(
+        pane.left,
+        pane.top,
+        media.size.width - pane.right,
+        media.size.height - bottom,
+      ),
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minHeight: MediaQuery.sizeOf(context).height - insets.vertical,
-        ),
+        constraints: BoxConstraints(minHeight: math.max(0, bottom - pane.top)),
         child: Center(
           child: EmptyState(
             icon: contact.assistant

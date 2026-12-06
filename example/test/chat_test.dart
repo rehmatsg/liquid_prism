@@ -1,3 +1,5 @@
+import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
@@ -153,6 +155,31 @@ void main() {
     await settle(tester);
     expect(find.byType(TypingIndicator), findsNothing);
     expect(app.chats.byId('maya')!.messages.last.sender, Sender.them);
+  });
+
+  testWidgets('an open composer and its thread avoid the vertical hinge', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      size: const Size(951, 669),
+      padding: const EdgeInsets.only(right: 84, bottom: 34),
+    );
+    await _openPinned(tester, 'maya');
+    const fold = Rect.fromLTWH(455.5, 0, 40, 669);
+    tester.view.displayFeatures = const [
+      DisplayFeature(
+        bounds: fold,
+        type: DisplayFeatureType.fold,
+        state: DisplayFeatureState.postureHalfOpened,
+      ),
+    ];
+    await settle(tester);
+    expect(tester.getRect(find.byType(Composer)).overlaps(fold), isFalse);
+    await tester.enterText(_field, 'Draft in progress');
+    await settle(tester);
+    expect(tester.getRect(find.byType(Composer)).overlaps(fold), isFalse);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the info pane shows the conversation settings', (tester) async {

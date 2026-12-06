@@ -1,9 +1,9 @@
 import 'dart:math' as math;
-import 'dart:ui' show DisplayFeatureState;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/fold_layout.dart';
 
 /// The scroll view of a scaffold body: clear of the bars, centred and readable.
 ///
@@ -33,13 +33,6 @@ class PageScrollView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final insets = MediaQuery.paddingOf(context);
-    final fold = MediaQuery.displayFeaturesOf(context)
-        .where(
-          (feature) =>
-              feature.state == DisplayFeatureState.postureHalfOpened &&
-              feature.bounds.height > feature.bounds.width,
-        )
-        .firstOrNull;
     return CustomScrollView(
       controller: controller,
       physics: const AlwaysScrollableScrollPhysics(),
@@ -48,22 +41,18 @@ class PageScrollView extends StatelessWidget {
         SliverLayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.crossAxisExtent;
-            var left = insets.left;
-            var right = insets.right;
-            if (fold != null) {
-              if (fold.bounds.left - left >=
-                  width - right - fold.bounds.right) {
-                right = width - fold.bounds.left;
-              } else {
-                left = fold.bounds.right;
-              }
-            }
-            final spare = math.max(0, width - left - right - maxWidth);
+            final pane = showcasePane(
+              context,
+              Size(width, MediaQuery.sizeOf(context).height),
+              insets,
+            );
+            final spare = math.max(0, pane.width - maxWidth);
+            final rtl = Directionality.of(context) == TextDirection.rtl;
             return SliverPadding(
               padding: EdgeInsets.fromLTRB(
-                left,
+                pane.left + (rtl ? spare : 0),
                 insets.top,
-                right + spare,
+                width - pane.right + (rtl ? 0 : spare),
                 insets.bottom + Space.xl,
               ),
               sliver: SliverMainAxisGroup(slivers: slivers),
