@@ -2,19 +2,40 @@ import 'dart:convert';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/gestures.dart';
-import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism/src/rendering/recipe.dart' show PrismRole;
-import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
-import 'package:liquid_prism/src/rendering/surface.dart' show RawPrismSurface;
 import 'package:flutter_driver/driver_extension.dart';
+import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
+import 'package:liquid_prism/src/rendering/recipe.dart' show PrismRole;
+import 'package:liquid_prism/src/rendering/surface.dart' show RawPrismSurface;
+import 'package:liquid_prism_example/app/app_scope.dart';
+import 'package:liquid_prism_example/app/app_settings.dart';
+import 'package:liquid_prism_example/app/shell.dart';
+import 'package:liquid_prism_example/features/components/catalogue.dart';
+import 'package:liquid_prism_example/features/components/pages/refresh_pages.dart';
+import 'package:liquid_prism_example/features/studio/lens_canvas.dart';
 import 'package:liquid_prism_example/main.dart' as app;
-import 'package:liquid_prism_example/showcase/app.dart' as showcase;
-import 'package:liquid_prism_example/showcase/component_page.dart' as detail;
-import 'package:liquid_prism_example/showcase/model.dart' as state;
-import 'package:liquid_prism_example/showcase/pages.dart' as pages;
-import 'package:liquid_prism_example/showcase/previews.dart' as previews;
-import 'package:liquid_prism_example/showcase/refresh_page.dart';
-import 'package:liquid_prism_example/showcase/widgets.dart' as design;
+
+Element? _find(bool Function(Widget widget) test) {
+  Element? found;
+  void visit(Element element) {
+    if (found != null) return;
+    if (test(element.widget)) {
+      found = element;
+      return;
+    }
+    element.visitChildElements(visit);
+  }
+
+  visit(WidgetsBinding.instance.rootElement!);
+  return found;
+}
+
+AppScope get _scope => _find((widget) => widget is AppScope)!.widget as AppScope;
+
+void _selectTab(AppTab tab) {
+  final bar = _find((widget) => widget.key == Shell.tabBarKey)?.widget;
+  if (bar is PrismTabBar) bar.onSelected?.call(tab.index);
+}
 
 Future<void> main() async {
   var last = Offset.zero;
@@ -24,18 +45,7 @@ Future<void> main() async {
     handler: (message) async {
       final request = jsonDecode(message!);
       if (request['op'] == 'vertical-bar') {
-        StatefulElement? home;
-        void locate(Element element) {
-          if (element.widget is showcase.ShowcaseHome) {
-            home = element as StatefulElement;
-          }
-          element.visitChildElements(locate);
-        }
-
-        locate(WidgetsBinding.instance.rootElement!);
-        (home!.widget as showcase.ShowcaseHome).model.setVerticalBar(
-          request['enabled'] == true,
-        );
+        _scope.settings.verticalBars = request['enabled'] == true;
         return 'ok';
       }
       if (request['op'] == 'system-chrome') {
@@ -68,82 +78,55 @@ Future<void> main() async {
         });
       }
       if (request['op'] == 'scenario') {
-        StatefulElement? home;
-        void locate(Element element) {
-          if (element.widget is showcase.ShowcaseHome) {
-            home = element as StatefulElement;
-          }
-          element.visitChildElements(locate);
-        }
-
-        locate(WidgetsBinding.instance.rootElement!);
-        final model = (home!.widget as showcase.ShowcaseHome).model;
-        model.change(() {
-          model.dark = request['dark'] == true;
-          model.clear = request['clear'] == true;
-          model.accent = request['accent'] ?? 'blue';
-          model.labels = request['labels'] != false;
-          model.wallpaper = request['wallpaper'] ?? 0;
-          model.frost = (request['frost'] as num?)?.toDouble() ?? 4;
-          model.refraction = (request['refraction'] as num?)?.toDouble() ?? 24;
-          model.enabled = true;
-          model.level = .62;
-          model.segment = 0;
-          model.taps = 0;
-          model.favorite = false;
-          model.sidebar = request['sidebar'] == true;
-        });
-        final navigator = Navigator.of(home!);
-        navigator.popUntil((route) => route.isFirst);
+        final scope = _scope;
+        final settings = scope.settings
+          ..appearance = request['dark'] == true
+              ? Appearance.dark
+              : Appearance.light
+          ..material = request['clear'] == true
+              ? PrismGlassVariant.clear
+              : PrismGlassVariant.regular
+          ..accent = request['accent'] as String? ?? 'blue'
+          ..tabLabels = request['labels'] == false
+              ? TabLabels.hidden
+              : TabLabels.automatic
+          ..sidebar = request['sidebar'] == true;
+        scope.studio.wallpaper = request['wallpaper'] as int? ?? 0;
+        final shell = _find((widget) => widget is Shell)!;
+        final navigator = Navigator.of(shell)
+          ..popUntil((route) => route.isFirst);
         final screen = request['screen'] as String;
-        final root = ['explore', 'studio', 'library'].indexOf(screen);
-        final dynamic homeState = home!.state;
-        homeState.select(showcase.ShowcaseTab.values[root < 0 ? 2 : root]);
+        final tab = switch (screen) {
+          'chats' || 'explore' => AppTab.chats,
+          'studio' => AppTab.studio,
+          'settings' => AppTab.settings,
+          _ => AppTab.components,
+        };
+        _selectTab(tab);
         await WidgetsBinding.instance.endOfFrame;
-        final scrolls = homeState.scroll as Map<Object, ScrollController>;
-        for (final controller in scrolls.values) {
-          if (controller.hasClients) controller.jumpTo(0);
-        }
+        final entry = catalogue.where((entry) => entry.id == screen).firstOrNull;
         if (screen == 'refresh') {
-          navigator.push<void>(
+          await navigator.push<void>(
             CupertinoPageRoute(
               builder: (_) =>
                   RefreshFeedPage(compact: request['compact'] != false),
             ),
           );
-        } else if (root < 0) {
-          final info = state.components.firstWhere((c) => c.id == screen);
-          navigator.push<void>(
-            CupertinoPageRoute(
-              builder: (_) => detail.ComponentPage(info: info, model: model),
-            ),
-          );
+        } else if (entry != null) {
+          await navigator.push<void>(CupertinoPageRoute(builder: entry.builder));
         }
-        return 'ok';
+        return settings.appearance.name;
       }
       if (request['op'] == 'layout' || request['op'] == 'scroll-panel') {
         final geometry = <String, List<double>>{};
         final glass = <Map<String, Object?>>[];
         double? textScale;
-        state.ShowcaseModel? model;
         Element? scrollTarget;
-        const panels = {
-          'Appearance': 'look-feel',
-          'Accent': 'palette',
-          'Optics': 'optics',
-          'Artwork': 'artwork',
-          'Try it': 'explore-controls',
-        };
-        String? panelName(Element element) {
-          final widget = element.widget;
-          return widget is design.InsetSection ? panels[widget.header] : null;
-        }
 
         void visit(Element element) {
           final widget = element.widget;
-          if (widget is showcase.ShowcaseHome) {
+          if (widget is AppScope) {
             textScale = MediaQuery.textScalerOf(element).scale(1);
-            model = widget.model;
           }
           final box = element.findRenderObject();
           if (box is RenderBox && box.hasSize && box.attached) {
@@ -158,43 +141,35 @@ Future<void> main() async {
             if (widget is PrismSegmentedControl) name = widget.label;
             if (widget is PrismButton) name = widget.label;
             if (widget is PrismTabBar) {
-              name = widget.key == const ValueKey('showcase-navigation')
+              name = widget.key == Shell.tabBarKey
                   ? 'showcase-navigation'
                   : 'component-tabs';
             }
-            if (widget is pages.ExploreHero) name = 'hero-canvas';
-            if (widget is previews.LensPlayground) name = 'lens-canvas';
-            if (widget is previews.ComponentPreview) name = 'preview';
-            if (widget is design.InsetSection) name = panelName(element);
+            if (widget is PrismFormSection && widget.header is Text) {
+              name = 'section:${(widget.header! as Text).data}';
+            }
+            if (widget.key == LensCanvas.lensKey) name = 'studio-lens';
             if (widget.key is ValueKey<String>) {
-              final key = (widget.key as ValueKey<String>).value;
-              if ([
-                'studio-lens',
-                'demo-toolbar',
-                'library-search',
-                'demo-search',
-              ].contains(key)) {
+              final key = (widget.key! as ValueKey<String>).value;
+              if (key.startsWith('studio-') ||
+                  key.endsWith('-preview') ||
+                  key.endsWith('-search')) {
                 name = key;
               }
             }
-            if (widget.key == const ValueKey('page-title:Explore')) {
-              name = 'explore-title';
-            }
             if (name != null) {
               geometry[name] = frame;
-              if (name == request['panel']) scrollTarget = element;
+              if (name == request['panel'] ||
+                  name == 'section:${request['panel']}') {
+                scrollTarget = element;
+              }
             }
             if (widget is RawPrismSurface) {
-              // The compact bar may sit inside a tight parent. Its housing,
-              // rather than that parent's bounds, is the actual touch surface.
               // ignore: invalid_use_of_internal_member
               if (widget.role == PrismRole.tabBar) {
                 element.visitAncestorElements((ancestor) {
                   if (ancestor.widget is PrismTabBar) {
-                    final navigation =
-                        ancestor.widget.key ==
-                        const ValueKey('showcase-navigation');
-                    geometry[navigation
+                    geometry[ancestor.widget.key == Shell.tabBarKey
                             ? 'showcase-navigation'
                             : 'component-tabs'] =
                         frame;
@@ -212,7 +187,6 @@ Future<void> main() async {
                 return owner == null;
               });
               glass.add({
-                // Development-only inspection of the package renderer.
                 // ignore: invalid_use_of_internal_member
                 'role': widget.role.toString(),
                 'owner': owner,
@@ -226,18 +200,13 @@ Future<void> main() async {
         visit(WidgetsBinding.instance.rootElement!);
         if (request['op'] == 'scroll-panel') {
           if (scrollTarget == null) return 'missing panel';
-          await Scrollable.ensureVisible(scrollTarget!, alignment: 0);
+          await Scrollable.ensureVisible(scrollTarget!);
           return 'ok';
         }
         return jsonEncode({
           'geometry': geometry,
           'glass': glass,
           'textScale': textScale,
-          'values': {
-            'level': model?.level,
-            'enabled': model?.enabled,
-            'segment': model?.segment,
-          },
         });
       }
       if (request['op'] == 'menu-state') {
@@ -248,16 +217,14 @@ Future<void> main() async {
       }
       if (request['op'] == 'text') {
         void fill(Element element) {
-          if (element.widget is CupertinoTextField &&
-              (element.widget as CupertinoTextField).focusNode?.hasFocus ==
-                  true) {
-            final field = element.widget as CupertinoTextField;
+          final widget = element.widget;
+          if (widget is EditableText && widget.focusNode.hasFocus) {
             final text = request['text'] as String;
-            field.controller!.value = TextEditingValue(
+            widget.controller.value = TextEditingValue(
               text: text,
               selection: TextSelection.collapsed(offset: text.length),
             );
-            field.onChanged?.call(text);
+            widget.onChanged?.call(text);
           }
           element.visitChildElements(fill);
         }

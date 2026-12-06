@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show DisplayFeatureState;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 
@@ -8,8 +9,9 @@ import 'package:liquid_prism_example/shared/design.dart';
 ///
 /// The scaffold reports the space its chrome covers as `MediaQuery.padding`.
 /// This view reads it from inside the body and pads its slivers by it, adds
-/// the margin that centres a readable column on wide windows, and stays
-/// scrollable when short so pull to refresh always works.
+/// the margin that centres a readable column on wide windows, keeps that
+/// column on one side of a half-open fold, and stays scrollable when short
+/// so pull to refresh always works.
 class PageScrollView extends StatelessWidget {
   /// Creates a page scroll view of [slivers].
   const new({
@@ -31,6 +33,13 @@ class PageScrollView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final insets = MediaQuery.paddingOf(context);
+    final fold = MediaQuery.displayFeaturesOf(context)
+        .where(
+          (feature) =>
+              feature.state == DisplayFeatureState.postureHalfOpened &&
+              feature.bounds.height > feature.bounds.width,
+        )
+        .firstOrNull;
     return CustomScrollView(
       controller: controller,
       physics: const AlwaysScrollableScrollPhysics(),
@@ -38,14 +47,23 @@ class PageScrollView extends StatelessWidget {
       slivers: [
         SliverLayoutBuilder(
           builder: (context, constraints) {
-            final available =
-                constraints.crossAxisExtent - insets.left - insets.right;
-            final centring = math.max(0, (available - maxWidth) / 2);
+            final width = constraints.crossAxisExtent;
+            var left = insets.left;
+            var right = insets.right;
+            if (fold != null) {
+              if (fold.bounds.left - left >=
+                  width - right - fold.bounds.right) {
+                right = width - fold.bounds.left;
+              } else {
+                left = fold.bounds.right;
+              }
+            }
+            final centring = math.max(0, (width - left - right - maxWidth) / 2);
             return SliverPadding(
               padding: EdgeInsets.fromLTRB(
-                insets.left + centring,
+                left + centring,
                 insets.top,
-                insets.right + centring,
+                right + centring,
                 insets.bottom + Space.xl,
               ),
               sliver: SliverMainAxisGroup(slivers: slivers),

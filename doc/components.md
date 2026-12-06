@@ -613,8 +613,9 @@ proportional; its painted size follows the transition while its state stays
 mounted. It fades only when entering or leaving the title-only layout. The scaffold animates its title
 height with the composition, including accessory and body placement. Keep the
 same title widget identity to preserve the transition; rapid changes retarget the
-spring, and Reduce Motion snaps to the new layout. The Conversation showcase
-cycles through all three by tapping its title.
+spring, and Reduce Motion snaps to the new layout. The showcase's Conversation
+page (Components › Navigation Titles) cycles through all three by tapping its
+title.
 
 `PrismTitle` puts the title in a glass capsule, as SwiftUI chat and
 contact screens do. `child` is the title (usually `Text`, or any widget),
@@ -877,8 +878,8 @@ CupertinoApp(
 - To keep interactive content off a bent fold, read
   `MediaQuery.displayFeaturesOf(context)` for a feature in
   `DisplayFeatureState.postureHalfOpened` and lay out on either side of its
-  bounds. The showcase's `LargeTitlePage` splits its sections into two columns
-  this way. Scrolling content may cross the fold.
+  bounds. The showcase's `PageScrollView` keeps its column on the wider side
+  of the fold this way. Scrolling content may cross the fold.
 
 The report is null on other platforms, before iOS 27.1 and without the plugin.
 

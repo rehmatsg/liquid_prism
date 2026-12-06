@@ -1,3 +1,5 @@
+import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
@@ -95,6 +97,31 @@ void main() {
     expect(tabs.left, greaterThanOrEqualTo(466 - 84));
     final search = tester.getRect(find.byType(PrismSearchField).first);
     expect(search.right, lessThanOrEqualTo(466 - 84));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a half-open fold keeps the page column off the hinge', (
+    tester,
+  ) async {
+    tester.view.displayFeatures = const [
+      DisplayFeature(
+        bounds: Rect.fromLTWH(455.5, 0, 40, 669),
+        type: DisplayFeatureType.fold,
+        state: DisplayFeatureState.postureHalfOpened,
+      ),
+    ];
+    await pumpApp(
+      tester,
+      size: const Size(951, 669),
+      padding: const EdgeInsets.only(right: 84, bottom: 34),
+    );
+    await openTab(tester, 'Settings');
+    final section = tester.getRect(find.byType(PrismFormSection).first);
+    expect(
+      section.right <= 455.5 || section.left >= 495.5,
+      isTrue,
+      reason: '$section',
+    );
     expect(tester.takeException(), isNull);
   });
 

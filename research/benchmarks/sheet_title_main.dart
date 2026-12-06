@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism_example/showcase/scaffold_lab_page.dart';
-import 'package:liquid_prism_example/showcase/sheet_route.dart';
+import 'package:liquid_prism_example/features/components/pages/scaffold_lab/scaffold_lab_page.dart';
+import 'package:liquid_prism_example/features/components/pages/sheet_route.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
