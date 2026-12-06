@@ -213,6 +213,12 @@ The whole switch is its thumb: a touch claims the pointer, so a drag at any
 angle toggles it, even inside a scroll view.
 The default track is 63 × 28; the rest/held thumbs are 37 × 24 and 58 × 38⅓.
 
+When Settings > Accessibility > Display & Text Size > On/Off Labels is on
+(`MediaQuery.onOffSwitchLabelsOf`), the track shows the native glyphs: a white
+1 × 10 bar 14.5 points from the leading edge and a 10-point grey ring 15.2
+points from the trailing edge. The thumb covers the glyph on its own side.
+They scale with the switch and swap sides in right-to-left layouts.
+
 ## Sliders
 
 ```dart
