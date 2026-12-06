@@ -74,8 +74,17 @@ disable actions. Buttons support `isLoading` and `autoLoading`; app-wide async
 exclusivity remains app-owned. Preserve borrowed
 controllers/focus nodes and dispose only those the app owns.
 
+`PrismSearchField(scopes: PrismSearchScopes<T>(...))` shows a glass segmented
+scope bar under the field while search is active; give the type argument so the
+callback is typed. For tokens pass a `PrismSearchController<T>` (a
+`TextEditingController` with typed `PrismSearchToken`s) as `controller`;
+backspace at the start selects then deletes the last token, chips carry a
+Delete semantics action, clear and cancel remove tokens too, and
+`onTokenRemoved` reports removals. iOS software keyboards do not report a
+backspace at the start of the text, so do not rely on it as the only way out.
+
 Prism's own spoken strings (back, close, search placeholder, clear, cancel,
-overflow, sidebar toggles, refresh announcement, dot badge) come from
+search token delete, overflow, sidebar toggles, refresh announcement, dot badge) come from
 `PrismLocalizations`. With no setup the back, search, clear and cancel strings
 follow Flutter's `CupertinoLocalizations` and the rest are English. Override one
 string with its widget parameter (`PrismBackButton.label`,

@@ -31,6 +31,9 @@ abstract class PrismLocalizations {
   /// Accessible name of the search field's cancel action.
   String get cancelSearchButtonLabel;
 
+  /// Accessible name of the action that deletes a search token.
+  String get deleteSearchTokenActionLabel;
+
   /// Accessible name of the text field's clear action.
   String get clearTextButtonLabel;
 
@@ -77,6 +80,9 @@ class PrismDefaultLocalizations extends PrismLocalizations {
   @override
   String get cancelSearchButtonLabel =>
       cupertino?.cancelButtonLabel ?? 'Cancel';
+
+  @override
+  String get deleteSearchTokenActionLabel => 'Delete';
 
   @override
   String get clearTextButtonLabel => cupertino?.clearButtonLabel ?? 'Clear';

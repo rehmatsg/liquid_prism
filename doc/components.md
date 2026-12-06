@@ -1322,6 +1322,50 @@ visible and tappable while unfocused, so `onCancel` can close the screen
 (tapping it also clears the field). Give search a bounded width and handle keyboard avoidance in
 the parent. Native bottom search uses a parent inset of 8 and resting inset of 20.
 
+### Scopes and tokens
+
+```dart
+enum Scope { all, mail, files }
+
+final query = PrismSearchController<Tag>(
+  tokens: [PrismSearchToken(value: Tag.photos, label: 'Photos', icon: CupertinoIcons.photo)],
+);
+
+PrismSearchField(
+  controller: query,
+  scopes: PrismSearchScopes<Scope>(
+    label: 'Search in',
+    selectedValue: scope,
+    onValueChanged: (value) => setState(() => scope = value),
+    children: const {Scope.all: Text('All'), Scope.mail: Text('Mail'), Scope.files: Text('Files')},
+  ),
+  onTokenRemoved: (token) => refilter(),
+)
+```
+
+`scopes` shows a glass `PrismSegmentedControl` under the field while search is
+active: while the editor is focused, and always when
+`PrismSearchCancelVisibility.always` pins the search open. It grows in on the
+focus spring, 12 points below the capsule, fills the field's width and belongs
+to the field's tap region group. The selection is parent-owned like any
+segmented control. Give `PrismSearchScopes` its type argument
+(`PrismSearchScopes<Scope>`) so the callback receives your type, and leave room
+for the bar when the field sits in a fixed-height slot such as an `accessory`.
+`PrismSearchStyle.scopeSpacing` and `scopeStyle` restyle the bar.
+
+Tokens live in a `PrismSearchController`, a `TextEditingController` that also
+holds typed `PrismSearchToken`s; pass it as `controller` and add tokens with
+`insertToken`, `tokens =` or `removeTokenAt`. The field draws them as chips
+before the text and hides the placeholder while any are present. Backspace at
+the start of the text selects the last token and a second backspace deletes
+it; tapping a chip selects it. Each chip is a semantics element named by its
+label with a Delete custom action. Clear and cancel remove tokens as well as
+text (`PrismSearchController.clear` does the same), and `onTokenRemoved`
+reports every token the user removes. On iOS, Flutter's engine does not report
+a software-keyboard backspace when the caret is already at the start, so there
+token deletion relies on a hardware keyboard, the Delete action or the clear
+button.
+
 ### Hosting autocomplete
 
 The field owns its glass housing, focus spring, clear and cancel actions. Host
@@ -1592,6 +1636,9 @@ changes, native measurements and remaining gaps.
 ## Spoken labels and localization
 
 Prism speaks a few strings of its own: the back and close buttons, the search
+placeholder, the clear and cancel actions, the search token Delete action, the
+rail's overflow menu, the sidebar
+
 placeholder, the clear and cancel actions, the toolbar overflow menu, the sidebar
 toggles, the refresh announcement and a dot badge. They come from
 `PrismLocalizations` and follow the app locale at three levels.

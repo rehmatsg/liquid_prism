@@ -17,8 +17,14 @@ export 'src/controls/prism_form.dart'
         PrismSliverFormSection,
         PrismTextFormField;
 export 'src/controls/prism_form_style.dart' show PrismFormStyle;
+export 'src/controls/prism_search_controller.dart'
+    show PrismSearchController, PrismSearchToken;
 export 'src/controls/prism_search_field.dart'
-    show PrismSearchField, PrismSearchFieldBuilder, PrismSearchSuffixBuilder;
+    show
+        PrismSearchField,
+        PrismSearchFieldBuilder,
+        PrismSearchScopes,
+        PrismSearchSuffixBuilder;
 export 'src/controls/prism_search_style.dart'
     show PrismSearchCancelVisibility, PrismSearchStyle;
 export 'src/controls/prism_segmented_control.dart' show PrismSegmentedControl;

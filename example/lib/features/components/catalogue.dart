@@ -260,13 +260,16 @@ final catalogue = <ComponentEntry>[
   ComponentEntry(
     id: 'search',
     title: 'Search Fields',
-    summary: 'Clear, cancel and host your own suggestions.',
+    summary: 'Clear, cancel, scopes, tokens and your own suggestions.',
     icon: CupertinoIcons.search,
     group: ComponentGroup.input,
     symbols: [
       'PrismSearchField',
       'PrismSearchStyle',
       'PrismSearchCancelVisibility',
+      'PrismSearchScopes',
+      'PrismSearchController',
+      'PrismSearchToken',
     ],
     builder: (context) => const SearchDemo(),
   ),
