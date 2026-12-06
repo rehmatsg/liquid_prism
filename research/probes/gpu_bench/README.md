@@ -19,7 +19,8 @@ within about 2%.
 Scenarios: `none` (the backdrop alone; subtract it), `free7` (seven
 free-standing surfaces), `chrome` (scaffold, tab bar, toolbar), `buttons8`,
 `split8` (the buttons with content painted between them), `cards3`, `bars4`,
-and `-light` variants. `GPU_BENCH_SHOTS=1` writes a PNG of
+`edge-rail-soft` and `edge-rail-hard` (a scrolled page with a right rail
+under each scroll edge variant), and `-light` variants. `GPU_BENCH_SHOTS=1` writes a PNG of
 each scenario instead of timing it. The `ax-<setting>-<appearance>-<backdrop>`
 scenarios (setting `base`, `rt` for Reduce Transparency or `ic` for Increase
 Contrast) lay out bars and

@@ -103,6 +103,33 @@ struct Toggles: View {
     }
 }
 
+struct Margins: View {
+    @State private var report = ""
+    var body: some View {
+        NavigationStack {
+            List {
+                Section { Text(report).font(.caption.monospaced()) }
+                Section { ForEach(0..<30, id: \.self) { Text("Row \($0)") } }
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.large)
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(600))
+            guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+                  let window = scene.windows.first, let root = window.rootViewController else { return }
+            func find(_ view: UIView) -> UINavigationBar? {
+                if let bar = view as? UINavigationBar { return bar }
+                for child in view.subviews { if let bar = find(child) { return bar } }
+                return nil
+            }
+            let bar = find(window)
+            report = "window \(window.bounds.size)\nroot margins \(root.view.directionalLayoutMargins)\nsystem min \(root.systemMinimumLayoutMargins)\nbar frame \(bar?.frame ?? .zero)\nbar margins \(bar?.directionalLayoutMargins ?? .zero)\nsafe \(window.safeAreaInsets)"
+        }
+    }
+}
+
 struct Bars: View {
     let variant = arg("--variant") ?? "confirm"
     var body: some View {
@@ -282,13 +309,53 @@ struct Tabs: View {
     }
 }
 
+struct KitWell: UIViewRepresentable {
+    let color: UIColor?
+    let enabled: Bool
+    func makeUIView(context: Context) -> UIColorWell {
+        let w = UIColorWell()
+        w.title = "Accent"
+        w.selectedColor = color
+        w.isEnabled = enabled
+        return w
+    }
+    func updateUIView(_ v: UIColorWell, context: Context) {}
+}
+
+struct KitWells: View {
+    @State var info = ""
+    let wells: [(UIColor?, Bool)] = [
+        (.systemBlue, true), (UIColor.systemBlue.withAlphaComponent(0.5), true),
+        (UIColor.systemBlue.withAlphaComponent(0), true), (nil, true), (.systemBlue, false),
+    ]
+    var body: some View {
+        VStack(spacing: 28) {
+            HStack(spacing: 24) {
+                ForEach(wells.indices, id: \.self) { i in KitWell(color: wells[i].0, enabled: wells[i].1).fixedSize() }
+            }
+            HStack(spacing: 24) {
+                ColorPicker("", selection: .constant(Color.blue)).labelsHidden()
+                ColorPicker("", selection: .constant(Color.blue.opacity(0.5))).labelsHidden()
+            }
+            Text(info).font(.caption).multilineTextAlignment(.center)
+        }
+        .onAppear {
+            let w = UIColorWell()
+            w.selectedColor = .systemBlue
+            info = "intrinsic \(w.intrinsicContentSize)  label \(w.accessibilityLabel ?? "nil")  value \(w.accessibilityValue ?? "nil")  traits \(w.accessibilityTraits.rawValue)"
+        }
+    }
+}
+
 @main
 struct StateProbeApp: App {
     var body: some Scene {
         WindowGroup {
             switch arg("--scene") ?? "controls" {
             case "bars": Bars()
+            case "margins": Margins()
             case "kitticks": ZStack { Backdrop().ignoresSafeArea(); KitTicks() }
+            case "kitwells": ZStack { Backdrop().ignoresSafeArea(); KitWells() }
             case "kitbuttons": ZStack { Backdrop().ignoresSafeArea(); KitButtons() }
             case "onoff": ZStack { Backdrop().ignoresSafeArea(); OnOff() }
             case "tabs": Tabs()

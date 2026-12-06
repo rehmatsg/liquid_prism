@@ -2,8 +2,10 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/rendering.dart' show RenderSliver;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/primitives.dart';
 
 const _anchor = Key('content top');
+const _large = Key('large title');
 const _rows = [
   SliverToBoxAdapter(
     child: SizedBox(
@@ -198,6 +200,154 @@ void main() {
         }
       } finally {
         semantics.dispose();
+      }
+    });
+
+    Future<ScrollController> hardBar(
+      WidgetTester tester,
+      PrismTitleDisplayMode mode,
+    ) async {
+      _duo(tester);
+      await tester.pumpWidget(const SizedBox.shrink());
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final style = PrismNavigationBarStyle(
+        titleDisplayMode: mode,
+        minimizationBehavior: PrismMinimizationBehavior.never,
+      );
+      const edge = PrismScrollEdgeStyle(variant: PrismScrollEdgeVariant.hard);
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: sliver
+              ? CustomScrollView(
+                  controller: scroll,
+                  slivers: [
+                    PrismSliverAppBar(
+                      title: const Text('Settings'),
+                      navigationBarStyle: style,
+                      scrollEdgeStyle: edge,
+                    ),
+                    ..._rows,
+                  ],
+                )
+              : PrismScaffold(
+                  scrollController: scroll,
+                  title: const Text('Settings'),
+                  navigationBarStyle: style,
+                  scrollEdgeStyle: edge,
+                  slivers: _rows,
+                ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return scroll;
+    }
+
+    const modes = [
+      PrismTitleDisplayMode.automatic,
+      PrismTitleDisplayMode.inline,
+    ];
+
+    testWidgets('Duo $kind titles centre in the 48-point control row', (
+      tester,
+    ) async {
+      for (final mode in modes) {
+        await hardBar(tester, mode);
+        expect(
+          tester.getCenter(find.text('Settings')).dy,
+          closeTo(24 + 48 / 2, .01),
+          reason: mode.name,
+        );
+        expect(tester.getTopLeft(find.byKey(_anchor)).dy, 82);
+      }
+    });
+
+    testWidgets('Duo $kind hard edge ends at the 82-point bar frame', (
+      tester,
+    ) async {
+      for (final mode in modes) {
+        final scroll = await hardBar(tester, mode);
+        scroll.jumpTo(100);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(find.byType(PrismEdgeBlur)).bottom,
+          82,
+          reason: mode.name,
+        );
+      }
+    });
+
+    testWidgets('a standard iPhone $kind keeps its measured bar metrics', (
+      tester,
+    ) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(402, 874)
+        ..viewPadding = const FakeViewPadding(top: 62, bottom: 34)
+        ..padding = const FakeViewPadding(top: 62, bottom: 34);
+      addTearDown(tester.view.reset);
+      for (final mode in [
+        PrismTitleDisplayMode.automatic,
+        PrismTitleDisplayMode.inline,
+      ]) {
+        await tester.pumpWidget(const SizedBox.shrink());
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        final style = PrismNavigationBarStyle(
+          titleDisplayMode: mode,
+          minimizationBehavior: PrismMinimizationBehavior.never,
+        );
+        const edge = PrismScrollEdgeStyle(variant: PrismScrollEdgeVariant.hard);
+        await tester.pumpWidget(
+          CupertinoApp(
+            home: sliver
+                ? CustomScrollView(
+                    controller: scroll,
+                    slivers: [
+                      PrismSliverAppBar(
+                        title: const Text('Settings'),
+                        largeTitle: mode == PrismTitleDisplayMode.automatic
+                            ? const Text('Settings', key: _large)
+                            : null,
+                        navigationBarStyle: style,
+                        scrollEdgeStyle: edge,
+                      ),
+                      ..._rows,
+                    ],
+                  )
+                : PrismScaffold(
+                    scrollController: scroll,
+                    title: const Text('Settings'),
+                    largeTitle: mode == PrismTitleDisplayMode.automatic
+                        ? const Text('Settings', key: _large)
+                        : null,
+                    navigationBarStyle: style,
+                    scrollEdgeStyle: edge,
+                    slivers: _rows,
+                  ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        if (mode == PrismTitleDisplayMode.inline) {
+          expect(tester.getCenter(find.text('Settings')).dy, 62 + 44 / 2);
+          expect(tester.getTopLeft(find.byKey(_anchor)).dy, 62 + 44 + 12);
+        } else {
+          expect(
+            tester.getTopLeft(find.byKey(_large)).dy,
+            closeTo(116 + 3.67, .01),
+          );
+          expect(
+            tester.getTopLeft(find.byKey(_anchor)).dy,
+            closeTo(116 + 52, .2),
+          );
+        }
+        scroll.jumpTo(300);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(find.byType(PrismEdgeBlur)).bottom,
+          116,
+          reason: mode.name,
+        );
       }
     });
 

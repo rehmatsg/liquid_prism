@@ -20,6 +20,8 @@ void main() {
       'Refreshing',
       'New activity',
       'Show menu',
+      'Delete',
+      'Search',
     ]);
     await _expectSpoken(
       tester,
@@ -191,6 +193,8 @@ List<String> _strings(PrismLocalizations strings) => [
   strings.refreshingAnnouncement,
   strings.newActivityBadgeLabel,
   strings.showMenuActionLabel,
+  strings.deleteSearchTokenActionLabel,
+  strings.searchButtonLabel,
 ];
 
 Widget _german(Widget home, {PrismLocalizations? prism}) => CupertinoApp(
@@ -424,6 +428,12 @@ class _Custom extends PrismDefaultLocalizations {
 
   @override
   String get showMenuActionLabel => 'Custom show menu';
+
+  @override
+  String get deleteSearchTokenActionLabel => 'Custom delete';
+
+  @override
+  String get searchButtonLabel => 'Custom search button';
 
   @override
   String get showSidebarButtonLabel => 'Custom show sidebar';

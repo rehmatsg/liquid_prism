@@ -73,6 +73,8 @@ final _scenarios = <_Scenario>[
           reduceTransparency: setting == 'rt' ? true : null,
           highContrast: setting == 'ic',
         ),
+  for (final variant in PrismScrollEdgeVariant.values)
+    _Scenario('edge-rail-${variant.name}', false, () => _RailPage(variant)),
 ];
 
 final _axKeys = <String, GlobalKey>{};
@@ -355,6 +357,55 @@ Widget _controls({required bool enabled}) => SafeArea(
   ),
 );
 
+/// A scrolled page with its actions in a right rail, under a scroll edge.
+class _RailPage extends StatefulWidget {
+  const _RailPage(this.variant);
+  final PrismScrollEdgeVariant variant;
+
+  @override
+  State<_RailPage> createState() => _RailPageState();
+}
+
+class _RailPageState extends State<_RailPage> {
+  final _scroll = ScrollController(initialScrollOffset: 120);
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PrismScaffold(
+    placement: PrismChromePlacement.rightRail,
+    backgroundColor: const Color(0xFFF2F2F7),
+    title: const Text('Library'),
+    scrollEdgeStyle: PrismScrollEdgeStyle(variant: widget.variant),
+    scrollController: _scroll,
+    toolbar: [
+      PrismToolbarItem(
+        label: 'Share',
+        icon: const Icon(CupertinoIcons.share),
+        onPressed: () {},
+      ),
+    ],
+    bottomBar: PrismButton(label: 'Continue', onPressed: () {}),
+    slivers: [
+      SliverList.builder(
+        itemCount: 24,
+        itemBuilder: (context, i) => Container(
+          height: 84,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            color: HSVColor.fromAHSV(1, (i * 37) % 360, .8, .9).toColor(),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
 class _Backdrop extends StatelessWidget {
   const _Backdrop();
   @override
@@ -412,7 +463,7 @@ class _App extends StatelessWidget {
             child: child!,
           ),
         ),
-        home: scene.name.startsWith('ax-')
+        home: scene.name.startsWith('ax-') || scene.name.startsWith('edge-')
             ? scene.build()
             : chrome
             ? PrismScaffold(
