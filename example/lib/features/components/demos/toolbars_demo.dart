@@ -133,6 +133,24 @@ class _ToolbarsDemoState extends State<ToolbarsDemo> {
             ),
           ),
           VariantRow(
+            label: 'Prominent',
+            child: PrismToolbar(
+              content: [
+                PrismToolbarItem(
+                  icon: const Icon(CupertinoIcons.share),
+                  label: 'Share',
+                  onPressed: _act,
+                ),
+                PrismToolbarItem(
+                  icon: const Icon(CupertinoIcons.checkmark),
+                  label: 'Done',
+                  prominent: true,
+                  onPressed: _act,
+                ),
+              ],
+            ),
+          ),
+          VariantRow(
             label: 'Selected',
             child: PrismToolbar.group(
               items: [

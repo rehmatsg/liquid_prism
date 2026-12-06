@@ -28,7 +28,10 @@ focus, semantics and activation. Ordinary toolbar items receive glass treatment;
 raw `leading`/`trailing` widgets retain their own styling. Custom toolbar content
 does not automatically become an individual glass button; grouping can supply a
 shared capsule. Use `PrismToolbar.group(items: ...)` for a standalone capsule
-and `PrismToolbarGroup(items: ...)` as typed toolbar content. Each button requires
+and `PrismToolbarGroup(items: ...)` as typed toolbar content. Set
+`PrismToolbarItem(prominent: true)` for a primary action such as Done: it
+stands alone in a tinted capsule instead of hosting a prominent `PrismButton`
+in custom content. Each button requires
 `label`, including icon, menu and custom-child buttons.
 
 Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups.
