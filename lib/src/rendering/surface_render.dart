@@ -12,6 +12,7 @@ import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/layer_transform.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
 import 'package:liquid_prism/src/rendering/prism_display.dart';
+import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/superellipse.dart';
 
@@ -256,7 +257,9 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
     required this.bleed,
     required this.sizedLens,
     required this.press,
-    required this.stretch,
+    required this.held,
+    required this.geometry,
+    required this.presence,
     required this.group,
     required this.pixelRatio,
     super.child,
@@ -269,24 +272,28 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
   final double bleed;
   final bool sizedLens;
   final double press;
-  final PrismStretchTransform stretch;
+  final PrismStretchTransform held;
+  final PrismPresenceGeometry? geometry;
+  final Listenable? presence;
   final PrismGroupData? group;
   final double pixelRatio;
   @override
   RenderPrismSurface createRenderObject(BuildContext context) =>
       RenderPrismSurface(
-        shader,
-        style,
-        shape,
-        recipe,
-        frost,
-        bleed,
-        sizedLens,
-        press,
-        stretch,
-        pixelRatio,
-        group,
-      );
+          shader,
+          style,
+          shape,
+          recipe,
+          frost,
+          bleed,
+          sizedLens,
+          press,
+          pixelRatio,
+          group,
+        )
+        ..held = held
+        ..geometry = geometry
+        ..presence = presence;
   @override
   void updateRenderObject(
     BuildContext context,
@@ -302,14 +309,16 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
       ..bleed = bleed
       ..sizedLens = sizedLens
       ..press = press
-      ..stretch = stretch
+      ..held = held
+      ..geometry = geometry
+      ..presence = presence
       ..group = group
       ..pixelRatio = pixelRatio;
   }
 }
 
 @internal
-class RenderPrismSurface extends RenderProxyBox {
+class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
   new(
     this.shader,
     this.style,
@@ -319,7 +328,6 @@ class RenderPrismSurface extends RenderProxyBox {
     this._bleed,
     this.sizedLens,
     this.press,
-    this._stretch,
     this.pixelRatio,
     this._group,
   ) {
@@ -440,14 +448,6 @@ class RenderPrismSurface extends RenderProxyBox {
   }
 
   double press;
-
-  PrismStretchTransform _stretch;
-  PrismStretchTransform get stretch => _stretch;
-  set stretch(PrismStretchTransform value) {
-    if (value == _stretch) return;
-    _stretch = value;
-    markNeedsPaint();
-  }
 
   final _pulses = <Object, double>{};
 
@@ -677,6 +677,7 @@ class RenderPrismSurface extends RenderProxyBox {
 
   @override
   void paint(PaintingContext context, Offset offset) {
+    resolveStretch();
     if (size.isEmpty) return;
     _paintOffset = offset;
     final shadow = _shadowLayer.layer ??= PrismSurfaceShadowLayer(this);
@@ -781,6 +782,134 @@ class RenderPrismSurface extends RenderProxyBox {
     _contentTransform.layer = null;
     super.dispose();
   }
+}
+
+@internal
+mixin PrismPaintStretch on RenderBox {
+  PrismStretchTransform get stretch => _stretch;
+  PrismStretchTransform _stretch = PrismStretchTransform.identity;
+
+  PrismStretchTransform get held => _held;
+  PrismStretchTransform _held = PrismStretchTransform.identity;
+  set held(PrismStretchTransform value) {
+    if (value == _held) return;
+    _held = value;
+    markNeedsPaint();
+  }
+
+  PrismPresenceGeometry? get geometry => _geometry;
+  PrismPresenceGeometry? _geometry;
+  set geometry(PrismPresenceGeometry? value) {
+    if (value == _geometry) return;
+    _geometry = value;
+    markNeedsPaint();
+  }
+
+  Listenable? get presence => _presence;
+  Listenable? _presence;
+  set presence(Listenable? value) {
+    if (value == _presence) return;
+    if (attached) _presence?.removeListener(markNeedsPaint);
+    _presence = value;
+    if (attached) _presence?.addListener(markNeedsPaint);
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _presence?.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _presence?.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  void resolveStretch() {
+    final entering = _geometry?.stretchFor(this);
+    _stretch = entering == null
+        ? _held
+        : PrismStretchTransform(
+            scaleX: _held.scaleX * entering.scaleX,
+            scaleY: _held.scaleY * entering.scaleY,
+            offset: _held.offset + entering.offset,
+          );
+  }
+}
+
+@internal
+class PrismStretchBox extends SingleChildRenderObjectWidget {
+  const new({
+    super.key,
+    required this.held,
+    required this.geometry,
+    required this.presence,
+    super.child,
+  });
+
+  final PrismStretchTransform held;
+  final PrismPresenceGeometry? geometry;
+  final Listenable? presence;
+
+  @override
+  RenderPrismStretchBox createRenderObject(BuildContext context) =>
+      RenderPrismStretchBox()
+        ..held = held
+        ..geometry = geometry
+        ..presence = presence;
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderPrismStretchBox renderObject,
+  ) {
+    renderObject
+      ..held = held
+      ..geometry = geometry
+      ..presence = presence;
+  }
+}
+
+@internal
+class RenderPrismStretchBox extends RenderProxyBox with PrismPaintStretch {
+  Matrix4? _matrix;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    resolveStretch();
+    final matrix = _matrix = _stretch.isIdentity
+        ? null
+        : _stretch.matrixFor(size);
+    if (matrix == null) {
+      layer = null;
+      super.paint(context, offset);
+      return;
+    }
+    layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      matrix,
+      super.paint,
+      oldLayer: layer as TransformLayer?,
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final matrix = _matrix;
+    if (matrix != null) transform.multiply(matrix);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      result.addWithPaintTransform(
+        transform: _matrix,
+        position: position,
+        hitTest: (result, position) =>
+            super.hitTestChildren(result, position: position),
+      );
 }
 
 @internal

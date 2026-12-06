@@ -303,9 +303,15 @@ clips a deeply customized shadow.
 ## Enter and exit geometry
 
 `PrismVisibility` publishes a `PrismPresenceGeometry` through
-`PrismPresenceGeometryScope`. `RawPrismSurface` multiplies its stretch into the
-press stretch and clears the scope for its own content, so glass nested inside
-a surface is moved once, by the surface's content transform. The content fade
+`PrismPresenceGeometryScope`. `RawPrismSurface` hands the geometry and the
+press stretch to its render object (`RenderPrismSurface`, or
+`RenderPrismStretchBox` without shaders), which multiplies them at the start
+of each paint, once layout is complete, and repaints when the presence moves.
+Everything that paint draws from the stretch (shadow, frost clip, glass clip,
+content transform) and the glass transform the optical pass reads at
+composition use that one value. The surface clears the scope for its own
+content, so glass nested inside a surface is moved once, by the surface's
+content transform. The content fade
 is the surface's presence times `contentScale`, which keeps an inner
 `PrismPresence` in the product.
 
@@ -315,23 +321,28 @@ enclosing geometry through unchanged.
 
 Materialize scales in place from `materializeScale` (1.2). When `visible`
 changes, matched geometry decides only whether `PrismGroupData.members` holds
-a neighbour: an attached surface that is not a lens, is fully present, is not
-itself stretched and is not under the visibility. That decision, which reads
+a neighbour: an attached surface that is not a lens, is fully present, and is
+neither under the visibility itself nor under another visibility that is
+hiding (so a neighbour that is leaving cannot be grown from, while a stable one
+that is still settling its own stretch can). That decision, which reads
 no geometry, picks the spring, the pulse and the presence rate. Which
 neighbour, the one nearest the visibility's own box, and its centre are read
-at the visibility's first paint after the change, when layout is complete, so
-a route transition that reparents the page that frame cannot make the read
-throw and the choice uses the frame's own layout. A reversal mid-flight keeps
-the neighbour it had. The neighbour's centre is refreshed while the spring
-runs and kept if the neighbour detaches.
+when the first surface under the visibility resolves its stretch, at its first
+paint after the change, so a route transition that reparents the page that
+frame cannot make the read throw and the choice uses the frame's own layout. A
+reversal mid-flight keeps the neighbour it had. The neighbour's centre is
+refreshed at each paint while the spring runs, so the glass tracks a moving
+neighbour without a frame of lag, and kept if the neighbour detaches.
 Glass presence runs at four times the spring so the small shape is opaque
 while it is still inside the neighbour, which also means `PrismPresence.of`
 under a matched visibility reads that faster value. The neighbour's swell is
 not a stretch on its widget: `RenderPrismSurface.setPulse` holds a keyed scale
 (summed, held within the largest single one) that the visibility drives from its own controller, clears
 on release and that a detach drops. Widget tests run without shader filters, so
-the group has no members there; they cover the geometry functions, the
-materialize path and `setPulse` on a bare render object. Check neighbour
+a `PrismSurface` never joins its group there; `test/rendering/build_time_geometry_test.dart`
+builds the render widget with a loaded program to exercise neighbour selection,
+and the other tests cover the geometry functions, the materialize path and
+`setPulse` on a bare render object. Check neighbour
 selection and the join with `research/benchmarks/glass_transition_main.dart`.
 The fitted constants are in [native stretch and merge](../../research/specs/native_stretch_merge_spec.md#5-native-glass-entry-and-exit).
 

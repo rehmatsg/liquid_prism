@@ -4,6 +4,8 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
+import '../support/rendering.dart';
+
 Widget harness(Widget child, {bool reduceMotion = false}) => CupertinoApp(
   home: MediaQuery(
     data: MediaQueryData(disableAnimations: reduceMotion),
@@ -519,6 +521,11 @@ void main() {
           .where((e) => !(e.widget as Transform).transform.isIdentity()),
       isEmpty,
       reason: 'nothing scales or slides the item',
+    );
+    expect(
+      stretchesAbove(tester, icon).where((stretch) => !stretch.isIdentity),
+      isEmpty,
+      reason: 'no glass stretch scales or slides the item',
     );
     await tester.pumpAndSettle();
     expect(tester.getRect(icon), settled);

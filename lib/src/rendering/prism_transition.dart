@@ -193,7 +193,7 @@ class _PresenceProduct extends CompoundAnimation<double> {
 
 @internal
 abstract interface class PrismPresenceGeometry {
-  PrismStretchTransform stretchFor(RenderObject? surface);
+  PrismStretchTransform stretchFor(RenderBox surface);
 
   double get contentScale;
 
@@ -429,8 +429,7 @@ class _PrismVisibilityState extends State<PrismVisibility>
 
   bool _eligible(RenderPrismSurface member, RenderObject? own) {
     for (RenderObject? node = member; node != null; node = node.parent) {
-      if (node == own ||
-          (node is _RenderLocateAtPaint && !node.availableAsMatchSource)) {
+      if (node == own || (node is _RenderMatchSource && !node.available)) {
         return false;
       }
     }
@@ -461,7 +460,7 @@ class _PrismVisibilityState extends State<PrismVisibility>
     _origin = origin;
   }
 
-  PrismStretchTransform _stretchFor(RenderObject? surface) {
+  PrismStretchTransform _stretchFor(RenderBox surface) {
     final presence = _presence;
     if (presence == null || _reduceMotion) {
       return PrismStretchTransform.identity;
@@ -473,6 +472,7 @@ class _PrismVisibilityState extends State<PrismVisibility>
         _style.materializeScale ?? NativeGlassTransition.materializeScale,
       );
     }
+    _locate();
     final source = _source;
     if (presence.isAnimating &&
         source != null &&
@@ -481,23 +481,17 @@ class _PrismVisibilityState extends State<PrismVisibility>
       _origin = source.localToGlobal(source.size.center(Offset.zero));
     }
     final origin = _origin;
-    final centre = surface is RenderBox && surface.attached && surface.hasSize
-        ? surface.size.center(Offset.zero)
-        : null;
+    final centre = surface.size.center(Offset.zero);
     return prismMatchedStretch(
       progress: progress,
       scale: _style.matchedScale ?? NativeGlassTransition.matchedScale,
-      from: centre == null
-          ? Offset.zero
-          : origin == null
-          ? centre
-          : (surface! as RenderBox).globalToLocal(origin),
-      centre: centre ?? Offset.zero,
+      from: origin == null ? centre : surface.globalToLocal(origin),
+      centre: centre,
     );
   }
 
   @override
-  PrismStretchTransform stretchFor(RenderObject? surface) {
+  PrismStretchTransform stretchFor(RenderBox surface) {
     final own = _stretchFor(surface);
     final outer = _outer?.stretchFor(surface);
     return outer == null || outer.isIdentity
@@ -552,9 +546,8 @@ class _PrismVisibilityState extends State<PrismVisibility>
     if (!widget.visible && !presence.isAnimating && presence.value <= 0) {
       return const SizedBox.shrink();
     }
-    return _LocateAtPaint(
-      locate: _matched && _source == null ? _locate : null,
-      availableAsMatchSource: widget.visible,
+    return _MatchSource(
+      available: widget.visible,
       child: IgnorePointer(
         ignoring: !widget.visible,
         child: ExcludeSemantics(
@@ -576,45 +569,26 @@ class _PrismVisibilityState extends State<PrismVisibility>
   }
 }
 
-class _LocateAtPaint extends SingleChildRenderObjectWidget {
-  const new({
-    required this.locate,
-    required this.availableAsMatchSource,
-    super.child,
-  });
+class _MatchSource extends SingleChildRenderObjectWidget {
+  const new({required this.available, super.child});
 
-  final VoidCallback? locate;
-  final bool availableAsMatchSource;
+  final bool available;
 
   @override
-  _RenderLocateAtPaint createRenderObject(BuildContext context) =>
-      _RenderLocateAtPaint()
-        ..locate = locate
-        ..availableAsMatchSource = availableAsMatchSource;
+  _RenderMatchSource createRenderObject(BuildContext context) =>
+      _RenderMatchSource()..available = available;
 
   @override
   void updateRenderObject(
     BuildContext context,
-    _RenderLocateAtPaint renderObject,
+    _RenderMatchSource renderObject,
   ) {
-    if (locate != null && locate != renderObject.locate) {
-      renderObject.markNeedsPaint();
-    }
-    renderObject
-      ..locate = locate
-      ..availableAsMatchSource = availableAsMatchSource;
+    renderObject.available = available;
   }
 }
 
-class _RenderLocateAtPaint extends RenderProxyBox {
-  VoidCallback? locate;
-  bool availableAsMatchSource = true;
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    locate?.call();
-    super.paint(context, offset);
-  }
+class _RenderMatchSource extends RenderProxyBox {
+  bool available = true;
 }
 
 /// Fitted SwiftUI glass transition constants.

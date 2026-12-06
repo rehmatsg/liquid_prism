@@ -12,6 +12,7 @@ import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
     show SystemChromeListener;
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
+import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 const ({FakeViewPadding padding, Size size}) duo = (
   size: Size(466, 678),
@@ -1571,12 +1572,12 @@ void main() {
 
       final entering = find.descendant(
         of: find.bySemanticsLabel('Show sidebar'),
-        matching: find.byType(Transform),
+        matching: find.byType(PrismStretchBox),
       );
       expect(
         tester
-            .widgetList<Transform>(entering)
-            .map((transform) => transform.transform.getMaxScaleOnAxis())
+            .renderObjectList<RenderPrismStretchBox>(entering)
+            .map((box) => math.max(box.stretch.scaleX, box.stretch.scaleY))
             .reduce(math.max),
         inExclusiveRange(1, 1.2),
       );

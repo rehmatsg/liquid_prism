@@ -33,7 +33,6 @@ void main() {
         0,
         false,
         0,
-        PrismStretchTransform.identity,
         1,
         null,
       )..layout(BoxConstraints.tight(const Size(60, 48)))).uniforms(

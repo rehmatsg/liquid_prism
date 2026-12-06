@@ -1209,6 +1209,9 @@ void _scaleBeneathFilterTest() {
       )) {
         expect(transform.transform.getMaxScaleOnAxis(), 1);
       }
+      for (final stretch in stretchesAbove(tester, label)) {
+        expect(math.max(stretch.scaleX, stretch.scaleY), 1);
+      }
 
       final copy = find.descendant(
         of: find.byType(ExcludeSemantics),
