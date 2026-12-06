@@ -30,9 +30,10 @@ appearances, including focused and filled search states.
 | Glass blur / inner refraction | 5 / −half the capsule height |
 | Inner refraction band | Quarter of the capsule height |
 
-44-point and 48-point capsules use continuous corners. Toolbar source tint uses
-systemBlueColor; text uses labelColor. The implementation resolves these from
-GlassColors and uses the existing calibrated accent foreground. Placeholder and
+44-point and 48-point capsules use continuous corners. Toolbar icons and text
+use labelColor: untinted UIKit bar buttons measure black in light appearance and
+white in dark (see [native adaptive glass](native_adaptive_glass.md)). The
+implementation resolves these from the shared palette. Placeholder and
 disabled colors also come from the shared palette. Native backdrop-aware
 vibrancy differs from painting a literal foreground color; that compositor and
 CupertinoIcons glyphs remain approximations.
