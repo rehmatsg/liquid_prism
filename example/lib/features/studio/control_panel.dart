@@ -12,7 +12,7 @@ import 'package:liquid_prism_example/shared/form_rows.dart';
 /// expands into every lens and optical setting.
 class ControlPanel extends StatefulWidget {
   /// Creates the panel for [studio].
-  const new({super.key, required this.studio, this.maxHeight = 520});
+  const new({super.key, required this.studio, required this.maxHeight});
 
   /// The lens and wallpaper state.
   final StudioModel studio;
@@ -91,7 +91,7 @@ class _ControlPanelState extends State<ControlPanel>
     );
     return PrismSurface(
       key: ControlPanel.panelKey,
-      shape: const PrismShape.rect(cornerRadius: 28),
+      shape: const PrismShape.rect(cornerRadius: Corner.panel),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -189,7 +189,12 @@ class _Expanded extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(Space.page, Space.m, Space.m, 0),
+            padding: const EdgeInsets.fromLTRB(
+              Space.page,
+              Space.m,
+              Space.page,
+              0,
+            ),
             child: Row(
               children: [
                 Expanded(

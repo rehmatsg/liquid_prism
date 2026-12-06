@@ -69,7 +69,7 @@ class _InboxPreviewState extends State<InboxPreview> {
         body: ListView(
           children: [
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(Space.page),
               child: Text(
                 held == null
                     ? 'Scroll to collapse the title. Hold a tab for its action.'
@@ -89,7 +89,7 @@ class _InboxPreviewState extends State<InboxPreview> {
             ),
             for (var i = 0; i < 16; i++)
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(Space.page),
                 child: Text('Message ${i + 1}'),
               ),
           ],

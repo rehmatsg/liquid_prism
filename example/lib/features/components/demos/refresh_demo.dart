@@ -59,7 +59,7 @@ class _RefreshDemoState extends State<RefreshDemo> {
             refreshController: _refresh,
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.all(Space.l),
+                padding: const EdgeInsets.all(Space.page),
                 sliver: SliverList.builder(
                   itemCount: 8,
                   itemBuilder: (context, index) => Container(

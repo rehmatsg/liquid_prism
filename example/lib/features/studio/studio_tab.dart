@@ -97,10 +97,10 @@ class StudioPage extends StatelessWidget {
                     : WallpaperView(wallpaper: wallpapers[studio.wallpaper]),
               ),
               Positioned(
-                left: pane.left + Space.s,
-                right: size.width - pane.right + Space.s,
+                left: pane.left + Space.floating,
+                right: size.width - pane.right + Space.floating,
                 top: lensMode ? null : stageTop,
-                bottom: size.height - pane.bottom + Space.s,
+                bottom: size.height - pane.bottom + Space.floating,
                 child: MediaQuery.removePadding(
                   context: context,
                   removeLeft: true,
@@ -110,7 +110,7 @@ class StudioPage extends StatelessWidget {
                   child: Align(
                     alignment: Alignment.bottomCenter,
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 380),
+                      constraints: const BoxConstraints(maxWidth: Space.panel),
                       child: lensMode
                           ? ControlPanel(
                               studio: studio,

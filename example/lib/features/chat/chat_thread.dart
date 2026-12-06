@@ -187,8 +187,8 @@ class _ChatThreadState extends State<ChatThread> {
                   (Directionality.of(context) == TextDirection.ltr
                       ? layout.size.width - layout.column.right
                       : layout.column.left) +
-                  Space.l,
-              bottom: insets.bottom + Space.s,
+                  Space.page,
+              bottom: insets.bottom + Space.floating,
               child: ValueListenableBuilder<bool>(
                 valueListenable: _away,
                 builder: (context, away, _) => PrismVisibility(

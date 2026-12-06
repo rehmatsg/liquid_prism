@@ -73,7 +73,12 @@ class _ConversationTitlePageState extends State<ConversationTitlePage> {
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.xxl),
+            padding: const EdgeInsets.fromLTRB(
+              Space.page,
+              0,
+              Space.page,
+              Space.xxl,
+            ),
             sliver: SliverList.separated(
               itemCount: _lines.length * 3,
               separatorBuilder: (context, index) =>

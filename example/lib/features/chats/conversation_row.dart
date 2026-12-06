@@ -103,7 +103,7 @@ class ConversationRow extends StatelessWidget {
                     padding: const EdgeInsetsDirectional.fromSTEB(
                       0,
                       Space.m - 1,
-                      Space.l,
+                      Space.page,
                       Space.m,
                     ),
                     child: ConstrainedBox(

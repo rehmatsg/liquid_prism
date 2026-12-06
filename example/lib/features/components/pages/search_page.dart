@@ -43,9 +43,9 @@ class _SearchPageState extends State<SearchPage> {
         preferredSize: const Size.fromHeight(60),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
-            Space.l,
+            Space.page,
             Space.s,
-            Space.l,
+            Space.page,
             Space.s,
           ),
           child: PrismSearchField(

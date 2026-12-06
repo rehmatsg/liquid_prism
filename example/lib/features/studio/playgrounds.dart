@@ -45,7 +45,7 @@ class _StudioPlaygroundState extends State<StudioPlayground> {
     final preview = _merging ? _mergePreview() : _motionPreview();
     final colors = PrismColors.of(context);
     final controls = PrismSurface(
-      shape: const PrismShape.rect(cornerRadius: 26),
+      shape: const PrismShape.rect(cornerRadius: Corner.panel),
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(vertical: Space.s),
         child: Column(
@@ -54,9 +54,9 @@ class _StudioPlaygroundState extends State<StudioPlayground> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                Space.l,
+                Space.page,
                 Space.xs,
-                Space.l,
+                Space.page,
                 Space.s,
               ),
               child: Text(

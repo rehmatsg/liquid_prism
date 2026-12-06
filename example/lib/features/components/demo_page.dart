@@ -62,7 +62,7 @@ class DemoPage extends StatelessWidget {
                   0,
                 ),
                 child: ClipRSuperellipse(
-                  borderRadius: BorderRadius.circular(26),
+                  borderRadius: BorderRadius.circular(Corner.preview),
                   child: ConstrainedBox(
                     key: previewKey,
                     constraints: BoxConstraints(minHeight: previewHeight),
@@ -229,7 +229,7 @@ class PreviewWindow extends StatelessWidget {
       child: SizedBox.fromSize(
         size: size,
         child: ClipRSuperellipse(
-          borderRadius: BorderRadius.circular(32),
+          borderRadius: BorderRadius.circular(Corner.window),
           child: MediaQuery(
             data: MediaQuery.of(context).copyWith(
               size: size,

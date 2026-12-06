@@ -18,6 +18,10 @@ abstract final class Space {
   /// 20 points: the page margin, matching grouped form sections.
   static const double page = 20;
 
+  /// 8 points: how far floating glass, such as the composer and the Studio's
+  /// panels, sits from the edges of its pane, the bars and the keyboard.
+  static const double floating = 8;
+
   /// 24 points: between groups of content.
   static const double xl = 24;
 
@@ -29,6 +33,21 @@ abstract final class Space {
 
   /// The widest readable column on large windows.
   static const double readable = 680;
+
+  /// The widest a floating panel grows.
+  static const double panel = 380;
+}
+
+/// The corner radii of the app's own surfaces.
+abstract final class Corner {
+  /// The live preview at the top of a component page.
+  static const double preview = 26;
+
+  /// Floating glass panels, such as the Studio's controls.
+  static const double panel = 28;
+
+  /// A page shown as if in its own window.
+  static const double window = 32;
 }
 
 /// The iOS type ramp, in the app font, without colors.

@@ -74,7 +74,7 @@ class _PagesDemoState extends State<PagesDemo> {
                     slivers: [
                       SliverPadding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: Space.l,
+                          horizontal: Space.page,
                         ),
                         sliver: SliverList.builder(
                           itemCount: 16,

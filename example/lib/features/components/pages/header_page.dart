@@ -58,7 +58,12 @@ class _HeaderPageState extends State<HeaderPage> {
       ),
       onRefresh: () => Future<void>.delayed(const Duration(seconds: 1)),
       header: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+        padding: const EdgeInsets.fromLTRB(
+          Space.page,
+          Space.s,
+          Space.page,
+          Space.page,
+        ),
         child: Row(
           children: [
             SymbolTile(CupertinoIcons.layers, color: colors.cyan, size: 44),
@@ -85,7 +90,10 @@ class _HeaderPageState extends State<HeaderPage> {
         ),
       ),
       bottomBar: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.page,
+          vertical: Space.s,
+        ),
         child: PrismButton(
           label: 'Use this surface',
           onPressed: () {},
@@ -116,13 +124,13 @@ class _HeaderPageState extends State<HeaderPage> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: Space.page),
                 sliver: SliverList.builder(
                   itemCount: 30,
                   itemBuilder: (context, i) => Container(
                     height: 64,
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    margin: const EdgeInsets.only(bottom: Space.s),
+                    padding: const EdgeInsets.symmetric(horizontal: Space.l),
                     alignment: AlignmentDirectional.centerStart,
                     decoration: BoxDecoration(
                       color: HSLColor.fromAHSL(
@@ -166,7 +174,12 @@ class _StickyTabs extends SliverPersistentHeaderDelegate {
       ColoredBox(
         color: background,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          padding: const EdgeInsets.fromLTRB(
+            Space.page,
+            Space.xs,
+            Space.page,
+            Space.m,
+          ),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: child,

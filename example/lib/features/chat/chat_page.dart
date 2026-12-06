@@ -149,9 +149,9 @@ class _ChatPageState extends State<ChatPage> {
         floor > horizontalFold.top &&
         floor - horizontalFold.bottom < 72;
     final bottomMargin = liftOverFold
-        ? floor - horizontalFold.top + Space.s + (keyboard > 0 ? 0 : 21)
+        ? floor - horizontalFold.top + Space.floating + (keyboard > 0 ? 0 : 21)
         : keyboard > 0
-        ? Space.s
+        ? Space.floating
         : null;
     final avatar = ContactAvatar(contact: contact, size: inline ? 22 : 36);
     return PrismScaffold(
@@ -221,8 +221,8 @@ class _ChatPageState extends State<ChatPage> {
       ],
       bottomBar: Padding(
         padding: EdgeInsets.only(
-          left: layout.column.left - layout.bounds.left + Space.s,
-          right: layout.bounds.right - layout.column.right + Space.s,
+          left: layout.column.left - layout.bounds.left + Space.floating,
+          right: layout.bounds.right - layout.column.right + Space.floating,
         ),
         child: Composer(chat: _chat, text: _text, focus: _focus),
       ),

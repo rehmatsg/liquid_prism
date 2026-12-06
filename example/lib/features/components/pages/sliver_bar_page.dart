@@ -72,13 +72,13 @@ class _SliverBarPageState extends State<SliverBarPage> {
           SliverPageColumn(
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: Space.page),
                 sliver: SliverList.builder(
                   itemCount: 40,
                   itemBuilder: (context, i) => Container(
                     height: 64,
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    margin: const EdgeInsets.only(bottom: Space.s),
+                    padding: const EdgeInsets.symmetric(horizontal: Space.l),
                     alignment: AlignmentDirectional.centerStart,
                     decoration: BoxDecoration(
                       color: HSLColor.fromAHSL(
