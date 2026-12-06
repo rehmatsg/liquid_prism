@@ -1,6 +1,7 @@
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
@@ -159,5 +160,39 @@ void main() {
     await tester.tap(button);
     await settle(tester);
     expect(find.text('1 tap'), findsOneWidget);
+  });
+
+  testWidgets('the back button jumps back through the opened pages', (
+    tester,
+  ) async {
+    const menus = MethodChannel('liquid_prism/menus');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      menus,
+      (_) async => {
+        'capabilities': {'nativeMenu': false},
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        menus,
+        null,
+      ),
+    );
+    await pumpApp(tester);
+    await openTab(tester, 'Components');
+    await tapVisible(tester, find.byKey(const ValueKey('catalogue-menus')));
+    await tapVisible(tester, find.byKey(const ValueKey('menus-history')));
+    await tester.tap(find.bySemanticsLabel('Go Deeper'));
+    await settle(tester);
+    expect(find.text('Page 2'), findsWidgets);
+
+    await tester.longPress(find.byType(PrismBackButton).last);
+    await settle(tester);
+    expect(find.text('Page 1'), findsOneWidget);
+    expect(find.text('Components'), findsWidgets);
+    await tester.tap(find.text('Native Menus').last);
+    await settle(tester);
+    expect(find.byKey(const ValueKey('menus-history')), findsOneWidget);
+    expect(find.text('Page 1'), findsNothing);
   });
 }
