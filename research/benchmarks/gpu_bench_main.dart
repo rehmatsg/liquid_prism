@@ -55,6 +55,8 @@ final _scenarios = <_Scenario>[
     _Scenario('shapes${dark ? '' : '-light'}', dark, _shapes),
   for (final dark in [true, false])
     _Scenario('shapes-new${dark ? '' : '-light'}', dark, _newShapes),
+  for (final dark in [true, false])
+    _Scenario('concentric${dark ? '' : '-light'}', dark, _concentric),
   _Scenario('buttons8', true, () => _grid(8, 104, 48)),
   // Content painted between surfaces: each needs its own fill capture.
   _Scenario('split8', true, () => _grid(8, 104, 48, split: true)),
@@ -432,6 +434,100 @@ Widget _newShapes() => SafeArea(
                 48,
               ),
             ],
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+
+/// Concentric glass in a card, a capsule and an explicit container.
+Widget _concentric() => SafeArea(
+  child: Padding(
+    padding: const EdgeInsets.all(16),
+    child: Wrap(
+      spacing: 16,
+      runSpacing: 16,
+      children: [
+        SizedBox(
+          width: 320,
+          height: 180,
+          child: PrismSurface(
+            shape: const PrismShape.rect(cornerRadius: 36),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 10,
+                children: [
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 10,
+                      children: [
+                        for (var i = 0; i < 2; i++)
+                          const Expanded(
+                            child: PrismSurface(
+                              shape: PrismShape.concentric(minimum: 8),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(
+                    height: 64,
+                    child: PrismSurface(
+                      shape: PrismShape.concentric(minimum: 8),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        SizedBox(
+          width: 260,
+          height: 64,
+          child: PrismSurface(
+            shape: PrismShape.capsule,
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 6,
+                children: [
+                  for (var i = 0; i < 3; i++)
+                    const Expanded(
+                      child: PrismSurface(shape: PrismShape.concentric()),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        SizedBox(
+          width: 200,
+          height: 140,
+          child: PrismContainerShape(
+            shape: const PrismShape.roundedRect(cornerRadius: 40),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: PrismSurface(
+                shape: const PrismShape.concentric(),
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: SizedBox.square(
+                      dimension: 56,
+                      child: PrismSurface(
+                        shape: const PrismShape.concentric(minimum: 6),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ],
