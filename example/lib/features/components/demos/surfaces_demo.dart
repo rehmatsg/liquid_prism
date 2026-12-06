@@ -223,6 +223,36 @@ class _SurfacesDemoState extends State<SurfacesDemo> {
                 ],
               ),
             ),
+            VariantBlock(
+              label: 'Concentric corners inside a card',
+              child: Center(
+                child: SizedBox(
+                  width: 240,
+                  height: 120,
+                  child: PrismSurface(
+                    shape: const PrismShape.rect(cornerRadius: 32),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 8,
+                        children: [
+                          for (var i = 0; i < 2; i++)
+                            Expanded(
+                              child: PrismSurface(
+                                glass: PrismGlass.regular.tint(
+                                  tint.withValues(alpha: .2),
+                                ),
+                                shape: const PrismShape.concentric(minimum: 8),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: Space.s),
