@@ -26,7 +26,6 @@ class _InboxPreviewState extends State<InboxPreview> {
       child: PreviewWindow(
         size: _window,
         child: PrismScaffold(
-          placement: PreviewWindow.placement,
           automaticallyImplyLeading: false,
           title: const Text('Inbox'),
           largeTitle: const Text('Inbox'),

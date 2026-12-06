@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
+
 /// App preference for whether iOS may place bars in a vertical rail.
 enum PrismVerticalBarBehavior {
   /// Allows automatic vertical bar placement.
@@ -235,12 +237,20 @@ class PrismSystemChrome extends StatelessWidget {
 
   /// Returns the nearest scoped [PrismSystemChromeData], or the latest report.
   static PrismSystemChromeData? of(BuildContext context) =>
-      scopeOf(context)?.chrome ?? listenable.value;
+      switch (scopeOf(context)) {
+        final scope? => scope.chrome,
+        null => listenable.value,
+      };
 
   /// Returns the nearest scope containing system chrome metrics.
   @internal
   static SystemChromeScope? scopeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<SystemChromeScope>();
+
+  /// Whether [context] is inside a [PrismSystemChromeScope].
+  @internal
+  static bool isolatedOf(BuildContext context) =>
+      scopeOf(context)?.isolated ?? false;
 
   /// Live hinge angle in degrees, 0 closed and 180 flat; null without a hinge.
   static ValueListenable<double?> get hingeAngle =>
@@ -270,33 +280,69 @@ class PrismSystemChrome extends StatelessWidget {
   Widget build(BuildContext context) =>
       ValueListenableBuilder<PrismSystemChromeData?>(
         valueListenable: listenable,
-        builder: (context, chrome, _) {
-          final features = chrome?.displayFeatures ?? const <DisplayFeature>[];
-          final media = MediaQuery.maybeOf(context);
-          return SystemChromeScope(
-            chrome: chrome,
-            child: media == null || features.isEmpty
-                ? child
-                : MediaQuery(
-                    data: media.copyWith(
-                      displayFeatures: [...media.displayFeatures, ...features],
-                    ),
-                    child: child,
-                  ),
-          );
-        },
+        builder: (context, chrome, _) =>
+            SystemChromeScope.publish(context, chrome: chrome, child: child),
       );
+}
+
+/// Starts a fresh system chrome scope, so a subtree lays out as its own window.
+class PrismSystemChromeScope extends StatelessWidget {
+  /// Creates a scope that reports [data] to [child] instead of the device's.
+  const new({super.key, required this.child, this.data});
+
+  /// System chrome inside the scope; null leaves layout to [MediaQuery].
+  final PrismSystemChromeData? data;
+
+  /// Subtree that lays out as its own window.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SystemChromeScope.publish(
+    context,
+    chrome: data,
+    isolated: true,
+    child: PrismChrome.window(child: child),
+  );
 }
 
 @internal
 class SystemChromeScope extends InheritedWidget {
-  const new({super.key, required this.chrome, required super.child});
+  const new({
+    super.key,
+    required this.chrome,
+    required super.child,
+    this.isolated = false,
+  });
+
+  static Widget publish(
+    BuildContext context, {
+    required PrismSystemChromeData? chrome,
+    required Widget child,
+    bool isolated = false,
+  }) {
+    final features = chrome?.displayFeatures ?? const <DisplayFeature>[];
+    final media = MediaQuery.maybeOf(context);
+    return SystemChromeScope(
+      chrome: chrome,
+      isolated: isolated,
+      child: media == null || features.isEmpty
+          ? child
+          : MediaQuery(
+              data: media.copyWith(
+                displayFeatures: [...media.displayFeatures, ...features],
+              ),
+              child: child,
+            ),
+    );
+  }
 
   final PrismSystemChromeData? chrome;
 
+  final bool isolated;
+
   @override
   bool updateShouldNotify(SystemChromeScope oldWidget) =>
-      chrome != oldWidget.chrome;
+      chrome != oldWidget.chrome || isolated != oldWidget.isolated;
 }
 
 @internal

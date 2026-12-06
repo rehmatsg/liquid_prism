@@ -304,7 +304,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
     EdgeInsets viewPadding, {
     required bool statusBarAboveContent,
   }) {
-    final island = SystemChromeListener.instance.island.value;
+    final island = PrismSystemChrome.isolatedOf(context)
+        ? null
+        : SystemChromeListener.instance.island.value;
     final target = !statusBarAboveContent
         ? 0.0
         : island != null
@@ -728,7 +730,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
         ? _overflowRailContent(trailingSplit.vertical)
         : trailingSplit.vertical;
     final route = ModalRoute.of(context);
+    final isolated = PrismSystemChrome.isolatedOf(context);
     final outermost =
+        !isolated &&
         this.context.findAncestorStateOfType<_PrismScaffoldState>() == null;
     final routeToolbarMotion =
         route is PageRoute &&
@@ -1593,7 +1597,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
             barCenter: rail || corner != null
                 ? null
                 : top + controlRowHeight / 2,
-            sensorHousing: !widget.sheet,
+            sensorHousing: !widget.sheet && !isolated,
           ),
         ),
       ],

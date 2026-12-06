@@ -50,7 +50,6 @@ class _TitlesDemoState extends State<TitlesDemo> {
       preview: PreviewWindow(
         size: _bar,
         child: PrismScaffold(
-          placement: PreviewWindow.placement,
           automaticallyImplyLeading: false,
           leading: PrismBackButton(onPressed: () {}),
           title: title,
