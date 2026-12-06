@@ -418,6 +418,11 @@ page its controller. Pinned `SliverPersistentHeader`s pin below the bar, and
 states. `bottomBar` pins a bar above the home indicator, tab bar or keyboard;
 on iOS it rests 28 points above the window's bottom edge and 10 above the
 keyboard, as native bottom toolbars and search fields do. Content under it takes a bottom scroll edge effect in the same glass group as
+
+states. Like `SliverSafeArea`, the page removes the insets it applies from the
+`MediaQuery` its slivers see, so a nested scroll view, such as a horizontal
+`ListView` in a card, does not pad itself by the bars or the rail again. `bottomBar` pins a bar above the home indicator, tab bar or keyboard;
+content under it takes a bottom scroll edge effect in the same glass group as
 the top one. That edge follows the bar's laid-out height, so a bar that
 collapses to nothing (a presence animation kept mounted) fades its edge out
 over its last `revealExtent` points (16 by default) and draws none at zero height. Like a Material `bottomNavigationBar`, it is offered the screen's
@@ -450,8 +455,10 @@ PrismScaffold(
 
 On a window with a side rail the scaffold insets every sliver so content clears
 the rail. Wrap a horizontal list in `PrismSliverEdgeToEdge.box` to let it rest
-inside that inset but scroll under the rail; read `MediaQuery.paddingOf` for
-the resting insets when you add your own page margin.
+inside that inset but scroll under the rail; it keeps the side insets in its
+`MediaQuery.padding`, so a horizontal `ListView` without its own padding rests
+inside them, and you can read `MediaQuery.paddingOf` for them when you add your
+own page margin. Plain slivers see no padding.
 
 
 With a compact title or accessory-only header, pulling scales and fades a circle
