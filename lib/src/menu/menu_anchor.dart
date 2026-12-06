@@ -1,6 +1,17 @@
-import 'dart:ui' show Offset, Rect;
+import 'package:flutter/foundation.dart' show immutable, internal;
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart' show BuildContext;
 
-import 'package:flutter/foundation.dart' show immutable;
+/// The global bounds of [context]'s laid-out box, or null before layout.
+@internal
+Rect? globalBoundsOf(BuildContext context) {
+  final box = context.findRenderObject();
+  if (box is! RenderBox || !box.hasSize) return null;
+  return Rect.fromPoints(
+    box.localToGlobal(Offset.zero),
+    box.localToGlobal(box.size.bottomRight(Offset.zero)),
+  );
+}
 
 /// A menu attachment point or rectangle in global coordinates.
 sealed class PrismMenuAnchor {
