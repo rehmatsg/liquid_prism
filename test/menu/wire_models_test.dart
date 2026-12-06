@@ -191,6 +191,60 @@ void main() {
       expect((resolved.single! as Map<String, Object?>)['title'], 'Late');
     });
 
+    testWidgets('subtitles reach the wire for rows, submenus and deferred', (
+      t,
+    ) async {
+      await mount(t);
+      unawaited(
+        show(
+          PrismMenu(
+            children: [
+              const PrismMenuAction<Object?>(title: 'A', subtitle: 'Row'),
+              const PrismMenuAction<Object?>(title: 'B'),
+              const PrismSubmenu(title: 'More', subtitle: 'Nested'),
+              PrismMenuDeferred(subtitle: 'Loading', loader: () => const []),
+            ],
+          ),
+        ),
+      );
+      await t.pump();
+      final items = (platform.shows.single.menu['items']! as List<Object?>)
+          .cast<Map<String, Object?>>();
+      expect(items[0]['subtitle'], 'Row');
+      expect(items[1].containsKey('subtitle'), isFalse);
+      expect((items[2]['menu']! as Map<String, Object?>)['subtitle'], 'Nested');
+      expect(items[3], {
+        'type': 'deferred',
+        'id': startsWith('lm_'),
+        'subtitle': 'Loading',
+      });
+    });
+
+    test('subtitle takes part in equality and hashing', () {
+      List<PrismMenuElement> loader() => const [];
+      const action = PrismMenuAction<Object?>(title: 'A', subtitle: 'x');
+      const submenu = PrismSubmenu(title: 'M', subtitle: 'x');
+      final deferred = PrismMenuDeferred(loader: loader, subtitle: 'x');
+      expect(action, const PrismMenuAction<Object?>(title: 'A', subtitle: 'x'));
+      expect(
+        action.hashCode,
+        const PrismMenuAction<Object?>(title: 'A', subtitle: 'x').hashCode,
+      );
+      expect(action, isNot(const PrismMenuAction<Object?>(title: 'A')));
+      expect(submenu, const PrismSubmenu(title: 'M', subtitle: 'x'));
+      expect(
+        submenu.hashCode,
+        const PrismSubmenu(title: 'M', subtitle: 'x').hashCode,
+      );
+      expect(submenu, isNot(const PrismSubmenu(title: 'M')));
+      expect(deferred, PrismMenuDeferred(loader: loader, subtitle: 'x'));
+      expect(
+        deferred.hashCode,
+        PrismMenuDeferred(loader: loader, subtitle: 'x').hashCode,
+      );
+      expect(deferred, isNot(PrismMenuDeferred(loader: loader)));
+    });
+
     testWidgets('anchor maps', (t) async {
       await mount(t);
       unawaited(show(const PrismMenu(), anchor: const .point(Offset(10, 20))));
@@ -268,6 +322,7 @@ void main() {
           id: 'a',
           title: 'A',
           value: 1,
+          subtitle: 'First',
           icon: icon,
           state: .mixed,
           destructive: true,
@@ -280,6 +335,7 @@ void main() {
         const PrismMenuDivider(),
         const PrismSubmenu(
           title: 'More',
+          subtitle: 'Extra',
           icon: icon,
           destructive: true,
           singleSelection: true,
@@ -301,6 +357,7 @@ void main() {
             id: 'a',
             title: 'A',
             value: 'v1',
+            subtitle: 'First',
             icon: icon,
             state: .mixed,
             destructive: true,
@@ -313,6 +370,7 @@ void main() {
           const PrismMenuDivider(),
           const PrismSubmenu(
             title: 'More',
+            subtitle: 'Extra',
             icon: icon,
             destructive: true,
             singleSelection: true,

@@ -53,6 +53,17 @@ PrismToolbar.group(
 
 Supported elements: `PrismMenuAction`, `PrismMenuDivider`, `PrismMenuSection`, `PrismSubmenu`, and `PrismMenuDeferred` (async display-time items).
 
+`PrismMenuAction`, `PrismSubmenu` and `PrismMenuDeferred` take an optional `subtitle`, a secondary line under the title. Natively it is `UIMenuElement.subtitle`; the Flutter fallback draws it under the row title in the secondary label color. The fallback loads deferred elements before it opens, so it never shows a deferred element's own row or subtitle.
+
+```dart
+const PrismMenuAction<String>(
+  title: 'Copy',
+  subtitle: 'As plain text',
+  value: 'copy',
+  icon: PrismMenuSfSymbol('doc.on.doc'),
+)
+```
+
 Supported icons: `PrismMenuSfSymbol` (with `PrismSymbolWeight`, `PrismSymbolScale`, `PrismSymbolRenderingMode`, and palette colors) and `PrismMenuImage` (encoded bitmap bytes).
 
 Check `prismMenus.supportsNativeMenu` for iOS 17.4+ native capability after the lazy handshake.
