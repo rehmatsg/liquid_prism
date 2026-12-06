@@ -231,9 +231,20 @@ void main() {
     final early = tester.getCenter(entering);
     expect(early.dx, closeTo(back.dx, 1));
     expect(early.dy, closeTo(back.dy, 28));
+    final glass = find.descendant(
+      of: find.byType(PrismGroup),
+      matching: find.byType(RawPrismSurface),
+    );
+    final restingBack = tester.getSize(glass.first).width;
     await tester.pump(const Duration(milliseconds: 150));
-    expect(tester.getCenter(entering).dy, greaterThan(early.dy));
+    final overshoot = tester.getCenter(entering);
+    expect(overshoot.dy, greaterThan(early.dy));
+    expect(tester.getSize(glass.first).width, greaterThan(restingBack));
+    expect(overshoot.dx, closeTo(back.dx, 1));
+
     await tester.pumpAndSettle();
+    final resting = tester.getCenter(find.byIcon(CupertinoIcons.plus));
+    expect(overshoot.dy, greaterThan(resting.dy));
     expect(tester.takeException(), isNull);
   });
 }

@@ -146,17 +146,21 @@ void main() {
       await tester.pump(const Duration(milliseconds: 75));
     }
 
+    void expectTopSlot(Finder glyph) {
+      expect((tester.getCenter(glyph) - slot).distance, lessThan(.001));
+    }
+
     await select(AppTab.studio);
-    expect(tester.getCenter(filter), slot);
-    expect(tester.getCenter(photo), slot);
+    expectTopSlot(filter);
+    expectTopSlot(photo);
     expect(tester.getCenter(compose).dy, lessThan(secondSlot.dy));
     await settle(tester);
     expect(filter, findsNothing);
     expect(compose, findsNothing);
 
     await select(AppTab.chats);
-    expect(tester.getCenter(photo), slot);
-    expect(tester.getCenter(filter), slot);
+    expectTopSlot(photo);
+    expectTopSlot(filter);
     expect(tester.getCenter(compose).dy, lessThan(secondSlot.dy));
     await settle(tester);
     expect(tester.getCenter(compose), secondSlot);

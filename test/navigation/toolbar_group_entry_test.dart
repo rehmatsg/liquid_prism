@@ -156,9 +156,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 15));
       expect(added, findsOneWidget);
       final enteringGap = spacing();
+      final capsules = find.byType(RawPrismSurface);
+      await tester.pump(const Duration(milliseconds: 150));
+      final swollen = tester.getRect(capsules.last);
+      final springGap = spacing();
       await tester.pumpAndSettle();
       final finalGap = spacing();
       expect(enteringGap, lessThan(finalGap / 2));
+      expect(springGap, greaterThan(finalGap));
+      expect(swollen.width, greaterThan(tester.getRect(capsules.last).width));
 
       await tester.pumpWidget(toolbar(false));
       await tester.pump(const Duration(milliseconds: 35));

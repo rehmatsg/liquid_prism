@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
@@ -30,6 +31,7 @@ Widget prismToolbarRouteFlight({
 }) => Hero(
   tag: slot,
   transitionOnUserGestures: true,
+  curve: Curves.linear,
   placeholderBuilder: (context, size, child) => Visibility(
     visible: false,
     maintainState: true,
@@ -37,16 +39,21 @@ Widget prismToolbarRouteFlight({
     maintainSize: true,
     child: child,
   ),
-  flightShuttleBuilder: (context, animation, direction, from, to) =>
-      _ToolbarFlight(
-        from: _captureToolbar(from),
-        to: _captureToolbar(to),
-        progress: direction == HeroFlightDirection.push
-            ? animation
-            : ReverseAnimation(animation),
-        spacing: spacing,
-        theme: PrismTheme.of(to),
-      ),
+  flightShuttleBuilder: (context, animation, direction, from, to) {
+    final pushing = direction == HeroFlightDirection.push;
+    final route = ModalRoute.of(pushing ? to : from)!;
+    return _ToolbarFlight(
+      from: _captureToolbar(from),
+      to: _captureToolbar(to),
+      progress: pushing ? animation : ReverseAnimation(animation),
+      duration: pushing
+          ? route.transitionDuration
+          : route.reverseTransitionDuration,
+      interactive: route.navigator!.userGestureInProgress,
+      spacing: spacing,
+      theme: PrismTheme.of(to),
+    );
+  },
   child: child,
 );
 
@@ -152,14 +159,19 @@ List<_Pair<T>> _pair<T>(
   return [...pairs, for (final capsule in remaining) (from: null, to: capsule)];
 }
 
-Offset? _nearest(Offset position, List<_Capsule> capsules) {
-  Offset? nearest;
+int _nearestAnchor(
+  Offset position,
+  List<_Pair<_Capsule>> pairs, {
+  required bool appearing,
+}) {
+  var nearest = -1;
   var distance = double.infinity;
-  for (final capsule in capsules) {
-    final candidate = capsule.rect.center;
-    final strength = (candidate - position).distanceSquared;
+  for (var i = 0; i < pairs.length; i++) {
+    final capsule = appearing ? pairs[i].from : pairs[i].to;
+    if (capsule == null) continue;
+    final strength = (capsule.rect.center - position).distanceSquared;
     if (strength < distance) {
-      nearest = candidate;
+      nearest = i;
       distance = strength;
     }
   }
@@ -179,11 +191,30 @@ Rect _project(Rect item, Rect from, Rect to) => Rect.fromLTWH(
   item.height * to.height / from.height,
 );
 
+final _splitTravel = SpringSimulation(
+  SpringDescription.withDurationAndBounce(
+    duration: const Duration(milliseconds: 390),
+    bounce: .36,
+  ),
+  0,
+  1,
+  0,
+);
+final _splitScale = SpringSimulation(
+  NativeGlassTransition.matchedEnter,
+  0,
+  1,
+  0,
+);
+final _rejoin = SpringSimulation(NativeGlassTransition.matchedExit, 0, 1, 0);
+
 class _ToolbarFlight extends StatelessWidget {
   const new({
     required this.from,
     required this.to,
     required this.progress,
+    required this.duration,
+    required this.interactive,
     required this.spacing,
     required this.theme,
   });
@@ -191,7 +222,20 @@ class _ToolbarFlight extends StatelessWidget {
   final _Toolbar from;
   final _Toolbar to;
   final Animation<double> progress;
+  final Duration duration;
+  final bool interactive;
   final double spacing;
+
+  double _springProgress(
+    SpringSimulation spring,
+    double elapsed,
+    double fraction,
+  ) =>
+      1 +
+      (spring.x(math.max(0, elapsed - .035)) - 1) * _settlingWeight(fraction);
+
+  double _settlingWeight(double fraction) =>
+      1 - Curves.easeInOut.transform(((fraction - .75) / .25).clamp(0.0, 1.0));
   final PrismThemeData theme;
 
   @override
@@ -203,6 +247,18 @@ class _ToolbarFlight extends StatelessWidget {
           a.glyphs.any((old) => b.glyphs.any((next) => old.key == next.key)),
       pairRemaining: true,
     );
+    final anchorPairs = [
+      for (final (:from, :to) in pairs)
+        if (from != null && to != null)
+          -1
+        else
+          _nearestAnchor(
+            (from ?? to)!.rect.center,
+            pairs,
+            appearing: from == null,
+          ),
+    ];
+    final pulsing = anchorPairs.where((index) => index >= 0).toSet();
     final materializing = from.capsules.isEmpty || to.capsules.isEmpty;
     final materializeScale = pairs.length > 1
         ? 1.0
@@ -215,8 +271,23 @@ class _ToolbarFlight extends StatelessWidget {
           child: AnimatedBuilder(
             animation: progress,
             builder: (context, _) {
-              final t = progress.value.clamp(0.0, 1.0);
-              final origin = Offset.lerp(from.origin, to.origin, t)!;
+              final fraction = progress.value.clamp(0.0, 1.0);
+              final elapsed =
+                  fraction *
+                  duration.inMicroseconds /
+                  Duration.microsecondsPerSecond;
+              final t = interactive
+                  ? fraction
+                  : Curves.fastOutSlowIn.transform(fraction);
+              final origin = Offset.lerp(from.origin, to.origin, fraction)!;
+              final pulse = interactive || pulsing.isEmpty
+                  ? 0.0
+                  : prismNeighbourPulse(elapsed, NativeGlassTransition.pulse) *
+                        _settlingWeight(fraction);
+              final boxes = [
+                for (final (:from, :to) in pairs)
+                  Rect.lerp(from?.rect ?? to!.rect, to?.rect ?? from!.rect, t)!,
+              ];
               final glass = <Widget>[];
               final glyphs = <Widget>[];
               for (var index = 0; index < pairs.length; index++) {
@@ -225,13 +296,21 @@ class _ToolbarFlight extends StatelessWidget {
                 final appearing = from == null;
                 final moving = from != null && to != null;
                 final presence = appearing ? t : 1 - t;
-                final anchor = moving
+                final anchorIndex = anchorPairs[index];
+                final anchor = anchorIndex < 0
                     ? null
-                    : _nearest(
-                        capsule.rect.center,
-                        appearing ? this.from.capsules : this.to.capsules,
-                      );
+                    : boxes[anchorIndex].center;
                 final matched = anchor != null;
+                final travel = !matched || interactive
+                    ? presence
+                    : appearing
+                    ? _springProgress(_splitTravel, elapsed, fraction)
+                    : 1 - _springProgress(_rejoin, elapsed, fraction);
+                final size = !matched || interactive
+                    ? presence
+                    : appearing
+                    ? _springProgress(_splitScale, elapsed, fraction)
+                    : travel;
                 final symbols = _pair(
                   from?.glyphs ?? const <_Glyph>[],
                   to?.glyphs ?? const <_Glyph>[],
@@ -244,36 +323,31 @@ class _ToolbarFlight extends StatelessWidget {
                       pair.to != null &&
                       pair.from!.symbol == pair.to!.symbol,
                 );
-                final box = moving
-                    ? Rect.lerp(from.rect, to.rect, t)!
-                    : capsule.rect;
+                final box = boxes[index];
                 final target = moving
                     ? _centered(
                         box,
                         box.center,
-                        unchanged &&
-                                this.from.capsules.length ==
-                                    this.to.capsules.length
-                            ? 1
-                            : 1 + .18 * math.sin(math.pi * t),
+                        1 +
+                            (pulsing.contains(index)
+                                ? pulse
+                                : unchanged
+                                ? 0
+                                : .18 * math.sin(math.pi * t)),
                       )
                     : _centered(
                         box,
-                        Offset.lerp(
-                          anchor ?? box.center,
-                          box.center,
-                          presence,
-                        )!,
+                        Offset.lerp(anchor ?? box.center, box.center, travel)!,
                         matched
                             ? NativeGlassTransition.matchedScale +
                                   (1 - NativeGlassTransition.matchedScale) *
-                                      presence
+                                      size
                             : 1 + (materializeScale - 1) * (1 - presence),
                       );
                 final amount = moving
                     ? 1.0
                     : matched
-                    ? math.min<double>(1, 4 * presence)
+                    ? (4 * size).clamp(0.0, 1.0)
                     : presence;
                 final lens = capsule.surface;
                 glass.add(
