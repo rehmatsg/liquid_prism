@@ -80,6 +80,21 @@ Supported icons: `PrismMenuSfSymbol` (with `PrismSymbolWeight`, `PrismSymbolScal
 
 Check `prismMenus.supportsNativeMenu` for iOS 17.4+ native capability after the lazy handshake.
 
+## Color picker bridge
+
+`PrismColorWell` presents `UIColorPickerViewController` through the same plugin,
+on its own channels: `liquid_prism/color_picker` takes `present` (a picker id
+minted like menu ids, the color as extended sRGB `[r, g, b, a]`,
+`supportsAlpha`, `title`, the menu anchor map and `appearance`) and `dismiss`
+(the picker id), and `liquid_prism/color_picker/events` sends `changed` and
+`dismissed` events with the picker id and color. Native keeps one picker up:
+presenting another finishes the first, and every picker sends exactly one
+`dismissed`, whether the person closes it, the popover or sheet is swiped
+away, another replaces it or Dart dismisses it. Dart keeps one session
+(`ColorPickerEngine` in `lib/src/controls/color_picker_bridge.dart`), ignores
+events for any other id, and a well that is removed or disabled dismisses its
+own picker without hearing from it again. Off iOS the bridge is never called.
+
 ## Native tests
 
 The root `Package.swift` hosts unit tests for the Flutter-free UIKit core:

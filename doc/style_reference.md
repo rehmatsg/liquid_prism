@@ -216,6 +216,17 @@ Apply through `PrismFormSection.style`, `PrismSliverFormSection.style`,
 Defaults come from the SwiftUI `Form` capture in
 [native defaults](../research/specs/native_defaults.md).
 
+## Color wells: `PrismColorWellStyle`
+
+| Fields | Default / meaning |
+| --- | --- |
+| `size` | 28; the well's diameter and layout size |
+| `ringWidth` | 3; the hue ring, 0 hides it |
+| `ringGap` | 2; clear space between the ring and the color |
+
+Apply through `PrismColorWell.style` or theme `colorWell`. These defaults are
+not yet measured against `UIColorWell`.
+
 ## Tooltips: `PrismTooltipStyle`
 
 | Fields | Default / meaning |
