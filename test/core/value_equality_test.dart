@@ -112,6 +112,34 @@ void main() {
         isNot(const PrismSliderStyle(tickColor: Color(0xFF00FF00))),
       );
       expect(
+        const PrismSliderStyle(valueLabelSpacing: 8),
+        equals(const PrismSliderStyle(valueLabelSpacing: 8)),
+      );
+      expect(
+        const PrismSliderStyle(valueLabelSpacing: 8).hashCode,
+        const PrismSliderStyle(valueLabelSpacing: 8).hashCode,
+      );
+      expect(
+        const PrismSliderStyle(valueLabelSpacing: 8),
+        isNot(const PrismSliderStyle(valueLabelSpacing: 4)),
+      );
+      expect(
+        const PrismSliderStyle(valueLabelSpacing: 8)
+            .merge(const PrismSliderStyle(valueLabelSpacing: 0))
+            .valueLabelSpacing,
+        0,
+      );
+      expect(
+        const PrismSliderStyle().copyWith(valueLabelSpacing: 6),
+        const PrismSliderStyle(valueLabelSpacing: 6),
+      );
+      expect(const PrismSliderTick(.75), const PrismSliderTick(.75));
+      expect(
+        const PrismSliderTick(.75).hashCode,
+        const PrismSliderTick(.75).hashCode,
+      );
+      expect(const PrismSliderTick(.5), isNot(const PrismSliderTick(.75)));
+      expect(
         const PrismSegmentedStyle(trackHeight: 36),
         equals(const PrismSegmentedStyle(trackHeight: 36)),
       );
