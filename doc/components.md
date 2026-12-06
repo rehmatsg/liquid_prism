@@ -785,7 +785,8 @@ the nearest scaffold or system placement.
 
 When the rail is too short for both the actions and the tab bar, the actions
 collapse into one "More" item whose native menu lists them, as native bars do
-before compressing the tab bar.
+before compressing the tab bar. A menu item becomes a submenu whose choices
+still reach its `onSelected`, and a disabled item becomes a disabled row.
 
 Inside the scaffold, `PrismTabBar` and the actions group adopt the
 placement's axis. Set `axis` on either widget to choose it yourself. A vertical
@@ -802,8 +803,10 @@ width, such as the unfolded iPhone Duo. Apple suggests it for
 information-dense apps. The sidebar is a frosted glass panel over full-width
 content. Its toggle slides it away while the content reflows into the space,
 with the native spring; a toggle that materializes at the top leading corner
-brings it back. As natively, the tabs stay out of the tab bar and rail while the
-sidebar is hidden. Reduce Motion skips the slide. Regular width comes from
+brings it back. Both toggles sit at the top of the navigation bar, 20 points in
+from their edge, so the button keeps its height as the sidebar hides and shows.
+The rows scroll under the home indicator and the last one rests above it. As
+natively, the tabs stay out of the tab bar and rail while the sidebar is hidden. Reduce Motion skips the slide. Regular width comes from
 UIKit's size class on iOS 27.1, or a 700 pt window elsewhere.
 
 ### Content under glass
@@ -1216,7 +1219,7 @@ Form(
 `validator`, `onSaved`, `autovalidateMode` and `reset`, and shows its message
 inside the row. Outside a section it is a glass field with the message below.
 `PrismFormRow` takes a `leading` widget, a `label`, a `child`, a `trailing`
-control and an `onTap`.
+control and an `onTap`, and keeps 12 points between the parts it shows.
 
 For a long list, put `PrismSliverFormSection` in a `CustomScrollView` or
 `PrismScaffold.slivers`. It looks the same as `PrismFormSection` and takes the

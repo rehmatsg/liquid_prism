@@ -35,6 +35,26 @@ class PrismFormScope extends InheritedWidget {
       style != oldWidget.style || inRow != oldWidget.inRow;
 }
 
+@internal
+abstract final class NativeForm {
+  static const sectionMargin = 20.0;
+  static const sectionCornerRadius = 26.0;
+  static const rowMinHeight = 52.0;
+  static const rowContentInset = EdgeInsets.symmetric(
+    horizontal: 20,
+    vertical: 15,
+  );
+  static const separatorInset = 20.0;
+  static const headerRowPadding = EdgeInsetsDirectional.fromSTEB(
+    20,
+    10,
+    20,
+    10,
+  );
+  static const footerRowPadding = EdgeInsetsDirectional.fromSTEB(20, 8, 20, 5);
+  static const gapAboveSectionWithoutHeader = 35.0;
+}
+
 PrismFormStyle _resolve(
   BuildContext context,
   PrismFormStyle? local, [
@@ -82,17 +102,24 @@ _Section _section(
   );
   return (
     style: style,
-    margin: style.margin ?? const EdgeInsets.symmetric(horizontal: 20),
-    radius: Radius.circular(style.cornerRadius ?? 26),
+    margin:
+        style.margin ??
+        const EdgeInsets.symmetric(horizontal: NativeForm.sectionMargin),
+    radius: Radius.circular(
+      style.cornerRadius ?? NativeForm.sectionCornerRadius,
+    ),
     background:
         style.backgroundColor ??
         (colors.brightness == Brightness.dark
             ? const Color(0xFF1C1C1E)
             : const Color(0xFFFFFFFF)),
     top: header == null
-        ? SizedBox(height: style.sectionSpacing ?? 35)
+        ? SizedBox(
+            height:
+                style.sectionSpacing ?? NativeForm.gapAboveSectionWithoutHeader,
+          )
         : Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(20, 10, 20, 10),
+            padding: NativeForm.headerRowPadding,
             child: DefaultTextStyle.merge(
               style: secondary
                   .copyWith(fontSize: 17, fontWeight: FontWeight.w600)
@@ -103,7 +130,7 @@ _Section _section(
     footer: footer == null
         ? null
         : Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 5),
+            padding: NativeForm.footerRowPadding,
             child: DefaultTextStyle.merge(
               style: secondary
                   .copyWith(fontSize: 13, height: 1.3)
@@ -114,7 +141,7 @@ _Section _section(
     separator: style.showSeparators ?? true
         ? Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: style.separatorInset ?? 20,
+              horizontal: style.separatorInset ?? NativeForm.separatorInset,
             ),
             child: SizedBox(
               height: 1 / MediaQuery.devicePixelRatioOf(context),
@@ -299,14 +326,10 @@ class PrismFormRow extends StatelessWidget {
   /// Visual overrides merged over the enclosing section and form theme.
   final PrismFormStyle? style;
 
+  static const _contentGap = 12.0;
+
   static Widget _label(Widget label, TextStyle base, PrismFormStyle style) =>
-      Padding(
-        padding: const EdgeInsetsDirectional.only(end: 12),
-        child: DefaultTextStyle.merge(
-          style: base.merge(style.labelStyle),
-          child: label,
-        ),
-      );
+      DefaultTextStyle.merge(style: base.merge(style.labelStyle), child: label);
 
   @override
   Widget build(BuildContext context) {
@@ -318,12 +341,9 @@ class PrismFormRow extends StatelessWidget {
       TextStyle(fontSize: 17, color: colors.label),
     );
     final content = LayoutBuilder(
-      builder: (context, constraints) => Row(
-        children: [
-          if (leading case final leading?) ...[
-            leading,
-            const SizedBox(width: 12),
-          ],
+      builder: (context, constraints) {
+        final segments = [
+          ?leading,
           if (label case final label?)
             if (child == null)
               Expanded(child: _label(label, base, appearance))
@@ -342,19 +362,24 @@ class PrismFormRow extends StatelessWidget {
                 child: child ?? const SizedBox.shrink(),
               ),
             ),
-          if (trailing case final trailing?) ...[
-            const SizedBox(width: 12),
-            trailing,
+          ?trailing,
+        ];
+        return Row(
+          children: [
+            for (final (index, segment) in segments.indexed) ...[
+              if (index > 0) const SizedBox(width: _contentGap),
+              segment,
+            ],
           ],
-        ],
-      ),
+        );
+      },
     );
     final row = ConstrainedBox(
-      constraints: BoxConstraints(minHeight: appearance.rowMinHeight ?? 52),
+      constraints: BoxConstraints(
+        minHeight: appearance.rowMinHeight ?? NativeForm.rowMinHeight,
+      ),
       child: Padding(
-        padding:
-            appearance.rowPadding ??
-            const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+        padding: appearance.rowPadding ?? NativeForm.rowContentInset,
         child: error == null
             ? Align(
                 alignment: AlignmentDirectional.centerStart,

@@ -239,6 +239,19 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         : _railActionsTopPortrait;
   }
 
+  static double barTop({
+    required bool sheet,
+    required Rect? corner,
+    required EdgeInsets viewPadding,
+    required EdgeInsets contentPadding,
+  }) =>
+      (sheet
+          ? _sheetTop
+          : corner == null
+          ? math.max(viewPadding.top, _minimumTop)
+          : _minimumTop) +
+      contentPadding.top;
+
   static const _edge = 16.0;
 
   static const _trailingGap = 8.0;
@@ -255,13 +268,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   void performLayout(Size size) {
     final rail = placement.isRail;
     final right = placement == PrismChromePlacement.rightRail;
-    var top =
-        (sheet
-            ? _sheetTop
-            : corner == null
-            ? math.max(viewPadding.top, _minimumTop)
-            : _minimumTop) +
-        contentPadding.top;
+    var top = barTop(
+      sheet: sheet,
+      corner: corner,
+      viewPadding: viewPadding,
+      contentPadding: contentPadding,
+    );
     final naturalTop = top;
     final rtl = textDirection == TextDirection.rtl;
     final railLeft = viewPadding.left;
@@ -491,7 +503,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         _Slot.sidebarToggle,
         Offset(
           sidebarOnRight ? barRight - inset - toggle.width : barLeft + inset,
-          centred(toggle),
+          top,
         ),
       );
       if (!toggle.isEmpty) leadingOffset = inset + toggle.width + 8;
