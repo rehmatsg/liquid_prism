@@ -40,6 +40,7 @@ class PrismThemeData {
     this.blur,
     this.refraction,
     this.glassTint,
+    this.reduceTransparency,
     this.shadow,
     this.shape,
     this.motion,
@@ -104,6 +105,9 @@ class PrismThemeData {
 
   /// Glass tint amount in `[0, 1]`; null follows the device setting.
   final double? glassTint;
+
+  /// Whether glass is opaque; null follows the device's Reduce Transparency.
+  final bool? reduceTransparency;
 
   /// Whether exterior and inset material shadows are painted.
   final bool? shadow;
@@ -175,6 +179,7 @@ class PrismThemeData {
     double? blur,
     double? refraction,
     double? glassTint,
+    bool? reduceTransparency,
     bool? shadow,
     PrismShape? shape,
     PrismMotion? motion,
@@ -206,6 +211,7 @@ class PrismThemeData {
     blur: blur ?? this.blur,
     refraction: refraction ?? this.refraction,
     glassTint: glassTint ?? this.glassTint,
+    reduceTransparency: reduceTransparency ?? this.reduceTransparency,
     shadow: shadow ?? this.shadow,
     shape: shape ?? this.shape,
     motion: motion ?? this.motion,
@@ -240,6 +246,7 @@ class PrismThemeData {
     blur: other.blur ?? blur,
     refraction: other.refraction ?? refraction,
     glassTint: other.glassTint ?? glassTint,
+    reduceTransparency: other.reduceTransparency ?? reduceTransparency,
     shadow: other.shadow ?? shadow,
     shape: other.shape ?? shape,
     motion: other.motion ?? motion,
@@ -314,6 +321,7 @@ class PrismThemeData {
           other.blur == blur &&
           other.refraction == refraction &&
           other.glassTint == glassTint &&
+          other.reduceTransparency == reduceTransparency &&
           other.shadow == shadow &&
           other.shape == shape &&
           other.motion == motion &&
@@ -347,6 +355,7 @@ class PrismThemeData {
     blur,
     refraction,
     glassTint,
+    reduceTransparency,
     shadow,
     shape,
     motion,

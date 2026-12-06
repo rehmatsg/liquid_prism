@@ -377,6 +377,17 @@ rebuild on unchanged values).
   object, clip layer and group membership, so batches, merges and the first
   frame back above 0 are unchanged.
 
+- Reduce Transparency resolves once, in `PrismColorResolver.of` (theme
+  `reduceTransparency`, else `PrismSystemChrome.reduceTransparency`), and
+  reaches glass through `PrismRecipe.opaque`. A surface with an opaque recipe
+  takes the shaderless path (exterior shadow, `ShapeDecoration` fill,
+  `PrismOpaqueRim`) and never builds a `RenderPrismSurface`, so it has no
+  backdrop layers and no group membership. Edge strips drop blur and haze in
+  their resolver; `PrismSelection`, `PrismScrollEdge` and the sidebar read the
+  same resolver through `ResolvedColorsBuilder`, which rebuilds them when the
+  device setting changes. `test/rendering/reduce_transparency_test.dart`
+  covers it.
+
 `test/frame_budget_test.dart` covers these contracts.
 
 ## Refresh contour

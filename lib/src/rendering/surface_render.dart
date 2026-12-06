@@ -214,6 +214,37 @@ class PrismExteriorShadow extends CustomPainter {
 }
 
 @internal
+class PrismOpaqueRim extends CustomPainter {
+  const new(this.shape, {required this.dark});
+  final PrismShape shape;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = shape.rect(size);
+    if (bounds.isEmpty) return;
+    final (edge, side) = NativeOpaqueGlass.rim(dark: dark);
+    final reach = (shape.effectiveRadius(size) / bounds.height).clamp(0.0, .5);
+    canvas.drawPath(
+      shape.path(size),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = NativeOpaqueGlass.rimWidth
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [edge, side, side, edge],
+          stops: [0, reach, 1 - reach, 1],
+        ).createShader(bounds),
+    );
+  }
+
+  @override
+  bool shouldRepaint(PrismOpaqueRim oldDelegate) =>
+      shape != oldDelegate.shape || dark != oldDelegate.dark;
+}
+
+@internal
 class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
   const new({
     super.key,

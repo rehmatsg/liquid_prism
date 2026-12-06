@@ -60,12 +60,16 @@ void main() {
     await tapVisible(tester, switchLabelled('Reduce Motion'));
     expect(MediaQuery.disableAnimationsOf(tester.element(tabs)), isTrue);
 
+    await tapVisible(tester, switchLabelled('Reduce Transparency'));
+    expect(PrismTheme.of(tester.element(tabs)).reduceTransparency, isTrue);
+
     await openTab(tester, 'Chats');
     expect(brightnessAt(tester, find.byType(ChatList)), Brightness.dark);
 
     app.settings.reset();
     await settle(tester);
     expect(app.settings.appearance, Appearance.system);
+    expect(app.settings.reduceTransparency, isFalse);
     expect(tester.takeException(), isNull);
   });
 

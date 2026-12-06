@@ -8,6 +8,11 @@
 // GPU_BENCH_FRAMES: frames per timed round (default 300).
 // GPU_BENCH_SHOTS: write gpu_bench_<scene>_<PRISM_EXP>.png to the temp
 // folder instead of timing.
+//
+// The ax-<setting>-<appearance>-<backdrop> scenarios lay out bars and
+// controls over the backdrops of the native accessibility captures
+// (research/specs/native_accessibility_display.md) and print each element's
+// rectangle as AX_RECT lines; they are for GPU_BENCH_SHOTS, not timing.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -19,10 +24,11 @@ import 'package:liquid_prism/liquid_prism.dart';
 final _scene = ValueNotifier<_Scenario>(_scenarios.first);
 
 class _Scenario {
-  const _Scenario(this.name, this.dark, this.build);
+  const _Scenario(this.name, this.dark, this.build, {this.reduceTransparency});
   final String name;
   final bool dark;
   final Widget Function() build;
+  final bool? reduceTransparency;
 }
 
 final _scenarios = <_Scenario>[
@@ -42,7 +48,196 @@ final _scenarios = <_Scenario>[
   _Scenario('split8', true, () => _grid(8, 104, 48, split: true)),
   _Scenario('cards3', true, () => _grid(3, 354, 120, radius: 28)),
   _Scenario('bars4', true, () => _grid(4, 370, 64)),
+  for (final setting in ['base', 'rt'])
+    for (final dark in [false, true])
+      for (final backdrop in ['stripes', 'white', 'black'])
+        _Scenario(
+          'ax-$setting-${dark ? 'dark' : 'light'}-$backdrop',
+          dark,
+          () => _AxPanel(backdrop),
+          reduceTransparency: setting == 'rt' ? true : null,
+        ),
 ];
+
+final _axKeys = <String, GlobalKey>{};
+
+Widget _ax(String name, Widget child) =>
+    KeyedSubtree(key: _axKeys.putIfAbsent(name, GlobalKey.new), child: child);
+
+/// The native capture elements over one of its backdrops.
+class _AxPanel extends StatelessWidget {
+  const _AxPanel(this.backdrop);
+  final String backdrop;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      switch (backdrop) {
+        'white' => const ColoredBox(color: Color(0xFFFFFFFF)),
+        'black' => const ColoredBox(color: Color(0xFF000000)),
+        _ => Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < 8; i++)
+              Expanded(
+                child: ColoredBox(
+                  color: HSVColor.fromAHSV(
+                    1,
+                    i * 45,
+                    .9,
+                    i.isEven ? .95 : .45,
+                  ).toColor(),
+                ),
+              ),
+          ],
+        ),
+      },
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 0,
+        height: 82,
+        child: _ax('scroll edge', const PrismScrollEdge(progress: 1)),
+      ),
+      Positioned(
+        left: 20,
+        top: 100,
+        child: _ax(
+          'back button',
+          PrismButton.icon(
+            label: 'Back',
+            icon: const Icon(CupertinoIcons.chevron_back),
+            onPressed: () {},
+          ),
+        ),
+      ),
+      Positioned(
+        left: 80,
+        top: 100,
+        child: _ax(
+          'nav capsule',
+          PrismToolbar.group(
+            size: PrismToolbarSize.navigation,
+            items: [
+              PrismToolbarItem(
+                label: 'Share',
+                icon: const Icon(CupertinoIcons.share),
+                onPressed: () {},
+              ),
+              PrismToolbarItem(
+                label: 'More',
+                icon: const Icon(CupertinoIcons.ellipsis),
+                onPressed: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+      Positioned(
+        left: 220,
+        top: 100,
+        child: _ax(
+          'confirm',
+          PrismButton.icon(
+            label: 'Done',
+            variant: PrismButtonVariant.prominent,
+            icon: const Icon(CupertinoIcons.checkmark),
+            onPressed: () {},
+          ),
+        ),
+      ),
+      Positioned(
+        left: 20,
+        top: 170,
+        child: Row(
+          spacing: 16,
+          children: [
+            _ax('glass button', PrismButton(label: 'Glass', onPressed: () {})),
+            _ax(
+              'glass disabled',
+              const PrismButton(label: 'Glass', onPressed: null),
+            ),
+            _ax(
+              'prominent',
+              PrismButton(
+                label: 'Tint',
+                variant: PrismButtonVariant.prominent,
+                onPressed: () {},
+              ),
+            ),
+            _ax(
+              'prominent disabled',
+              const PrismButton(
+                label: 'Tint',
+                variant: PrismButtonVariant.prominent,
+                onPressed: null,
+              ),
+            ),
+          ],
+        ),
+      ),
+      Positioned(
+        left: 20,
+        top: 240,
+        width: 320,
+        child: _ax(
+          'tab bar',
+          PrismTabBar(
+            tabs: const [
+              PrismTab(label: 'Home', icon: Icon(CupertinoIcons.house_fill)),
+              PrismTab(label: 'Search', icon: Icon(CupertinoIcons.search)),
+              PrismTab(label: 'Library', icon: Icon(CupertinoIcons.book)),
+            ],
+            selectedIndex: 0,
+            onSelected: (_) {},
+          ),
+        ),
+      ),
+      Positioned(
+        left: 20,
+        top: 340,
+        width: 320,
+        child: Column(
+          spacing: 20,
+          children: [
+            Row(
+              spacing: 24,
+              children: [
+                _ax('switch on', PrismSwitch(value: true, onChanged: (_) {})),
+                _ax('switch off', PrismSwitch(value: false, onChanged: (_) {})),
+              ],
+            ),
+            _ax('slider', PrismSlider(value: .5, onChanged: (_) {})),
+            _ax(
+              'segmented',
+              PrismSegmentedControl<int>(
+                children: const {
+                  0: Text('One'),
+                  1: Text('Two'),
+                  2: Text('Three'),
+                },
+                selectedValue: 1,
+                onValueChanged: (_) {},
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+void _printAxRects() {
+  for (final MapEntry(:key, :value) in _axKeys.entries) {
+    final box = value.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached) continue;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    stdout.writeln(
+      'AX_RECT $key ${rect.left} ${rect.top} ${rect.right} ${rect.bottom}',
+    );
+  }
+}
 
 Widget _glass(double w, double h, {double? radius, bool button = false}) {
   final shape = radius == null
@@ -192,10 +387,13 @@ class _App extends StatelessWidget {
           data: PrismThemeData(
             brightness: brightness,
             glass: PrismGlass.regular,
+            reduceTransparency: scene.reduceTransparency,
           ),
           child: child!,
         ),
-        home: chrome
+        home: scene.name.startsWith('ax-')
+            ? scene.build()
+            : chrome
             ? PrismScaffold(
                 backgroundColor: background,
                 tabBar: PrismTabBar(
@@ -310,12 +508,17 @@ Future<void> main() async {
   runApp(const _App());
   final only = Platform.environment['GPU_BENCH_SCENES']?.split(',');
   final frames = int.parse(Platform.environment['GPU_BENCH_FRAMES'] ?? '300');
+  final shots = Platform.environment['GPU_BENCH_SHOTS'];
   await _frames(10);
   for (final scene in _scenarios) {
     if (only != null && !only.contains(scene.name)) continue;
+    if (only == null && shots == null && scene.name.startsWith('ax-')) {
+      continue;
+    }
     _scene.value = scene;
     await _frames(20);
-    if (Platform.environment['GPU_BENCH_SHOTS'] != null) {
+    if (shots != null) {
+      if (scene.name.startsWith('ax-')) _printAxRects();
       final image = await _render();
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       final tag = Platform.environment['PRISM_EXP'] ?? '';

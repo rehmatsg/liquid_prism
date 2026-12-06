@@ -6,6 +6,8 @@ import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
 import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/src/rendering/edge_blur.dart';
 import 'package:liquid_prism/src/rendering/edge_fade.dart';
+import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 @internal
@@ -118,6 +120,63 @@ class PrismScrollEdge extends StatelessWidget {
     }
     final strength = progress.clamp(0.0, 1.0);
     if (strength <= 0) return const SizedBox.shrink();
+    return ResolvedColorsBuilder(
+      builder: (context, colors) => colors.reduceTransparency
+          ? _opaque(context, strength, colors)
+          : _blurred(context, strength),
+    );
+  }
+
+  Widget _hairline(BuildContext context, double opacity) => Positioned(
+    top: edge == PrismEdge.bottom || !edge.isHorizontal ? 0 : null,
+    bottom: edge == PrismEdge.top || !edge.isHorizontal ? 0 : null,
+    left: edge == PrismEdge.right || edge.isHorizontal ? 0 : null,
+    right: edge == PrismEdge.left || edge.isHorizontal ? 0 : null,
+    width: edge.isHorizontal
+        ? null
+        : 1 / MediaQuery.devicePixelRatioOf(context),
+    height: edge.isHorizontal
+        ? 1 / MediaQuery.devicePixelRatioOf(context)
+        : null,
+    child: IgnorePointer(
+      child: Opacity(
+        opacity: opacity,
+        child: ColoredBox(
+          color: PrismScrollEdgeStyle.hairlineColorFor(
+            PrismTheme.brightnessOf(context),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _opaque(
+    BuildContext context,
+    double strength,
+    PrismColorResolver colors,
+  ) {
+    final fill = colors.maybe(
+      color ?? PrismScrollEdgeStyle.resolve(context, style).fadeColor,
+    );
+    return IgnorePointer(
+      child: Opacity(
+        opacity: strength,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(
+              color:
+                  fill?.withValues(alpha: 1) ??
+                  NativeOpaqueGlass.bar(dark: colors.dark),
+            ),
+            _hairline(context, 1),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _blurred(BuildContext context, double strength) {
     final resolved = PrismScrollEdgeStyle.resolve(context, style);
     final hard = resolved.variant == PrismScrollEdgeVariant.hard;
     final extension =
@@ -145,7 +204,6 @@ class PrismScrollEdge extends StatelessWidget {
     final hazeOpacity =
         resolved.hazeOpacity ?? PrismScrollEdgeStyle.defaultHazeOpacity;
     final hairline = hard && (resolved.hairline ?? true);
-    final pixel = 1 / MediaQuery.devicePixelRatioOf(context);
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -186,25 +244,7 @@ class PrismScrollEdge extends StatelessWidget {
             ),
           ),
         ),
-        if (hairline)
-          Positioned(
-            top: edge == PrismEdge.bottom || !edge.isHorizontal ? 0 : null,
-            bottom: edge == PrismEdge.top || !edge.isHorizontal ? 0 : null,
-            left: edge == PrismEdge.right || edge.isHorizontal ? 0 : null,
-            right: edge == PrismEdge.left || edge.isHorizontal ? 0 : null,
-            width: edge.isHorizontal ? null : pixel,
-            height: edge.isHorizontal ? pixel : null,
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: strength,
-                child: ColoredBox(
-                  color: PrismScrollEdgeStyle.hairlineColorFor(
-                    PrismTheme.brightnessOf(context),
-                  ),
-                ),
-              ),
-            ),
-          ),
+        if (hairline) _hairline(context, strength),
       ],
     );
   }

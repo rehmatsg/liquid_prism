@@ -52,6 +52,17 @@ frost and white face fill only: an explicit `blur` or `optics` keeps a plain
 frost, and held control lenses keep their optics. Other platforms and earlier
 iOS versions report no setting, so glass renders at 0.5.
 
+Glass also follows the iOS Reduce Transparency setting (Settings >
+Accessibility > Display & Text Size), as native does: with it on, glass
+buttons, toolbars, the tab bar and fields become an opaque fill (white in
+light appearance, a dark grey in dark) with a hairline rim, prominent glass
+becomes its opaque tint, the selection pill an opaque grey, a navigation
+scroll edge an opaque bar background with a hairline, and the sidebar opaque.
+Edge blurs keep their fades and stop blurring. None of it runs a backdrop
+pass. Switches, sliders and resting thumbs are unchanged.
+`PrismThemeData(reduceTransparency: true)` forces it for an app or subtree and
+`false` keeps glass; null follows the device, which reports it only on iOS.
+
 Shapes: `PrismShape.capsule`, `PrismShape.circle`,
 `PrismShape.rect(cornerRadius: ...)` for continuous corners, and
 `PrismShape.roundedRect(cornerRadius: ...)` for circular corners. A circle is
@@ -60,7 +71,8 @@ inscribed in the available rectangle without changing layout dimensions.
 ## Defaults and precedence
 
 `PrismThemeData` accepts `brightness`, `glass`, `tint`, `foregroundColor`,
-`optics`, `blur`, `refraction`, `glassTint`, `shape`, `motion`, and component
+`optics`, `blur`, `refraction`, `glassTint`, `reduceTransparency`, `shape`,
+`motion`, and component
 styles: `button`, `switchStyle`,
 `slider`, `segmentedControl`, `tabBar`, `toolbar`, `search`, shared `lens` and
 `controlMotion`.

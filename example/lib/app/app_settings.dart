@@ -47,6 +47,7 @@ class AppSettings extends ChangeNotifier {
   double? _glassTint;
   TabLabels _tabLabels = TabLabels.automatic;
   bool _reduceMotion = false;
+  bool _reduceTransparency = false;
   bool _sidebar = false;
   bool _verticalBars = true;
 
@@ -73,6 +74,11 @@ class AppSettings extends ChangeNotifier {
   /// Whether to preview the app with Reduce Motion on.
   bool get reduceMotion => _reduceMotion;
   set reduceMotion(bool value) => _update(() => _reduceMotion = value);
+
+  /// Whether to preview the app with Reduce Transparency on.
+  bool get reduceTransparency => _reduceTransparency;
+  set reduceTransparency(bool value) =>
+      _update(() => _reduceTransparency = value);
 
   /// Whether tabs move into a sidebar on wide windows.
   bool get sidebar => _sidebar;
@@ -124,6 +130,7 @@ class AppSettings extends ChangeNotifier {
     _glassTint = null;
     _tabLabels = TabLabels.automatic;
     _reduceMotion = false;
+    _reduceTransparency = false;
     _sidebar = false;
   });
 
