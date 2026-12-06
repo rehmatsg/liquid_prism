@@ -717,9 +717,7 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
       PrismToolbarPlacement.topTrailing,
     );
     final shrink = widget.shrinkOffset.clamp(0.0, _d.titleCollapseExtent);
-    final system =
-        PrismSystemChrome.scopeOf(context)?.chrome ??
-        PrismSystemChrome.listenable.value;
+    final system = PrismSystemChrome.of(context);
     final regular = switch (system?.horizontalSizeClass) {
       PrismSizeClass.regular => true,
       PrismSizeClass.compact => false,
