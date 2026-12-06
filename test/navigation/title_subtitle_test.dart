@@ -168,6 +168,26 @@ void main() {
     );
   });
 
+  testWidgets('a subtitle keeps the single-line corner radius', (tester) async {
+    final subtitled = ValueNotifier(false);
+    addTearDown(subtitled.dispose);
+    final update = await _pumpTitle(tester, subtitled: subtitled);
+    RawPrismSurface surface() => tester.widget<RawPrismSurface>(_glass);
+    final single = tester.getSize(_glass).height;
+    expect(surface().shape, PrismShape.capsule);
+    update(() => subtitled.value = true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 30));
+    expect(surface().shape, PrismShape.rect(cornerRadius: single / 2));
+    await tester.pumpAndSettle();
+    expect(surface().shape, PrismShape.rect(cornerRadius: single / 2));
+    expect(tester.getSize(_glass).height, greaterThan(single + 10));
+    update(() => subtitled.value = false);
+    await tester.pumpAndSettle();
+    expect(surface().shape, PrismShape.capsule);
+    expect(tester.getSize(_glass).height, closeTo(single, .01));
+  });
+
   testWidgets('a glass title keeps its title size beside a subtitle', (
     tester,
   ) async {
@@ -198,6 +218,10 @@ void main() {
       expect(glass.top, closeTo(single.top, .05), reason: 'frame $frame');
       expect(glass.height, closeTo(single.height, .05), reason: 'frame $frame');
     }
+    expect(
+      tester.widget<RawPrismSurface>(_glass).shape,
+      PrismShape.rect(cornerRadius: single.height / 2),
+    );
     expect(tester.takeException(), isNull);
   });
 }

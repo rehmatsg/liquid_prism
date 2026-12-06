@@ -291,6 +291,9 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
     final around = compact.around;
     final inlineHeight = compact.inlineHeight;
     final height = capsuleHeight(textHeight);
+    final shape = subtitle == 0
+        ? PrismShape.capsule
+        : PrismShape.rect(cornerRadius: capsuleHeight(line) / 2);
     final inset = EdgeInsetsGeometry.lerp(
       padding,
       EdgeInsetsDirectional.only(start: around.start, end: padding.right),
@@ -366,7 +369,7 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
         ? RawPrismSurface(
             glass: glass,
             role: PrismRole.toolbar,
-            shape: PrismShape.capsule,
+            shape: shape,
             child: Padding(padding: inset, child: content),
           )
         : PrismPressable.glass(
@@ -380,7 +383,7 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
             child: RawPrismSurface(
               glass: glass.interactive(false),
               role: PrismRole.button,
-              shape: PrismShape.capsule,
+              shape: shape,
               child: Padding(padding: inset, child: content),
             ),
           );
