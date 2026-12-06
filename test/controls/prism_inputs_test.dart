@@ -599,6 +599,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+  testWidgets('a control removed mid-gesture ignores the release', (
+    tester,
+  ) async {
+    final controls = [
+      PrismSwitch(value: false, onChanged: (_) {}),
+      PrismSlider(value: .5, onChanged: (_) {}),
+      PrismSegmentedControl<int>(
+        children: const {0: Text('A'), 1: Text('B')},
+        selectedValue: 0,
+        onValueChanged: (_) {},
+      ),
+    ];
+    for (final control in controls) {
+      for (final (drag, cancel) in [
+        (false, false),
+        (true, false),
+        (true, true),
+      ]) {
+        await tester.pumpWidget(host(control));
+        final finger = await tester.startGesture(
+          tester.getCenter(find.byWidget(control)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        if (drag) await finger.moveBy(const Offset(30, 0));
+        await tester.pump();
+        await tester.pumpWidget(host(const SizedBox()));
+        if (drag) await finger.moveBy(const Offset(10, 0));
+        await (cancel ? finger.cancel() : finger.up());
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
   testWidgets('slider impacts once when accepted user input reaches an end', (
     tester,
   ) async {

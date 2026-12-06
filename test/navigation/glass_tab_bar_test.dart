@@ -1040,6 +1040,20 @@ void _motionTests() {
     },
   );
 
+  testWidgets('a tab bar removed mid-press ignores the cancel', (tester) async {
+    final state = await _mountTabs(tester);
+    final pointer = await tester.startGesture(
+      tester.getCenter(_tab('Gallery')),
+    );
+    await tester.pump();
+    state.update(() => state.show = false);
+    await tester.pump();
+    await pointer.cancel();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(state.requests, isEmpty);
+  });
+
   testWidgets('unchanged custom icon state survives selection styling', (
     tester,
   ) async {
