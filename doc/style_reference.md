@@ -297,6 +297,11 @@ haptics flags. Scaffold titles resolve `navigationBarStyle` above theme
 | `PrismScaffoldStyle.tabBarMargin`, `tabBarMaxWidth`, `tabBarAlignment` | Bottom 21 at the sides and bottom (native); explicit top/side 12 all around / 440 / center |
 | `bottomBarMargin`, `bottomBarMaxWidth`, `bottomBarAlignment` | iOS: 28 from the bottom, 10 above the keyboard (native); 8 above tabs / unbounded / center |
 
+| `PrismScaffoldStyle.tabBarMargin`, `tabBarMaxWidth`, `tabBarAlignment` | Bottom horizontal 24, native bottom gap; explicit top/side 12 all around / 440 / center |
+| `bottomBarMargin`, `bottomBarMaxWidth`, `bottomBarAlignment` | Native bottom gap or 8 above tabs / unbounded / center |
+| `backgroundColor` | `PrismColors.systemBackground`, `#1C1C1E` in dark on an elevated surface such as a sheet; the widget's `backgroundColor` wins; fully transparent paints nothing |
+| `systemOverlayStyle`, `setsSystemOverlayStyle` | Status bar content follows `PrismTheme.brightnessOf` on the outermost scaffold / true |
+
 Alignment uses the dock's cross axis. Directional insets/alignment follow RTL.
 Explicit zero margins replace package gaps. Top/side docks and their body insets
 avoid the keyboard; bottom tabs hide while it is open. Custom toolbar content owns

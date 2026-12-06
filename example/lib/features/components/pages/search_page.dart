@@ -35,7 +35,7 @@ class _SearchPageState extends State<SearchPage> {
     final query = _query.text.trim();
     final found = searchCatalogue(query);
     return PrismScaffold(
-      backgroundColor: colors.groupedBackground,
+      backgroundColor: colors.systemGroupedBackground,
       title: const Text('Search'),
       automaticallyImplyLeading: false,
       accessory: PreferredSize(

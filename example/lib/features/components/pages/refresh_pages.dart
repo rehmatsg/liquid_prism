@@ -2,8 +2,6 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 
-import 'package:liquid_prism_example/shared/design.dart';
-
 const _subjects = [
   ('Maya Chen', 'Coffee on Saturday?', 'The café by the park at ten works.'),
   ('Design Weekly', 'Glass that moves', 'Five details that make it feel real.'),
@@ -72,7 +70,7 @@ class _RefreshFeedPageState extends State<RefreshFeedPage> {
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
     return PrismScaffold(
-      backgroundColor: colors.groupedBackground,
+      backgroundColor: colors.systemGroupedBackground,
       title: const Text('Inbox'),
       largeTitle: _compact ? null : const Text('Inbox'),
       refreshController: _controller,

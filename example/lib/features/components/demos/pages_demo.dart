@@ -54,7 +54,7 @@ class _PagesDemoState extends State<PagesDemo> {
                   child: PrismScaffold(
                     key: const ValueKey('pages-preview'),
                     automaticallyImplyLeading: false,
-                    backgroundColor: colors.groupedBackground,
+                    backgroundColor: colors.systemGroupedBackground,
                     title: const Text('Library'),
                     largeTitle: _largeTitle ? const Text('Library') : null,
                     toolbar: [

@@ -1,8 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
-import 'package:liquid_prism_example/shared/design.dart';
-
 /// An embedded demo of navigation, badges, and tab actions.
 class InboxPreview extends StatefulWidget {
   /// Creates a [InboxPreview].
@@ -22,7 +20,7 @@ class _InboxPreviewState extends State<InboxPreview> {
       automaticallyImplyLeading: false,
       title: const Text('Inbox'),
       largeTitle: const Text('Inbox'),
-      backgroundColor: PrismColors.of(context).groupedBackground,
+      backgroundColor: PrismColors.of(context).systemGroupedBackground,
       toolbar: [
         PrismToolbarGroup(
           items: [

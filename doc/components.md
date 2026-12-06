@@ -753,7 +753,7 @@ CustomScrollView(
 ```
 
 It takes `leading` (or implies a back or close button), `title`,
-`largeTitle`, `subtitle`, `toolbar`, `trailing`, `accessory`, `sheet`, `backgroundColor` (the fade colour),
+`largeTitle`, `subtitle`, `toolbar`, `trailing`, `accessory`, `sheet`, `backgroundColor`,
 `scrollEdge`, `scrollEdgeStyle` and `navigationBarStyle`, with the scaffold's
 measured geometry: 16-point edges, the 44-point control row under the status
 bar, a 52-point large title row that rides the scroll before the titles swap
@@ -764,6 +764,26 @@ and clear of a system rail, exactly as in a `PrismScaffold`. A sliver cannot
 reach into the rail, so on a rail layout its toolbar stays in the bar. The bar's glass and
 its edge effect share one glass group; the controls refract the blurred, faded
 content painted by that effect.
+
+### Page background and status bar
+
+Like a native page, a `PrismScaffold` is opaque: it paints
+`PrismColors.systemBackground` (white, or black in dark appearance) behind the
+body, so the previous route does not show through during a push, and its scroll
+edges fade toward the same color. On an elevated surface, such as a
+`CupertinoSheetRoute`, which paints no surface of its own, dark appearance uses
+the elevated `#1C1C1E` instead. `backgroundColor`, then
+`PrismScaffoldStyle.backgroundColor` (through `style` or the theme's
+`scaffold`), replace it; pass `PrismColors.systemGroupedBackground` behind
+form sections. A fully transparent color, such as `Color(0x00000000)`, paints
+nothing and leaves the scroll edges blurring only; use it for a page over a
+wallpaper or an embedded preview.
+
+The outermost scaffold also sets the status bar style: dark content on a light
+page and light content on a dark page, following `PrismTheme.brightnessOf`.
+Nested scaffolds leave it alone. Set `PrismScaffoldStyle.systemOverlayStyle` to
+choose a style, or `setsSystemOverlayStyle: false` to leave the status bar to
+the app, for example when it calls `SystemChrome.setSystemUIOverlayStyle`.
 
 ## Adaptive layout
 
@@ -1052,8 +1072,8 @@ fade, strongest at the edge and dissolving a little below the bar. The bar's
 glass controls refract the blurred, faded content painted beneath them.
 
 `PrismScaffold` draws this effect under its top bar while the body's
-outermost scroll view is scrolled, fading toward its `backgroundColor`
-(without one, it blurs only). `scrollEdge: false` turns it off and
+outermost scroll view is scrolled, fading toward its background (a
+transparent one blurs only). `scrollEdge: false` turns it off and
 `scrollEdgeStyle`, or the theme's `scrollEdge`, tunes it. A scaffold bottom bar
 always uses the soft variant, including when its top edge is hard;
 `scrollEdge: false` disables both edges. The defaults are
@@ -1535,7 +1555,9 @@ or principal toolbar title keeps its own content and ignores `titleMenu`.
 
 `PrismScaffoldStyle`, through scaffold `style` or theme `scaffold`, controls
 `tabBarMargin`, `tabBarAlignment`, `tabBarMaxWidth`, `bottomBarMargin`,
-`bottomBarAlignment` and `bottomBarMaxWidth`. Margins replace the corresponding
+`bottomBarAlignment` and `bottomBarMaxWidth`, as well as the page
+`backgroundColor` and the status bar's `systemOverlayStyle` and
+`setsSystemOverlayStyle`. Margins replace the corresponding
 package gaps; explicit zero is respected. Bottom content stays above the keyboard
 or bottom tab dock. Cross-axis alignment determines where a compact bar sits.
 
@@ -1556,7 +1578,7 @@ edge and action controls at the top. Expand the advanced sections to override:
 - All `PrismNavigationBarStyle` fields: alignment, minimization and restoration,
   safe-area adjustment, geometry, four title/subtitle typography styles, reveal
   and hide springs, fade timing/curve, and title-capsule styling.
-- All `PrismScaffoldStyle` fields: tab and bottom-bar alignment, margins and width.
+- `PrismScaffoldStyle` dock fields: tab and bottom-bar alignment, margins and width.
 - All `PrismScrollEdgeStyle` fields, including material fade and edge motion.
 - Title compositions, custom/implicit leading, trailing content, toolbar regions,
   tabs and dock placement, background, keyboard avoidance, RTL, body/sliver mode,

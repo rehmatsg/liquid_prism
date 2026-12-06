@@ -4,6 +4,7 @@ import 'dart:ui' show DisplayFeature;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
@@ -176,7 +177,8 @@ class PrismScaffold extends StatefulWidget {
   /// Scaffold region that receives this content.
   final PrismChromePlacement? placement;
 
-  /// Page background and scroll-edge fade color.
+  /// Page fill and scroll-edge fade color; null uses the style, then the
+  /// system background. Fully transparent paints nothing.
   final Color? backgroundColor;
 
   /// Preferred tab dock or sidebar placement.
@@ -704,13 +706,15 @@ class _PrismScaffoldState extends State<PrismScaffold>
         ? _overflowRailContent(trailingSplit.vertical)
         : trailingSplit.vertical;
     final route = ModalRoute.of(context);
+    final outermost =
+        this.context.findAncestorStateOfType<_PrismScaffoldState>() == null;
     final routeToolbarMotion =
         route is PageRoute &&
         route.maintainState &&
         !route.fullscreenDialog &&
         !widget.sheet &&
         !prismReducedMotionOf(context) &&
-        this.context.findAncestorStateOfType<_PrismScaffoldState>() == null;
+        outermost;
     final animateActions = routeToolbarMotion && _canFlyToolbar(content);
     final animateRail =
         rail &&
@@ -799,6 +803,15 @@ class _PrismScaffoldState extends State<PrismScaffold>
       contentPadding: contentPadding,
     );
     final colors = PrismColors.of(context);
+    final resolver = PrismColorResolver.of(context);
+    final background = resolver(
+      widget.backgroundColor ??
+          scaffoldStyle.backgroundColor ??
+          (resolver.dark && resolver.elevated
+              ? _elevatedDarkSystemBackground
+              : colors.systemBackground),
+    );
+    final fill = background.a == 0 ? null : background;
     final hasSubtitle = widget.subtitle != null;
     final titleStyle = prismNavigationTitleTypography(
       context,
@@ -1201,7 +1214,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                               ),
                           builder: (context, progress) => PrismScrollEdge(
                             progress: progress,
-                            color: widget.backgroundColor,
+                            color: fill,
                             style: !fullEdge || (compactWhenHidden && !revealed)
                                 ? compactEdge.style
                                 : navigationScrollEdgeStyle(
@@ -1239,7 +1252,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       builder: (context, progress) => PrismScrollEdge(
                         edge: PrismEdge.bottom,
                         progress: progress,
-                        color: widget.backgroundColor,
+                        color: fill,
                         style:
                             (widget.scrollEdgeStyle ??
                                     const PrismScrollEdgeStyle())
@@ -1569,11 +1582,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
         ),
       ],
     );
-    return CustomPaint(
-      painter: switch (widget.backgroundColor) {
-        final color? => _Background(PrismColorResolver.of(context)(color)),
-        null => null,
-      },
+    final page = CustomPaint(
+      painter: fill == null ? null : _Background(fill),
       child: PrismTabReselection.scope(
         reselection: widget.tabBar == null
             ? PrismTabReselection.maybeOf(context) ?? _reselection
@@ -1581,7 +1591,27 @@ class _PrismScaffoldState extends State<PrismScaffold>
         child: hosted,
       ),
     );
+    if (!outermost || scaffoldStyle.setsSystemOverlayStyle == false) {
+      return page;
+    }
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value:
+          scaffoldStyle.systemOverlayStyle ??
+          _statusBarStyle(PrismTheme.brightnessOf(context)),
+      child: page,
+    );
   }
+
+  static const _elevatedDarkSystemBackground = Color(0xFF1C1C1E);
+
+  static SystemUiOverlayStyle _statusBarStyle(Brightness page) =>
+      SystemUiOverlayStyle(
+        statusBarColor: const Color(0x00000000),
+        statusBarBrightness: page,
+        statusBarIconBrightness: page == Brightness.dark
+            ? Brightness.light
+            : Brightness.dark,
+      );
 
   Widget? _impliedLeading(BuildContext context) {
     final route = ModalRoute.of(context);

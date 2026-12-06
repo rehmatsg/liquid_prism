@@ -3,7 +3,6 @@ import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/features/components/pages/scaffold_lab/scaffold_lab_options.dart';
 import 'package:liquid_prism_example/features/components/pages/sheet_route.dart';
-import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
 
 enum _Heading { automatic, large, inlineLarge, inline, header }
@@ -310,12 +309,9 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
         },
       ),
       backgroundColor: switch (_options.background) {
-        1 =>
-          colors.brightness == Brightness.dark
-              ? const Color(0xFF000000)
-              : const Color(0xFFFFFFFF),
+        1 => colors.systemBackground,
         2 => colors.blue.withValues(alpha: .12),
-        _ => colors.groupedBackground,
+        _ => colors.systemGroupedBackground,
       },
       title: switch (_options.titleKind) {
         0 => const Text('Scaffold Lab'),
