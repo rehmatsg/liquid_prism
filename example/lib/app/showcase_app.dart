@@ -7,6 +7,7 @@ import 'package:liquid_prism_example/app/app_scope.dart';
 import 'package:liquid_prism_example/app/app_settings.dart';
 import 'package:liquid_prism_example/app/shell.dart';
 import 'package:liquid_prism_example/features/chats/chats_store.dart';
+import 'package:liquid_prism_example/features/studio/studio_model.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 
 /// Prism: a messaging app built from Liquid Prism, and its component guide.
@@ -27,11 +28,13 @@ class ShowcaseApp extends StatefulWidget {
 class _ShowcaseAppState extends State<ShowcaseApp> {
   late final AppSettings _settings = widget.settings ?? AppSettings();
   late final ChatsStore _chats = widget.chats ?? ChatsStore();
+  final _studio = StudioModel();
 
   @override
   void dispose() {
     if (widget.settings == null) _settings.dispose();
     if (widget.chats == null) _chats.dispose();
+    _studio.dispose();
     super.dispose();
   }
 
@@ -85,6 +88,7 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
                 child: AppScope(
                   settings: _settings,
                   chats: _chats,
+                  studio: _studio,
                   child: DefaultTextStyle(
                     style: CupertinoTheme.of(context).textTheme.textStyle,
                     child: child!,

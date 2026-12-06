@@ -74,6 +74,9 @@ class Message {
   /// The index of the version on screen.
   int version = 0;
 
+  /// The user's rating: 1 helpful, -1 not helpful, 0 unrated.
+  int rating = 0;
+
   /// How many characters of the current version have arrived.
   int? revealed;
 

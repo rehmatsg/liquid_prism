@@ -99,7 +99,11 @@ class _ShellState extends State<Shell> {
     final scope = AppScope.of(context);
     final colors = PrismColors.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([scope.chats.unread, scope.chats.filter]),
+      listenable: Listenable.merge([
+        scope.chats.unread,
+        scope.chats.filter,
+        scope.studio.choices,
+      ]),
       builder: (context, _) {
         final page = _page(context);
         return PrismScaffold(

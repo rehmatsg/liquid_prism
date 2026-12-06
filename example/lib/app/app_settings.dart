@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/primitives.dart';
 
 /// Which brightness the app uses.
 enum Appearance {
@@ -47,6 +50,7 @@ class AppSettings extends ChangeNotifier {
   TabLabels _tabLabels = TabLabels.automatic;
   bool _reduceMotion = false;
   bool _sidebar = true;
+  bool _verticalBars = true;
 
   /// Light, dark, or following the device.
   Appearance get appearance => _appearance;
@@ -75,6 +79,19 @@ class AppSettings extends ChangeNotifier {
   /// Whether tabs move into a sidebar on wide windows.
   bool get sidebar => _sidebar;
   set sidebar(bool value) => _update(() => _sidebar = value);
+
+  /// Whether bars may move into a vertical rail beside a sensor bar.
+  bool get verticalBars => _verticalBars;
+  set verticalBars(bool value) {
+    _update(() => _verticalBars = value);
+    unawaited(
+      PrismSystemChrome.setVerticalBarBehavior(
+        value
+            ? PrismVerticalBarBehavior.automatic
+            : PrismVerticalBarBehavior.disabled,
+      ),
+    );
+  }
 
   /// The brightness to use when the device reports [platform].
   Brightness brightness(Brightness platform) => switch (_appearance) {

@@ -1,12 +1,12 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
-import 'package:liquid_prism_example/showcase/app.dart';
+import 'package:liquid_prism_example/app/showcase_app.dart';
 
-export 'showcase/app.dart' show PrismExample;
+export 'app/showcase_app.dart' show ShowcaseApp;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Prism.initialize();
-  runApp(const PrismExample());
+  runApp(const ShowcaseApp());
 }
