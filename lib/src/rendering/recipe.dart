@@ -434,8 +434,9 @@ abstract final class NativeOpaqueGlass {
   static Color bar({required bool dark}) =>
       dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
 
-  static Color rim({required bool dark}) =>
-      dark ? const Color(0x29FFFFFF) : const Color(0x3B000000);
+  static (Color, Color) rim({required bool dark}) => dark
+      ? (const Color(0x47FFFFFF), const Color(0x00FFFFFF))
+      : (const Color(0x14000000), const Color(0x4F000000));
 
   static const double rimWidth = 2 / 3;
 }
