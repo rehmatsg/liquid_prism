@@ -190,7 +190,7 @@ final catalogue = <ComponentEntry>[
   ComponentEntry(
     id: 'buttons',
     title: 'Buttons',
-    summary: 'Glass and prominent actions with a tactile press.',
+    summary: 'Glass, prominent and flat actions with a tactile press.',
     icon: CupertinoIcons.hand_point_right_fill,
     group: ComponentGroup.controls,
     symbols: [

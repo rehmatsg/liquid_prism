@@ -44,14 +44,24 @@ supplies the close glyph, `destructive` the system red (prefer it over the
 deprecated `PrismButton(destructive: true)`), and `cancel` keeps the regular
 look, on both `PrismButton` and `PrismToolbarItem`. Set
 `PrismToolbarItem(sharedBackground: false)` for an item such as an avatar that
-should stand alone without glass, instead of custom content. Each button requires
-`label`, including icon, menu and custom-child buttons.
-
-and `PrismToolbarGroup(items: ...)` as typed toolbar content. Each button requires
+should stand alone without glass, instead of custom content. Set
+`PrismToolbarItem(overflow:)` to choose what folds into the overflow "More"
+menu when the Duo rail runs out of room: `PrismToolbarOverflow.priority(n)`
+(lower folds first, ties from the end), `never` (stays; the rail scrolls) or
+`always` (menu only, in every layout). `PrismScaffold.overflowMenu` adds
+menu-only `PrismMenuElement`s; `PrismToolbarStyle.overflowIcon` swaps the
+glyph. Each button requires
 `label`, including icon, menu and custom-child buttons. Use
 `PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.
 
-Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups.
+should stand alone without glass, instead of custom content. Each button requires
+`label`, including icon, menu and custom-child buttons. Use
+`PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.
+Keep glass for the controls layer; inside content (forms, cards) use
+`variant: PrismButtonVariant.bordered`, `borderless` or `plain`, the SwiftUI
+`.bordered`, `.borderless` and `.plain` styles. They build no glass and keep
+the sizes, roles, loading and disabled behaviour of glass buttons; do not wrap
+Cupertino or Material buttons for this.
 
 Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups. Add
 `primaryAction` to run an action on tap and open the menu on long press.
@@ -111,6 +121,8 @@ unset there.
 ## Titles and motion
 
 `PrismTitle` supports plain, inline-leading and above-avatar composition.
+The bar's `subtitle` becomes the capsule's second line: pass it to the scaffold
+or sliver bar, not inside the title's child.
 Retain the same title/avatar identity
 while changing properties so position and scale can animate together. Do not
 cross-fade separately keyed copies or add another size animation around the

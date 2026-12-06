@@ -40,6 +40,29 @@ void main() {
     expect(optedOut.hasVerticalBar, isFalse);
   });
 
+  test('parses the layout margins, 16 when a payload has none', () {
+    final reported = PrismSystemChromeData.fromMap({
+      'supported': true,
+      'layoutMargins': [20.0, 0.0],
+    })!;
+    expect(reported.layoutMargins, const EdgeInsetsDirectional.only(start: 20));
+    expect(reported, isNot(PrismSystemChromeData.fromMap({'supported': true})));
+    for (final payload in <Object?>[null, 20.0, <Object?>[]]) {
+      expect(
+        PrismSystemChromeData.fromMap({
+          'supported': true,
+          'layoutMargins': payload,
+        })!.layoutMargins,
+        const EdgeInsetsDirectional.symmetric(horizontal: 16),
+        reason: '$payload',
+      );
+    }
+    expect(
+      const PrismSystemChromeData().layoutMargins,
+      const EdgeInsetsDirectional.symmetric(horizontal: 16),
+    );
+  });
+
   group('with the plugin', () {
     late List<MethodCall> calls;
     setUp(() => calls = []);

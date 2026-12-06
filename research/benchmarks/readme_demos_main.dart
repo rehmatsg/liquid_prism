@@ -279,7 +279,10 @@ class _SwitchDemo extends StatelessWidget {
           label: 'Notifications',
           value: value,
           onChanged: (next) => _switchValue.value = next,
-          style: const PrismSwitchStyle(scale: 2),
+          style: const PrismSwitchStyle(
+            scale: 2,
+            activeColor: Color(0xFF0088FF),
+          ),
         ),
       ),
     ),

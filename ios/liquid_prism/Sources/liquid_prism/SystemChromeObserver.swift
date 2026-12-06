@@ -42,6 +42,8 @@ public struct SystemChrome: Equatable, Sendable {
   public var hasHinge = false
   /// The hinge posture, or nil when unknown or absent.
   public var posture: Posture?
+  /// The owning view controller's `systemMinimumLayoutMargins`, or nil without one.
+  public var layoutMargins: NSDirectionalEdgeInsets?
 
   /// How far a foldable device is open.
   public enum Posture: String, Sendable {
@@ -61,6 +63,7 @@ public struct SystemChrome: Equatable, Sendable {
     }
     horizontalSizeClass = view.traitCollection.horizontalSizeClass
     verticalSizeClass = view.traitCollection.verticalSizeClass
+    layoutMargins = Self.viewController(of: view)?.systemMinimumLayoutMargins
     #if canImport(UIKit, _version: 9127.0.85)
     guard #available(iOS 27.1, *) else {
       supported = false
@@ -101,6 +104,16 @@ public struct SystemChrome: Equatable, Sendable {
     self.verticalBarEdge = verticalBarEdge
     self.occlusions = occlusions
     self.divisions = divisions
+  }
+
+  @MainActor
+  private static func viewController(of view: UIView) -> UIViewController? {
+    var responder: UIResponder? = view
+    while let current = responder {
+      if let controller = current as? UIViewController { return controller }
+      responder = current.next
+    }
+    return nil
   }
 
   private static func encode(_ rect: CGRect?) -> Any {
@@ -144,6 +157,9 @@ public struct SystemChrome: Equatable, Sendable {
       "notch": Self.encode(notch),
       "hasHinge": hasHinge,
       "posture": posture.map { $0.rawValue as Any } ?? NSNull(),
+      "layoutMargins": layoutMargins.map {
+        [Double($0.leading), Double($0.trailing)] as Any
+      } ?? NSNull(),
     ]
   }
 }

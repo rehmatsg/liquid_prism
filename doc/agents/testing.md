@@ -55,6 +55,33 @@ path and carries the research-only native channels. See the
 [research README](../../research/README.md) for every harness command, and run
 `flutter analyze` and `flutter test` inside `research/` after changing them.
 
+### Glass stress scenario
+
+Headless tests cannot show what glass costs under load. The stress scenario
+runs a fixed script in profile mode on a device (fast flings under the chrome,
+nested groups merging, push, pop and back swipes, glass inside filtered and
+translucent ancestors, `showCupertinoSheet`, tab bar and slider drags, a
+growing composer, chrome over a native web view) and reports per-phase frame
+times, missed frames, peak memory and thermal state as JSON. Run it before and
+after a change that can affect frame cost, on the same phone, and diff the
+reports:
+
+```sh
+git checkout <base> && research/probes/stress/run.py --device <iphone-udid> --out artifacts/stress/base
+git checkout <head> && research/probes/stress/run.py --device <iphone-udid> --out artifacts/stress/head
+research/probes/stress/compare.py artifacts/stress/base/prism_stress_report.json \
+  artifacts/stress/head/prism_stress_report.json
+```
+
+`compare.py` exits 1 and marks each regression: a build or raster p50, p90 or
+p99 more than 10% and 0.5 ms slower, a missed-frame share 2 points higher, or
+peak memory 10% higher (all adjustable). `run.py --macos` runs the same script
+on the Mac for a quick check; its numbers compare only with other Mac runs.
+The [stress README](../../research/probes/stress/README.md) documents the
+phases, the report schema, phone preparation and what is not verified yet.
+`research/test/stress_scenario_test.dart` runs the whole script headless and
+checks its phase order and effects; keep it passing when you change a phase.
+
 ## CI
 
 `.github/workflows/ci.yml` runs the quality gate in parallel jobs on `ubuntu-latest`: `Format · Analyze` (both packages, tooling tests, release check), `Docs · Package` (`dart doc` and publish dry runs), `Tests 0/3`–`2/3` (`flutter test --total-shards 3`) and `Example tests`. The `checks` job requires all of them; together with `ios` and `android` it is a required status check on `main`. The `ios` and `android` builds run only when native files, shaders, either pubspec or the workflow change, and on every push to `main`; skipped, they still satisfy the required checks. `tool/check.sh` remains the single local command covering the same gate.

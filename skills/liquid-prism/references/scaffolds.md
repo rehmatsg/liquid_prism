@@ -117,6 +117,11 @@ the body, such as aligning a route's drag indicator with its title. It does not
 return app-bar/accessory heights or the entire body padding. Its optional
 `placement` is for an overlay associated with a different chrome placement.
 
+A nested scaffold inherits its host's rail, safe area and system chrome. For a
+page drawn as its own window, such as a scaled device preview, give it its own
+`MediaQuery` and wrap it in `PrismSystemChromeScope` rather than forcing
+`placement`; pass `data` only to simulate a system report inside it.
+
 The scaffold is opaque by default: it paints `PrismColors.systemBackground`
 and its scroll edges fade toward it. Pass `PrismColors.systemGroupedBackground`
 behind form sections, and a fully transparent `backgroundColor` only for a page
