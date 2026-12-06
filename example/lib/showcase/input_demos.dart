@@ -1,6 +1,8 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
+import 'package:liquid_prism_example/showcase/widgets.dart';
+
 /// Glass text fields: single line, secure and multiline.
 class TextFieldsDemo extends StatefulWidget {
   /// Creates a [TextFieldsDemo].
@@ -132,8 +134,82 @@ class _FormsDemoState extends State<FormsDemo> {
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 13),
         ),
+        const SizedBox(height: 20),
+        PrismButton(
+          key: const ValueKey('demo-form-long'),
+          label: 'Open a long list',
+          onPressed: () => Navigator.of(context).push<void>(
+            CupertinoPageRoute(builder: (_) => const LongFormPage()),
+          ),
+          child: const Text('A Thousand Rows'),
+        ),
       ],
     ),
+  );
+}
+
+/// A thousand grouped rows, built only as they scroll into view.
+class LongFormPage extends StatefulWidget {
+  /// Creates a [LongFormPage].
+  const new({super.key});
+
+  @override
+  State<LongFormPage> createState() => _LongFormPageState();
+}
+
+class _LongFormPageState extends State<LongFormPage> {
+  static const _tints = [
+    Color(0xFF34C759),
+    Color(0xFF007AFF),
+    Color(0xFFFF9500),
+    Color(0xFFFF2D55),
+    Color(0xFF5856D6),
+  ];
+
+  final _muted = <int>{};
+  var _all = true;
+
+  @override
+  Widget build(BuildContext context) => PrismScaffold(
+    backgroundColor: PrismColors.of(context).groupedBackground,
+    title: const Text('Channels'),
+    slivers: [
+      PrismSliverFormSection(
+        itemCount: 1,
+        itemBuilder: (context, index) => PrismFormRow(
+          label: const Text('Notifications'),
+          trailing: PrismSwitch(
+            label: 'Notifications',
+            value: _all,
+            onChanged: (value) => setState(() => _all = value),
+          ),
+        ),
+      ),
+      PrismSliverFormSection(
+        header: const Text('All channels'),
+        footer: const Text(
+          'A thousand rows, each built only as it scrolls into view.',
+        ),
+        itemCount: 1000,
+        itemBuilder: (context, index) => PrismFormRow(
+          key: ValueKey('long-form-$index'),
+          leading: Icon(
+            CupertinoIcons.number_square_fill,
+            color: _tints[index % _tints.length],
+          ),
+          label: Text('Channel ${index + 1}'),
+          trailing: PrismSwitch(
+            label: 'Channel ${index + 1}',
+            value: _all && !_muted.contains(index),
+            onChanged: _all
+                ? (value) => setState(
+                    () => value ? _muted.remove(index) : _muted.add(index),
+                  )
+                : null,
+          ),
+        ),
+      ),
+    ],
   );
 }
 

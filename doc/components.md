@@ -1155,6 +1155,34 @@ inside the row. Outside a section it is a glass field with the message below.
 `PrismFormRow` takes a `leading` widget, a `label`, a `child`, a `trailing`
 control and an `onTap`.
 
+For a long list, put `PrismSliverFormSection` in a `CustomScrollView` or
+`PrismScaffold.slivers`. It looks the same as `PrismFormSection` and takes the
+same `header`, `footer` and `style`, but builds each row only as it nears the
+screen.
+
+```dart
+PrismScaffold(
+  title: const Text('Channels'),
+  slivers: [
+    PrismSliverFormSection(
+      header: const Text('All channels'),
+      itemCount: channels.length,
+      itemBuilder: (context, index) => PrismFormRow(
+        label: Text(channels[index].name),
+        trailing: PrismSwitch(
+          label: channels[index].name,
+          value: channels[index].notify,
+          onChanged: (value) => setNotify(index, value),
+        ),
+      ),
+    ),
+  ],
+)
+```
+
+Rows scrolled out of view are disposed, so a `Form` only validates the fields
+on screen; keep long lists for settings and values, not for fields to check.
+
 ## Tooltips
 
 `PrismTooltip` shows a glass bubble after a hold, or a pointer hover, and

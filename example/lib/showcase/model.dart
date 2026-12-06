@@ -420,6 +420,7 @@ const components = [
         'needs fixing in the row.',
     details: [
       ('PrismFormSection', 'Header, rows, footer'),
+      ('PrismSliverFormSection', 'A thousand rows, built lazily'),
       ('PrismTextFormField', 'Validator, onSaved, reset'),
       ('PrismFormRow', 'Label, content, trailing control'),
     ],
