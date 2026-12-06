@@ -41,6 +41,9 @@
 - Toolbar icons now default to the label color (black in light appearance, white in dark), as native bar buttons do, instead of the accent tint. Set `PrismToolbarStyle.foregroundColor`, the theme's `foregroundColor` or an item's `foregroundColor` to tint them.
 - Fix the rail's "More" overflow menu. A folded `PrismToolbarItem.menu` now reports its choice to its own `onSelected`; before, the value was dropped. A disabled menu item now folds into a disabled row instead of an enabled submenu. A dismissal without a choice calls no item's `onSelected`.
 - Add `subtitle` to `PrismMenuAction`, `PrismSubmenu` and `PrismMenuDeferred`. Native menus show it as the row's `UIMenuElement.subtitle`, and the Flutter fallback menu draws it as a second line in the secondary label color.
+- Add `primaryAction` to `PrismButton.menu` and `PrismToolbarItem.menu`: a tap runs it and a long press opens the menu, like SwiftUI's `Menu(primaryAction:)`. VoiceOver and TalkBack get the tap action plus a "Show menu" custom action. Without `primaryAction`, nothing changes.
+- Add `PrismLocalizations.showMenuActionLabel` ("Show menu") and `PrismMenuRegion.builder(trigger:)`. A builder region whose control opens the menu on long press can pass `trigger: PrismMenuTrigger.longPress` to add the "Show menu" custom action to that control.
+- A `PrismMenuRegion` with a long-press trigger now also offers a "Show menu" custom accessibility action, so VoiceOver users can find its menu in the actions rotor. Its long-press action is unchanged.
 
 ## 1.3.0
 

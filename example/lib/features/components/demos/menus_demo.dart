@@ -140,6 +140,20 @@ class _MenusDemoState extends State<MenusDemo> {
             ),
           ),
           VariantRow(
+            label: 'Primary action',
+            child: PrismButton.menu(
+              key: const ValueKey('menus-primary'),
+              label: 'New Idea',
+              icon: const Icon(CupertinoIcons.lightbulb),
+              menu: _menu(),
+              primaryAction: () {
+                setState(() => _ideas++);
+                _selected('New Idea');
+              },
+              onSelected: _selected,
+            ),
+          ),
+          VariantRow(
             label: 'From code',
             child: Builder(
               builder: (context) => PrismButton(

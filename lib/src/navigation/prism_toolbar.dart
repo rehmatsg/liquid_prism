@@ -10,6 +10,7 @@ import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
+import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/menu/menu_region.dart';
@@ -1302,15 +1303,36 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
 
   Widget _menuOwner(
     PrismToolbarItem item,
-    Widget Function(VoidCallback? onPressed) pressable,
+    Widget Function(VoidCallback? onPressed, VoidCallback? onLongPress)
+    pressable,
   ) {
     final menu = item.menu;
-    if (menu == null) return pressable(item.onPressed);
+    if (menu == null) return pressable(item.onPressed, null);
+    final enabled = item.isEnabled;
+    final primary = item.onPressed;
     return PrismMenuRegion.builder(
       menu: menu,
       anchor: .triggerRect,
+      trigger: primary == null
+          ? .tap
+          : enabled
+          ? .longPress
+          : null,
       onSelected: item.onMenuSelected,
-      builder: (_, show) => pressable(item.isEnabled ? show : null),
+      builder: (context, show) => !enabled
+          ? pressable(null, null)
+          : primary == null
+          ? pressable(show, null)
+          : pressable(primary, () {
+              dispatchPrismHaptic(
+                context,
+                const PrismHapticEvent(
+                  PrismHapticComponent.button,
+                  PrismHapticKind.longPress,
+                ),
+              );
+              show();
+            }),
     );
   }
 
@@ -1344,13 +1366,14 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
           )
         : _menuOwner(
             item,
-            (onPressed) => PrismPressable.glass(
+            (onPressed, onLongPress) => PrismPressable.glass(
               label: item.badge == null
                   ? item.label
                   : '${item.label}, ${item.badge!.semanticLabelOf(context)}',
               selected: item.selected,
               motion: appearance.motion,
               onPressed: onPressed,
+              onLongPress: onLongPress,
               child: Builder(
                 builder: (context) {
                   final press = PrismPressFeedback.of(context);

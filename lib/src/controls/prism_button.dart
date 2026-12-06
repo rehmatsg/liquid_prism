@@ -100,7 +100,9 @@ class PrismButton extends StatefulWidget {
        menu = null,
        onMenuSelected = null;
 
-  /// Creates a button that owns native menu activation.
+  /// Creates a button that opens a native menu, or runs [primaryAction] on tap.
+  ///
+  /// With a [primaryAction], a tap runs it and a long press opens the menu.
   const new menu({
     super.key,
     required PrismMenu this.menu,
@@ -109,6 +111,7 @@ class PrismButton extends StatefulWidget {
     Widget? icon,
     this.trailingIcon,
     ValueChanged<Object?>? onSelected,
+    VoidCallback? primaryAction,
     this.enabled = true,
     this.isLoading = false,
     @Deprecated('Use role: PrismButtonRole.destructive.')
@@ -140,7 +143,7 @@ class PrismButton extends StatefulWidget {
        _iconOnly = false,
        _toggle = false,
        onChanged = null,
-       onPressed = null,
+       onPressed = primaryAction,
        onLongPress = null,
        autoLoading = false,
        onMenuSelected = onSelected;
@@ -183,7 +186,7 @@ class PrismButton extends StatefulWidget {
        menu = null,
        onMenuSelected = null;
 
-  /// Action callback; null disables activation unless a menu is supplied.
+  /// Tap action, or a menu button's primary action; null disables an action.
   final FutureOr<void> Function()? onPressed;
 
   /// Long-press action, ignored while disabled or loading.
@@ -364,7 +367,8 @@ class _PrismButtonState extends State<PrismButton> {
     final loading = _loading;
     VoidCallback? action(VoidCallback activate) =>
         !enabled ? null : (loading ? _ignore : activate);
-    final longPress = !enabled || loading || widget.onLongPress == null
+    VoidCallback? longPress(VoidCallback? handler) =>
+        !enabled || loading || handler == null
         ? null
         : () {
             dispatchPrismHaptic(
@@ -374,7 +378,7 @@ class _PrismButtonState extends State<PrismButton> {
                 PrismHapticKind.longPress,
               ),
             );
-            widget.onLongPress!();
+            handler();
           };
     final local = widget.style;
     final directForeground = resolver.maybe(
@@ -438,7 +442,8 @@ class _PrismButtonState extends State<PrismButton> {
     );
 
     Widget button(
-      VoidCallback? onPressed, [
+      VoidCallback? onPressed,
+      VoidCallback? onLongPress, [
       double? fillWidth,
     ]) => PrismPressable.glass(
       label: widget.semanticLabel ?? widget.label,
@@ -446,7 +451,7 @@ class _PrismButtonState extends State<PrismButton> {
       selected: widget.selected,
       toggled: widget._toggle ? widget.selected : null,
       onPressed: onPressed,
-      onLongPress: longPress,
+      onLongPress: onLongPress,
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       onFocusChange: widget.onFocusChange,
@@ -497,21 +502,32 @@ class _PrismButtonState extends State<PrismButton> {
         ),
       ),
     );
-    Widget sized(VoidCallback? onPressed) =>
+    Widget sized(VoidCallback? onPressed, VoidCallback? onLongPress) =>
         appearance.sizing != PrismButtonSizing.fill
-        ? button(onPressed)
+        ? button(onPressed, onLongPress)
         : LayoutBuilder(
             builder: (context, constraints) => button(
               onPressed,
+              onLongPress,
               constraints.hasBoundedWidth ? constraints.maxWidth : null,
             ),
           );
-    if (menu == null) return sized(action(_activate));
+    if (menu == null) {
+      return sized(action(_activate), longPress(widget.onLongPress));
+    }
+    final primary = widget.onPressed != null;
     return PrismMenuRegion.builder(
       menu: menu,
       anchor: .triggerRect,
+      trigger: !primary
+          ? .tap
+          : enabled && !loading
+          ? .longPress
+          : null,
       onSelected: widget.onMenuSelected,
-      builder: (_, show) => sized(action(show)),
+      builder: (_, show) => primary
+          ? sized(action(_activate), longPress(show))
+          : sized(action(show), null),
     );
   }
 
