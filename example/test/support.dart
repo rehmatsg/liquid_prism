@@ -99,6 +99,12 @@ Finder buttonLabelled(String label) => find.byWidgetPredicate(
       (widget is Semantics && widget.properties.label == label),
 );
 
+/// The switch in the form row labelled [label].
+Finder switchLabelled(String label) => find.descendant(
+  of: find.widgetWithText(PrismFormRow, label),
+  matching: find.byType(PrismSwitch),
+);
+
 /// The brightness Prism resolves at [finder].
 Brightness brightnessAt(WidgetTester tester, Finder finder) =>
     PrismTheme.brightnessOf(tester.element(finder));

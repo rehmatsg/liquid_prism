@@ -60,9 +60,45 @@ abstract final class GlassTint {
     return values.last;
   }
 
+  static const double increasedContrast = 1;
+  static const double increasedContrastDarkFill = .88;
+  static const double increasedContrastDarkGray = .104;
+
   static double resolve(double? theme, double? device) =>
       (theme ?? device ?? standard).clamp(0.0, 1.0);
 }
+
+@internal
+const contrastTintMatrices = <(bool, int), List<double>>{
+  (false, 0x1E6EF4): [
+    0.025176,
+    0.084695,
+    0.00855,
+    -0.004231,
+    0.044758,
+    0.150568,
+    0.0152,
+    0.21775,
+    0.064339,
+    0.216442,
+    0.02185,
+    0.651496,
+  ],
+  (true, 0x5CB8FF): [
+    0.059056,
+    0.198667,
+    0.020056,
+    0.319608,
+    0.023622,
+    0.079467,
+    0.008022,
+    0.705882,
+    0,
+    0,
+    0,
+    1,
+  ],
+};
 
 @immutable
 @internal
@@ -189,6 +225,8 @@ final class PrismRecipe {
     this.faceGray = 1,
     this.tintAmount = GlassTint.standard,
     this.shadow = true,
+    this.opaque,
+    this.highContrast = false,
   });
 
   factory resolve(
@@ -197,6 +235,8 @@ final class PrismRecipe {
     PrismRole role, {
     required bool customOptics,
     bool disabledProminent = false,
+    bool reduceTransparency = false,
+    bool highContrast = false,
   }) {
     final dark = brightness == Brightness.dark;
     final tint = glass.tintColor;
@@ -219,10 +259,13 @@ final class PrismRecipe {
             disabledBias,
           ]
         : nativeTintMatrices[(
-            glass.variant == PrismGlassVariant.clear,
-            dark,
-            rgb,
-          )];
+                glass.variant == PrismGlassVariant.clear,
+                dark,
+                rgb,
+              )] ??
+              (highContrast && glass.variant != PrismGlassVariant.clear
+                  ? contrastTintMatrices[(dark, rgb)]
+                  : null);
     final fallback = <double>[
       for (final component in [tint?.r ?? 0, tint?.g ?? 0, tint?.b ?? 0]) ...[
         0.12 * (1 - component) * 0.2126,
@@ -249,6 +292,15 @@ final class PrismRecipe {
       disabledProminent
           ? (dark ? .3499999940395355 : .44999998807907104)
           : tint?.a ?? 0,
+      opaque: !reduceTransparency
+          ? null
+          : disabledProminent
+          ? NativeOpaqueGlass.disabledProminent(dark: dark)
+          : Color.alphaBlend(
+              tint ?? const Color(0x00000000),
+              NativeOpaqueGlass.fill(dark: dark),
+            ),
+      highContrast: highContrast,
     );
   }
 
@@ -272,6 +324,10 @@ final class PrismRecipe {
   final double tintAmount;
   final bool shadow;
 
+  final Color? opaque;
+
+  final bool highContrast;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -287,6 +343,8 @@ final class PrismRecipe {
           other.faceGray == faceGray &&
           other.tintAmount == tintAmount &&
           other.shadow == shadow &&
+          other.opaque == opaque &&
+          other.highContrast == highContrast &&
           listEquals(other.tintMatrix, tintMatrix);
 
   @override
@@ -302,6 +360,8 @@ final class PrismRecipe {
     faceGray,
     tintAmount,
     shadow,
+    opaque,
+    highContrast,
     Object.hashAll(tintMatrix),
   );
 
@@ -326,15 +386,26 @@ final class PrismRecipe {
     faceGray: faceGray ?? this.faceGray,
     tintAmount: tintAmount ?? this.tintAmount,
     shadow: shadow ?? this.shadow,
+    opaque: opaque,
+    highContrast: highContrast,
   );
 
-  PrismRecipe withTint(double tint) => _copyWith(
-    faceFill: dark
-        ? math.max(tint - .5, 0)
-        : GlassTint.sample(GlassTint.regularFaceFill, tint),
-    faceGray: dark ? (tint - .5).abs() * .25 : 1,
-    tintAmount: tint,
-  );
+  PrismRecipe withTint(double tint) {
+    final amount = highContrast ? GlassTint.increasedContrast : tint;
+    return _copyWith(
+      faceFill: !dark
+          ? GlassTint.sample(GlassTint.regularFaceFill, amount)
+          : highContrast
+          ? GlassTint.increasedContrastDarkFill
+          : math.max(amount - .5, 0),
+      faceGray: !dark
+          ? 1
+          : highContrast
+          ? GlassTint.increasedContrastDarkGray
+          : (amount - .5).abs() * .25,
+      tintAmount: amount,
+    );
+  }
 
   PrismRecipe withUnderlay(double value) =>
       value == underlay ? this : _copyWith(underlay: value);
@@ -403,6 +474,27 @@ final class PrismRecipe {
       faceGray,
     ];
   }
+}
+
+@internal
+abstract final class NativeOpaqueGlass {
+  static Color fill({required bool dark}) =>
+      dark ? const Color(0xFF141414) : const Color(0xFFFFFFFF);
+
+  static Color disabledProminent({required bool dark}) =>
+      dark ? const Color(0xFF2D2D2D) : const Color(0xFFE2E2E2);
+
+  static Color selection({required bool dark}) =>
+      dark ? const Color(0xFF000000) : const Color(0xFFEDEDED);
+
+  static Color bar({required bool dark}) =>
+      dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+
+  static (Color, Color) rim({required bool dark}) => dark
+      ? (const Color(0x33FFFFFF), const Color(0x00FFFFFF))
+      : (const Color(0x14000000), const Color(0x4F000000));
+
+  static const double rimWidth = 2 / 3;
 }
 
 @internal

@@ -212,7 +212,8 @@ linear mask. Keep the blur the top-level filter: Impeller passes a coverage
 hint (the clip) only to the outermost filter, so a blur composed under a
 shader or colour filter is computed over the whole captured screen every
 frame. The haze is skipped in the texture frame. Under
-an isolating ancestor the effect filters its child's raster through a
+an isolating ancestor (`isolatingAncestor` in `layer_transform.dart`, which
+glass also uses for its debug report) the effect filters its child's raster through a
 composed `ImageFilter` on its content layer instead, and adds no backdrop
 pass.
 
@@ -373,10 +374,30 @@ rebuild on unchanged values).
   reload per thumb, every frame) bought nothing. Custom `optics`, frost, a
   `PrismVisibility.driven` ancestor or a tab glint (`rim`) keep the glass, since
   those are not neutral at rest. `test/resting_thumb_test.dart` covers it.
+- A disabled switch, slider or segmented control dims through `ControlDisabled`,
+  a colour filter that composites its content at half opacity as one group, as
+  native does. That filter is an isolating layer, so no glass may sit under
+  it: any `ControlLens` inside paints its resting fill (scaled by presence)
+  whatever its optics, and the glass segmented control keeps its glass track,
+  selection pill and lens outside the group, dimming only its labels, as a
+  native glass surface keeps its body and dims its content.
+  `test/controls/disabled_backdrop_test.dart` covers it; captures are in
+  `research/specs/native_control_states.md`.
 - Glass at presence 0 (an inline title under its large title) pushes no optical
   or frost layers and is skipped when a group hoists frost. It keeps its render
   object, clip layer and group membership, so batches, merges and the first
   frame back above 0 are unchanged.
+
+- Reduce Transparency resolves once, in `PrismColorResolver.of` (theme
+  `reduceTransparency`, else `PrismSystemChrome.reduceTransparency`), and
+  reaches glass through `PrismRecipe.opaque`. A surface with an opaque recipe
+  takes the shaderless path (exterior shadow, `ShapeDecoration` fill,
+  `PrismOpaqueRim`) and never builds a `RenderPrismSurface`, so it has no
+  backdrop layers and no group membership. Edge strips drop blur and haze in
+  their resolver; `PrismSelection`, `PrismScrollEdge` and the sidebar read the
+  same resolver through `ResolvedColorsBuilder`, which rebuilds them when the
+  device setting changes. `test/rendering/reduce_transparency_test.dart`
+  covers it.
 
 `test/frame_budget_test.dart` covers these contracts.
 

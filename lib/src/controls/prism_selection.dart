@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_glass.dart';
+import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/native_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
@@ -37,24 +38,40 @@ class PrismSelection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = PrismTheme.materialBrightnessOf(context) == Brightness.dark;
     if (!selected) return child;
-    final matrix = dark ? nativeDarkSelection : nativeLightSelection;
-    final fill = PrismColorResolver.of(context).maybe(color);
-    final content = fill != null
-        ? BackdropFilter(
+    return ResolvedColorsBuilder(
+      builder: (context, colors) {
+        final dark =
+            PrismTheme.materialBrightnessOf(context) == Brightness.dark;
+        final fill = colors.maybe(color);
+        final Widget content;
+        if (colors.reduceTransparency) {
+          content = ColoredBox(
+            color: fill == null
+                ? NativeOpaqueGlass.selection(dark: dark)
+                : Color.alphaBlend(fill, NativeOpaqueGlass.fill(dark: dark)),
+            child: child,
+          );
+        } else if (fill != null) {
+          content = BackdropFilter(
             enabled: blur > 0,
             filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
             child: ColoredBox(color: fill, child: child),
-          )
-        : BackdropFilter(
+          );
+        } else {
+          content = BackdropFilter(
             filter: ui.ImageFilter.compose(
-              outer: ui.ColorFilter.matrix(matrix),
+              outer: ui.ColorFilter.matrix(
+                dark ? nativeDarkSelection : nativeLightSelection,
+              ),
               inner: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
             ),
             child: child,
           );
-    return ClipPath(clipper: PrismShapeClipper(shape), child: content);
+        }
+        return ClipPath(clipper: PrismShapeClipper(shape), child: content);
+      },
+    );
   }
 
   @override

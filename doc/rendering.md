@@ -10,9 +10,23 @@ iOS plugin presents popup menus using UIKit. Web and desktop support is outside 
 
 Put glass over content already painted in the same scene. A flat background cannot
 show much refraction. Ordinary surface content stays sharp. The lifted tab pill separately refracts
-its selected icon/label near the rim. Avoid wrapping glass
-in an ancestor `Opacity` or `ImageFiltered` save layer: that can isolate its backdrop.
-Fade glass with `PrismVisibility` or `PrismVisibility.driven` instead.
+its selected icon/label near the rim.
+
+Keep layers that open their own render pass off the glass's ancestors. Inside
+one, Impeller gives a backdrop filter only that pass's contents and measures
+positions from the pass, so the glass refracts an empty or offset backdrop.
+These layers isolate the backdrop:
+
+- `Opacity` or `FadeTransition` below full opacity, including `showDialog`
+  fades and Material fade or zoom page transitions
+- `ShaderMask`, `ColorFiltered` and `ImageFiltered`
+- `BackdropFilter`
+- `ClipRect`, `ClipRRect`, `ClipRSuperellipse` or `ClipPath` with
+  `Clip.antiAliasWithSaveLayer`
+
+Debug builds report the first such ancestor once per surface. Glass inside
+another surface's content is not reported: that surface's own content fade is
+expected. Fade glass with `PrismVisibility` or `PrismVisibility.driven` instead.
 Both are exported by `package:liquid_prism/liquid_prism.dart`. Presence travels in the recipe:
 shader slot `u_state.z` carries absence (1 − presence, so the zero default stays
 fully present) and premultiplies the output, shadows scale with it, and frost
@@ -234,9 +248,16 @@ iOS 27 black/white levels, saturation and fill alpha. Clear glass uses its own
 extracted face values. Named material tints use full RGB matrices, and the tab
 pill uses the decoded native color matrix with normalized offsets converted to
 Flutter units. [Native color provenance](../research/specs/native_colors.md) records the source and
-scope. Ordinary buttons and selected tabs retain their separately calibrated
-resting foreground; explicit foreground overrides remain literal, and prominent
-buttons default to white.
+scope. Selected tabs retain their separately calibrated resting foreground;
+regular glass buttons use the label color, explicit foreground overrides remain
+literal, and prominent buttons default to white.
+
+With Reduce Transparency on, glass paints no backdrop or optical pass at all:
+each surface is its measured opaque fill, its exterior shadow and a hairline
+rim drawn on the canvas, selection pills and the sidebar are opaque fills, and
+edge blurs keep only their fades. Opaque chrome is therefore also the cheapest
+way to render it. Native values and the differences that remain are in
+[native accessibility display](../research/specs/native_accessibility_display.md).
 
 The shader does not reproduce Apple's complete compositor, backdrop-dependent
 appearance switching, or system blur preference. `materialBrightness` can select

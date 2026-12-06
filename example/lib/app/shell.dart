@@ -128,8 +128,8 @@ class _ShellState extends State<Shell> {
               );
         return PrismScaffold(
           backgroundColor: _tab == AppTab.chats
-              ? colors.background
-              : colors.groupedBackground,
+              ? colors.systemBackground
+              : colors.systemGroupedBackground,
           title: page.title,
           largeTitle: page.largeTitle ? page.title : null,
           navigationBarStyle: studio

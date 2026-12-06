@@ -78,6 +78,50 @@ void main() {
     await tester.pumpWidget(page([SliverToBoxAdapter(child: carousel())]));
     await tester.pumpAndSettle();
     expect(tester.getRect(find.byKey(const ValueKey('carousel'))).right, 382);
+    final position = tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byKey(const ValueKey('carousel')),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position;
+    expect(position.maxScrollExtent, 12 * 150 - 382);
+  });
+
+  testWidgets('sliver content no longer sees the insets the page consumed', (
+    tester,
+  ) async {
+    rail(tester);
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: PrismScaffold(
+          title: const Text('Gaming'),
+          largeTitle: const Text('Gaming'),
+          bottomBar: const SizedBox(height: 40),
+          slivers: [
+            const SliverToBoxAdapter(
+              child: SizedBox(key: ValueKey('plain'), height: 40),
+            ),
+            PrismSliverEdgeToEdge.box(
+              child: const SizedBox(key: ValueKey('edge'), height: 40),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    MediaQueryData media(String key) =>
+        MediaQuery.of(tester.element(find.byKey(ValueKey(key))));
+    final page = MediaQuery.of(tester.element(find.byType(CustomScrollView)));
+    expect(page.padding.top, greaterThan(0));
+    expect(page.padding.bottom, greaterThan(34));
+    expect(page.padding.right, 84);
+
+    expect(media('plain').padding, EdgeInsets.zero);
+    expect(media('plain').viewPadding, EdgeInsets.zero);
+    expect(media('edge').padding, const EdgeInsets.only(right: 84));
+    expect(media('edge').viewPadding, const EdgeInsets.only(right: 84));
   });
 
   testWidgets('without side chrome the sliver changes nothing', (tester) async {

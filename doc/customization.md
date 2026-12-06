@@ -52,6 +52,24 @@ frost and white face fill only: an explicit `blur` or `optics` keeps a plain
 frost, and held control lenses keep their optics. Other platforms and earlier
 iOS versions report no setting, so glass renders at 0.5.
 
+Glass also follows the iOS Reduce Transparency setting (Settings >
+Accessibility > Display & Text Size), as native does: with it on, glass
+buttons, toolbars, the tab bar and fields become an opaque fill (white in
+light appearance, a dark grey in dark) with a hairline rim, prominent glass
+becomes its opaque tint, the selection pill an opaque grey, a navigation
+scroll edge an opaque bar background with a hairline, and the sidebar opaque.
+Edge blurs keep their fades and stop blurring. None of it runs a backdrop
+pass. Switches, sliders and resting thumbs are unchanged.
+`PrismThemeData(reduceTransparency: true)` forces it for an app or subtree and
+`false` keeps glass; null follows the device, which reports it only on iOS.
+
+Increase Contrast (`MediaQueryData.highContrast`) makes glass more opaque, as
+the most tinted Liquid Glass setting does in light appearance and with a dark,
+nearly opaque body in dark, and switches `PrismTheme.colorsOf` to the
+high-contrast palette (`PrismColors(brightness, highContrast: true)`): blue,
+green and the tertiary label change, the rest of the palette does not yet.
+It takes precedence over `glassTint`. Override `MediaQuery` to preview it.
+
 Shapes: `PrismShape.capsule`, `PrismShape.circle`,
 `PrismShape.rect(cornerRadius: ...)` for continuous corners, and
 `PrismShape.roundedRect(cornerRadius: ...)` for circular corners. A circle is
@@ -60,7 +78,8 @@ inscribed in the available rectangle without changing layout dimensions.
 ## Defaults and precedence
 
 `PrismThemeData` accepts `brightness`, `glass`, `tint`, `foregroundColor`,
-`optics`, `blur`, `refraction`, `glassTint`, `shape`, `motion`, and component
+`optics`, `blur`, `refraction`, `glassTint`, `reduceTransparency`, `shape`,
+`motion`, and component
 styles: `button`, `switchStyle`,
 `slider`, `segmentedControl`, `tabBar`, `toolbar`, `search`, shared `lens` and
 `controlMotion`.
@@ -150,16 +169,27 @@ on the widgets. The [component guide](components.md) lists these independently.
 | --- | --- |
 | `PrismGlass.tint(color)` | Surface material tint, including alpha |
 | Theme `tint` | Semantic accent; also tints prominent buttons |
-| Theme `foregroundColor` | Literal ordinary-button and selected-tab accent |
-| Button style `foregroundColor` | Per-button literal foreground override |
+| Theme `foregroundColor` | Literal color for accent-colored labels and icons |
+| Button style `foregroundColor` | Literal button label color; regular glass defaults to the label color |
 | Tab style `selectedColor` | Selected icon and label color |
 | Tab style `unselectedColor` | Unselected icon and label color |
 | Tab style `labelStyle.color` | Independent label color |
 | Tab style `selectionColor` | Selection pill fill |
 
-Ordinary buttons use the semantic tint directly, matching native SwiftUI glass
-buttons. Selected tabs use `#0697FF` in dark mode and `#0081F5` in light mode for
-the default blue tint, measured over the grouped page background. A held dark
+Theme `foregroundColor` has one meaning: wherever Prism would draw a label or
+icon in the accent, it draws this literal color instead, with no calibration.
+That covers the selected tab's icon and label and every sidebar icon. Fills,
+tracks, cursors and glass tints (prominent buttons, switch, slider, text field
+and search cursors) keep following `tint`. Regular glass buttons, toolbar icons
+and segmented control labels are label-colored, not accent-colored, so
+`foregroundColor` leaves them alone; color them with their own style's
+`foregroundColor` (`PrismButtonStyle`, `PrismToolbarStyle`, an item's
+`foregroundColor`) locally or in the theme.
+
+Regular glass buttons draw their label in the label color, as native glass
+buttons do; destructive ones use the system red. Sidebar icons use the semantic
+tint directly, as native sidebars do. Selected tabs use `#0697FF` in dark
+mode and `#0081F5` in light mode for the default blue tint, measured over the grouped page background. A held dark
 tab uses `#27B8FF`; a held light tab uses the semantic tint. Native tab
 vibrancy adapts to the backdrop; this fixed palette approximates other backgrounds.
 Custom opaque tab tints use an approximate brightness adjustment; translucent

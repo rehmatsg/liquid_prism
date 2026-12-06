@@ -5,8 +5,8 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 /// Semantic source colors resolved for light or dark appearance.
 @immutable
 final class PrismColors {
-  /// Creates a semantic palette for [brightness].
-  const new(this.brightness);
+  /// Creates a palette for [brightness], with Increase Contrast variants.
+  const new(this.brightness, {this.highContrast = false});
 
   /// Light appearance palette.
   static const PrismColors light = PrismColors(Brightness.light);
@@ -20,10 +20,18 @@ final class PrismColors {
   /// Appearance brightness for this palette.
   final Brightness brightness;
 
+  /// Whether this palette uses the Increase Contrast variants.
+  final bool highContrast;
+
   bool get _dark => brightness == Brightness.dark;
 
   /// Semantic blue accent.
-  Color get blue => _dark ? const Color(0xFF0091FF) : const Color(0xFF0088FF);
+  Color get blue => switch ((_dark, highContrast)) {
+    (false, false) => const Color(0xFF0088FF),
+    (false, true) => const Color(0xFF1E6EF4),
+    (true, false) => const Color(0xFF0091FF),
+    (true, true) => const Color(0xFF5CB8FF),
+  };
 
   /// Semantic brown accent.
   Color get brown => _dark ? const Color(0xFFB78A66) : const Color(0xFFAC7F5E);
@@ -32,7 +40,12 @@ final class PrismColors {
   Color get cyan => _dark ? const Color(0xFF3CD3FE) : const Color(0xFF00C0E8);
 
   /// Semantic green accent.
-  Color get green => _dark ? const Color(0xFF30D158) : const Color(0xFF34C759);
+  Color get green => switch ((_dark, highContrast)) {
+    (false, false) => const Color(0xFF34C759),
+    (false, true) => const Color(0xFF008932),
+    (true, false) => const Color(0xFF30D158),
+    (true, true) => const Color(0xFF4AD968),
+  };
 
   /// Semantic indigo accent.
   Color get indigo => _dark ? const Color(0xFF6D7CFF) : const Color(0xFF6155F5);
@@ -58,6 +71,14 @@ final class PrismColors {
   /// Semantic yellow accent.
   Color get yellow => _dark ? const Color(0xFFFFD600) : const Color(0xFFFFCC00);
 
+  /// Background of a plain page: white in light, black in dark.
+  Color get systemBackground =>
+      _dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+
+  /// Background behind grouped sections.
+  Color get systemGroupedBackground =>
+      _dark ? const Color(0xFF000000) : const Color(0xFFF2F2F7);
+
   /// Primary label color.
   Color get label => _dark ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
 
@@ -71,6 +92,10 @@ final class PrismColors {
   Color get sliderTrack => _dark
       ? const Color.from(alpha: .1, red: 1, green: 1, blue: 1)
       : const Color.from(alpha: .1, red: 0, green: 0, blue: 0);
+
+  /// Opaque separator color, also used for slider tick marks.
+  Color get opaqueSeparator =>
+      _dark ? const Color(0xFF38383A) : const Color(0xFFC6C6C8);
 
   /// Secondary label color.
   Color get secondaryLabel => _dark
@@ -89,14 +114,14 @@ final class PrismColors {
 
   /// Tertiary label color.
   Color get tertiaryLabel => _dark
-      ? const Color.from(
-          alpha: 0.2980392156862745,
+      ? Color.from(
+          alpha: highContrast ? .549 : 0.2980392156862745,
           red: 235 / 255,
           green: 235 / 255,
           blue: 245 / 255,
         )
-      : const Color.from(
-          alpha: 0.2980392156862745,
+      : Color.from(
+          alpha: highContrast ? .698 : 0.2980392156862745,
           red: 60 / 255,
           green: 60 / 255,
           blue: 67 / 255,
@@ -199,8 +224,10 @@ final class PrismColors {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is PrismColors && other.brightness == brightness;
+      other is PrismColors &&
+          other.brightness == brightness &&
+          other.highContrast == highContrast;
 
   @override
-  int get hashCode => brightness.hashCode;
+  int get hashCode => Object.hash(brightness, highContrast);
 }

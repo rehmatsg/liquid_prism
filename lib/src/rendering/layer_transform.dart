@@ -43,24 +43,37 @@ Path? compositedAncestorClip(Layer layer) {
           ? local
           : Path.combine(PathOperation.intersect, result, local);
     }
-    final isolated = switch (ancestor) {
-      OpacityLayer(:final alpha) => alpha != null && alpha < 255,
-      ImageFilterLayer() ||
-      ShaderMaskLayer() ||
-      ColorFilterLayer() ||
-      BackdropFilterLayer() => true,
-      ClipRectLayer(:final clipBehavior) ||
-      ClipRRectLayer(:final clipBehavior) ||
-      ClipRSuperellipseLayer(:final clipBehavior) ||
-      ClipPathLayer(
-        :final clipBehavior,
-      ) => clipBehavior == Clip.antiAliasWithSaveLayer,
-      _ => false,
-    };
-    if (isolated) break;
+    if (_isolates(ancestor)) break;
   }
   return shaped ? result : null;
 }
+
+@internal
+Layer? isolatingAncestor(Layer layer) {
+  for (
+    Layer? ancestor = layer.parent;
+    ancestor != null;
+    ancestor = ancestor.parent
+  ) {
+    if (_isolates(ancestor)) return ancestor;
+  }
+  return null;
+}
+
+bool _isolates(Layer layer) => switch (layer) {
+  OpacityLayer(:final alpha) => alpha != null && alpha < 255,
+  ImageFilterLayer() ||
+  ShaderMaskLayer() ||
+  ColorFilterLayer() ||
+  BackdropFilterLayer() => true,
+  ClipRectLayer(:final clipBehavior) ||
+  ClipRRectLayer(:final clipBehavior) ||
+  ClipRSuperellipseLayer(:final clipBehavior) ||
+  ClipPathLayer(
+    :final clipBehavior,
+  ) => clipBehavior == Clip.antiAliasWithSaveLayer,
+  _ => false,
+};
 
 @internal
 bool transformedAfterRaster({

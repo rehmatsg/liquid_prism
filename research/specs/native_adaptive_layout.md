@@ -250,7 +250,8 @@ above are interpolated linearly between the measured amounts
 | Regular blur fill | Lighten (darken in dark) plus normal opacity, radius 8 | Opaque Gaussian equivalents fitted separately by appearance and amount. |
 | Clear blur | Radius 0 / .375 / .75 / .75 / .75 | Fitted frost 1.8 scales with radius ÷ .75. |
 | Clear blur fill | Normal opacity 0 / 0 / 0 / .5 / 1, radius 8 when active | Fitted sigma 12. |
-| Reduce Transparency | Reported, not measured | Not applied: no capture shows what it changes in glass. |
+| Reduce Transparency | Measured in [native accessibility display](native_accessibility_display.md) | Opaque fills, rim and bar background; see that spec. |
+| Increase Contrast | Measured in the same spec | Light glass at amount 1; a fitted dark body; see that spec. |
 
 See [native defaults](native_defaults.md) for the current fit tables, dark face
 fill and measured inputs. Explicit blur or optics retain literal Gaussian frost.
