@@ -141,7 +141,7 @@ List<_Pair<T>> _pair<T>(
   List<T> from,
   List<T> to,
   bool Function(T, T) matches, {
-  required bool pairRemaining,
+  bool Function(T, T)? fallback,
 }) {
   final remaining = to.toList();
   final pairs = <_Pair<T>>[];
@@ -149,26 +149,32 @@ List<_Pair<T>> _pair<T>(
     final index = remaining.indexWhere((after) => matches(before, after));
     pairs.add((from: before, to: index < 0 ? null : remaining.removeAt(index)));
   }
-  if (pairRemaining) {
+  if (fallback != null) {
     for (var i = 0; i < pairs.length && remaining.isNotEmpty; i++) {
-      if (pairs[i].to == null) {
-        pairs[i] = (from: pairs[i].from, to: remaining.removeAt(0));
+      if (pairs[i] case (from: final before?, to: null)) {
+        final index = remaining.indexWhere((after) => fallback(before, after));
+        if (index >= 0) {
+          pairs[i] = (from: before, to: remaining.removeAt(index));
+        }
       }
     }
   }
   return [...pairs, for (final capsule in remaining) (from: null, to: capsule)];
 }
 
+bool _sameGlass(_Capsule a, _Capsule b) => a.surface.glass == b.surface.glass;
+
 int _nearestAnchor(
-  Offset position,
+  _Capsule moving,
   List<_Pair<_Capsule>> pairs, {
   required bool appearing,
 }) {
   var nearest = -1;
   var distance = double.infinity;
+  final position = moving.rect.center;
   for (var i = 0; i < pairs.length; i++) {
     final capsule = appearing ? pairs[i].from : pairs[i].to;
-    if (capsule == null) continue;
+    if (capsule == null || !_sameGlass(capsule, moving)) continue;
     final strength = (capsule.rect.center - position).distanceSquared;
     if (strength < distance) {
       nearest = i;
@@ -244,19 +250,16 @@ class _ToolbarFlight extends StatelessWidget {
       from.capsules,
       to.capsules,
       (a, b) =>
+          _sameGlass(a, b) &&
           a.glyphs.any((old) => b.glyphs.any((next) => old.key == next.key)),
-      pairRemaining: true,
+      fallback: _sameGlass,
     );
     final anchorPairs = [
       for (final (:from, :to) in pairs)
         if (from != null && to != null)
           -1
         else
-          _nearestAnchor(
-            (from ?? to)!.rect.center,
-            pairs,
-            appearing: from == null,
-          ),
+          _nearestAnchor((from ?? to)!, pairs, appearing: from == null),
     ];
     final pulsing = anchorPairs.where((index) => index >= 0).toSet();
     final materializing = from.capsules.isEmpty || to.capsules.isEmpty;
@@ -315,7 +318,9 @@ class _ToolbarFlight extends StatelessWidget {
                   from?.glyphs ?? const <_Glyph>[],
                   to?.glyphs ?? const <_Glyph>[],
                   (a, b) => a.key == b.key,
-                  pairRemaining: from?.glyphs.length == to?.glyphs.length,
+                  fallback: from?.glyphs.length == to?.glyphs.length
+                      ? (_, _) => true
+                      : null,
                 );
                 final unchanged = symbols.every(
                   (pair) =>

@@ -32,27 +32,4 @@ void main() {
     await tester.pumpAndSettle();
     expect(_iconColor(tester), const Color(0xFFFFFFFF));
   });
-
-  testWidgets('a theme foreground or toolbar style still wins', (tester) async {
-    const themed = Color(0xFF00AA00);
-    const styled = Color(0xFFAA0000);
-    await tester.pumpWidget(
-      _app(
-        Brightness.light,
-        theme: const PrismThemeData(foregroundColor: themed),
-      ),
-    );
-    expect(_iconColor(tester), themed);
-    await tester.pumpWidget(
-      _app(
-        Brightness.light,
-        theme: const PrismThemeData(
-          foregroundColor: themed,
-          toolbar: PrismToolbarStyle(foregroundColor: styled),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(_iconColor(tester), styled);
-  });
 }

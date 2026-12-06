@@ -74,6 +74,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a prominent action materializes instead of splitting from or '
+      'pairing with glass of another tint', (tester) async {
+    phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final more = _action('More', CupertinoIcons.ellipsis);
+    await tester.pumpWidget(
+      CupertinoApp(navigatorKey: navigator, home: _page([more])),
+    );
+    await tester.pumpAndSettle();
+    _push(navigator, [
+      PrismToolbarItem(
+        label: 'Done',
+        icon: const Icon(CupertinoIcons.checkmark),
+        prominent: true,
+        onPressed: () {},
+      ),
+    ]);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 110));
+    final entering = _flightIcon(CupertinoIcons.checkmark);
+    final early = tester.getCenter(entering);
+    expect(_flightIcon(CupertinoIcons.ellipsis), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(PrismGroup),
+        matching: find.byType(RawPrismSurface),
+      ),
+      findsNWidgets(2),
+    );
+    await tester.pump(const Duration(milliseconds: 110));
+    expect(tester.getCenter(entering).dx, closeTo(early.dx, .1));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('one new action materializes at its own position without glass', (
     tester,
   ) async {

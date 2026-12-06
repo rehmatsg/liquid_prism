@@ -11,6 +11,7 @@ import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
+import 'package:liquid_prism/src/theme/foreground.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -102,7 +103,7 @@ class PrismSidebar extends StatelessWidget {
   /// Tab bar displayed by the scaffold or sidebar.
   final PrismTabBar tabBar;
 
-  /// Top content inset above sidebar rows.
+  /// Top of the navigation bar, where the hide toggle sits.
   final double top;
 
   /// Callback that hides the sidebar.
@@ -117,7 +118,7 @@ class PrismSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = PrismTheme.colorsOf(context);
-    final accent = PrismTheme.tintOf(context);
+    final accent = prismAccentForeground(context);
     return ClipRect(
       child: Stack(
         fit: StackFit.expand,
@@ -135,7 +136,7 @@ class PrismSidebar extends StatelessWidget {
                   alignment: AlignmentDirectional.centerEnd,
                   child: Padding(
                     padding: const EdgeInsetsDirectional.only(
-                      end: NativeSidebar.rowInset,
+                      end: NativeSidebar.toggleInset,
                     ),
                     child: SidebarToggle(
                       label:
@@ -148,8 +149,11 @@ class PrismSidebar extends StatelessWidget {
                 const SizedBox(height: NativeSidebar.rowGap),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: NativeSidebar.rowInset,
+                    padding: EdgeInsets.fromLTRB(
+                      NativeSidebar.rowInset,
+                      0,
+                      NativeSidebar.rowInset,
+                      MediaQuery.paddingOf(context).bottom,
                     ),
                     children: [
                       for (var i = 0; i < tabBar.tabs.length; i++)
@@ -256,12 +260,7 @@ class PrismSidebar extends StatelessWidget {
                           size: 22,
                           color: onSelected == null
                               ? colors.disabledLabel
-                              : selected
-                              ? accent
-                              : PrismColorResolver.of(context).maybe(
-                                      PrismTheme.of(context).foregroundColor,
-                                    ) ??
-                                    accent,
+                              : accent,
                         ),
                         child: PrismBadgedIcon(
                           badge: tab.badge,

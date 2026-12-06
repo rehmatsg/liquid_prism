@@ -23,4 +23,5 @@
 - Every immutable style, theme, optics, motion, badge, tab, toolbar, and menu data class implements `==` and `hashCode` so `PrismTheme` (`InheritedWidget`) never triggers spurious rebuilds.
 - Internal shader plumbing (`role`, `lensRim`, `underlay`, `resting`, `materialOptics`, `disabledProminent`) stays on `@internal RawPrismSurface`, never on public `PrismSurface`.
 - External shadows paint after lifted lens capture so clipped shadow masks never refract inside the glass.
+- `PrismScaffold` and `PrismSliverAppBar` place their leading control, trailing controls, inline title and large title through one internal `NavigationBarRow` (`lib/src/navigation/navigation_bar_row.dart`), so bounds, corner and rail avoidance, gaps and title clamping cannot drift between the two bars.
 - Research probes, measurement specs, and benchmarks live under `research/` and are excluded from published archives via `.pubignore`.

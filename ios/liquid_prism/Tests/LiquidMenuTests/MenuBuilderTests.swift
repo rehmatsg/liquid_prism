@@ -127,6 +127,49 @@ final class MenuBuilderTests: XCTestCase {
     XCTAssertEqual(actions(in: menu).first?.discoverabilityTitle, "Tap A")
   }
 
+  func testActionSubtitlePropagates() {
+    let menu = build(MenuSpec(children: [
+      .action(MenuAction(id: "a", title: "A", subtitle: "Second line")),
+      .action(MenuAction(id: "b", title: "B")),
+    ]))
+    let acts = actions(in: menu)
+    XCTAssertEqual(acts[0].subtitle, "Second line")
+    XCTAssertNil(acts[1].subtitle)
+  }
+
+  func testSubmenuSubtitlePropagates() {
+    let menu = build(MenuSpec(children: [
+      .submenu(MenuSpec(title: "More", subtitle: "Three options", children: [
+        .action(MenuAction(id: "a", title: "A"))
+      ])),
+    ]))
+    let submenu = topLevelMenus(in: topLevelMenus(in: menu).first ?? UIMenu()).first
+    XCTAssertEqual(submenu?.subtitle, "Three options")
+  }
+
+  func testDeferredSubtitlePropagates() {
+    let menu = build(MenuSpec(children: [
+      .deferred(MenuDeferred(id: "d", subtitle: "Fetching") { [] }),
+    ]))
+    let deferred = topLevelMenus(in: menu).first?.children.first
+    XCTAssertEqual(deferred?.subtitle, "Fetching")
+  }
+
+  func testSubtitleTakesPartInEquality() {
+    XCTAssertNotEqual(
+      MenuAction(id: "a", title: "A", subtitle: "x"),
+      MenuAction(id: "a", title: "A")
+    )
+    XCTAssertNotEqual(
+      MenuSpec(title: "M", subtitle: "x"),
+      MenuSpec(title: "M")
+    )
+    XCTAssertNotEqual(
+      MenuElement.deferred(MenuDeferred(id: "d", subtitle: "x") { [] }),
+      MenuElement.deferred(MenuDeferred(id: "d") { [] })
+    )
+  }
+
   func testActionIdentifierCarriesWireId() {
     let menu = build(MenuSpec(children: [
       .action(MenuAction(id: "pick-me", title: "Pick")),

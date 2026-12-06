@@ -18,6 +18,7 @@ class ChromeMaterial extends StatelessWidget {
     this.optics,
     this.blur,
     this.shape,
+    this.disabledProminent = false,
   });
   final double height;
   final PrismRole role;
@@ -26,6 +27,7 @@ class ChromeMaterial extends StatelessWidget {
   final PrismOptics? optics;
   final double? blur;
   final PrismShape? shape;
+  final bool disabledProminent;
   @override
   Widget build(BuildContext context) {
     final theme = PrismTheme.of(context);
@@ -36,6 +38,7 @@ class ChromeMaterial extends StatelessWidget {
       role: role,
       blur: blur ?? ownOptics?.frost ?? theme.blur,
       materialOptics: ownOptics == null,
+      disabledProminent: disabledProminent,
       optics:
           ownOptics ??
           PrismOptics(

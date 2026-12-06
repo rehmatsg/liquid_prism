@@ -74,7 +74,7 @@ class _PinnedTile extends StatelessWidget {
                           color: PrismTheme.tintOf(context),
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: colors.background,
+                            color: colors.systemBackground,
                             width: 2,
                           ),
                         ),

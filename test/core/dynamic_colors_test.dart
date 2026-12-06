@@ -213,11 +213,13 @@ void main() {
           activeColor: d(1),
           inactiveColor: d(2),
           thumbColor: d(3),
+          tickColor: d(4),
         ).resolve(colors),
         PrismSliderStyle(
           activeColor: r(1),
           inactiveColor: r(2),
           thumbColor: r(3),
+          tickColor: r(4),
         ),
       ),
       'PrismSwitchStyle': (
@@ -378,7 +380,7 @@ void main() {
       );
     });
 
-    testWidgets('a dynamic theme tint colours the button label', (
+    testWidgets('a dynamic theme tint colours the prominent button face', (
       tester,
     ) async {
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
@@ -387,11 +389,18 @@ void main() {
         _app(
           PrismTheme(
             tint: CupertinoColors.systemPink,
-            child: PrismButton(label: 'Go', onPressed: () {}),
+            child: PrismButton(
+              label: 'Go',
+              onPressed: () {},
+              variant: PrismButtonVariant.prominent,
+            ),
           ),
         ),
       );
-      expect(label(tester), CupertinoColors.systemPink.darkColor);
+      expect(
+        fill(tester, find.byType(PrismButton)),
+        CupertinoColors.systemPink.darkColor,
+      );
     });
 
     testWidgets('a dynamic theme glass tint resolves at the surface', (
