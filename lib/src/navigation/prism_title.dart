@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show internal;
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
@@ -19,6 +20,37 @@ const titleCompositionSpring = PrismSpring(
 );
 
 @internal
+final class TitleRowHeight {
+  new({required TickerProvider vsync, required VoidCallback onChanged})
+    : _spring = RetargetablePrismSpring(vsync: vsync) {
+    _spring.addListener(() {
+      if (!_configuring) onChanged();
+    });
+  }
+
+  final RetargetablePrismSpring _spring;
+  double? _target;
+  bool _configuring = false;
+
+  double follow(double target, {required bool immediate}) {
+    if (_target != target || (immediate && _spring.isAnimating)) {
+      _configuring = true;
+      springPrism(
+        _spring,
+        target,
+        titleCompositionSpring.description,
+        immediate: immediate || _target == null,
+      );
+      _target = target;
+      _configuring = false;
+    }
+    return math.max<double>(0, _spring.value);
+  }
+
+  void dispose() => _spring.dispose();
+}
+
+@internal
 class PrismTitleLayout extends InheritedWidget {
   const new({
     super.key,
@@ -30,6 +62,9 @@ class PrismTitleLayout extends InheritedWidget {
   final Widget? subtitle;
   final double controlHeight;
   final TextStyle style;
+  static const double subtitleGap = 2;
+  static double subtitleExtent(TextStyle style, TextScaler scaler) =>
+      scaler.scale(style.fontSize ?? 12) * (style.height ?? 1.2) + subtitleGap;
   static PrismTitleLayout? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<PrismTitleLayout>();
   @override
@@ -124,7 +159,11 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
     ..value = widget.leading == null ? 0 : 1;
   late final _placement = RetargetablePrismSpring(vsync: this)
     ..value = widget.avatar == null ? 1 : 0;
+  late final _subtitle = RetargetablePrismSpring(vsync: this);
   Widget? _avatar;
+  Widget? _subtitleContent;
+  TextStyle? _subtitleStyle;
+  bool? _subtitled;
   bool _immediate = false;
 
   void _sync() {
@@ -155,7 +194,20 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _avatar ??= widget.avatar ?? widget.leading;
+    final layout = PrismTitleLayout.maybeOf(context);
+    _subtitleContent = layout?.subtitle ?? _subtitleContent;
+    _subtitleStyle = layout?.style ?? _subtitleStyle;
+    final subtitled = layout?.subtitle != null;
     final immediate = prismReducedMotionOf(context);
+    if (_subtitled != subtitled || _immediate != immediate) {
+      springPrism(
+        _subtitle,
+        subtitled ? 1 : 0,
+        titleCompositionSpring.description,
+        immediate: _subtitled == null || immediate,
+      );
+      _subtitled = subtitled;
+    }
     if (_immediate != immediate) {
       _immediate = immediate;
       _sync();
@@ -177,94 +229,139 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
     _above.dispose();
     _inline.dispose();
     _placement.dispose();
+    _subtitle.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: Listenable.merge([_above, _inline, _placement]),
+    animation: Listenable.merge([_above, _inline, _placement, _subtitle]),
     builder: (context, _) => _build(context),
   );
 
   Widget _build(BuildContext context) {
     final resolved = widget.resolve(context);
     final layout = PrismTitleLayout.maybeOf(context);
-    final subtitle = layout?.subtitle;
+    final controlHeight = layout?.controlHeight ?? 44;
+    final scaler = MediaQuery.textScalerOf(context);
     final inline = _inline.value.clamp(0.0, 1.0);
+    final above = _above.value.clamp(0.0, 1.0);
     final text = DefaultTextStyle.of(context).style;
-    final line =
-        MediaQuery.textScalerOf(context).scale(text.fontSize ?? 17) *
-        (text.height ?? 1.2);
-    final subtitleHeight = subtitle == null
-        ? 0.0
-        : MediaQuery.textScalerOf(context).scale(layout!.style.fontSize ?? 12) *
-                  (layout.style.height ?? 1.2) +
-              2;
+    final line = scaler.scale(text.fontSize ?? 17) * (text.height ?? 1.2);
+    final subtitle = _subtitle.value;
+    final subtitleStyle = _subtitleStyle;
+    final textHeight =
+        line +
+        (subtitleStyle == null
+                ? 0.0
+                : PrismTitleLayout.subtitleExtent(subtitleStyle, scaler)) *
+            subtitle;
+    double capsuleHeight(double textHeight) {
+      final natural = _titleMetrics(
+        resolved,
+        textHeight,
+        controlHeight,
+        compact: false,
+      ).plainHeight;
+      final compact = _titleMetrics(
+        resolved,
+        textHeight,
+        controlHeight,
+        compact: true,
+      );
+      return natural +
+          (compact.inlineHeight - natural) * inline +
+          (compact.plainHeight - natural) *
+              (1 - above - inline).clamp(0.0, 1.0);
+    }
+
     final natural = _titleMetrics(
       resolved,
-      line + subtitleHeight,
-      layout?.controlHeight ?? 44,
+      textHeight,
+      controlHeight,
       compact: false,
     );
     final compact = _titleMetrics(
       resolved,
-      line + subtitleHeight,
-      layout?.controlHeight ?? 44,
+      textHeight,
+      controlHeight,
       compact: true,
     );
-    final above = _above.value.clamp(0.0, 1.0);
     final padding = EdgeInsets.lerp(compact.padding, natural.padding, above)!;
     final around = compact.around;
     final inlineHeight = compact.inlineHeight;
-    final height =
-        natural.plainHeight +
-        (inlineHeight - natural.plainHeight) * inline +
-        (compact.plainHeight - natural.plainHeight) *
-            (1 - above - inline).clamp(0.0, 1.0);
+    final height = capsuleHeight(textHeight);
+    final shape = subtitle == 0
+        ? PrismShape.capsule
+        : PrismShape.rect(cornerRadius: capsuleHeight(line) / 2);
     final inset = EdgeInsetsGeometry.lerp(
       padding,
       EdgeInsetsDirectional.only(start: around.start, end: padding.right),
       inline,
     )!;
+    final subtitleAlignment = widget.leading == null
+        ? Alignment.topCenter
+        : AlignmentDirectional.topStart;
     final content = SizedBox(
       height: math.max<double>(0, height - inset.vertical),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: (resolved.resolvedLeadingSize + around.end) * inline,
-            height: resolved.resolvedLeadingSize,
-            child: widget.avatar != null && widget.leading != null
-                ? Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: SizedBox.square(
-                      dimension: resolved.resolvedLeadingSize,
-                      child: widget.leading,
-                    ),
-                  )
-                : null,
-          ),
-          Flexible(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: widget.leading == null
-                  ? CrossAxisAlignment.center
-                  : CrossAxisAlignment.start,
-              children: [
-                widget.child,
-                if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  DefaultTextStyle(
-                    style: layout!.style,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    child: subtitle,
-                  ),
-                ],
-              ],
+      child: OverflowBox(
+        fit: OverflowBoxFit.deferToChild,
+        maxHeight: double.infinity,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: (resolved.resolvedLeadingSize + around.end) * inline,
+              height: resolved.resolvedLeadingSize,
+              child: widget.avatar != null && widget.leading != null
+                  ? Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: SizedBox.square(
+                        dimension: resolved.resolvedLeadingSize,
+                        child: widget.leading,
+                      ),
+                    )
+                  : null,
             ),
-          ),
-        ],
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: widget.leading == null
+                    ? CrossAxisAlignment.center
+                    : CrossAxisAlignment.start,
+                children: [
+                  widget.child,
+                  if ((_subtitleContent, subtitleStyle)
+                      case (final child?, final style?) when subtitle != 0)
+                    ClipRect(
+                      child: Align(
+                        alignment: subtitleAlignment,
+                        widthFactor: math.max<double>(0, subtitle),
+                        heightFactor: math.max<double>(0, subtitle),
+                        child: PrismContentPresence(
+                          presence: subtitle,
+                          blur:
+                              PrismPresence.maybeData(context)?.contentBlur ??
+                              0,
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              top: PrismTitleLayout.subtitleGap,
+                            ),
+                            child: DefaultTextStyle(
+                              style: style,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              child: child,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
     final glass = resolved.glass ?? PrismGlass.regular;
@@ -272,7 +369,7 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
         ? RawPrismSurface(
             glass: glass,
             role: PrismRole.toolbar,
-            shape: PrismShape.capsule,
+            shape: shape,
             child: Padding(padding: inset, child: content),
           )
         : PrismPressable.glass(
@@ -286,7 +383,7 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
             child: RawPrismSurface(
               glass: glass.interactive(false),
               role: PrismRole.button,
-              shape: PrismShape.capsule,
+              shape: shape,
               child: Padding(padding: inset, child: content),
             ),
           );

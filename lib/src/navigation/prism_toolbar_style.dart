@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_glass.dart';
@@ -13,6 +14,10 @@ enum PrismToolbarSize {
   /// Uses bottom toolbar sizing.
   bottom,
 }
+
+/// Measured native gap between neighbouring toolbar capsules.
+@internal
+const double prismToolbarGroupSpacing = 12;
 
 /// Shared toolbar appearance, spacing, and back-button defaults.
 @immutable

@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_button_style.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
+import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
+import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_region.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
@@ -18,9 +20,9 @@ import 'package:liquid_prism/src/theme/typography.dart';
 
 export 'prism_button_style.dart' show PrismButtonRole, PrismButtonVariant;
 
-/// A glass action with text, icons, loading, and native menus.
+/// A glass or flat action with text, icons, loading, and native menus.
 class PrismButton extends StatefulWidget {
-  /// Creates a glass action with generated or custom content.
+  /// Creates an action with generated or custom content.
   const new({
     super.key,
     required this.onPressed,
@@ -352,14 +354,13 @@ class _PrismButtonState extends State<PrismButton> {
     final colors = PrismTheme.colorsOf(context);
     final role = widget.role;
     final destructive = role == PrismButtonRole.destructive;
-    final prominent =
-        (widget.variant ??
-            (role == PrismButtonRole.confirm
-                ? PrismButtonVariant.prominent
-                : null) ??
-            appearance.variant ??
-            PrismButtonVariant.regular) ==
-        PrismButtonVariant.prominent;
+    final variant =
+        widget.variant ??
+        (role == PrismButtonRole.confirm
+            ? PrismButtonVariant.prominent
+            : null) ??
+        appearance.variant ??
+        PrismButtonVariant.regular;
     final metrics = _ButtonMetrics.resolve(
       widget.size ?? appearance.size ?? PrismControlSize.large,
     );
@@ -393,7 +394,7 @@ class _PrismButtonState extends State<PrismButton> {
     final base = appearance.glass ?? theme.glass ?? PrismGlass.regular;
     final themedTint = destructive ? null : theme.button?.tintColor;
     final tintColor = resolver.maybe(local?.tintColor ?? themedTint);
-    final look = prominent
+    final prominent = variant == PrismButtonVariant.prominent
         ? prismProminentLook(
             context,
             base: base,
@@ -402,17 +403,33 @@ class _PrismButtonState extends State<PrismButton> {
             foregroundColor: directForeground ?? themedForeground,
             destructive: destructive,
           )
-        : (
-            glass: tintColor != null ? base.tint(tintColor) : base,
-            foreground: !enabled
-                ? colors.disabledLabel
-                : directForeground ??
-                      (destructive
+        : null;
+    final glass = switch (variant) {
+      PrismButtonVariant.regular =>
+        tintColor != null ? base.tint(tintColor) : base,
+      PrismButtonVariant.prominent => prominent!.glass,
+      _ => null,
+    };
+    final tint = tintColor ?? (destructive ? colors.red : null);
+    final foreground =
+        prominent?.foreground ??
+        (!enabled
+            ? colors.disabledLabel
+            : directForeground ??
+                  switch (variant) {
+                    PrismButtonVariant.bordered ||
+                    PrismButtonVariant.borderless =>
+                      (destructive ? null : themedForeground) ??
+                          tint ??
+                          PrismTheme.tintOf(context),
+                    _ =>
+                      destructive
                           ? colors.red
-                          : themedForeground ?? colors.label),
-            disabledProminent: false,
-          );
-    final foreground = look.foreground;
+                          : themedForeground ?? colors.label,
+                  });
+    final fill = variant != PrismButtonVariant.bordered
+        ? null
+        : NativeButton.borderedFill(colors, enabled ? tint : null);
     final alignment = appearance.alignment ?? Alignment.center;
     final iconSize =
         appearance.iconSize ??
@@ -443,6 +460,41 @@ class _PrismButtonState extends State<PrismButton> {
               ),
       ],
     );
+    final face = Padding(
+      padding: appearance.padding ?? metrics.padding(widget._iconOnly),
+      child: Align(
+        widthFactor: 1,
+        heightFactor: 1,
+        alignment: alignment,
+        child: DefaultTextStyle.merge(
+          style: prismTextStyle(
+            context,
+            TextStyle(fontSize: metrics.fontSize, fontWeight: FontWeight.w400),
+          ).merge(appearance.textStyle).copyWith(color: foreground),
+          child: IconTheme.merge(
+            data: IconThemeData(color: foreground, size: iconSize),
+            child: shown,
+          ),
+        ),
+      ),
+    );
+    final shape =
+        appearance.shape ?? (widget._iconOnly ? PrismShape.circle : null);
+    final body = glass == null
+        ? _FlatButtonFace(
+            fill: fill,
+            shape: shape ?? theme.shape ?? PrismShape.capsule,
+            child: face,
+          )
+        : RawPrismSurface(
+            glass: glass.interactive(false),
+            shape: shape,
+            optics: appearance.optics,
+            blur: appearance.blur,
+            role: PrismRole.button,
+            disabledProminent: prominent?.disabledProminent ?? false,
+            child: face,
+          );
 
     Widget button(
       VoidCallback? onPressed,
@@ -469,38 +521,7 @@ class _PrismButtonState extends State<PrismButton> {
             constraints: fillWidth == null
                 ? bounds
                 : bounds.tighten(width: fillWidth),
-            child: RawPrismSurface(
-              glass: look.glass.interactive(false),
-              shape:
-                  appearance.shape ??
-                  (widget._iconOnly ? PrismShape.circle : null),
-              optics: appearance.optics,
-              blur: appearance.blur,
-              role: PrismRole.button,
-              disabledProminent: look.disabledProminent,
-              child: Padding(
-                padding:
-                    appearance.padding ?? metrics.padding(widget._iconOnly),
-                child: Align(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  alignment: alignment,
-                  child: DefaultTextStyle.merge(
-                    style: prismTextStyle(
-                      context,
-                      TextStyle(
-                        fontSize: metrics.fontSize,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ).merge(appearance.textStyle).copyWith(color: foreground),
-                    child: IconTheme.merge(
-                      data: IconThemeData(color: foreground, size: iconSize),
-                      child: shown,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            child: body,
           ),
         ),
       ),
@@ -578,6 +599,51 @@ class _PrismButtonState extends State<PrismButton> {
       children: children,
     );
   }
+}
+
+@internal
+abstract final class NativeButton {
+  static const pressedOpacity = .5;
+
+  static Color borderedFill(PrismColors colors, Color? tint) => tint == null
+      ? colors.tertiarySystemFill
+      : tint.withValues(alpha: tint.a * colors.tertiarySystemFill.a);
+}
+
+class _FlatButtonFace extends StatelessWidget {
+  const new({required this.fill, required this.shape, required this.child});
+
+  final Color? fill;
+  final PrismShape shape;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final held =
+        PrismPressFeedback.of(context) / NativeMotion.buttonGlowOpacity;
+    final fill = this.fill;
+    return Opacity(
+      opacity: 1 - (1 - NativeButton.pressedOpacity) * held,
+      child: fill == null
+          ? child
+          : CustomPaint(painter: _ShapeFill(shape, fill), child: child),
+    );
+  }
+}
+
+class _ShapeFill extends CustomPainter {
+  const new(this.shape, this.color);
+
+  final PrismShape shape;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      canvas.drawPath(shape.path(size), Paint()..color = color);
+
+  @override
+  bool shouldRepaint(_ShapeFill old) =>
+      old.shape != shape || old.color != color;
 }
 
 class _PrismActivityIndicator extends StatefulWidget {

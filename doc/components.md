@@ -201,6 +201,25 @@ follows both. `onLongPress` plays the theme's long-press haptic
 hit area, so `PrismControlSize.small` (28 points) suits text actions in a
 bar's `trailing` slot.
 
+Glass belongs to the controls layer. For buttons inside content, such as forms
+and cards, use the flat variants, like SwiftUI's `.bordered`, `.borderless` and
+`.plain`: `PrismButtonVariant.bordered` fills a capsule with the tertiary system
+fill and draws its content in the accent, `borderless` draws accent content with
+no background, and `plain` draws label-colored content with no background. They
+build no glass surface and dim while held instead of stretching. Sizes, roles,
+loading, disabled, menus and icon-only buttons work as they do for glass. Style
+`tintColor` recolors their content, and a bordered button's fill takes the tint
+at the tertiary fill's opacity; the destructive role does the same in red.
+
+```dart
+PrismButton(
+  label: 'Add to list',
+  variant: PrismButtonVariant.bordered,
+  size: PrismControlSize.small,
+  onPressed: addToList,
+)
+```
+
 `PrismButton.toggle` is an on/off button, like SwiftUI's `.toggleStyle(.button)`
 with `.buttonStyle(.glass)`: regular glass while `selected` is false and
 prominent while it is true. A tap proposes `!selected` to `onChanged`, and
@@ -594,7 +613,11 @@ bars. The four values correspond to SwiftUI's toolbar title modes.
 
 On the Duo rail, large titles use 28-point bold type, or 22 points with an
 11-point subtitle. Compact titles use 17-point semibold type, or 15 points with
-a 12-point subtitle. The measured title row is 58 points. Text styles, row
+a 12-point subtitle; a `PrismTitle` keeps 17 points beside its subtitle. The measured title row is 58 points. Text styles, row
+
+a 12-point subtitle. The measured bar is 58 points: the title centres in its
+48-point control row, and the 10 points beneath end the bar frame, where the
+hard scroll edge and its hairline stop and the content starts. Text styles, row
 height, padding, spacing and alignment still accept overrides. An explicit
 `largeTitleExtent` with a supplied `largeTitle` keeps a separate expanded row in
 automatic mode. Use `PrismSystemChrome.setVerticalBarBehavior` to select
@@ -714,7 +737,12 @@ and bottom at every height. A rounded-square logo passes its
 `leadingCornerRadius`, which moves it in until its corners clear the capsule's
 rounded end by as much; `leadingPadding` sets exact insets instead and overrides
 the radius. A scaffold or sliver bar's `subtitle` belongs
-inside the glass capsule beneath the title text. Inline capsules match the
+inside the glass capsule beneath the title text, as natively: the
+title keeps its size and place, and the glass grows downward to hold the second
+line, keeping the corner radius of the one-line capsule instead of becoming a
+taller capsule. Adding or removing the subtitle springs the glass and the bar
+together on the title's composition spring, so an avatar above stays still.
+Inline capsules match the
 bar's icon-button height by default (44 points on top bars, 48 on rails), using
 adaptive vertical insets around logos and subtitle lines. Custom toolbar heights
 are respected. Explicit title padding/minimum heights and larger accessibility
@@ -865,6 +893,29 @@ top/bottom bar coverage. The body's `MediaQuery.padding` already includes both;
 do not add these insets again there. An explicit `placement` argument overrides
 the nearest scaffold or system placement.
 
+A scaffold nested in another scaffold's body shares its window: it inherits the
+host's rail, safe area, size class and status bar reserved regions. To draw a
+page as its own window instead, such as a scaled phone preview, give it its
+own `MediaQuery` and wrap it in `PrismSystemChromeScope`:
+
+```dart
+MediaQuery(
+  data: MediaQuery.of(context).copyWith(
+    size: const Size(360, 460),
+    padding: const EdgeInsets.only(top: 20),
+    viewPadding: const EdgeInsets.only(top: 20),
+    displayFeatures: const [],
+  ),
+  child: const PrismSystemChromeScope(child: LibraryPage()),
+)
+```
+
+Scaffolds inside the scope take their safe area from that `MediaQuery` alone,
+place their chrome as if no system report existed, ignore the device's Dynamic
+Island and leave the status bar style to the host. Pass `data` to simulate a
+`PrismSystemChromeData` report inside the scope, for example a rail with
+`PrismSystemChromeData(verticalBarEdge: AxisDirection.right)`.
+
 When the rail is too short for both the actions and the tab bar, the actions
 collapse into one "More" item whose native menu lists them, as native bars do
 before compressing the tab bar. A menu item becomes a submenu whose choices
@@ -957,7 +1008,11 @@ CupertinoApp(
   `occlusions` (status bar, camera) and `divisions` (fold) as
   `PrismReservedRegion`s with a frame, interactive margins and an `active`
   flag. Use them to place custom bars or sheet controls on the same edge as the
-  system's vertical bar and below the status bar.
+  system's vertical bar and below the status bar. `layoutMargins` is the
+  window's minimum leading and trailing layout margin (UIKit's
+  `systemMinimumLayoutMargins`): 16 points on a 402-point iPhone, 20 on the
+  folded iPhone Duo, and 16 when the platform reports none. Page titles sit on
+  its leading side.
 - `PrismSystemChrome.listenable` gives the same report outside widgets.
 - `PrismSystemChrome.deviceGlassTintAmount` is the device's Liquid Glass
   setting (0–1, null where iOS has none). Glass follows it already; read it to
@@ -966,6 +1021,8 @@ CupertinoApp(
   setting, on every iOS version. Glass turns opaque while it is on; override
   it with `PrismThemeData.reduceTransparency`.
 - A `PrismScaffold` inside a sheet lays out its own rail too.
+- `PrismSystemChromeScope` replaces the report for a subtree that pretends to
+  be another window; see [Adaptive layout](#adaptive-layout).
 - To keep interactive content off a bent fold, read
   `MediaQuery.displayFeaturesOf(context)` for a feature in
   `DisplayFeatureState.postureHalfOpened` and lay out on either side of its
@@ -1127,7 +1184,7 @@ inside the shared capsule. The effect applies to standard icon and text actions
 on full pages. Reduce Motion disables the glass flight.
 
 Several capsules in one bar are one `PrismToolbar`, with typed content
-laid out with style `groupSpacing` (default 8) between them. An empty group can
+laid out with style `groupSpacing` (default 12) between them. An empty group can
 reserve its place in the content list while its capsule is hidden:
 
 ```dart
@@ -1612,7 +1669,10 @@ trailing alignment. `controlRowHeight` sets the minimum row height (44 by defaul
 `contentPadding` adds directional insets inside the safe area, and
 `largeTitleExtent` replaces the typography-measured expanded row height.
 `gutter` sets how far the inline and large titles stay from the bar's edges,
-for example to line them up with page content; controls keep the measured
+for example to line them up with page content. By default they sit on the
+window's leading layout margin (`PrismSystemChromeData.layoutMargins`), as
+native titles do: 16 points on iPhone, 20 on the folded iPhone Duo; sheets keep
+16. Controls keep the measured
 16-point edge, so move them with `contentPadding`. These fields apply to both
 scaffold and sliver app bars.
 

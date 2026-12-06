@@ -54,6 +54,15 @@ glyph. Each button requires
 `label`, including icon, menu and custom-child buttons. Use
 `PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.
 
+should stand alone without glass, instead of custom content. Each button requires
+`label`, including icon, menu and custom-child buttons. Use
+`PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.
+Keep glass for the controls layer; inside content (forms, cards) use
+`variant: PrismButtonVariant.bordered`, `borderless` or `plain`, the SwiftUI
+`.bordered`, `.borderless` and `.plain` styles. They build no glass and keep
+the sizes, roles, loading and disabled behaviour of glass buttons; do not wrap
+Cupertino or Material buttons for this.
+
 Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups. Add
 `primaryAction` to run an action on tap and open the menu on long press.
 Do not recreate the native popup in Flutter or add another gesture detector
@@ -103,6 +112,8 @@ unset there.
 ## Titles and motion
 
 `PrismTitle` supports plain, inline-leading and above-avatar composition.
+The bar's `subtitle` becomes the capsule's second line: pass it to the scaffold
+or sliver bar, not inside the title's child.
 Retain the same title/avatar identity
 while changing properties so position and scale can animate together. Do not
 cross-fade separately keyed copies or add another size animation around the

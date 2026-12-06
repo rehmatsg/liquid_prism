@@ -33,7 +33,6 @@ class _SidebarDemoState extends State<SidebarDemo> {
         size: _window,
         child: PrismScaffold(
           key: const ValueKey('sidebar-preview'),
-          placement: PreviewWindow.placement,
           automaticallyImplyLeading: false,
           backgroundColor: colors.systemGroupedBackground,
           title: Text(['Library', 'Albums', 'Search'][_tab]),

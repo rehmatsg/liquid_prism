@@ -1,6 +1,8 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 Widget glassHarness({
   required Widget child,
@@ -53,6 +55,15 @@ Future<List<List<int>>> pixelsAt(
     return pixels;
   }))!;
 }
+
+Iterable<PrismStretchTransform> stretchesAbove(
+  WidgetTester tester,
+  Finder finder,
+) => tester
+    .renderObjectList<RenderPrismStretchBox>(
+      find.ancestor(of: finder, matching: find.byType(PrismStretchBox)),
+    )
+    .map((box) => box.stretch);
 
 double visibleWidth(WidgetTester tester, Finder finder) =>
     tester.getBottomRight(finder).dx - tester.getTopLeft(finder).dx;

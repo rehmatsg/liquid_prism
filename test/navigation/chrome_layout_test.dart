@@ -12,6 +12,7 @@ import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
     show SystemChromeListener;
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
+import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 const ({FakeViewPadding padding, Size size}) duo = (
   size: Size(466, 678),
@@ -1203,6 +1204,53 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     );
 
+    testWidgets(
+      'beside a corner status bar a title centres in the 48-point control row '
+      'of the 58-point bar',
+      (tester) async {
+        window(tester, (
+          size: const Size(669, 951),
+          padding: const FakeViewPadding(top: 82, bottom: 34),
+        ));
+        await report(tester, {
+          'verticalBarEdge': null,
+          'occlusions': [
+            [535.0, 0.0, 134.0, 82.0],
+          ],
+        });
+        for (final (mode, size) in [
+          (PrismTitleDisplayMode.inline, 17.0),
+          (PrismTitleDisplayMode.inlineLarge, 34.0),
+        ]) {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpWidget(
+            CupertinoApp(
+              home: PrismScaffold(
+                navigationBarStyle: PrismNavigationBarStyle(
+                  titleDisplayMode: mode,
+                ),
+                title: const Text('Library'),
+                body: const SizedBox.expand(key: _body),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final title = find.text('Library');
+          expect(
+            DefaultTextStyle.of(tester.element(title)).style.fontSize,
+            size,
+          );
+          expect(tester.getCenter(title).dy, 24 + 48 / 2, reason: mode.name);
+          expect(
+            MediaQuery.paddingOf(tester.element(find.byKey(_body))).top,
+            24 + 58,
+            reason: mode.name,
+          );
+        }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+
     for (final rtl in [false, true]) {
       testWidgets('a wide centered title stays usable between controls '
           'with a ${rtl ? 'left' : 'right'} corner status bar', (tester) async {
@@ -1571,12 +1619,12 @@ void main() {
 
       final entering = find.descendant(
         of: find.bySemanticsLabel('Show sidebar'),
-        matching: find.byType(Transform),
+        matching: find.byType(PrismStretchBox),
       );
       expect(
         tester
-            .widgetList<Transform>(entering)
-            .map((transform) => transform.transform.getMaxScaleOnAxis())
+            .renderObjectList<RenderPrismStretchBox>(entering)
+            .map((box) => math.max(box.stretch.scaleX, box.stretch.scaleY))
             .reduce(math.max),
         inExclusiveRange(1, 1.2),
       );
@@ -1771,7 +1819,7 @@ void main() {
       final toggle = tester.getRect(find.bySemanticsLabel('Show sidebar'));
       final pill = tester.getRect(find.byKey(const ValueKey('pill')));
       expect(toggle.right, 951 - 20);
-      expect(pill.right, toggle.left - 8);
+      expect(pill.right, toggle.left - 12);
       expect(
         tester.getRect(find.text('Inbox')).right,
         lessThanOrEqualTo(pill.left - 12),

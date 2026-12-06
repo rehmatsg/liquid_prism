@@ -6,7 +6,7 @@ import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
-/// Buttons: variants, sizes, icons, loading and disabled states.
+/// Buttons: glass and flat variants, sizes, icons, loading and disabled states.
 class ButtonsDemo extends StatefulWidget {
   /// Creates the page.
   const new({super.key});
@@ -98,6 +98,34 @@ class _ButtonsDemoState extends State<ButtonsDemo> {
               label: 'Delete',
               icon: const Icon(CupertinoIcons.trash),
               role: PrismButtonRole.destructive,
+              onPressed: () {},
+            ),
+          ),
+          VariantRow(
+            label: 'Bordered',
+            child: PrismButton(
+              label: 'Add to list',
+              variant: PrismButtonVariant.bordered,
+              size: PrismControlSize.small,
+              onPressed: () {},
+            ),
+          ),
+          VariantRow(
+            label: 'Borderless',
+            child: PrismButton(
+              label: 'Learn more',
+              variant: PrismButtonVariant.borderless,
+              size: PrismControlSize.small,
+              onPressed: () {},
+            ),
+          ),
+          VariantRow(
+            label: 'Plain',
+            child: PrismButton(
+              label: 'Edit',
+              icon: const Icon(CupertinoIcons.pencil),
+              variant: PrismButtonVariant.plain,
+              size: PrismControlSize.small,
               onPressed: () {},
             ),
           ),
