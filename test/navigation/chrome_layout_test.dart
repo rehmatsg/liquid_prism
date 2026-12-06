@@ -1841,7 +1841,7 @@ void main() {
       expect(padding.top, 62 + 44 + PrismScaffold.topBarClearance);
     });
 
-    testWidgets('iPhone Duo rail folds groups that do not fit into More', (
+    testWidgets('iPhone Duo rail folds the items that do not fit into More', (
       tester,
     ) async {
       window(tester, duo);
@@ -1857,7 +1857,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('More'), findsOneWidget);
-      expect(find.bySemanticsLabel('Filter'), findsNothing);
+      expect(find.bySemanticsLabel('Filter'), findsOneWidget);
+      expect(find.bySemanticsLabel('More toolbar'), findsNothing);
     });
 
     testWidgets('a flat list is one capsule; loose items join a capsule', (

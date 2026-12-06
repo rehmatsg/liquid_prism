@@ -10,6 +10,7 @@ import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
+import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_row.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
@@ -68,6 +69,7 @@ class PrismScaffold extends StatefulWidget {
     this.automaticallyImplyLeading = true,
     this.toolbar = const [],
     this.overflowLabel,
+    this.overflowMenu = const [],
     this.trailing,
     this.accessory,
     this.tabBar,
@@ -159,8 +161,13 @@ class PrismScaffold extends StatefulWidget {
   /// Toolbar content assigned to scaffold regions.
   final List<PrismToolbarContent> toolbar;
 
-  /// Name of the rail's overflow menu; null uses [PrismLocalizations].
+  /// Name of the trailing overflow menu; null uses [PrismLocalizations].
   final String? overflowLabel;
+
+  /// Menu-only elements that end the trailing overflow menu.
+  ///
+  /// Any element keeps the overflow menu in the trailing toolbar.
+  final List<PrismMenuElement> overflowMenu;
 
   /// Additional trailing navigation content.
   final Widget? trailing;
@@ -228,18 +235,6 @@ class PrismScaffold extends StatefulWidget {
 
   @override
   State<PrismScaffold> createState() => _PrismScaffoldState();
-
-  static PrismToolbarItem _overflow(
-    List<PrismToolbarItem> actions,
-    String label,
-  ) => PrismToolbarItem.menu(
-    icon: const _Ellipsis(),
-    label: label,
-    menu: PrismMenu(
-      children: [for (final item in actions) item.overflowElement],
-    ),
-    onSelected: prismToolbarOverflowSelected,
-  );
 }
 
 class _PrismScaffoldState extends State<PrismScaffold>
@@ -643,7 +638,18 @@ class _PrismScaffoldState extends State<PrismScaffold>
     );
     final leadingContent = leadingSplit.vertical;
     final barLeading = leadingSplit.horizontal;
-    final trailingSplit = _byAxis(widget._trailingContent, rail: rail);
+    List<PrismToolbarContent> trailingFolding(Set<PrismToolbarItem> fold) =>
+        prismToolbarOverflow(
+          widget._trailingContent,
+          label:
+              widget.overflowLabel ??
+              PrismLocalizations.of(context).moreButtonLabel,
+          icon: PrismTheme.of(context).toolbar?.overflowIcon,
+          fold: fold,
+          menu: widget.overflowMenu,
+        );
+    final trailing = trailingFolding(const {});
+    final trailingSplit = _byAxis(trailing, rail: rail);
     final barActions = trailingSplit.horizontal;
     final principal = prismToolbarAt(
       widget.toolbar,
@@ -734,14 +740,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final railBottomLength = railBottomContent.isEmpty
         ? 0.0
         : _railLength(railBottomContent) + _ChromeLayout._railGap;
-    final content =
-        rail &&
-            !_fitsRail(
-              railBottom - actionsTop - railLeading - railBottomLength,
-              trailingSplit.vertical,
-              tabs: showTabBar && explicitDock == null ? tabBar : null,
-            )
-        ? _overflowRailContent(trailingSplit.vertical)
+    final content = rail
+        ? _foldRail(
+            railBottom - actionsTop - railLeading - railBottomLength,
+            trailingFolding,
+            tabs: showTabBar && explicitDock == null ? tabBar : null,
+          )
         : trailingSplit.vertical;
     final route = ModalRoute.of(context);
     final outermost =
@@ -784,7 +788,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 child: leading,
               ),
             if (leading != null) const SizedBox(height: _ChromeLayout._railGap),
-            PrismToolbarAnchor(control: _railLeadingKey, child: actions),
+            Flexible(
+              child: PrismToolbarAnchor(
+                control: _railLeadingKey,
+                child: actions,
+              ),
+            ),
           ],
         ),
       ),
@@ -1121,8 +1130,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
           : navigation.titleAlignment,
       glassTitle: inlineTitle is PrismTitle,
       actions:
-          prismToolbarItemCount(widget._trailingContent) +
-          (widget.trailing != null ? 1 : 0),
+          prismToolbarItemCount(trailing) + (widget.trailing != null ? 1 : 0),
       foldedRail: rail && !regular,
       sheet: widget.sheet,
     );
@@ -1696,41 +1704,23 @@ class _PrismScaffoldState extends State<PrismScaffold>
       ? prismToolbarSplitByAxis(content)
       : (vertical: content, horizontal: const []);
 
-  List<PrismToolbarContent> _overflowRailContent(
-    List<PrismToolbarContent> content,
-  ) {
-    final actions = [
-      for (final entry in prismToolbarSegments(content))
-        if (entry is PrismToolbarGroup)
-          for (final item in entry.items)
-            if (item.child == null) item,
-    ];
-    if (actions.length < 2) return content;
-    final result = <PrismToolbarContent>[];
-    var inserted = false;
-    for (final entry in prismToolbarSegments(content)) {
-      if (entry is! PrismToolbarGroup) {
-        result.add(entry);
-        continue;
-      }
-      if (!inserted && entry.items.any((item) => item.child == null)) {
-        result.add(
-          PrismScaffold._overflow(
-            actions,
-            widget.overflowLabel ??
-                PrismLocalizations.of(context).moreButtonLabel,
-          ),
-        );
-        inserted = true;
-      }
-      final custom = entry.items.where((item) => item.child != null).toList();
-      if (custom.isNotEmpty) {
-        result.add(
-          PrismToolbarGroup(key: entry.key, style: entry.style, items: custom),
-        );
-      }
+  List<PrismToolbarContent> _foldRail(
+    double height,
+    List<PrismToolbarContent> Function(Set<PrismToolbarItem> fold) folding, {
+    required Widget? tabs,
+  }) {
+    List<PrismToolbarContent> rail(Set<PrismToolbarItem> fold) =>
+        prismToolbarSplitByAxis(folding(fold)).vertical;
+    final unfolded = rail(const {});
+    if (_fitsRail(height, unfolded, tabs: tabs)) return unfolded;
+    final fold = Set<PrismToolbarItem>.identity();
+    var folded = unfolded;
+    for (final item in prismToolbarFoldOrder(unfolded)) {
+      fold.add(item);
+      folded = rail(fold);
+      if (_fitsRail(height, folded, tabs: tabs)) return folded;
     }
-    return result;
+    return _railLength(folded) < _railLength(unfolded) ? folded : unfolded;
   }
 
   bool _fitsRail(

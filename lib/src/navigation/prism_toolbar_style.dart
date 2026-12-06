@@ -40,6 +40,7 @@ class PrismToolbarStyle {
     this.groupSpacing,
     this.backIcon,
     this.closeIcon,
+    this.overflowIcon,
     this.backIconShift,
     this.backIconMirrors,
   }) : assert(height == null || height >= 44, 'height must be >= 44.'),
@@ -122,6 +123,9 @@ class PrismToolbarStyle {
   /// Custom glyph for `PrismBackButton` in close mode.
   final Widget? closeIcon;
 
+  /// Custom glyph for the overflow menu button.
+  final Widget? overflowIcon;
+
   /// Optical horizontal shift applied to the back glyph.
   final double? backIconShift;
 
@@ -151,6 +155,7 @@ class PrismToolbarStyle {
     double? groupSpacing,
     Widget? backIcon,
     Widget? closeIcon,
+    Widget? overflowIcon,
     double? backIconShift,
     bool? backIconMirrors,
   }) => PrismToolbarStyle(
@@ -175,6 +180,7 @@ class PrismToolbarStyle {
     groupSpacing: groupSpacing ?? this.groupSpacing,
     backIcon: backIcon ?? this.backIcon,
     closeIcon: closeIcon ?? this.closeIcon,
+    overflowIcon: overflowIcon ?? this.overflowIcon,
     backIconShift: backIconShift ?? this.backIconShift,
     backIconMirrors: backIconMirrors ?? this.backIconMirrors,
   );
@@ -211,6 +217,7 @@ class PrismToolbarStyle {
           groupSpacing: other.groupSpacing ?? groupSpacing,
           backIcon: other.backIcon ?? backIcon,
           closeIcon: other.closeIcon ?? closeIcon,
+          overflowIcon: other.overflowIcon ?? overflowIcon,
           backIconShift: other.backIconShift ?? backIconShift,
           backIconMirrors: other.backIconMirrors ?? backIconMirrors,
         );
@@ -240,6 +247,7 @@ class PrismToolbarStyle {
           other.groupSpacing == groupSpacing &&
           other.backIcon == backIcon &&
           other.closeIcon == closeIcon &&
+          other.overflowIcon == overflowIcon &&
           other.backIconShift == backIconShift &&
           other.backIconMirrors == backIconMirrors;
 
@@ -266,6 +274,7 @@ class PrismToolbarStyle {
     groupSpacing,
     backIcon,
     closeIcon,
+    overflowIcon,
     backIconShift,
     backIconMirrors,
   ]);

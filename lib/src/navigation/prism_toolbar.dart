@@ -202,11 +202,17 @@ class _PrismToolbarState extends State<PrismToolbar>
   Axis get _axis =>
       widget.axis ?? PrismChrome.maybeOf(context)?.axis ?? Axis.horizontal;
 
-  static List<PrismToolbarContent> _segmentsOf(PrismToolbar toolbar) =>
-      prismToolbarSegments(switch (toolbar.items) {
-        final items? => [PrismToolbarGroup(items: items)],
-        null => toolbar.content,
-      });
+  List<PrismToolbarContent> _segmentsOf(PrismToolbar toolbar) =>
+      prismToolbarSegments(
+        prismToolbarOverflow(
+          switch (toolbar.items) {
+            final items? => [PrismToolbarGroup(items: items)],
+            null => toolbar.content,
+          },
+          label: PrismLocalizations.of(context).moreButtonLabel,
+          icon: _appearance.overflowIcon,
+        ),
+      );
 
   List<PrismToolbarContent> get _content => _segmentsOf(widget);
 
