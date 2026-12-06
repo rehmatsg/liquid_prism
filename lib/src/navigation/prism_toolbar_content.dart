@@ -88,12 +88,15 @@ final class PrismToolbarItem extends PrismToolbarContent {
        child = null,
        assert(width == null || width >= 36, 'width must be >= 36.');
 
-  /// Creates a toolbar item that owns native menu activation.
+  /// Creates a toolbar item that opens a native menu, or runs [primaryAction].
+  ///
+  /// With a [primaryAction], a tap runs it and a long press opens the menu.
   const new menu({
     required this.label,
     required PrismMenu this.menu,
     Widget? icon,
     ValueChanged<Object?>? onSelected,
+    VoidCallback? primaryAction,
     bool enabled = true,
     super.key,
     super.placement,
@@ -106,7 +109,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     this.width,
     this.axisBehavior = PrismToolbarAxisBehavior.automatic,
   }) : icon = icon ?? (role == PrismButtonRole.close ? _closeGlyph : null),
-       onPressed = null,
+       onPressed = primaryAction,
        onMenuSelected = onSelected,
        _menuEnabled = enabled,
        child = null,
@@ -144,7 +147,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
   /// Accessible label, also displayed when an icon is omitted.
   final String label;
 
-  /// Activation callback; null disables the action.
+  /// Tap action, or a menu item's primary action; null disables an action.
   final FutureOr<void> Function()? onPressed;
 
   /// What this action does; sets its default look and glyph.

@@ -1385,7 +1385,8 @@ PrismButton.menu(
 ```
 
 Use `PrismToolbarItem.menu` inside a toolbar or `PrismMenuRegion` for custom
-triggers. UIKit owns the iOS popup; customize its model (symbols, subtitles,
+triggers. Pass `primaryAction` to either menu constructor to run it on tap and
+open the menu on long press; VoiceOver then offers a "Show menu" action. UIKit owns the iOS popup; customize its model (symbols, subtitles,
 sections, submenus, selected/disabled/destructive items and deferred actions),
 not its renderer. For typed imperative results use `prismMenus.show<T>`. See the
 [menu guide](native_menus.md) for setup and callback/dismissal semantics.

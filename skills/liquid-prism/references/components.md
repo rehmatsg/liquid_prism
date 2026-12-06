@@ -47,6 +47,9 @@ and `PrismToolbarGroup(items: ...)` as typed toolbar content. Each button requir
 `PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.
 
 Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups.
+
+Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups. Add
+`primaryAction` to run an action on tap and open the menu on long press.
 Do not recreate the native popup in Flutter or add another gesture detector
 around a menu trigger, button, tab bar or control.
 
