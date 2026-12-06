@@ -75,6 +75,10 @@ removes tint; `.interactive(false)` removes the surface's own press feedback.
 modifying refraction, edge width, dispersion, light, reflection, saturation and
 blur. An explicit `blur` overrides its frost. `PrismShape.rect` has continuous
 corners; `roundedRect` uses circular arcs. `circle` is inscribed in its bounds.
+`uneven` sets a radius per corner (mirrored in right-to-left text), `ellipse`
+fills its bounds and `custom` follows any `ShapeBorder`'s outline.
+`concentric` follows the corners of the enclosing glass or
+`PrismContainerShape`; see [customization](customization.md).
 `PrismGroup` shares backdrop captures among its members; see
 [rendering](rendering.md). `PrismScaffold` groups its own chrome.
 
@@ -82,6 +86,12 @@ Set `PrismSurface(shadow: false)` to suppress exterior and inset material
 shadows while retaining rim lighting, or set `PrismThemeData(shadow: false)`
 for a subtree. Widget values override the theme. Lifted control lens shadows
 have their separate `PrismLensStyle.shadow` setting.
+
+Set `PrismSurface(renderMode: PrismRenderMode.frosted)` to draw one surface as
+a tinted backdrop blur without the optical shader, or set
+`PrismThemeData(renderMode: PrismRenderMode.frosted)` for a subtree; an explicit
+`PrismRenderMode.auto` on the surface keeps it optical under a frosted theme.
+See [customization](customization.md#rendering-mode) for what changes.
 
 ### Enter and exit
 
@@ -201,6 +211,25 @@ follows both. `onLongPress` plays the theme's long-press haptic
 hit area, so `PrismControlSize.small` (28 points) suits text actions in a
 bar's `trailing` slot.
 
+Glass belongs to the controls layer. For buttons inside content, such as forms
+and cards, use the flat variants, like SwiftUI's `.bordered`, `.borderless` and
+`.plain`: `PrismButtonVariant.bordered` fills a capsule with the tertiary system
+fill and draws its content in the accent, `borderless` draws accent content with
+no background, and `plain` draws label-colored content with no background. They
+build no glass surface and dim while held instead of stretching. Sizes, roles,
+loading, disabled, menus and icon-only buttons work as they do for glass. Style
+`tintColor` recolors their content, and a bordered button's fill takes the tint
+at the tertiary fill's opacity; the destructive role does the same in red.
+
+```dart
+PrismButton(
+  label: 'Add to list',
+  variant: PrismButtonVariant.bordered,
+  size: PrismControlSize.small,
+  onPressed: addToList,
+)
+```
+
 `PrismButton.toggle` is an on/off button, like SwiftUI's `.toggleStyle(.button)`
 with `.buttonStyle(.glass)`: regular glass while `selected` is false and
 prominent while it is true. A tap proposes `!selected` to `onChanged`, and
@@ -282,6 +311,46 @@ the theme's `slider` style to draw one dot per allowed value, as
 4 points below the track, from the thumb centre's first position to its last.
 The thumb covers the dot under it, and the slider keeps its size and hit area.
 `tickColor` overrides the color.
+
+The iOS 26 track configuration options are constructor arguments, in the
+slider's own range:
+
+```dart
+PrismSlider(
+  label: 'Balance',
+  value: balance,
+  min: -1,
+  max: 1,
+  neutralValue: 0,
+  enabledMin: -.8,
+  enabledMax: .8,
+  ticks: const [PrismSliderTick(0)],
+  minimumValueLabel: const Icon(CupertinoIcons.speaker_1_fill),
+  maximumValueLabel: const Icon(CupertinoIcons.speaker_3_fill),
+  onChanged: (next) => setState(() => balance = next),
+)
+```
+
+- `neutralValue` starts the fill there instead of at `min`, so it grows toward
+  the thumb in either direction, as `UISlider.TrackConfiguration.neutralValue`
+  and SwiftUI's `neutralValue:` do. The fill still blends into the track's ends
+  across the first and last 2%.
+- `enabledMin` and `enabledMax` limit input to part of the range, as
+  `enabledRange` does: drags, taps, keys, accessibility increase and decrease
+  (and their previews) and the limit haptic all stop at the enabled bounds.
+  The rest of the track and its ticks stay visible at the disabled control's
+  half opacity. A parent value outside the enabled range is shown as is.
+- `ticks` draws a dot at each `PrismSliderTick` value, with the stepped
+  slider's tick geometry, instead of one per division. Explicit ticks show
+  unless the style sets `showTicks: false`. With `snapsToTicks: true`, as
+  `allowsTickValuesOnly`, input only proposes the ticks inside the enabled
+  range, and the arrow keys and accessibility steps go from tick to tick.
+- `minimumValueLabel` and `maximumValueLabel` sit before and after the track,
+  swapped in right-to-left layouts, as `minimumValueImage` and
+  `maximumValueImage` do. The slider keeps its width and shortens the track,
+  with `valueLabelSpacing` (12 points) on each side. Icons and text default to
+  the label color. They are decorative: accessibility reads only the slider,
+  and they dim with it when disabled.
 
 The grabbed thumb follows the finger directly. The fill blends smoothly to the
 endpoints across the first/last 2%. Default thumb lift is 1.55×; the track seen
@@ -594,7 +663,11 @@ bars. The four values correspond to SwiftUI's toolbar title modes.
 
 On the Duo rail, large titles use 28-point bold type, or 22 points with an
 11-point subtitle. Compact titles use 17-point semibold type, or 15 points with
-a 12-point subtitle. The measured title row is 58 points. Text styles, row
+a 12-point subtitle; a `PrismTitle` keeps 17 points beside its subtitle. The measured title row is 58 points. Text styles, row
+
+a 12-point subtitle. The measured bar is 58 points: the title centres in its
+48-point control row, and the 10 points beneath end the bar frame, where the
+hard scroll edge and its hairline stop and the content starts. Text styles, row
 height, padding, spacing and alignment still accept overrides. An explicit
 `largeTitleExtent` with a supplied `largeTitle` keeps a separate expanded row in
 automatic mode. Use `PrismSystemChrome.setVerticalBarBehavior` to select
@@ -714,7 +787,12 @@ and bottom at every height. A rounded-square logo passes its
 `leadingCornerRadius`, which moves it in until its corners clear the capsule's
 rounded end by as much; `leadingPadding` sets exact insets instead and overrides
 the radius. A scaffold or sliver bar's `subtitle` belongs
-inside the glass capsule beneath the title text. Inline capsules match the
+inside the glass capsule beneath the title text, as natively: the
+title keeps its size and place, and the glass grows downward to hold the second
+line, keeping the corner radius of the one-line capsule instead of becoming a
+taller capsule. Adding or removing the subtitle springs the glass and the bar
+together on the title's composition spring, so an avatar above stays still.
+Inline capsules match the
 bar's icon-button height by default (44 points on top bars, 48 on rails), using
 adaptive vertical insets around logos and subtitle lines. Custom toolbar heights
 are respected. Explicit title padding/minimum heights and larger accessibility
@@ -814,7 +892,8 @@ the app, for example when it calls `SystemChrome.setSystemUIOverlayStyle`.
 `leading` control over a full-window `body`. Consecutive `PrismToolbarItem`s
 share a capsule; explicit `PrismToolbarGroup(items: [...])` entries create
 separate capsules. An empty group draws nothing and materializes in when it gains
-an item. In the iPhone Duo rail, groups stack or fold into one "More" menu. With no `leading`, a route that
+an item. In the iPhone Duo rail, groups stack, and the items that do not fit
+fold into one "More" menu at the rail's end (see [Overflow](#overflow)). With no `leading`, a route that
 can pop gets a `PrismBackButton`: a glass back chevron, or a close mark
 on a fullscreen dialog, popping through `Navigator.maybePop`. Pass
 `automaticallyImplyLeading: false` to suppress it, or your own
@@ -887,6 +966,29 @@ This includes physical safe insets and the rail's minimum width, but not measure
 top/bottom bar coverage. The body's `MediaQuery.padding` already includes both;
 do not add these insets again there. An explicit `placement` argument overrides
 the nearest scaffold or system placement.
+
+A scaffold nested in another scaffold's body shares its window: it inherits the
+host's rail, safe area, size class and status bar reserved regions. To draw a
+page as its own window instead, such as a scaled phone preview, give it its
+own `MediaQuery` and wrap it in `PrismSystemChromeScope`:
+
+```dart
+MediaQuery(
+  data: MediaQuery.of(context).copyWith(
+    size: const Size(360, 460),
+    padding: const EdgeInsets.only(top: 20),
+    viewPadding: const EdgeInsets.only(top: 20),
+    displayFeatures: const [],
+  ),
+  child: const PrismSystemChromeScope(child: LibraryPage()),
+)
+```
+
+Scaffolds inside the scope take their safe area from that `MediaQuery` alone,
+place their chrome as if no system report existed, ignore the device's Dynamic
+Island and leave the status bar style to the host. Pass `data` to simulate a
+`PrismSystemChromeData` report inside the scope, for example a rail with
+`PrismSystemChromeData(verticalBarEdge: AxisDirection.right)`.
 
 When the rail is too short for both the actions and the tab bar, the actions
 collapse into one "More" item whose native menu lists them, as native bars do
@@ -980,7 +1082,11 @@ CupertinoApp(
   `occlusions` (status bar, camera) and `divisions` (fold) as
   `PrismReservedRegion`s with a frame, interactive margins and an `active`
   flag. Use them to place custom bars or sheet controls on the same edge as the
-  system's vertical bar and below the status bar.
+  system's vertical bar and below the status bar. `layoutMargins` is the
+  window's minimum leading and trailing layout margin (UIKit's
+  `systemMinimumLayoutMargins`): 16 points on a 402-point iPhone, 20 on the
+  folded iPhone Duo, and 16 when the platform reports none. Page titles sit on
+  its leading side.
 - `PrismSystemChrome.listenable` gives the same report outside widgets.
 - `PrismSystemChrome.deviceGlassTintAmount` is the device's Liquid Glass
   setting (0–1, null where iOS has none). Glass follows it already; read it to
@@ -989,6 +1095,8 @@ CupertinoApp(
   setting, on every iOS version. Glass turns opaque while it is on; override
   it with `PrismThemeData.reduceTransparency`.
 - A `PrismScaffold` inside a sheet lays out its own rail too.
+- `PrismSystemChromeScope` replaces the report for a subtree that pretends to
+  be another window; see [Adaptive layout](#adaptive-layout).
 - To keep interactive content off a bent fold, read
   `MediaQuery.displayFeaturesOf(context)` for a feature in
   `DisplayFeatureState.postureHalfOpened` and lay out on either side of its
@@ -1054,6 +1162,54 @@ Give stateful custom entries a stable `key` when reordering them.
 
 See the [1.0 migration guide](migration-1.0.md) for API changes.
 
+### Overflow
+
+When the iPhone Duo rail runs out of room, its icon actions fold into a "More"
+menu that ends the rail, as native toolbars move items into their overflow menu.
+By default the rail folds only as many items as it must, from the end.
+`PrismToolbarItem(overflow:)` changes that per item, after SwiftUI's
+`visibilityPriority(_:)` and `ToolbarOverflowMenu`:
+
+- `PrismToolbarOverflow.priority(n)`: lower priorities fold first and equal
+  ones from the end. `PrismToolbarOverflow.automatic` is priority 0.
+- `PrismToolbarOverflow.never`: the item stays in the bar. If the remaining
+  items still do not fit, the rail scrolls.
+- `PrismToolbarOverflow.always`: the item only appears in the overflow menu, in
+  every layout. Any toolbar, including a standalone `PrismToolbar`, ends with a
+  "More" item when it has such items.
+
+`PrismScaffold(overflowMenu: [...])` adds menu-only elements, such as
+`PrismMenuSection`s and `PrismMenuDivider`s, after the folded items; any element
+keeps the "More" item in the trailing toolbar. Folded items keep their label,
+enabled state, selection (a checkmark) and destructive role, and a folded menu
+item becomes a submenu whose choices still reach its own `onSelected`. Name the
+item with `PrismScaffold.overflowLabel` and replace its glyph with
+`PrismToolbarStyle.overflowIcon`. Custom items never fold.
+
+```dart
+PrismScaffold(
+  toolbar: [
+    PrismToolbarItem(
+      icon: const Icon(CupertinoIcons.share),
+      label: 'Share',
+      onPressed: share,
+      overflow: const PrismToolbarOverflow.priority(1),
+    ),
+    PrismToolbarItem(
+      label: 'Archive',
+      onPressed: archive,
+      overflow: PrismToolbarOverflow.always,
+    ),
+  ],
+  overflowMenu: [
+    PrismMenuSection(children: [
+      PrismMenuAction<void>(title: 'Export', onSelected: export),
+    ]),
+  ],
+  body: body,
+)
+```
+
 ### Shared capsule
 
 ```dart
@@ -1102,7 +1258,7 @@ inside the shared capsule. The effect applies to standard icon and text actions
 on full pages. Reduce Motion disables the glass flight.
 
 Several capsules in one bar are one `PrismToolbar`, with typed content
-laid out with style `groupSpacing` (default 8) between them. An empty group can
+laid out with style `groupSpacing` (default 12) between them. An empty group can
 reserve its place in the content list while its capsule is hidden:
 
 ```dart
@@ -1239,6 +1395,83 @@ of its own, `PrismSearchStyle(cancelVisibility: PrismSearchCancelVisibility.alwa
 visible and tappable while unfocused, so `onCancel` can close the screen
 (tapping it also clears the field). Give search a bounded width and handle keyboard avoidance in
 the parent. Native bottom search uses a parent inset of 8 and resting inset of 20.
+
+### Scopes and tokens
+
+```dart
+enum Scope { all, mail, files }
+
+final query = PrismSearchController<Tag>(
+  tokens: [PrismSearchToken(value: Tag.photos, label: 'Photos', icon: CupertinoIcons.photo)],
+);
+
+PrismSearchField(
+  controller: query,
+  scopes: PrismSearchScopes<Scope>(
+    label: 'Search in',
+    selectedValue: scope,
+    onValueChanged: (value) => setState(() => scope = value),
+    children: const {Scope.all: Text('All'), Scope.mail: Text('Mail'), Scope.files: Text('Files')},
+  ),
+  onTokenRemoved: (token) => refilter(),
+)
+```
+
+`scopes` shows a glass `PrismSegmentedControl` under the field while search is
+active: while the editor is focused, and always when
+`PrismSearchCancelVisibility.always` pins the search open. It grows in on the
+focus spring, 12 points below the capsule, fills the field's width and belongs
+to the field's tap region group. The selection is parent-owned like any
+segmented control. Give `PrismSearchScopes` its type argument
+(`PrismSearchScopes<Scope>`) so the callback receives your type, and leave room
+for the bar when the field sits in a fixed-height slot such as an `accessory`.
+`PrismSearchStyle.scopeSpacing` and `scopeStyle` restyle the bar.
+
+Tokens live in a `PrismSearchController`, a `TextEditingController` that also
+holds typed `PrismSearchToken`s; pass it as `controller` and add tokens with
+`insertToken`, `tokens =` or `removeTokenAt`. The field draws them as chips
+before the text and hides the placeholder while any are present. Backspace at
+the start of the text selects the last token and a second backspace deletes
+it; tapping a chip selects it. Each chip is a semantics element named by its
+label with a Delete custom action. Clear and cancel remove tokens as well as
+text (`PrismSearchController.clear` does the same), and `onTokenRemoved`
+reports every token the user removes. On iOS, Flutter's engine does not report
+a software-keyboard backspace when the caret is already at the start, so there
+token deletion relies on a hardware keyboard, the Delete action or the clear
+button.
+
+### Minimized search
+
+```dart
+Row(
+  children: [
+    PrismToolbar.group(items: [filter, sort]),
+    const SizedBox(width: 8),
+    Expanded(
+      child: Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: PrismSearchField(minimized: true, onChanged: filterIdeas),
+      ),
+    ),
+  ],
+)
+```
+
+`minimized: true` rests search as a lone glass toolbar button with a magnifier,
+the way `searchToolbarBehavior(.minimize)` does: a 48-point circle, the measured
+size of a lone bottom toolbar item. Tapping it focuses the editor, and the field
+widens out of the button on the focus spring while the button fades away. The
+field stays open while it is focused or holds text or tokens; cancel clears it
+and it shrinks back into the button. A pinned search
+(`PrismSearchCancelVisibility.always`) never minimizes. The editor stays
+mounted throughout, so focus, the keyboard connection and the text survive, and
+toggling `minimized` keeps it mounted too. Under Reduce Motion the field opens
+and closes without animating. While minimized the field is as wide as the
+button when its parent allows it and grows to the width it is offered, so put
+it in a bounded slot: `Expanded` puts the button at the slot's end, and an
+`Align` inside it lets neighbours keep their place. The button is named by
+`PrismLocalizations.searchButtonLabel`. Hide neighbouring toolbar items from
+`onFocusChange` if search should take the whole bar.
 
 ### Hosting autocomplete
 
@@ -1393,6 +1626,39 @@ PrismScaffold(
 Rows scrolled out of view are disposed, so a `Form` only validates the fields
 on screen; keep long lists for settings and values, not for fields to check.
 
+## Color wells
+
+`PrismColorWell` shows a color inside a hue ring, as `UIColorWell` does, with a
+checkerboard under translucent colors. On iOS a tap presents the system
+`UIColorPickerViewController` through the plugin as a popover anchored to the
+well, which UIKit adapts in compact width. The picker is native UIKit; Prism
+does not draw one.
+
+```dart
+PrismColorWell(
+  color: accent,
+  title: 'Accent',
+  onChanged: (color) => setState(() => accent = color),
+  onChangeEnd: saveAccent,
+)
+```
+
+`onChanged` runs for every selection while the picker is up, including while
+the person drags; `onChangeEnd` runs once with the final color when the picker
+closes. Opening another well's picker ends the first one's session with its
+last color. Removing the well, or setting `onChanged` to null, closes its
+picker without further callbacks. `supportsAlpha: false` hides the opacity
+slider, and `title` heads the picker. The well is one button: its label is
+`label`, else `title`, and its value is the color's sRGB hex code with any
+opacity (`PrismLocalizations.colorWellValue`). Colors outside sRGB come back as
+`ColorSpace.extendedSRGB`.
+
+There is no native picker off iOS, so a tap there runs `fallback`, where an app
+can open a picker of its own and update `color`; with no `fallback` the tap does
+nothing. `fallback` also runs on iOS if the plugin cannot present, for example
+before the app has a window. Size the well, its ring and the gap inside it with
+`PrismColorWellStyle` through `style` or theme `colorWell`.
+
 ## Tooltips
 
 `PrismTooltip` shows a glass bubble after a hold, or a pointer hover, and
@@ -1511,6 +1777,15 @@ changes, native measurements and remaining gaps.
 
 Prism speaks a few strings of its own: the back and close buttons, the search
 placeholder, the clear and cancel actions, the rail's overflow menu, the sidebar
+toggles, the refresh announcement, a dot badge and a color well's value. They come from
+
+placeholder, the clear and cancel actions, the search token Delete action, the
+rail's overflow menu, the sidebar
+
+placeholder, the clear and cancel actions, the toolbar overflow menu, the sidebar
+
+placeholder and minimized button, the clear and cancel actions, the search
+token Delete action, the rail's overflow menu, the sidebar
 toggles, the refresh announcement and a dot badge. They come from
 `PrismLocalizations` and follow the app locale at three levels.
 
@@ -1587,7 +1862,10 @@ trailing alignment. `controlRowHeight` sets the minimum row height (44 by defaul
 `contentPadding` adds directional insets inside the safe area, and
 `largeTitleExtent` replaces the typography-measured expanded row height.
 `gutter` sets how far the inline and large titles stay from the bar's edges,
-for example to line them up with page content; controls keep the measured
+for example to line them up with page content. By default they sit on the
+window's leading layout margin (`PrismSystemChromeData.layoutMargins`), as
+native titles do: 16 points on iPhone, 20 on the folded iPhone Duo; sheets keep
+16. Controls keep the measured
 16-point edge, so move them with `contentPadding`. These fields apply to both
 scaffold and sliver app bars.
 

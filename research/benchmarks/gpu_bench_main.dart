@@ -51,6 +51,12 @@ final _scenarios = <_Scenario>[
         () => _controls(enabled: enabled),
       ),
   ],
+  for (final dark in [true, false])
+    _Scenario('shapes${dark ? '' : '-light'}', dark, _shapes),
+  for (final dark in [true, false])
+    _Scenario('shapes-new${dark ? '' : '-light'}', dark, _newShapes),
+  for (final dark in [true, false])
+    _Scenario('concentric${dark ? '' : '-light'}', dark, _concentric),
   _Scenario('buttons8', true, () => _grid(8, 104, 48)),
   // Content painted between surfaces: each needs its own fill capture.
   _Scenario('split8', true, () => _grid(8, 104, 48, split: true)),
@@ -66,6 +72,8 @@ final _scenarios = <_Scenario>[
           reduceTransparency: setting == 'rt' ? true : null,
           highContrast: setting == 'ic',
         ),
+  for (final variant in PrismScrollEdgeVariant.values)
+    _Scenario('edge-rail-${variant.name}', false, () => _RailPage(variant)),
 ];
 
 final _axKeys = <String, GlobalKey>{};
@@ -320,6 +328,215 @@ Widget _free() => Stack(
   ],
 );
 
+Widget _shaped(PrismShape shape, double w, double h) => PrismSurface(
+  shape: shape,
+  child: SizedBox(width: w, height: h),
+);
+
+/// Every shape kind alone, merged in a group and batched in a group.
+Widget _shapes() => SafeArea(
+  child: Padding(
+    padding: const EdgeInsets.all(16),
+    child: Wrap(
+      spacing: 16,
+      runSpacing: 16,
+      children: [
+        _shaped(PrismShape.capsule, 160, 48),
+        _shaped(PrismShape.circle, 56, 56),
+        _shaped(const PrismShape.rect(cornerRadius: 28), 200, 100),
+        _shaped(const PrismShape.roundedRect(cornerRadius: 20), 140, 80),
+        _shaped(const PrismShape.rect(cornerRadius: 0), 120, 60),
+        _shaped(PrismShape.circle, 72, 120),
+        PrismGroup(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              _shaped(PrismShape.capsule, 96, 48),
+              _shaped(PrismShape.capsule, 96, 48),
+            ],
+          ),
+        ),
+        PrismGroup(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 80,
+            children: [
+              _shaped(const PrismShape.roundedRect(cornerRadius: 16), 96, 48),
+              _shaped(PrismShape.circle, 48, 48),
+            ],
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+
+/// Per-corner radii, ellipses and custom borders, alone and in a group.
+Widget _newShapes() => SafeArea(
+  child: Padding(
+    padding: const EdgeInsets.all(16),
+    child: Wrap(
+      spacing: 16,
+      runSpacing: 16,
+      children: [
+        _shaped(
+          const PrismShape.uneven(
+            topLeading: 28,
+            topTrailing: 28,
+            bottomLeading: 8,
+            bottomTrailing: 8,
+          ),
+          200,
+          100,
+        ),
+        _shaped(
+          const PrismShape.uneven(
+            topLeading: 40,
+            bottomTrailing: 20,
+            smooth: false,
+          ),
+          160,
+          90,
+        ),
+        _shaped(const PrismShape.uneven(topLeading: 60), 140, 80),
+        Directionality(
+          textDirection: TextDirection.rtl,
+          child: _shaped(const PrismShape.uneven(topLeading: 60), 140, 80),
+        ),
+        _shaped(PrismShape.ellipse, 180, 100),
+        _shaped(PrismShape.ellipse, 60, 120),
+        _shaped(
+          const PrismShape.custom(StarBorder(points: 5, innerRadiusRatio: .5)),
+          120,
+          120,
+        ),
+        _shaped(
+          const PrismShape.custom(
+            BeveledRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(16)),
+            ),
+          ),
+          140,
+          70,
+        ),
+        PrismGroup(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              _shaped(
+                const PrismShape.uneven(topLeading: 24, bottomLeading: 24),
+                96,
+                48,
+              ),
+              _shaped(
+                const PrismShape.uneven(topTrailing: 24, bottomTrailing: 24),
+                96,
+                48,
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+
+/// Concentric glass in a card, a capsule and an explicit container.
+Widget _concentric() => SafeArea(
+  child: Padding(
+    padding: const EdgeInsets.all(16),
+    child: Wrap(
+      spacing: 16,
+      runSpacing: 16,
+      children: [
+        SizedBox(
+          width: 320,
+          height: 180,
+          child: PrismSurface(
+            shape: const PrismShape.rect(cornerRadius: 36),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 10,
+                children: [
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 10,
+                      children: [
+                        for (var i = 0; i < 2; i++)
+                          const Expanded(
+                            child: PrismSurface(
+                              shape: PrismShape.concentric(minimum: 8),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(
+                    height: 64,
+                    child: PrismSurface(
+                      shape: PrismShape.concentric(minimum: 8),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        SizedBox(
+          width: 260,
+          height: 64,
+          child: PrismSurface(
+            shape: PrismShape.capsule,
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 6,
+                children: [
+                  for (var i = 0; i < 3; i++)
+                    const Expanded(
+                      child: PrismSurface(shape: PrismShape.concentric()),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        SizedBox(
+          width: 200,
+          height: 140,
+          child: PrismContainerShape(
+            shape: const PrismShape.roundedRect(cornerRadius: 40),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: PrismSurface(
+                shape: const PrismShape.concentric(),
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: SizedBox.square(
+                      dimension: 56,
+                      child: PrismSurface(
+                        shape: const PrismShape.concentric(minimum: 6),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+
 /// Switches, a slider and both segmented variants, enabled or disabled.
 Widget _controls({required bool enabled}) => SafeArea(
   child: Padding(
@@ -347,6 +564,55 @@ Widget _controls({required bool enabled}) => SafeArea(
     ),
   ),
 );
+
+/// A scrolled page with its actions in a right rail, under a scroll edge.
+class _RailPage extends StatefulWidget {
+  const _RailPage(this.variant);
+  final PrismScrollEdgeVariant variant;
+
+  @override
+  State<_RailPage> createState() => _RailPageState();
+}
+
+class _RailPageState extends State<_RailPage> {
+  final _scroll = ScrollController(initialScrollOffset: 120);
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PrismScaffold(
+    placement: PrismChromePlacement.rightRail,
+    backgroundColor: const Color(0xFFF2F2F7),
+    title: const Text('Library'),
+    scrollEdgeStyle: PrismScrollEdgeStyle(variant: widget.variant),
+    scrollController: _scroll,
+    toolbar: [
+      PrismToolbarItem(
+        label: 'Share',
+        icon: const Icon(CupertinoIcons.share),
+        onPressed: () {},
+      ),
+    ],
+    bottomBar: PrismButton(label: 'Continue', onPressed: () {}),
+    slivers: [
+      SliverList.builder(
+        itemCount: 24,
+        itemBuilder: (context, i) => Container(
+          height: 84,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            color: HSVColor.fromAHSV(1, (i * 37) % 360, .8, .9).toColor(),
+          ),
+        ),
+      ),
+    ],
+  );
+}
 
 class _Backdrop extends StatelessWidget {
   const _Backdrop();
@@ -405,7 +671,7 @@ class _App extends StatelessWidget {
             child: child!,
           ),
         ),
-        home: scene.name.startsWith('ax-')
+        home: scene.name.startsWith('ax-') || scene.name.startsWith('edge-')
             ? scene.build()
             : chrome
             ? PrismScaffold(

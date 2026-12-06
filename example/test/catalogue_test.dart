@@ -109,6 +109,7 @@ void main() {
         PrismChromePlacement.bottom,
         reason: id,
       );
+      expect(PrismScaffold.contentInsetsOf(context).horizontal, 0, reason: id);
       expect(MediaQuery.displayFeaturesOf(context), isEmpty, reason: id);
       await tester.tap(find.byType(PrismBackButton).last);
       await settle(tester);

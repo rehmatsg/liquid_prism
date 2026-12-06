@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/primitives.dart';
 
 import 'package:liquid_prism_example/app/app_scope.dart';
 import 'package:liquid_prism_example/data/models.dart';
@@ -142,6 +143,8 @@ class _ChatPageState extends State<ChatPage> {
     final split = layout.verticalHinge != null;
     final inline = media.size.height < 460;
     final horizontalFold = layout.horizontalHinge;
+    final rail = PrismSystemChrome.of(context)?.hasVerticalBar ?? false;
+    final composerMargin = rail ? Space.floating : Space.page - 6;
     final keyboard = media.viewInsets.bottom;
     final floor = media.size.height - (keyboard > 0 ? keyboard : 21);
     final liftOverFold =
@@ -150,10 +153,10 @@ class _ChatPageState extends State<ChatPage> {
         floor - horizontalFold.bottom < 72;
     final bottomMargin = liftOverFold
         ? floor - horizontalFold.top + Space.floating + (keyboard > 0 ? 0 : 21)
-        : keyboard > 0
+        : keyboard > 0 || rail
         ? Space.floating
         : null;
-    final avatar = ContactAvatar(contact: contact, size: inline ? 22 : 36);
+    final avatar = ContactAvatar(contact: contact, size: inline ? 22 : 54);
     return PrismScaffold(
       backgroundColor: colors.systemBackground,
       style: PrismScaffoldStyle(
@@ -173,8 +176,8 @@ class _ChatPageState extends State<ChatPage> {
         avatar: inline ? null : avatar,
         leading: inline ? avatar : null,
         style: const PrismTitleStyle(
-          avatarSize: 36,
-          avatarOverlap: 7,
+          avatarSize: 54,
+          avatarOverlap: 10,
           leadingSize: 22,
           minHeight: 34,
           padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -221,8 +224,8 @@ class _ChatPageState extends State<ChatPage> {
       ],
       bottomBar: Padding(
         padding: EdgeInsets.only(
-          left: layout.column.left - layout.bounds.left + Space.floating,
-          right: layout.bounds.right - layout.column.right + Space.floating,
+          left: layout.column.left - layout.bounds.left + composerMargin,
+          right: layout.bounds.right - layout.column.right + composerMargin,
         ),
         child: Composer(chat: _chat, text: _text, focus: _focus),
       ),

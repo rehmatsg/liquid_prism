@@ -12,6 +12,7 @@ export 'src/navigation/prism_system_chrome.dart'
         PrismSizeClass,
         PrismSystemChrome,
         PrismSystemChromeData,
+        PrismSystemChromeScope,
         PrismVerticalBarBehavior;
 export 'src/navigation/prism_tab_reselection.dart' show PrismTabReselection;
 export 'src/rendering/edge_blur.dart' show PrismEdgeBlur, PrismEdgeBlurStrip;

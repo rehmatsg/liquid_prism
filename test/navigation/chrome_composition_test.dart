@@ -407,7 +407,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('More'), findsOneWidget);
-      expect(find.bySemanticsLabel('Action 0'), findsNothing);
+      expect(find.bySemanticsLabel('Action 19'), findsNothing);
       await tester.tap(find.text('Own'));
       await tester.pumpAndSettle();
       expect(taps, 1);

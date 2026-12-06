@@ -3,6 +3,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/features/components/demos/badges_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/buttons_demo.dart';
+import 'package:liquid_prism_example/features/components/demos/color_wells_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/custom_controls_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/forms_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/groups_demo.dart';
@@ -190,7 +191,7 @@ final catalogue = <ComponentEntry>[
   ComponentEntry(
     id: 'buttons',
     title: 'Buttons',
-    summary: 'Glass and prominent actions with a tactile press.',
+    summary: 'Glass, prominent and flat actions with a tactile press.',
     icon: CupertinoIcons.hand_point_right_fill,
     group: ComponentGroup.controls,
     symbols: [
@@ -217,7 +218,7 @@ final catalogue = <ComponentEntry>[
     summary: 'Continuous or stepped, with a knob that grows on hold.',
     icon: CupertinoIcons.slider_horizontal_3,
     group: ComponentGroup.controls,
-    symbols: ['PrismSlider', 'PrismSliderStyle'],
+    symbols: ['PrismSlider', 'PrismSliderStyle', 'PrismSliderTick'],
     builder: (context) => const SlidersDemo(),
   ),
   ComponentEntry(
@@ -233,6 +234,15 @@ final catalogue = <ComponentEntry>[
       'PrismSegmentedSizing',
     ],
     builder: (context) => const SegmentedDemo(),
+  ),
+  ComponentEntry(
+    id: 'color-wells',
+    title: 'Color Wells',
+    summary: 'A swatch that opens the native color picker.',
+    icon: CupertinoIcons.paintbrush_fill,
+    group: ComponentGroup.controls,
+    symbols: ['PrismColorWell', 'PrismColorWellStyle'],
+    builder: (context) => const ColorWellsDemo(),
   ),
   ComponentEntry(
     id: 'haptics',
@@ -260,13 +270,16 @@ final catalogue = <ComponentEntry>[
   ComponentEntry(
     id: 'search',
     title: 'Search Fields',
-    summary: 'Clear, cancel and host your own suggestions.',
+    summary: 'Scopes, tokens, a toolbar button and your own suggestions.',
     icon: CupertinoIcons.search,
     group: ComponentGroup.input,
     symbols: [
       'PrismSearchField',
       'PrismSearchStyle',
       'PrismSearchCancelVisibility',
+      'PrismSearchScopes',
+      'PrismSearchController',
+      'PrismSearchToken',
     ],
     builder: (context) => const SearchDemo(),
   ),

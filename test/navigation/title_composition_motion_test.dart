@@ -288,4 +288,59 @@ void main() {
     expect(tester.getTopLeft(find.byKey(const Key('accessory'))), position);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('the sliver bar springs its row with the title composition', (
+    tester,
+  ) async {
+    var inline = true;
+    late StateSetter update;
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            update = setState;
+            const avatar = SizedBox(key: Key('sliver-avatar'));
+            return CustomScrollView(
+              slivers: [
+                PrismSliverAppBar(
+                  title: PrismTitle(
+                    avatar: inline ? null : avatar,
+                    leading: inline ? avatar : null,
+                    child: const Text('Title'),
+                  ),
+                ),
+                const SliverToBoxAdapter(
+                  child: SizedBox(key: Key('content'), height: 400),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    double titleTop() => tester.getTopLeft(find.byType(PrismTitle)).dy;
+    double contentTop() =>
+        tester.getTopLeft(find.byKey(const Key('content'))).dy;
+    final top = titleTop();
+    final compact = contentTop();
+    update(() => inline = false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    final moving = contentTop();
+    expect(moving, greaterThan(compact + 1));
+    await tester.pumpAndSettle();
+    expect(moving, lessThan(contentTop() - 1));
+    for (final next in [true, false]) {
+      update(() => inline = next);
+      await tester.pump();
+      for (var frame = 0; frame < 30; frame++) {
+        expect(titleTop(), closeTo(top, .05), reason: 'frame $frame');
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+      expect(titleTop(), closeTo(top, .05));
+    }
+    expect(tester.takeException(), isNull);
+  });
 }

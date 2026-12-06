@@ -5,8 +5,8 @@ import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
 
-/// Theming: a nested theme that changes tint, frost, bend and typography
-/// for one subtree.
+/// Theming: a nested theme that changes tint, frost, bend, typography and
+/// the rendering mode for one subtree.
 class ThemingDemo extends StatefulWidget {
   /// Creates the page.
   const new({super.key});
@@ -21,6 +21,7 @@ class _ThemingDemoState extends State<ThemingDemo> {
   double _blur = 4;
   double _refraction = 30;
   bool _rounded = false;
+  bool _frosted = false;
   bool _on = true;
   int _segment = 0;
 
@@ -34,6 +35,7 @@ class _ThemingDemoState extends State<ThemingDemo> {
       textStyle: _rounded
           ? const TextStyle(fontFamily: '.SF Pro Rounded')
           : null,
+      renderMode: _frosted ? PrismRenderMode.frosted : null,
     );
     return DemoPage(
       id: 'theming',
@@ -141,6 +143,21 @@ class _ThemingDemoState extends State<ThemingDemo> {
                 onChanged: (value) => setState(() => _refraction = value),
               ),
             ],
+          ],
+        ),
+        PrismFormSection(
+          header: const Text('Rendering'),
+          footer: const Text(
+            'Frosted glass skips the optical shader: a tinted blur with no '
+            'refraction or rim light, for devices where that pass is too '
+            'costly. Reduce Transparency removes the blur as well.',
+          ),
+          children: [
+            SwitchRow(
+              label: 'Frosted Glass',
+              value: _frosted,
+              onChanged: (value) => setState(() => _frosted = value),
+            ),
           ],
         ),
         PrismFormSection(

@@ -53,6 +53,7 @@ restart cannot replace a cached shader program.
 | --- | --- | --- |
 | `benchmarks/bench_main.dart` | `flutter run --profile -d <iphone> -t benchmarks/bench_main.dart --dart-define=MODE=prism` | `liquid_prism/bench` |
 | `benchmarks/gpu_bench_main.dart` | `research/probes/gpu_bench/run.py` ([README](probes/gpu_bench/README.md)) | macOS runner |
+| `benchmarks/stress_main.dart` | `research/probes/stress/run.py --device <iphone>` or `--macos` ([README](probes/stress/README.md)) | `liquid_prism/bench`, `liquid_prism/stress_web` view |
 | `benchmarks/parity_main.dart` | `python3 research/probes/glass_parity/capture.py sim --udid <sim> --build` ([README](probes/glass_parity/README.md)) | `liquid_prism/parity` |
 | `probes/hdr_probe/main.dart` | `python3 research/probes/hdr_probe/run.py --device <id>` ([README](probes/hdr_probe/README.md)) | `liquid_prism/hdr_probe`, `liquid_prism/parity` |
 | `benchmarks/edge_probe_main.dart` | `SIM=<udid> research/probes/native_edge_sampling_probe/run_flutter_ios.sh` ([README](probes/native_edge_sampling_probe/README.md)) | none |
@@ -69,6 +70,16 @@ and `IDLE=true` holds a static frame for cooldown. It prints `BENCH {json}`
 every 10 s and mirrors the lines to the app's `tmp/bench.log`, readable with
 `devicectl device copy from --domain-type appDataContainer`. It needs the iOS
 runner's channel, so it does not run on macOS.
+
+`stress_main.dart` is the repeatable glass stress scenario: eight fixed phases
+(fast flings under the chrome, nested groups merging, push, pop and back
+swipes, glass under filtered and translucent ancestors, `showCupertinoSheet`,
+tab bar and slider drags, a growing composer, chrome over a native web view)
+driven by synthetic pointer events. It writes `prism_stress_report.json`
+(per-phase build and raster p50/p90/p99/max, missed 60 and 120 Hz frames, peak
+memory, thermal state) and `prism_stress_summary.md` to the app's temporary
+directory and exits. `probes/stress/compare.py` diffs two reports and flags
+regressions.
 
 `transform_main.dart` also reads `PRISM_TRANSFORM_T` (0 to 1, or -1 to animate)
 and `PRISM_TRANSFORM_HOLD=true`.
@@ -109,6 +120,7 @@ SwiftUI reference from `probes/native_showcase` installed and launched with
 Each directory under `probes/` documents its own build and capture steps:
 [glass parity](probes/glass_parity/README.md),
 [GPU benchmark](probes/gpu_bench/README.md),
+[glass stress](probes/stress/README.md),
 [HDR rim](probes/hdr_probe/README.md),
 [native defaults](probes/native_defaults/README.md),
 [dispersion and navigation](probes/native_dispersion_probe/README.md),

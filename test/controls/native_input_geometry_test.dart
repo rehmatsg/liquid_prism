@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/core/prism_container_shape.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
 void main() {
@@ -62,7 +63,7 @@ void main() {
         expect(actual.height, closeTo(expected.height, .01));
       }
 
-      final track = tester.getSize(find.byType(ClipPath).first);
+      final track = tester.getSize(find.byType(PrismShapeClip).first);
       final nativeTrack = nativeSize(name, 'restingTrack');
       expect(track.width, closeTo(nativeTrack.width, .01));
       expect(track.height, closeTo(nativeTrack.height, .01));

@@ -85,8 +85,10 @@ vec3 filteredScene(vec2 p, vec2 dx, vec2 dy) {
 }
 
 #include "superellipse.glsl"
+#include "contour.glsl"
 
 vec4 shape(vec2 p) {
+    if (u_state.y > 1.5) return contourField(p);
     vec2 rel = p - u_extent * 0.5;
     float radius = u_derived[2].w;
     if (u_state.y > .5) {
@@ -95,18 +97,7 @@ vec4 shape(vec2 p) {
         if (roundDepth > u_derived[3].w) return vec4(-roundDepth, 0., 0., 0.);
         return vec4(roundedSuperellipse(p), 1.);
     }
-    vec2 q = abs(rel) - u_extent * 0.5 + radius;
-    float d = min(max(q.x,q.y),0.) + length(max(q,0.)) - radius;
-    vec2 n;
-    float len = 1.;
-    if (q.x > 0. && q.y > 0.) {
-        n = sign(rel) * normalize(max(q,vec2(0.0001)));
-    } else {
-        n = q.x > q.y ? vec2(sign(rel.x),0.) : vec2(0.,sign(rel.y));
-        len = smoothstep(0.,1.,abs(q.x-q.y));
-        n *= len;
-    }
-    return vec4(d,n,len);
+    return boxField(rel, u_extent * 0.5, radius);
 }
 float erfApprox(float x) {
     float a = abs(x);

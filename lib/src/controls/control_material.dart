@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/control_lens.dart';
+import 'package:liquid_prism/src/core/prism_container_shape.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
@@ -29,6 +30,9 @@ abstract final class NativeControl {
 
   /// Native gap between the slider track and its tick row.
   static const sliderTickGap = 4.0;
+
+  /// Provisional gap beside a slider value label, from the 12-point search gap.
+  static const sliderValueLabelGap = 12.0;
 
   /// Creates a spring from native duration and damping inputs.
   static SpringDescription spring(int milliseconds, double ratio) =>
@@ -136,8 +140,8 @@ class ControlTrack extends StatelessWidget {
   /// Track contour.
   final PrismShape shape;
   @override
-  Widget build(BuildContext context) => ClipPath(
-    clipper: PrismShapeClipper(shape),
+  Widget build(BuildContext context) => PrismShapeClip(
+    shape: shape,
     child: ColoredBox(
       color: color.withValues(alpha: color.a * PrismPresence.of(context)),
       child: child,
@@ -156,6 +160,9 @@ class ControlDisabled extends StatelessWidget {
 
   /// Control content without glass, dimmed as one group when disabled.
   final Widget child;
+
+  /// Native opacity of a disabled control, composited as one group.
+  static const opacity = .5;
 
   /// Whether [context] paints inside a dimmed group, which glass cannot sample.
   static bool dims(BuildContext context) =>
@@ -187,7 +194,7 @@ class ControlDisabled extends StatelessWidget {
               0,
               0,
               0,
-              .5,
+              opacity,
               0,
             ]),
             child: child,

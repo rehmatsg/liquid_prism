@@ -9,6 +9,7 @@ import 'package:liquid_prism/src/controls/prism_button.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
+import 'package:liquid_prism/src/core/prism_container_shape.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
@@ -244,11 +245,17 @@ class _PrismToolbarState extends State<PrismToolbar>
   Axis get _axis =>
       widget.axis ?? PrismChrome.maybeOf(context)?.axis ?? Axis.horizontal;
 
-  static List<PrismToolbarContent> _segmentsOf(PrismToolbar toolbar) =>
-      prismToolbarSegments(switch (toolbar.items) {
-        final items? => [PrismToolbarGroup(items: items)],
-        null => toolbar.content,
-      });
+  List<PrismToolbarContent> _segmentsOf(PrismToolbar toolbar) =>
+      prismToolbarSegments(
+        prismToolbarOverflow(
+          switch (toolbar.items) {
+            final items? => [PrismToolbarGroup(items: items)],
+            null => toolbar.content,
+          },
+          label: PrismLocalizations.of(context).moreButtonLabel,
+          icon: _appearance.overflowIcon,
+        ),
+      );
 
   List<PrismToolbarContent> get _content => _segmentsOf(widget);
 
@@ -486,7 +493,7 @@ class _PrismToolbarState extends State<PrismToolbar>
         : PrismToolbarAnchor.trailingOf(context)
         ? AlignmentDirectional.centerEnd
         : AlignmentDirectional.centerStart;
-    final spacing = _appearance.groupSpacing ?? 8.0;
+    final spacing = _appearance.groupSpacing ?? prismToolbarGroupSpacing;
     return AnimatedBuilder(
       animation: Listenable.merge([
         for (final segment in _segments) segment.spring,
@@ -833,10 +840,15 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
   final _entries = <_ToolbarEntry>[];
   bool _synced = false;
 
-  bool? _fixedRight;
-  bool? _fixedBottom;
-  Rect? _lastRect;
+  double? _anchorX;
+  double? _anchorY;
+  Rect? _origin;
   bool _observing = false;
+
+  static double? _still(double start, double end) {
+    final travel = start.abs() + end.abs();
+    return travel > .5 ? (start.abs() - end.abs()) / travel : null;
+  }
 
   void _observeEdges() {
     if (_observing) return;
@@ -844,31 +856,27 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _observing = false;
       if (!mounted) return;
+      if (!_entries.any((entry) => entry.presence.isAnimating)) {
+        _origin = null;
+        return;
+      }
       final box = context.findRenderObject();
       if (box is! RenderBox || !box.attached || !box.hasSize) return;
       final rect = box.localToGlobal(Offset.zero) & box.size;
-      final last = _lastRect;
-      _lastRect = rect;
-      if (last == null) return;
-      if ((rect.width - last.width).abs() > .25) {
-        _fixedRight =
-            (rect.right - last.right).abs() <= (rect.left - last.left).abs();
-      }
-      if ((rect.height - last.height).abs() > .25) {
-        _fixedBottom =
-            (rect.bottom - last.bottom).abs() <= (rect.top - last.top).abs();
-      }
+      final origin = _origin ??= rect;
+      _anchorX =
+          _still(rect.left - origin.left, rect.right - origin.right) ??
+          _anchorX;
+      _anchorY =
+          _still(rect.top - origin.top, rect.bottom - origin.bottom) ??
+          _anchorY;
     });
   }
 
   Alignment _itemAnchor(bool vertical) {
-    if (vertical) {
-      return (_fixedBottom ?? false)
-          ? Alignment.bottomCenter
-          : Alignment.topCenter;
-    }
+    if (vertical) return Alignment(0, _anchorY ?? -1);
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    return (_fixedRight ?? !rtl) ? Alignment.centerRight : Alignment.centerLeft;
+    return Alignment(_anchorX ?? (rtl ? -1 : 1), 0);
   }
 
   PrismToolbarStyle get _appearance =>
@@ -1166,8 +1174,8 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
             ),
           );
         }
-        final content = ClipPath(
-          clipper: PrismShapeClipper(appearance.shape ?? PrismShape.capsule),
+        final content = PrismShapeClip(
+          shape: appearance.shape ?? PrismShape.capsule,
           child: SingleChildScrollView(
             scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
             child: Flex(
@@ -1177,7 +1185,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
             ),
           ),
         );
-        var capsule = widget.surface == PrismToolbarSurface.none
+        Widget capsule = widget.surface == PrismToolbarSurface.none
             ? content
             : ChromeMaterial(
                 height: height,
@@ -1442,10 +1450,9 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
                               padding: vertical
                                   ? EdgeInsets.symmetric(horizontal: inset)
                                   : EdgeInsets.symmetric(vertical: inset),
-                              child: ClipPath(
-                                clipper: PrismShapeClipper(
-                                  appearance.itemShape ?? PrismShape.capsule,
-                                ),
+                              child: PrismShapeClip(
+                                shape:
+                                    appearance.itemShape ?? PrismShape.capsule,
                                 child: ColoredBox(
                                   color: pressedColor.withValues(
                                     alpha: pressedColor.a * press,

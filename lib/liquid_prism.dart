@@ -10,6 +10,8 @@ export 'src/controls/prism_button_style.dart'
         PrismButtonVariant,
         PrismControlSize,
         PrismLabelPlacement;
+export 'src/controls/prism_color_well.dart' show PrismColorWell;
+export 'src/controls/prism_color_well_style.dart' show PrismColorWellStyle;
 export 'src/controls/prism_form.dart'
     show
         PrismFormRow,
@@ -17,14 +19,20 @@ export 'src/controls/prism_form.dart'
         PrismSliverFormSection,
         PrismTextFormField;
 export 'src/controls/prism_form_style.dart' show PrismFormStyle;
+export 'src/controls/prism_search_controller.dart'
+    show PrismSearchController, PrismSearchToken;
 export 'src/controls/prism_search_field.dart'
-    show PrismSearchField, PrismSearchFieldBuilder, PrismSearchSuffixBuilder;
+    show
+        PrismSearchField,
+        PrismSearchFieldBuilder,
+        PrismSearchScopes,
+        PrismSearchSuffixBuilder;
 export 'src/controls/prism_search_style.dart'
     show PrismSearchCancelVisibility, PrismSearchStyle;
 export 'src/controls/prism_segmented_control.dart' show PrismSegmentedControl;
 export 'src/controls/prism_segmented_style.dart'
     show PrismSegmentedSizing, PrismSegmentedStyle, PrismSegmentedVariant;
-export 'src/controls/prism_slider.dart' show PrismSlider;
+export 'src/controls/prism_slider.dart' show PrismSlider, PrismSliderTick;
 export 'src/controls/prism_slider_style.dart' show PrismSliderStyle;
 export 'src/controls/prism_stretch_widget.dart'
     show PrismStretch, PrismStretchBuilder;
@@ -36,6 +44,7 @@ export 'src/controls/prism_tooltip.dart' show PrismTooltip, PrismTooltipState;
 export 'src/controls/prism_tooltip_style.dart' show PrismTooltipStyle;
 export 'src/core/prism_badge.dart' show PrismBadge;
 export 'src/core/prism_colors.dart' show PrismColors;
+export 'src/core/prism_container_shape.dart' show PrismContainerShape;
 export 'src/core/prism_glass.dart'
     show PrismGlass, PrismGlassVariant, PrismShape;
 export 'src/core/prism_haptics.dart'
@@ -103,7 +112,8 @@ export 'src/navigation/prism_system_chrome.dart'
         PrismFoldPosture,
         PrismReservedRegion,
         PrismSizeClass,
-        PrismSystemChromeData;
+        PrismSystemChromeData,
+        PrismSystemChromeScope;
 export 'src/navigation/prism_tab_bar.dart' show PrismTab, PrismTabBar;
 export 'src/navigation/prism_tab_bar_style.dart'
     show PrismTabBarSizing, PrismTabBarStyle, PrismTabLabelBehavior;
@@ -116,6 +126,7 @@ export 'src/navigation/prism_toolbar_content.dart'
         PrismToolbarContent,
         PrismToolbarGroup,
         PrismToolbarItem,
+        PrismToolbarOverflow,
         PrismToolbarPlacement,
         PrismToolbarSpacer;
 export 'src/navigation/prism_toolbar_style.dart'
@@ -125,7 +136,7 @@ export 'src/navigation/scaffold/chrome_placement.dart'
 export 'src/navigation/scaffold/prism_scaffold.dart' show PrismScaffold;
 export 'src/rendering/edge_fade.dart' show PrismEdge;
 export 'src/rendering/glass_group.dart' show PrismGroup;
-export 'src/rendering/prism.dart' show Prism;
+export 'src/rendering/prism.dart' show Prism, PrismRenderMode;
 export 'src/rendering/prism_transition.dart'
     show PrismTransition, PrismTransitionStyle, PrismVisibility;
 export 'src/rendering/surface.dart' show PrismSurface;

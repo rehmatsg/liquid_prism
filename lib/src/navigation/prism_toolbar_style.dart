@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_glass.dart';
@@ -13,6 +14,10 @@ enum PrismToolbarSize {
   /// Uses bottom toolbar sizing.
   bottom,
 }
+
+/// Measured native gap between neighbouring toolbar capsules.
+@internal
+const double prismToolbarGroupSpacing = 12;
 
 /// Shared toolbar appearance, spacing, and back-button defaults.
 @immutable
@@ -40,6 +45,7 @@ class PrismToolbarStyle {
     this.groupSpacing,
     this.backIcon,
     this.closeIcon,
+    this.overflowIcon,
     this.backIconShift,
     this.backIconMirrors,
     this.showsBackHistory,
@@ -123,6 +129,9 @@ class PrismToolbarStyle {
   /// Custom glyph for `PrismBackButton` in close mode.
   final Widget? closeIcon;
 
+  /// Custom glyph for the overflow menu button.
+  final Widget? overflowIcon;
+
   /// Optical horizontal shift applied to the back glyph.
   final double? backIconShift;
 
@@ -155,6 +164,7 @@ class PrismToolbarStyle {
     double? groupSpacing,
     Widget? backIcon,
     Widget? closeIcon,
+    Widget? overflowIcon,
     double? backIconShift,
     bool? backIconMirrors,
     bool? showsBackHistory,
@@ -180,6 +190,7 @@ class PrismToolbarStyle {
     groupSpacing: groupSpacing ?? this.groupSpacing,
     backIcon: backIcon ?? this.backIcon,
     closeIcon: closeIcon ?? this.closeIcon,
+    overflowIcon: overflowIcon ?? this.overflowIcon,
     backIconShift: backIconShift ?? this.backIconShift,
     backIconMirrors: backIconMirrors ?? this.backIconMirrors,
     showsBackHistory: showsBackHistory ?? this.showsBackHistory,
@@ -217,6 +228,7 @@ class PrismToolbarStyle {
           groupSpacing: other.groupSpacing ?? groupSpacing,
           backIcon: other.backIcon ?? backIcon,
           closeIcon: other.closeIcon ?? closeIcon,
+          overflowIcon: other.overflowIcon ?? overflowIcon,
           backIconShift: other.backIconShift ?? backIconShift,
           backIconMirrors: other.backIconMirrors ?? backIconMirrors,
           showsBackHistory: other.showsBackHistory ?? showsBackHistory,
@@ -247,6 +259,7 @@ class PrismToolbarStyle {
           other.groupSpacing == groupSpacing &&
           other.backIcon == backIcon &&
           other.closeIcon == closeIcon &&
+          other.overflowIcon == overflowIcon &&
           other.backIconShift == backIconShift &&
           other.backIconMirrors == backIconMirrors &&
           other.showsBackHistory == showsBackHistory;
@@ -274,6 +287,7 @@ class PrismToolbarStyle {
     groupSpacing,
     backIcon,
     closeIcon,
+    overflowIcon,
     backIconShift,
     backIconMirrors,
     showsBackHistory,
