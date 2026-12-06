@@ -11,6 +11,7 @@ import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
+import 'package:liquid_prism/src/theme/foreground.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -117,7 +118,7 @@ class PrismSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = PrismTheme.colorsOf(context);
-    final accent = PrismTheme.tintOf(context);
+    final accent = prismAccentForeground(context);
     return ClipRect(
       child: Stack(
         fit: StackFit.expand,
@@ -256,12 +257,7 @@ class PrismSidebar extends StatelessWidget {
                           size: 22,
                           color: onSelected == null
                               ? colors.disabledLabel
-                              : selected
-                              ? accent
-                              : PrismColorResolver.of(context).maybe(
-                                      PrismTheme.of(context).foregroundColor,
-                                    ) ??
-                                    accent,
+                              : accent,
                         ),
                         child: PrismBadgedIcon(
                           badge: tab.badge,

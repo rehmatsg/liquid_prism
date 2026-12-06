@@ -12,6 +12,7 @@ import 'package:liquid_prism/src/menu/menu_region.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
+import 'package:liquid_prism/src/theme/foreground.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -282,9 +283,7 @@ class _PrismButtonState extends State<PrismButton> {
                   ? themedForeground ?? const Color(0xFFFFFFFF)
                   : widget.destructive
                   ? colors.red
-                  : themedForeground ??
-                        resolver.maybe(theme.foregroundColor) ??
-                        tint);
+                  : themedForeground ?? prismAccentForeground(context));
     final alignment = appearance.alignment ?? Alignment.center;
     final iconSize =
         appearance.iconSize ??
