@@ -6,6 +6,7 @@ import 'package:liquid_prism/src/controls/prism_form.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/controls/prism_text_field_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
+import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/rendering/chrome_material.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
@@ -44,7 +45,7 @@ class PrismTextField extends StatefulWidget {
     this.textAlign = TextAlign.start,
     this.prefix,
     this.suffix,
-    this.clearLabel = 'Clear text',
+    this.clearLabel,
     this.style,
   }) : assert(maxLines == null || maxLines > 0, 'maxLines must be positive.'),
        assert(minLines == null || minLines > 0, 'minLines must be positive.'),
@@ -142,8 +143,8 @@ class PrismTextField extends StatefulWidget {
   /// Widget after the editor, replacing the clear action.
   final Widget? suffix;
 
-  /// Accessible name for the clear action.
-  final String clearLabel;
+  /// Accessible name for the clear action; null uses [PrismLocalizations].
+  final String? clearLabel;
 
   /// Visual overrides merged over the text field theme.
   final PrismTextFieldStyle? style;
@@ -239,7 +240,9 @@ class _PrismTextFieldState extends State<PrismTextField> {
             _node.hasFocus &&
             _controller.text.isNotEmpty
         ? PrismPressable(
-            label: widget.clearLabel,
+            label:
+                widget.clearLabel ??
+                PrismLocalizations.of(context).clearTextButtonLabel,
             onPressed: _clear,
             child: Padding(
               padding: EdgeInsetsDirectional.only(

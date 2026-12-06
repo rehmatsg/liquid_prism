@@ -1231,7 +1231,7 @@ class _PrismTabBarState extends State<PrismTabBar>
       selected: committed,
       enabled: enabled,
       label: tab.label,
-      value: tab.badge?.semanticLabel,
+      value: tab.badge?.semanticLabelOf(context),
       excludeSemantics: true,
       onTap: enabled ? () => _commit(index) : null,
       onLongPress: enabled && widget.onLongPressed != null

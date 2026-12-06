@@ -229,7 +229,7 @@ void main() {
       expect(tester.getSize(glass), const Size(326, 48));
       final cancelGlass = find.byType(RawPrismSurface).last;
       final holdCancel = await tester.startGesture(
-        tester.getCenter(find.bySemanticsLabel('Cancel search')),
+        tester.getCenter(find.bySemanticsLabel('Cancel')),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
@@ -243,7 +243,7 @@ void main() {
       await tester.pump();
       await tester.testTextInput.receiveAction(TextInputAction.search);
       expect(submitted, 'Prism');
-      await tester.tap(find.bySemanticsLabel('Clear search'));
+      await tester.tap(find.bySemanticsLabel('Clear'));
       await tester.pumpAndSettle();
       expect(controller.text, isEmpty);
       expect(changes, ['Prism', '']);
@@ -251,7 +251,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(CupertinoTextField), 'PrismGlass');
       await tester.pump();
-      await tester.tap(find.bySemanticsLabel('Cancel search'));
+      await tester.tap(find.bySemanticsLabel('Cancel'));
       await tester.pumpAndSettle();
       expect(controller.text, isEmpty);
       expect(node.hasFocus, isFalse);
@@ -329,7 +329,7 @@ void main() {
       );
       node.requestFocus();
       await tester.pump();
-      expect(find.bySemanticsLabel('Cancel search'), findsNothing);
+      expect(find.bySemanticsLabel('Cancel'), findsNothing);
       expect(
         tester.getSize(find.byType(RawPrismSurface)).height,
         greaterThan(48),
@@ -453,7 +453,7 @@ void main() {
     );
     node.requestFocus();
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('Cancel search'));
+    await tester.tap(find.bySemanticsLabel('Cancel'));
     await tester.pumpAndSettle();
     expect(cancelled, 1);
     expect(outside, 0);
@@ -493,11 +493,11 @@ void main() {
       loading = true;
       await tester.pumpWidget(field());
       expect(find.byKey(const ValueKey('spinner')), findsOneWidget);
-      expect(find.bySemanticsLabel('Clear search'), findsNothing);
+      expect(find.bySemanticsLabel('Clear'), findsNothing);
 
       loading = false;
       await tester.pumpWidget(field());
-      await tester.tap(find.bySemanticsLabel('Clear search'));
+      await tester.tap(find.bySemanticsLabel('Clear'));
       await tester.pump();
       expect(controller.text, isEmpty);
       expect(changes, ['Prism', '']);
@@ -506,7 +506,7 @@ void main() {
       controller.text = 'PrismGlass';
       await tester.pumpWidget(field(suffix: const Text('Direct')));
       expect(find.text('Direct'), findsOneWidget);
-      expect(find.bySemanticsLabel('Clear search'), findsNothing);
+      expect(find.bySemanticsLabel('Clear'), findsNothing);
     },
   );
   testWidgets('search focus callback ignores rebuilds and node swaps', (

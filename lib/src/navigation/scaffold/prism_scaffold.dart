@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
+import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_elements.dart';
@@ -49,6 +50,7 @@ class PrismScaffold extends StatefulWidget {
     this.scrollController,
     this.onRefresh,
     this.refreshController,
+    this.refreshingAnnouncement,
     this.bottomBar,
     this.scrollDepth = 0,
     this.title,
@@ -61,12 +63,15 @@ class PrismScaffold extends StatefulWidget {
     this.leading,
     this.automaticallyImplyLeading = true,
     this.toolbar = const [],
+    this.overflowLabel,
     this.trailing,
     this.accessory,
     this.tabBar,
     this.placement,
     this.backgroundColor,
     this.tabBarPlacement = PrismTabBarPlacement.automatic,
+    this.showSidebarLabel,
+    this.hideSidebarLabel,
     this.resizeToAvoidBottomInset = true,
     this.scrollEdge = true,
     this.scrollEdgeStyle,
@@ -98,6 +103,9 @@ class PrismScaffold extends StatefulWidget {
 
   /// Borrowed controller for programmatic refresh.
   final PrismRefreshController? refreshController;
+
+  /// Announced while refreshing; null uses [PrismLocalizations].
+  final String? refreshingAnnouncement;
 
   /// Additional floating bottom chrome.
   final Widget? bottomBar;
@@ -138,6 +146,9 @@ class PrismScaffold extends StatefulWidget {
   /// Toolbar content assigned to scaffold regions.
   final List<PrismToolbarContent> toolbar;
 
+  /// Name of the rail's overflow menu; null uses [PrismLocalizations].
+  final String? overflowLabel;
+
   /// Additional trailing navigation content.
   final Widget? trailing;
 
@@ -158,6 +169,12 @@ class PrismScaffold extends StatefulWidget {
 
   /// Preferred tab dock or sidebar placement.
   final PrismTabBarPlacement tabBarPlacement;
+
+  /// Name of the show-sidebar toggle; null uses [PrismLocalizations].
+  final String? showSidebarLabel;
+
+  /// Name of the hide-sidebar toggle; null uses [PrismLocalizations].
+  final String? hideSidebarLabel;
 
   /// Whether navigation scroll-edge effects are enabled.
   final bool scrollEdge;
@@ -198,24 +215,26 @@ class PrismScaffold extends StatefulWidget {
   @override
   State<PrismScaffold> createState() => _PrismScaffoldState();
 
-  static PrismToolbarItem _overflow(List<PrismToolbarItem> actions) =>
-      PrismToolbarItem.menu(
-        icon: const _Ellipsis(),
-        label: 'More',
-        menu: PrismMenu(
-          children: [
-            for (final item in actions)
-              if (item.menu case final menu?)
-                PrismSubmenu(title: item.label, children: menu.children)
-              else
-                PrismMenuAction<void>(
-                  title: item.label,
-                  enabled: item.onPressed != null,
-                  onSelected: () => item.onPressed?.call(),
-                ),
-          ],
-        ),
-      );
+  static PrismToolbarItem _overflow(
+    List<PrismToolbarItem> actions,
+    String label,
+  ) => PrismToolbarItem.menu(
+    icon: const _Ellipsis(),
+    label: label,
+    menu: PrismMenu(
+      children: [
+        for (final item in actions)
+          if (item.menu case final menu?)
+            PrismSubmenu(title: item.label, children: menu.children)
+          else
+            PrismMenuAction<void>(
+              title: item.label,
+              enabled: item.onPressed != null,
+              onSelected: () => item.onPressed?.call(),
+            ),
+      ],
+    ),
+  );
 }
 
 class _PrismScaffoldState extends State<PrismScaffold>
@@ -1275,7 +1294,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
                     materializeScale: NativeSidebar.toggleEntryScale,
                   ),
                   child: SidebarToggle(
-                    label: 'Show sidebar',
+                    label:
+                        widget.showSidebarLabel ??
+                        PrismLocalizations.of(context).showSidebarButtonLabel,
                     onPressed: () => _setSidebarHidden(false),
                   ),
                 ),
@@ -1290,6 +1311,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                     child: PrismSidebar(
                       tabBar: sidebarTabs,
                       top: top,
+                      hideLabel: widget.hideSidebarLabel,
                       onHide: () => _setSidebarHidden(true),
                     ),
                   ),
@@ -1433,6 +1455,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
             key: _refreshKey,
             onRefresh: widget.onRefresh,
             controller: widget.refreshController,
+            announcement: widget.refreshingAnnouncement,
             belowHeader:
                 !swaps && (inlineTitle != null || widget.accessory != null),
             headerBoundary: _refreshBoundary,
@@ -1511,7 +1534,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
         continue;
       }
       if (!inserted && entry.items.any((item) => item.child == null)) {
-        result.add(PrismScaffold._overflow(actions));
+        result.add(
+          PrismScaffold._overflow(
+            actions,
+            widget.overflowLabel ??
+                PrismLocalizations.of(context).moreButtonLabel,
+          ),
+        );
         inserted = true;
       }
       final custom = entry.items.where((item) => item.child != null).toList();

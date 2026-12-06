@@ -2,13 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_colors.dart';
+import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
 /// Badge indicator displayed on a tab or toolbar item.
 @immutable
 final class PrismBadge {
   /// Creates a compact activity dot badge.
-  const new dot({this.semanticLabel = 'New activity'})
+  const new dot({this.semanticLabel})
     : count = null,
       overflow = null,
       label = null;
@@ -35,8 +36,8 @@ final class PrismBadge {
   /// Custom text label, if constructed with [PrismBadge.text].
   final String? label;
 
-  /// Accessible announcement for this badge.
-  final String semanticLabel;
+  /// Accessible announcement; null on a dot uses [PrismLocalizations].
+  final String? semanticLabel;
 
   /// Rendered badge text, or null for [PrismBadge.dot].
   String? get text {
@@ -69,6 +70,12 @@ final class PrismBadge {
 
   @override
   int get hashCode => Object.hash(count, overflow, label, semanticLabel);
+}
+
+@internal
+extension PrismBadgeSemantics on PrismBadge {
+  String semanticLabelOf(BuildContext context) =>
+      semanticLabel ?? PrismLocalizations.of(context).newActivityBadgeLabel;
 }
 
 @internal

@@ -15,7 +15,7 @@ void main() {
   ) async {
     await tester.pumpWidget(app(const PrismSearchField()));
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Cancel search'), findsNothing);
+    expect(find.bySemanticsLabel('Cancel'), findsNothing);
   });
 
   testWidgets('always: an unfocused field shows cancel, which closes', (
@@ -36,7 +36,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final cancel = find.bySemanticsLabel('Cancel search');
+    final cancel = find.bySemanticsLabel('Cancel');
     expect(cancel, findsOneWidget);
     await tester.tap(cancel);
     await tester.pumpAndSettle();
@@ -52,7 +52,7 @@ void main() {
       );
       await tester.pumpWidget(app(const PrismSearchField(), theme: always));
       await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel('Cancel search'), findsOneWidget);
+      expect(find.bySemanticsLabel('Cancel'), findsOneWidget);
 
       await tester.pumpWidget(
         app(
@@ -65,7 +65,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel('Cancel search'), findsNothing);
+      expect(find.bySemanticsLabel('Cancel'), findsNothing);
 
       await tester.pumpWidget(
         app(
@@ -78,7 +78,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel('Cancel search'), findsNothing);
+      expect(find.bySemanticsLabel('Cancel'), findsNothing);
     },
   );
 }

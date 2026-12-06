@@ -39,6 +39,8 @@ export 'src/core/prism_glass.dart'
     show PrismGlass, PrismGlassVariant, PrismShape;
 export 'src/core/prism_haptics.dart'
     show PrismHapticComponent, PrismHapticEvent, PrismHapticKind, PrismHaptics;
+export 'src/core/prism_localizations.dart'
+    show PrismDefaultLocalizations, PrismLocalizations;
 export 'src/core/prism_motion.dart'
     show PrismControlMotion, PrismMotion, PrismSpring;
 export 'src/core/prism_platform.dart' show PrismOSVersion, PrismPlatform;

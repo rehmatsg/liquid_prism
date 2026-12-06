@@ -53,8 +53,7 @@ Future<void> main() async {
             }
           }
           if (widget is PrismPressable &&
-              (widget.label == 'Clear search' ||
-                  widget.label == 'Cancel search')) {
+              (widget.label == 'Clear' || widget.label == 'Cancel')) {
             final box = element.findRenderObject() as RenderBox;
             final a = box.localToGlobal(Offset.zero),
                 b = box.localToGlobal(box.size.bottomRight(Offset.zero));
