@@ -9,7 +9,7 @@ import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
-import 'package:liquid_prism/src/menu/menus.dart';
+import 'package:liquid_prism/src/menu/menu_region.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
@@ -900,6 +900,20 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
           child: icon,
         );
 
+  Widget _menuOwner(
+    PrismToolbarItem item,
+    Widget Function(VoidCallback? onPressed) pressable,
+  ) {
+    final menu = item.menu;
+    if (menu == null) return pressable(item.onPressed);
+    return PrismMenuRegion.builder(
+      menu: menu,
+      anchor: .triggerRect,
+      onSelected: item.onMenuSelected,
+      builder: (_, show) => pressable(item.isEnabled ? show : null),
+    );
+  }
+
   Widget _action(
     _ToolbarEntry entry,
     double left,
@@ -927,26 +941,15 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
               child: Center(child: item.child),
             ),
           )
-        : Builder(
-            builder: (actionContext) => PrismPressable.glass(
+        : _menuOwner(
+            item,
+            (onPressed) => PrismPressable.glass(
               label: item.badge == null
                   ? item.label
                   : '${item.label}, ${item.badge!.semanticLabel}',
               selected: item.selected,
               motion: appearance.motion,
-              onPressed: item.menu == null
-                  ? item.onPressed
-                  : !item.isEnabled
-                  ? null
-                  : () async {
-                      final result = await prismMenus.show<Object?>(
-                        context: actionContext,
-                        menu: item.menu!,
-                      );
-                      if (actionContext.mounted) {
-                        item.onMenuSelected?.call(result);
-                      }
-                    },
+              onPressed: onPressed,
               child: Builder(
                 builder: (context) {
                   final press = PrismPressFeedback.of(context);

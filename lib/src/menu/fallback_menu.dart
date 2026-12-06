@@ -10,6 +10,8 @@ import 'package:material_ui/material_ui.dart';
 final class FallbackMenu {
   new _();
 
+  static ({BuildContext owner, Route<Object?> route})? _open;
+
   /// Presents a menu and completes with the first selected value on dismissal.
   static Future<Object?> show(
     BuildContext context,
@@ -28,6 +30,16 @@ final class FallbackMenu {
       context,
       (host) => _present(context, host, menu, position),
     );
+  }
+
+  /// Closes the open popup if [owner] opened it.
+  static void dismissFor(BuildContext owner) {
+    final open = _open;
+    if (open == null || open.owner != owner) return;
+    _open = null;
+    scheduleMicrotask(() {
+      if (open.route.isActive) open.route.navigator!.removeRoute(open.route);
+    });
   }
 
   static RelativeRect _position(BuildContext context, PrismMenuAnchor anchor) {
@@ -57,10 +69,14 @@ final class FallbackMenu {
     if (items.isEmpty || !caller.mounted || !host.mounted) return null;
     final selected = await showMenu<Object?>(
       context: host,
-      position: position,
+      positionBuilder: (context, _) {
+        _open = (owner: caller, route: ModalRoute.of(context)!);
+        return position;
+      },
       items: items,
       useRootNavigator: true,
     );
+    if (_open?.owner == caller) _open = null;
     switch (selected) {
       case _SubmenuJump(:final submenu):
         if (!caller.mounted || !host.mounted) return null;

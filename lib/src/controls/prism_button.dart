@@ -8,7 +8,7 @@ import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
-import 'package:liquid_prism/src/menu/menus.dart';
+import 'package:liquid_prism/src/menu/menu_region.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
@@ -246,19 +246,9 @@ class _PrismButtonState extends State<PrismButton> {
     final enabled =
         widget.enabled && (menu != null || widget.onPressed != null);
     final loading = _loading;
-    final activate = !enabled
-        ? null
-        : menu == null
-        ? _activate
-        : () async {
-            final result = await prismMenus.show<Object?>(
-              context: context,
-              menu: menu,
-            );
-            if (context.mounted) widget.onMenuSelected?.call(result);
-          };
-    final action = activate == null || !loading ? activate : _ignore;
-    final longPress = activate == null || loading || widget.onLongPress == null
+    VoidCallback? action(VoidCallback activate) =>
+        !enabled ? null : (loading ? _ignore : activate);
+    final longPress = !enabled || loading || widget.onLongPress == null
         ? null
         : () {
             dispatchPrismHaptic(
@@ -326,11 +316,14 @@ class _PrismButtonState extends State<PrismButton> {
       ],
     );
 
-    Widget button([double? fillWidth]) => PrismPressable.glass(
+    Widget button(
+      VoidCallback? onPressed, [
+      double? fillWidth,
+    ]) => PrismPressable.glass(
       label: widget.semanticLabel ?? widget.label,
       motion: appearance.motion,
       selected: widget.selected,
-      onPressed: action,
+      onPressed: onPressed,
       onLongPress: longPress,
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
@@ -386,10 +379,21 @@ class _PrismButtonState extends State<PrismButton> {
         ),
       ),
     );
-    if (appearance.sizing != PrismButtonSizing.fill) return button();
-    return LayoutBuilder(
-      builder: (context, constraints) =>
-          button(constraints.hasBoundedWidth ? constraints.maxWidth : null),
+    Widget sized(VoidCallback? onPressed) =>
+        appearance.sizing != PrismButtonSizing.fill
+        ? button(onPressed)
+        : LayoutBuilder(
+            builder: (context, constraints) => button(
+              onPressed,
+              constraints.hasBoundedWidth ? constraints.maxWidth : null,
+            ),
+          );
+    if (menu == null) return sized(action(_activate));
+    return PrismMenuRegion.builder(
+      menu: menu,
+      anchor: .triggerRect,
+      onSelected: widget.onMenuSelected,
+      builder: (_, show) => sized(action(show)),
     );
   }
 

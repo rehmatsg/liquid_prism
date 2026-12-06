@@ -81,7 +81,7 @@ final class PrismMenuEngine {
     final platformIsIOS =
         (debugTargetPlatformOverride ?? defaultTargetPlatform) == .iOS;
     if (_nativeSupported && platformIsIOS) {
-      final session = _prepare(menu);
+      final session = _prepare(menu, context);
       session.wireMenu['appearance'] = appearance;
       _current = session;
       var accepted = false;
@@ -109,6 +109,12 @@ final class PrismMenuEngine {
     try {
       await PrismMenuPlatform.instance.dismiss();
     } on Object catch (_) {}
+  }
+
+  /// Dismisses the menu opened for [owner], leaving other owners' menus open.
+  void dismissFor(BuildContext owner) {
+    if (_current?.owner == owner) unawaited(dismiss());
+    FallbackMenu.dismissFor(owner);
   }
 
   void _finishCurrent(Object? value) {
@@ -139,8 +145,8 @@ final class PrismMenuEngine {
     }
   }
 
-  _MenuSession _prepare(PrismMenu menu) {
-    final session = _MenuSession(menuId: MenuIds.mint());
+  _MenuSession _prepare(PrismMenu menu, BuildContext owner) {
+    final session = _MenuSession(menuId: MenuIds.mint(), owner: owner);
     final wireMenu = menu.toMap((e) => _serialize(e, session));
     session.wireMenu = wireMenu;
     return session;
@@ -192,9 +198,10 @@ final class PrismMenuEngine {
 }
 
 final class _MenuSession {
-  new({required this.menuId});
+  new({required this.menuId, required this.owner});
 
   final String menuId;
+  final BuildContext owner;
   final Completer<Object?> result = Completer<Object?>();
   final Map<String, PrismMenuAction<Object?>> actions = {};
   final Map<String, FutureOr<List<PrismMenuElement>> Function()> deferred = {};

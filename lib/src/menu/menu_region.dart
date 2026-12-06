@@ -90,6 +90,12 @@ class _PrismMenuRegionState extends State<PrismMenuRegion> {
     if (mounted) widget.onSelected?.call(selected);
   }
 
+  @override
+  void dispose() {
+    PrismMenuEngine.instance.dismissFor(context);
+    super.dispose();
+  }
+
   PrismMenuAnchor _rectAnchor() {
     final box = context.findRenderObject();
     if (box is RenderBox && box.hasSize) {

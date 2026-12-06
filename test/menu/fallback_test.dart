@@ -549,6 +549,38 @@ void main() {
     await t.pumpAndSettle();
     expect(selected, isNull);
   });
+
+  testWidgets('removing the region closes its fallback popup', (t) async {
+    final showRegion = ValueNotifier(true);
+    addTearDown(showRegion.dispose);
+    var reported = false;
+    await t.pumpWidget(
+      app(
+        ValueListenableBuilder(
+          valueListenable: showRegion,
+          builder: (_, visible, _) => visible
+              ? PrismMenuRegion(
+                  menu: const PrismMenu(
+                    children: [PrismMenuAction<Object?>(title: 'Owned')],
+                  ),
+                  onSelected: (_) => reported = true,
+                  child: const Text('open'),
+                )
+              : const SizedBox(),
+        ),
+      ),
+    );
+
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    expect(find.text('Owned'), findsOneWidget);
+    showRegion.value = false;
+    await t.pumpAndSettle();
+    expect(find.text('Owned'), findsNothing);
+    expect(Navigator.of(t.element(find.byType(Scaffold))).canPop(), isFalse);
+    expect(reported, isFalse);
+    expect(t.takeException(), isNull);
+  });
 }
 
 final class _CustomMaterialLocalizations extends DefaultMaterialLocalizations {

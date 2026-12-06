@@ -44,10 +44,10 @@ PrismToolbar.group(
 
 ## Triggers & imperative presentation
 
-- `PrismButton.menu` and `PrismToolbarItem.menu` own activation and anchor the popup to the button or toolbar item bounds.
-- `PrismMenuRegion` wraps a custom visual that is not already a control, such as an icon, image or card, for tap or long-press menus (`PrismMenuTrigger.tap` / `PrismMenuTrigger.longPress`, anchored to `PrismMenuAnchorMode.triggerRect` or `PrismMenuAnchorMode.tapPoint`). The region owns the gesture and becomes one accessible element labelled by its child: a button for a tap trigger, or an element with a long-press action for a long-press trigger. Give an icon or image child a semantic label. The region keeps the visual's size, so make the visual at least 44 pt square.
+- `PrismButton.menu` and `PrismToolbarItem.menu` own activation and anchor the popup to the button or toolbar item bounds. They are built on `PrismMenuRegion.builder` and close their menu the same way when removed.
+- `PrismMenuRegion` wraps a custom visual that is not already a control, such as an icon, image or card, for tap or long-press menus (`PrismMenuTrigger.tap` / `PrismMenuTrigger.longPress`, anchored to `PrismMenuAnchorMode.triggerRect` or `PrismMenuAnchorMode.tapPoint`). The region owns the gesture and becomes one accessible element labelled by its child: a button for a tap trigger, or an element with a long-press action for a long-press trigger. Give an icon or image child a semantic label. The region keeps the visual's size, so make the visual at least 44 pt square. A menu a region opened closes when the region is removed.
 - `PrismMenuRegion.builder` provides a `show` callback for triggers that already own their gesture recognizer. Use it for a control, such as a button whose long press opens a menu: `PrismButton(onPressed: ..., onLongPress: show)` keeps the tap action, and the button stays the only accessible element. For a button that opens a menu on tap, use `PrismButton.menu`.
-- `prismMenus.show(context: ..., menu: ...)` and `prismMenus.showAt(position, context: ..., menu: ...)` present imperatively and complete with the selected action's value (or null on dismissal).
+- `prismMenus.show(context: ..., menu: ...)` and `prismMenus.showAt(position, context: ..., menu: ...)` present imperatively and complete with the selected action's value (or null on dismissal). They do not close when `context` unmounts; use `PrismMenuRegion.builder` for a menu that should belong to a widget.
 
 ## Menu elements & icons
 
