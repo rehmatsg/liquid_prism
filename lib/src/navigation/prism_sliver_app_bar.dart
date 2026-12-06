@@ -613,16 +613,7 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
   }
 
   Widget _header(Widget child, TextStyle style, {required bool large}) {
-    final text = Semantics(
-      header: true,
-      headingLevel: 1,
-      child: DefaultTextStyle(
-        style: style,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        child: child,
-      ),
-    );
+    final text = prismNavigationHeading(child, style);
     final swaps = _d.expandedTitle != null;
     final minimizes = switch (_d.navigation.minimizationBehavior) {
       PrismMinimizationBehavior.onScrollDown ||

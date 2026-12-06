@@ -969,16 +969,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         sharedTitle ? KeyedSubtree(key: _sharedTitleKey, child: child) : child;
     final titleBlur = PrismTheme.of(context).transition?.contentBlur ?? 4;
     Widget header(Widget child, TextStyle style, {required bool large}) {
-      final Widget text = Semantics(
-        header: true,
-        headingLevel: 1,
-        child: DefaultTextStyle(
-          style: style,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          child: child,
-        ),
-      );
+      final text = prismNavigationHeading(child, style);
       if (!swaps && !minimizes) return text;
       return AnimatedBuilder(
         animation: Listenable.merge([

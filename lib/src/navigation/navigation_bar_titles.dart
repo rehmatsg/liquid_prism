@@ -90,6 +90,18 @@ TextStyle prismNavigationSubtitleTypography(
 ).merge(override);
 
 @internal
+Widget prismNavigationHeading(Widget child, TextStyle style) => Semantics(
+  header: true,
+  headingLevel: 1,
+  child: DefaultTextStyle(
+    style: style,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    child: child,
+  ),
+);
+
+@internal
 Widget prismNavigationTitleSlot({
   required Listenable motion,
   required bool Function() visible,
