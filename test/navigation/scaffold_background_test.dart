@@ -125,6 +125,49 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
 
+  testWidgets(
+    'a sheet scaffold paints the elevated system background: white in light, '
+    '#1C1C1E in dark',
+    (tester) async {
+      phone(tester);
+      for (final (brightness, expected) in [
+        (Brightness.light, const Color(0xFFFFFFFF)),
+        (Brightness.dark, const Color(0xFF1C1C1E)),
+      ]) {
+        await tester.pumpWidget(
+          CupertinoApp(
+            debugShowCheckedModeBanner: false,
+            theme: CupertinoThemeData(brightness: brightness),
+            home: const SizedBox.expand(),
+          ),
+        );
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .push(
+              CupertinoSheetRoute<void>(
+                scrollableBuilder: (context, controller) => PrismScaffold(
+                  key: const Key('sheet'),
+                  sheet: true,
+                  title: const Text('Sheet'),
+                  scrollController: controller,
+                  slivers: const [
+                    SliverToBoxAdapter(child: SizedBox(height: 2000)),
+                  ],
+                ),
+              ),
+            );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('sheet')),
+          paints..rect(color: expected),
+          reason: '$brightness',
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   testWidgets('switching to a transparent background keeps the body mounted', (
     tester,
   ) async {

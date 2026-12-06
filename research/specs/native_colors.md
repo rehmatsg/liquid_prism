@@ -40,7 +40,9 @@ use the package. The shipped fixture keeps the relevant values reviewable.
 `measured.palette` record of [the defaults packet](native_defaults_spec.json):
 `UIColor.systemBackgroundColor` and `systemGroupedBackgroundColor` resolved for
 the base (non-elevated) level, white and `#F2F2F7` in light and black for both
-in dark. The elevated dark variants used in sheets were not measured.
+in dark. The elevated dark variant used in sheets was not measured: `PrismScaffold`
+uses `#1C1C1E` there, the measured dark `secondarySystemGroupedBackground`, until
+it is.
 
 ## Limits
 

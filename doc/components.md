@@ -729,7 +729,9 @@ content painted by that effect.
 Like a native page, a `PrismScaffold` is opaque: it paints
 `PrismColors.systemBackground` (white, or black in dark appearance) behind the
 body, so the previous route does not show through during a push, and its scroll
-edges fade toward the same color. `backgroundColor`, then
+edges fade toward the same color. On an elevated surface, such as a
+`CupertinoSheetRoute`, which paints no surface of its own, dark appearance uses
+the elevated `#1C1C1E` instead. `backgroundColor`, then
 `PrismScaffoldStyle.backgroundColor` (through `style` or the theme's
 `scaffold`), replace it; pass `PrismColors.systemGroupedBackground` behind
 form sections. A fully transparent color, such as `Color(0x00000000)`, paints

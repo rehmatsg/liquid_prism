@@ -287,7 +287,7 @@ haptics flags. Scaffold titles resolve `navigationBarStyle` above theme
 | `controlRowHeight`, `contentPadding`, `largeTitleExtent` | 44 for standard bars or 58 for the Duo title row / zero / measured typography |
 | `PrismScaffoldStyle.tabBarMargin`, `tabBarMaxWidth`, `tabBarAlignment` | Bottom horizontal 24, native bottom gap; explicit top/side 12 all around / 440 / center |
 | `bottomBarMargin`, `bottomBarMaxWidth`, `bottomBarAlignment` | Native bottom gap or 8 above tabs / unbounded / center |
-| `backgroundColor` | `PrismColors.systemBackground`; the widget's `backgroundColor` wins; fully transparent paints nothing |
+| `backgroundColor` | `PrismColors.systemBackground`, `#1C1C1E` in dark on an elevated surface such as a sheet; the widget's `backgroundColor` wins; fully transparent paints nothing |
 | `systemOverlayStyle`, `setsSystemOverlayStyle` | Status bar content follows `PrismTheme.brightnessOf` on the outermost scaffold / true |
 
 Alignment uses the dock's cross axis. Directional insets/alignment follow RTL.

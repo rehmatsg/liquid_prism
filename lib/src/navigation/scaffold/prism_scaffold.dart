@@ -166,8 +166,8 @@ class PrismScaffold extends StatefulWidget {
   /// Scaffold region that receives this content.
   final PrismChromePlacement? placement;
 
-  /// Page fill and scroll-edge fade color; null uses the style, then
-  /// [PrismColors.systemBackground]. Fully transparent paints nothing.
+  /// Page fill and scroll-edge fade color; null uses the style, then the
+  /// system background. Fully transparent paints nothing.
   final Color? backgroundColor;
 
   /// Preferred tab dock or sidebar placement.
@@ -795,10 +795,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
           (inlineTitle != null || expandedTitle != null),
     );
     final colors = PrismColors.of(context);
-    final background = PrismColorResolver.of(context)(
+    final resolver = PrismColorResolver.of(context);
+    final background = resolver(
       widget.backgroundColor ??
           scaffoldStyle.backgroundColor ??
-          colors.systemBackground,
+          (resolver.dark && resolver.elevated
+              ? _elevatedDarkSystemBackground
+              : colors.systemBackground),
     );
     final fill = background.a == 0 ? null : background;
     final hasSubtitle = widget.subtitle != null;
@@ -1592,6 +1595,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
       child: page,
     );
   }
+
+  static const _elevatedDarkSystemBackground = Color(0xFF1C1C1E);
 
   static SystemUiOverlayStyle _statusBarStyle(Brightness page) =>
       SystemUiOverlayStyle(
