@@ -82,9 +82,14 @@ backspace at the start selects then deletes the last token, chips carry a
 Delete semantics action, clear and cancel remove tokens too, and
 `onTokenRemoved` reports removals. iOS software keyboards do not report a
 backspace at the start of the text, so do not rely on it as the only way out.
+`PrismSearchField(minimized: true)` rests as a 48-point toolbar search button
+that expands into the focused field on tap and shrinks back on cancel; give it
+a bounded slot such as `Expanded(child: Align(alignment:
+AlignmentDirectional.centerEnd, child: ...))` and do not wrap it in another
+button or gesture detector.
 
-Prism's own spoken strings (back, close, search placeholder, clear, cancel,
-search token delete, overflow, sidebar toggles, refresh announcement, dot badge) come from
+Prism's own spoken strings (back, close, search placeholder and button, clear,
+cancel, search token delete, overflow, sidebar toggles, refresh announcement, dot badge) come from
 `PrismLocalizations`. With no setup the back, search, clear and cancel strings
 follow Flutter's `CupertinoLocalizations` and the rest are English. Override one
 string with its widget parameter (`PrismBackButton.label`,
