@@ -23,7 +23,6 @@ import 'package:liquid_prism/src/rendering/edge_blur.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 @internal
-@immutable
 final class PrismColorResolver {
   const new({
     this.dark = false,
