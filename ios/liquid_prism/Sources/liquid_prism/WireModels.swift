@@ -42,25 +42,6 @@ extension MenuIcon {
 }
 
 
-extension MenuAnchor {
-  init?(wire value: Any?) {
-    guard let map = value as? [String: Any],
-          let type = map["type"] as? String else { return nil }
-    switch type {
-    case "point":
-      guard let x = map.cgFloat("x"), let y = map.cgFloat("y") else { return nil }
-      self = .point(CGPoint(x: x, y: y))
-    case "rect":
-      guard let x = map.cgFloat("x"), let y = map.cgFloat("y"),
-            let w = map.cgFloat("width"), let h = map.cgFloat("height") else { return nil }
-      self = .rect(CGRect(x: x, y: y, width: w, height: h))
-    default:
-      return nil
-    }
-  }
-}
-
-
 extension MenuOptions {
   init(wire map: [String: Any]) {
     self.init(

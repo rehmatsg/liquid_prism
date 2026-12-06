@@ -97,7 +97,11 @@ own picker without hearing from it again. Off iOS the bridge is never called.
 
 ## Native tests
 
-The root `Package.swift` hosts unit tests for the Flutter-free UIKit core:
+The root `Package.swift` hosts unit tests for the Flutter-free UIKit core. Its
+target lists its sources by name: every file under
+`ios/liquid_prism/Sources/liquid_prism/` that does not import Flutter belongs
+in that list, so keep wire decoding that tests need (such as `WireDecoding.swift`)
+free of Flutter types and leave only the channel glue in Flutter files.
 
 ```sh
 xcodebuild test -scheme liquid_prism-Package \
