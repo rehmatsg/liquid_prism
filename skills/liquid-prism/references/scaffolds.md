@@ -32,7 +32,10 @@ PrismScaffold(
 )
 ```
 
-Do not add a second top/bottom safe-area padding around managed slivers. With
+Do not add a second top/bottom safe-area padding around managed slivers. They
+apply the insets and remove them from the `MediaQuery` their content sees, so a
+nested scroll view inside a sliver needs no `padding: EdgeInsets.zero`;
+`PrismSliverEdgeToEdge` content keeps only the side insets. With
 `body`, a `ListView`/`GridView` without explicit padding consumes the supplied
 padding automatically. Explicit padding replaces that behavior; a custom scroll
 view must apply the supplied insets itself, from a context **inside** the body.
@@ -135,6 +138,8 @@ Use `title` for the compact title and `largeTitle` for the expanded title. Use
 A custom header uses its measured extent; do not assume a large-title reveal
 threshold controls it. Keep interactive titles in the title slot, with a single
 accessible activation owner, rather than moving them to `leading` for tap support.
+For a title that opens a menu, pass `titleMenu` and `onTitleMenuSelected` instead
+of wrapping the title in `PrismMenuRegion` and drawing a chevron.
 
 `PrismNavigationBarStyle` controls alignment and minimization. Exercise pinned,
 scroll-away and reveal-on-scroll-up with an accessory present: the accessory

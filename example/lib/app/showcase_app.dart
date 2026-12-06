@@ -74,7 +74,6 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
               data: PrismThemeData(
                 brightness: brightness,
                 tint: tint,
-                foregroundColor: colors.label,
                 glass: _settings.glass,
                 glassTint: _settings.glassTint,
                 tabBar: PrismTabBarStyle(

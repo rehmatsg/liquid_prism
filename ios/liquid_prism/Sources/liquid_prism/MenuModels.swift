@@ -35,7 +35,7 @@ public enum MenuElement {
     case (.submenu(let a), .submenu(let b)): return a == b
     case (.section(let a), .section(let b)): return a == b
     case (.divider, .divider): return true
-    case (.deferred(let a), .deferred(let b)): return a.id == b.id
+    case (.deferred(let a), .deferred(let b)): return a.id == b.id && a.subtitle == b.subtitle
     default: return false
     }
   }
@@ -46,10 +46,16 @@ extension MenuElement: Equatable {}
 /// A display-time content provider for a `.deferred` element.
 public struct MenuDeferred {
   public var id: String
+  public var subtitle: String?
   public var provider: @MainActor () async throws -> [MenuElement]
 
-  public init(id: String, provider: @escaping @MainActor () async throws -> [MenuElement]) {
+  public init(
+    id: String,
+    subtitle: String? = nil,
+    provider: @escaping @MainActor () async throws -> [MenuElement]
+  ) {
     self.id = id
+    self.subtitle = subtitle
     self.provider = provider
   }
 }
@@ -58,6 +64,7 @@ public struct MenuDeferred {
 public struct MenuAction: Equatable {
   public var id: String
   public var title: String
+  public var subtitle: String?
   public var image: MenuIcon?
   public var state: MenuElementState
   public var isDestructive: Bool
@@ -69,6 +76,7 @@ public struct MenuAction: Equatable {
   public init(
     id: String,
     title: String,
+    subtitle: String? = nil,
     image: MenuIcon? = nil,
     state: MenuElementState = .off,
     isDestructive: Bool = false,
@@ -79,6 +87,7 @@ public struct MenuAction: Equatable {
   ) {
     self.id = id
     self.title = title
+    self.subtitle = subtitle
     self.image = image
     self.state = state
     self.isDestructive = isDestructive
@@ -99,6 +108,7 @@ public enum MenuElementState: String, Equatable, Sendable {
 /// A menu specification for root menus, submenus, and inline sections.
 public struct MenuSpec {
   public var title: String
+  public var subtitle: String?
   public var image: MenuIcon?
   public var identifier: String?
   public var options: MenuOptions
@@ -107,6 +117,7 @@ public struct MenuSpec {
 
   public init(
     title: String = "",
+    subtitle: String? = nil,
     image: MenuIcon? = nil,
     identifier: String? = nil,
     options: MenuOptions = .init(),
@@ -114,6 +125,7 @@ public struct MenuSpec {
     children: [MenuElement] = []
   ) {
     self.title = title
+    self.subtitle = subtitle
     self.image = image
     self.identifier = identifier
     self.options = options
@@ -125,6 +137,7 @@ public struct MenuSpec {
 extension MenuSpec: Equatable {
   public static func == (lhs: MenuSpec, rhs: MenuSpec) -> Bool {
     lhs.title == rhs.title
+      && lhs.subtitle == rhs.subtitle
       && lhs.identifier == rhs.identifier
       && lhs.options == rhs.options
       && lhs.preferredElementSize == rhs.preferredElementSize
