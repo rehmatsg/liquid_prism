@@ -30,6 +30,12 @@ final _scenarios = <_Scenario>[
     _Scenario('none${dark ? '' : '-light'}', dark, () => const SizedBox()),
     _Scenario('free7${dark ? '' : '-light'}', dark, _free),
     _Scenario('chrome${dark ? '' : '-light'}', dark, () => const SizedBox()),
+    for (final enabled in [true, false])
+      _Scenario(
+        '${enabled ? 'controls' : 'disabled'}${dark ? '' : '-light'}',
+        dark,
+        () => _controls(enabled: enabled),
+      ),
   ],
   _Scenario('buttons8', true, () => _grid(8, 104, 48)),
   // Content painted between surfaces: each needs its own fill capture.
@@ -108,6 +114,34 @@ Widget _free() => Stack(
     ),
     Positioned(left: 140, top: 330, child: _glass(120, 52)),
   ],
+);
+
+/// Switches, a slider and both segmented variants, enabled or disabled.
+Widget _controls({required bool enabled}) => SafeArea(
+  child: Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+    child: Column(
+      spacing: 24,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 24,
+          children: [
+            PrismSwitch(value: true, onChanged: enabled ? (_) {} : null),
+            PrismSwitch(value: false, onChanged: enabled ? (_) {} : null),
+          ],
+        ),
+        PrismSlider(value: .4, onChanged: enabled ? (_) {} : null),
+        for (final variant in PrismSegmentedVariant.values)
+          PrismSegmentedControl<int>(
+            selectedValue: 1,
+            onValueChanged: enabled ? (_) {} : null,
+            style: PrismSegmentedStyle(variant: variant),
+            children: const {0: Text('One'), 1: Text('Two'), 2: Text('Three')},
+          ),
+      ],
+    ),
+  ),
 );
 
 class _Backdrop extends StatelessWidget {
