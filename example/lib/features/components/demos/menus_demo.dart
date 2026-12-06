@@ -36,6 +36,7 @@ class _MenusDemoState extends State<MenusDemo> {
       PrismMenuAction<String>(
         id: 'menu-idea',
         title: 'New Idea',
+        subtitle: '$_ideas so far',
         value: 'New Idea',
         icon: const PrismMenuSfSymbol('sparkles'),
         onSelected: () => setState(() => _ideas++),
@@ -43,6 +44,7 @@ class _MenusDemoState extends State<MenusDemo> {
       const PrismMenuDivider(),
       PrismSubmenu(
         title: 'Sort By',
+        subtitle: _sort,
         icon: const PrismMenuSfSymbol('arrow.up.arrow.down'),
         singleSelection: true,
         children: [

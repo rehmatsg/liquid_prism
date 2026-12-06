@@ -52,6 +52,7 @@ final class PrismMenuAction<T> extends PrismMenuElement {
     required this.title,
     this.id,
     this.value,
+    this.subtitle,
     this.icon,
     this.state = .off,
     this.destructive = false,
@@ -70,6 +71,9 @@ final class PrismMenuAction<T> extends PrismMenuElement {
 
   /// The row or menu header text.
   final String title;
+
+  /// The secondary line drawn under [title].
+  final String? subtitle;
 
   /// The leading menu image.
   final PrismMenuIcon? icon;
@@ -104,6 +108,7 @@ final class PrismMenuAction<T> extends PrismMenuElement {
           id == other.id &&
           value == other.value &&
           title == other.title &&
+          subtitle == other.subtitle &&
           icon == other.icon &&
           state == other.state &&
           destructive == other.destructive &&
@@ -120,6 +125,7 @@ final class PrismMenuAction<T> extends PrismMenuElement {
     id,
     value,
     title,
+    subtitle,
     icon,
     state,
     destructive,
@@ -136,6 +142,7 @@ final class PrismMenuAction<T> extends PrismMenuElement {
     'type': 'action',
     if (id != null) 'id': id,
     'title': title,
+    if (subtitle != null) 'subtitle': subtitle,
     if (icon != null) 'icon': icon!.toMap(),
     if (state != .off) 'state': state.name,
     if (destructive) 'destructive': true,
@@ -279,6 +286,7 @@ final class PrismSubmenu extends PrismMenuElement {
   /// Creates a PrismSubmenu.
   const new({
     required this.title,
+    this.subtitle,
     this.icon,
     this.children = const [],
     this.destructive = false,
@@ -288,6 +296,9 @@ final class PrismSubmenu extends PrismMenuElement {
 
   /// The row or menu header text.
   final String title;
+
+  /// The secondary line drawn under [title].
+  final String? subtitle;
 
   /// The leading menu image.
   final PrismMenuIcon? icon;
@@ -311,6 +322,7 @@ final class PrismSubmenu extends PrismMenuElement {
       (other is PrismSubmenu &&
           runtimeType == other.runtimeType &&
           title == other.title &&
+          subtitle == other.subtitle &&
           icon == other.icon &&
           listEquals(children, other.children) &&
           destructive == other.destructive &&
@@ -322,6 +334,7 @@ final class PrismSubmenu extends PrismMenuElement {
   int get hashCode => Object.hash(
     runtimeType,
     title,
+    subtitle,
     icon,
     Object.hashAll(children),
     destructive,
@@ -335,6 +348,7 @@ final class PrismSubmenu extends PrismMenuElement {
     'type': 'submenu',
     'menu': {
       'title': title,
+      if (subtitle != null) 'subtitle': subtitle,
       if (icon != null) 'image': icon!.toMap(),
       'elementSize': preferredElementSize.name,
       'options': {
@@ -360,10 +374,13 @@ final class PrismSubmenu extends PrismMenuElement {
 @immutable
 final class PrismMenuDeferred extends PrismMenuElement {
   /// Creates a PrismMenuDeferred.
-  const new({required this.loader, this.id});
+  const new({required this.loader, this.id, this.subtitle});
 
   /// The stable wire identifier, minted automatically when omitted.
   final String? id;
+
+  /// The secondary line under the native loading row.
+  final String? subtitle;
 
   /// Loads child elements when requested at display time.
   final FutureOr<List<PrismMenuElement>> Function() loader;
@@ -375,17 +392,19 @@ final class PrismMenuDeferred extends PrismMenuElement {
       (other is PrismMenuDeferred &&
           runtimeType == other.runtimeType &&
           id == other.id &&
+          subtitle == other.subtitle &&
           loader == other.loader);
 
   /// The hash of this value and its fields.
   @override
-  int get hashCode => Object.hash(runtimeType, id, loader);
+  int get hashCode => Object.hash(runtimeType, id, subtitle, loader);
 
   /// Serializes native wire fields.
   @override
   Map<String, Object?> toMap() => {
     'type': 'deferred',
     if (id != null) 'id': id,
+    if (subtitle != null) 'subtitle': subtitle,
   };
 
   @internal
