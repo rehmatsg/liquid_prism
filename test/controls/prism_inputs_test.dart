@@ -178,6 +178,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(value, isTrue);
     expect(impacts, ['HapticFeedbackType.lightImpact']);
+    Focus.of(tester.element(find.byType(ControlThumb))).requestFocus();
+    await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.end);
     await tester.pumpAndSettle();
     expect(impacts, hasLength(1), reason: 'An unchanged state is silent.');
@@ -266,9 +268,71 @@ void main() {
     final node = tester.getSemantics(find.bySemanticsLabel('Power'));
     expect(node.flagsCollection.isToggled, ui.Tristate.isFalse);
     accept = true;
+    Focus.of(tester.element(find.byType(ControlThumb))).requestFocus();
+    await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pumpAndSettle();
     expect(value, isTrue);
+  });
+
+  testWidgets('touching a control keeps text focus; Tab still reaches it', (
+    tester,
+  ) async {
+    final text = FocusNode();
+    final controller = TextEditingController();
+    addTearDown(text.dispose);
+    addTearDown(controller.dispose);
+    var on = false;
+    var level = .2;
+    var segment = 0;
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => host(
+          StatefulBuilder(
+            builder: (context, setState) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                EditableText(
+                  controller: controller,
+                  focusNode: text,
+                  style: const TextStyle(),
+                  cursorColor: const Color(0xFF000000),
+                  backgroundCursorColor: const Color(0xFF000000),
+                ),
+                PrismSwitch(
+                  value: on,
+                  onChanged: (next) => setState(() => on = next),
+                ),
+                PrismSlider(
+                  value: level,
+                  onChanged: (next) => setState(() => level = next),
+                ),
+                PrismSegmentedControl<int>(
+                  children: const {0: Text('A'), 1: Text('B')},
+                  selectedValue: segment,
+                  onValueChanged: (next) => setState(() => segment = next),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    text.requestFocus();
+    await tester.pump();
+    await tester.tap(find.byType(PrismSwitch));
+    await tester.tap(find.byType(PrismSlider));
+    await tester.tap(find.text('B'));
+    await tester.pumpAndSettle();
+    expect((on, level > .2, segment), (true, true, 1));
+    expect(text.hasPrimaryFocus, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(text.hasFocus, isFalse);
+    expect(on, isFalse);
   });
 
   testWidgets('slider updates a real range, snaps, cancels and clamps RTL', (
