@@ -8,7 +8,6 @@ import 'package:liquid_prism_example/shared/empty_state.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
 import 'package:liquid_prism_example/shared/page_scroll_view.dart';
 import 'package:liquid_prism_example/shared/search.dart';
-import 'package:liquid_prism_example/shared/showcase_route.dart';
 import 'package:liquid_prism_example/shared/symbol_tile.dart';
 
 /// The Components tab: every public component, searchable.
@@ -22,8 +21,7 @@ TabPage catalogueTab(BuildContext context, ScrollController controller) =>
 void openEntry(BuildContext context, ComponentEntry entry) {
   FocusManager.instance.primaryFocus?.unfocus();
   Navigator.of(context).push<void>(
-    showcaseRoute(
-      context,
+    CupertinoPageRoute(
       settings: RouteSettings(name: '/components/${entry.id}'),
       builder: entry.builder,
     ),

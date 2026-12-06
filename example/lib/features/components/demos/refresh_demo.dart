@@ -5,7 +5,6 @@ import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/features/components/pages/refresh_pages.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
-import 'package:liquid_prism_example/shared/showcase_route.dart';
 
 /// Pull to refresh: from a pull or from code, succeeding or failing.
 class RefreshDemo extends StatefulWidget {
@@ -38,7 +37,7 @@ class _RefreshDemoState extends State<RefreshDemo> {
 
   void _open(Widget page) =>
       Navigator.of(context)
-          .push<void>(showcaseRoute(context, builder: (_) => page));
+          .push<void>(CupertinoPageRoute(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {

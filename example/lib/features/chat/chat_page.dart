@@ -13,7 +13,6 @@ import 'package:liquid_prism_example/features/chats/conversation_menu.dart';
 import 'package:liquid_prism_example/shared/avatar.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/fold_layout.dart';
-import 'package:liquid_prism_example/shared/showcase_route.dart';
 
 /// A conversation: floating glass controls over a thread that scrolls under
 /// them, and a composer card pinned above the keyboard.
@@ -56,8 +55,7 @@ class _ChatPageState extends State<ChatPage> {
   void _newChat() {
     final chats = AppScope.of(context).chats;
     Navigator.of(context).pushReplacement(
-      showcaseRoute<void>(
-        context,
+      CupertinoPageRoute<void>(
         builder: (_) => ChatPage(conversation: chats.newAssistantChat()),
       ),
     );
@@ -67,8 +65,7 @@ class _ChatPageState extends State<ChatPage> {
     _focus.unfocus();
     final navigator = Navigator.of(context);
     final deleted = await navigator.push<bool>(
-      showcaseRoute(
-        context,
+      CupertinoPageRoute(
         builder: (context) => PrismScaffold(
           backgroundColor: PrismColors.of(context).groupedBackground,
           title: const Text('Conversation Info'),

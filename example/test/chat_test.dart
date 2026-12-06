@@ -199,8 +199,12 @@ void main() {
     final title = find.bySemanticsLabel('Prism, Conversation Info');
     expect(title.hitTestable(), findsOneWidget);
     await tester.tap(title);
-    await settle(tester);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
     final info = find.byType(ConversationInfo);
+    expect(tester.getTopLeft(info).dx, greaterThan(0));
+    await settle(tester);
+    expect(tester.getTopLeft(info).dx, closeTo(0, .1));
     expect(info, findsOneWidget);
     final scaffold = find.ancestor(
       of: info,
