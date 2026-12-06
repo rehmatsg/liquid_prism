@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
@@ -226,7 +227,7 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
 
   void handleScroll(ScrollNotification notification) {
     final metrics = notification.metrics;
-    if (metrics.axisDirection != AxisDirection.down) return;
+    if (metrics.axis != Axis.vertical) return;
     if (widget.onRefresh == null) {
       _dragging = _tracking = _emerged = false;
       _clampPull = 0;
@@ -238,13 +239,15 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
       case ScrollStartNotification(:final dragDetails):
         _setDragging(dragDetails != null);
       case ScrollUpdateNotification(:final dragDetails, :final scrollDelta):
-        if (_clampPull > 0 && (scrollDelta ?? 0) > 0) {
-          _clampPull = math.max<double>(0, _clampPull - scrollDelta!);
+        final away = metrics.towardBottom(scrollDelta ?? 0);
+        if (_clampPull > 0 && away > 0) {
+          _clampPull = math.max<double>(0, _clampPull - away);
         }
         _setDragging(dragDetails != null);
       case OverscrollNotification(:final dragDetails, :final overscroll):
-        if (dragDetails != null && overscroll < 0) {
-          _clampPull += -overscroll * 0.55;
+        final past = -metrics.towardBottom(overscroll);
+        if (dragDetails != null && past > 0) {
+          _clampPull += past * 0.55;
         }
         _setDragging(dragDetails != null);
       case ScrollEndNotification():
@@ -252,9 +255,7 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
       default:
         break;
     }
-    final over =
-        math.max<double>(0, metrics.minScrollExtent - metrics.pixels) +
-        _clampPull;
+    final over = math.max<double>(0, -metrics.beyondTop) + _clampPull;
 
     if (_dragging && over > 0 && _phase == _Phase.done) {
       _return();

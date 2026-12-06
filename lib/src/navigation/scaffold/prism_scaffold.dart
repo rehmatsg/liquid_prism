@@ -3,6 +3,7 @@ import 'dart:ui' show DisplayFeature;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
@@ -11,6 +12,7 @@ import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
 import 'package:liquid_prism/src/navigation/navigation_title_motion.dart';
+import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_refresh.dart';
 import 'package:liquid_prism/src/navigation/prism_scaffold_style.dart';
@@ -341,11 +343,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
       View.of(context).viewId,
     );
     if (!result.path.any((entry) => entry.target == box)) return;
-    controller.animateTo(
-      0,
-      duration: const Duration(milliseconds: 1000),
-      curve: Curves.easeOutCirc,
-    );
+    for (final position in controller.positions) {
+      position.animateTo(
+        position.topPixels,
+        duration: const Duration(milliseconds: 1000),
+        curve: Curves.easeOutCirc,
+      );
+    }
   }
 
   final _scrollOffset = ValueNotifier<double>(0);
@@ -360,21 +364,14 @@ class _PrismScaffoldState extends State<PrismScaffold>
   double _layoutCap = double.infinity;
 
   bool _onScroll(ScrollMetrics metrics, {bool dimensionsChanged = false}) {
-    if (metrics.axis == Axis.vertical) {
+    if (metrics.axis == Axis.vertical &&
+        SchedulerBinding.instance.schedulerPhase !=
+            SchedulerPhase.persistentCallbacks) {
       _minimization.update(metrics, dimensionsChanged: dimensionsChanged);
-      _scrollOffset.value = math.max<double>(
-        0,
-        metrics.pixels - metrics.minScrollExtent,
-      );
-      _overscroll.value = math.max<double>(
-        0,
-        metrics.minScrollExtent - metrics.pixels,
-      );
+      _scrollOffset.value = math.max<double>(0, metrics.beyondTop);
+      _overscroll.value = math.max<double>(0, -metrics.beyondTop);
       _layoutOffset.value = math.min(_scrollOffset.value, _layoutCap);
-      _scrollRemaining.value = math.max<double>(
-        0,
-        metrics.maxScrollExtent - metrics.pixels,
-      );
+      _scrollRemaining.value = math.max<double>(0, metrics.beyondBottom);
       _syncTitle();
     }
     return false;

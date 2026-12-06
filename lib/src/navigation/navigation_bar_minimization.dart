@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 
@@ -87,7 +88,7 @@ class NavigationBarMinimization {
 
   void update(ScrollMetrics metrics, {bool dimensionsChanged = false}) {
     if (metrics.axis != Axis.vertical) return;
-    final pixels = (metrics.pixels - metrics.minScrollExtent)
+    final pixels = metrics.beyondTop
         .clamp(
           0.0,
           math.max(0.0, metrics.maxScrollExtent - metrics.minScrollExtent),
