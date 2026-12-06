@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_tooltip_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
+import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
@@ -224,7 +225,8 @@ class PrismTooltipState extends State<PrismTooltip> {
     tooltip: widget.message,
     child: OverlayPortal(
       controller: _portal,
-      overlayChildBuilder: _bubble,
+      overlayChildBuilder: (overlayContext) =>
+          PrismGroupScope(data: null, child: _bubble(overlayContext)),
       overlayLocation: widget.useRootOverlay
           ? OverlayChildLocation.rootOverlay
           : OverlayChildLocation.nearestOverlay,

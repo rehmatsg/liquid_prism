@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
@@ -495,5 +496,39 @@ void main() {
       expect((bubble.center.dx - target.center.dx).abs(), lessThan(1));
       expect(bubble.bottom, lessThan(target.top));
     }
+  });
+
+  testWidgets('the bubble leaves the glass group of its trigger', (
+    tester,
+  ) async {
+    final key = GlobalKey<PrismTooltipState>();
+    PrismGroupData? trigger;
+    PrismGroupData? bubble;
+    await tester.pumpWidget(
+      _app(
+        PrismGroup(
+          child: PrismTooltip.rich(
+            key: key,
+            richMessage: Builder(
+              builder: (context) {
+                bubble = PrismGroupScope.of(context);
+                return const Text('Grouped');
+              },
+            ),
+            child: Builder(
+              builder: (context) {
+                trigger = PrismGroupScope.of(context);
+                return const SizedBox(width: 40, height: 40);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    key.currentState!.show(temporary: false);
+    await tester.pumpAndSettle();
+    expect(find.text('Grouped'), findsOneWidget);
+    expect(trigger, isNotNull);
+    expect(bubble, isNull);
   });
 }
