@@ -7,6 +7,7 @@ import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_row.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
+import 'package:liquid_prism/src/navigation/navigation_history.dart';
 import 'package:liquid_prism/src/navigation/navigation_title_motion.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_scroll_edge.dart';
@@ -30,6 +31,7 @@ class PrismSliverAppBar extends StatelessWidget {
   const new({
     super.key,
     this.title,
+    this.historyTitle,
     this.titleMenu,
     this.onTitleMenuSelected,
     this.largeTitle,
@@ -48,6 +50,11 @@ class PrismSliverAppBar extends StatelessWidget {
 
   /// Compact navigation title.
   final Widget? title;
+
+  /// Names this page in the back button's history menu on pages above it.
+  ///
+  /// Null uses the route's title, such as `CupertinoPageRoute.title`.
+  final String? historyTitle;
 
   /// Menu the inline title opens on tap, marked with the native chevron.
   ///
@@ -96,6 +103,7 @@ class PrismSliverAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    PrismNavigationHistory.declare(context, historyTitle);
     if (PrismSystemChrome.scopeOf(context) case final scope?) {
       return _build(context, scope.chrome);
     }
