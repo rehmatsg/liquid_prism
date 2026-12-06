@@ -72,7 +72,7 @@ class _RefreshFeedPageState extends State<RefreshFeedPage> {
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
     return PrismScaffold(
-      backgroundColor: colors.groupedBackground,
+      backgroundColor: colors.systemGroupedBackground,
       title: const Text('Inbox'),
       largeTitle: _compact ? null : const Text('Inbox'),
       refreshController: _controller,

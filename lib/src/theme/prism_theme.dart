@@ -40,6 +40,7 @@ class PrismThemeData {
     this.blur,
     this.refraction,
     this.glassTint,
+    this.reduceTransparency,
     this.shadow,
     this.shape,
     this.motion,
@@ -84,7 +85,7 @@ class PrismThemeData {
   /// Primary accent tint color.
   final Color? tint;
 
-  /// Literal accent foreground color for controls and selected tabs.
+  /// Literal color for accent icons and labels: selected tabs, sidebar icons.
   final Color? foregroundColor;
 
   /// Base typography merged under every Prism label and title style.
@@ -104,6 +105,9 @@ class PrismThemeData {
 
   /// Glass tint amount in `[0, 1]`; null follows the device setting.
   final double? glassTint;
+
+  /// Whether glass is opaque; null follows the device's Reduce Transparency.
+  final bool? reduceTransparency;
 
   /// Whether exterior and inset material shadows are painted.
   final bool? shadow;
@@ -175,6 +179,7 @@ class PrismThemeData {
     double? blur,
     double? refraction,
     double? glassTint,
+    bool? reduceTransparency,
     bool? shadow,
     PrismShape? shape,
     PrismMotion? motion,
@@ -206,6 +211,7 @@ class PrismThemeData {
     blur: blur ?? this.blur,
     refraction: refraction ?? this.refraction,
     glassTint: glassTint ?? this.glassTint,
+    reduceTransparency: reduceTransparency ?? this.reduceTransparency,
     shadow: shadow ?? this.shadow,
     shape: shape ?? this.shape,
     motion: motion ?? this.motion,
@@ -240,6 +246,7 @@ class PrismThemeData {
     blur: other.blur ?? blur,
     refraction: other.refraction ?? refraction,
     glassTint: other.glassTint ?? glassTint,
+    reduceTransparency: other.reduceTransparency ?? reduceTransparency,
     shadow: other.shadow ?? shadow,
     shape: other.shape ?? shape,
     motion: other.motion ?? motion,
@@ -314,6 +321,7 @@ class PrismThemeData {
           other.blur == blur &&
           other.refraction == refraction &&
           other.glassTint == glassTint &&
+          other.reduceTransparency == reduceTransparency &&
           other.shadow == shadow &&
           other.shape == shape &&
           other.motion == motion &&
@@ -347,6 +355,7 @@ class PrismThemeData {
     blur,
     refraction,
     glassTint,
+    reduceTransparency,
     shadow,
     shape,
     motion,
@@ -410,8 +419,10 @@ class PrismTheme extends StatelessWidget {
       of(context).materialBrightness ?? brightnessOf(context);
 
   /// Returns the active [PrismColors] palette for [context].
-  static PrismColors colorsOf(BuildContext context) =>
-      PrismColors(brightnessOf(context));
+  static PrismColors colorsOf(BuildContext context) => PrismColors(
+    brightnessOf(context),
+    highContrast: PrismColorResolver.of(context).highContrast,
+  );
 
   /// Returns the active accent tint color for [context].
   static Color tintOf(BuildContext context) =>

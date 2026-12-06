@@ -39,6 +39,8 @@ class Preferences {
     this.glassTint,
     this.tabLabels = TabLabels.automatic,
     this.reduceMotion = false,
+    this.reduceTransparency = false,
+    this.increaseContrast = false,
     this.sidebar = false,
     this.verticalBars = true,
   });
@@ -61,6 +63,12 @@ class Preferences {
   /// Whether to preview the app with Reduce Motion on.
   final bool reduceMotion;
 
+  /// Whether to preview the app with Reduce Transparency on.
+  final bool reduceTransparency;
+
+  /// Whether to preview the app with Increase Contrast on.
+  final bool increaseContrast;
+
   /// Whether tabs move into a sidebar on wide windows.
   final bool sidebar;
 
@@ -75,6 +83,8 @@ class Preferences {
     ValueGetter<double?>? glassTint,
     TabLabels? tabLabels,
     bool? reduceMotion,
+    bool? reduceTransparency,
+    bool? increaseContrast,
     bool? sidebar,
     bool? verticalBars,
   }) => Preferences(
@@ -84,6 +94,8 @@ class Preferences {
     glassTint: glassTint == null ? this.glassTint : glassTint(),
     tabLabels: tabLabels ?? this.tabLabels,
     reduceMotion: reduceMotion ?? this.reduceMotion,
+    reduceTransparency: reduceTransparency ?? this.reduceTransparency,
+    increaseContrast: increaseContrast ?? this.increaseContrast,
     sidebar: sidebar ?? this.sidebar,
     verticalBars: verticalBars ?? this.verticalBars,
   );
@@ -97,6 +109,8 @@ class Preferences {
       other.glassTint == glassTint &&
       other.tabLabels == tabLabels &&
       other.reduceMotion == reduceMotion &&
+      other.reduceTransparency == reduceTransparency &&
+      other.increaseContrast == increaseContrast &&
       other.sidebar == sidebar &&
       other.verticalBars == verticalBars;
 
@@ -108,6 +122,8 @@ class Preferences {
     glassTint,
     tabLabels,
     reduceMotion,
+    reduceTransparency,
+    increaseContrast,
     sidebar,
     verticalBars,
   );
@@ -159,6 +175,16 @@ class AppSettings extends ChangeNotifier {
   bool get reduceMotion => _preferences.reduceMotion;
   set reduceMotion(bool value) =>
       _apply(_preferences.copyWith(reduceMotion: value));
+
+  /// Whether to preview the app with Reduce Transparency on.
+  bool get reduceTransparency => _preferences.reduceTransparency;
+  set reduceTransparency(bool value) =>
+      _apply(_preferences.copyWith(reduceTransparency: value));
+
+  /// Whether to preview the app with Increase Contrast on.
+  bool get increaseContrast => _preferences.increaseContrast;
+  set increaseContrast(bool value) =>
+      _apply(_preferences.copyWith(increaseContrast: value));
 
   /// Whether tabs move into a sidebar on wide windows.
   bool get sidebar => _preferences.sidebar;

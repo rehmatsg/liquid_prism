@@ -214,6 +214,37 @@ class PrismExteriorShadow extends CustomPainter {
 }
 
 @internal
+class PrismOpaqueRim extends CustomPainter {
+  const new(this.shape, {required this.dark});
+  final PrismShape shape;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = shape.rect(size);
+    if (bounds.isEmpty) return;
+    final (edge, side) = NativeOpaqueGlass.rim(dark: dark);
+    final reach = (shape.effectiveRadius(size) / bounds.height).clamp(0.0, .5);
+    canvas.drawPath(
+      shape.path(size),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = NativeOpaqueGlass.rimWidth
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [edge, side, side, edge],
+          stops: [0, reach, 1 - reach, 1],
+        ).createShader(bounds),
+    );
+  }
+
+  @override
+  bool shouldRepaint(PrismOpaqueRim oldDelegate) =>
+      shape != oldDelegate.shape || dark != oldDelegate.dark;
+}
+
+@internal
 class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
   const new({
     super.key,
@@ -613,6 +644,37 @@ class RenderPrismSurface extends RenderProxyBox {
     );
   }
 
+  bool _debugReportedIsolation = false;
+
+  void _debugCheckIsolation(Layer layer) {
+    final isolating = _debugReportedIsolation ? null : isolatingAncestor(layer);
+    if (isolating == null) return;
+    for (var above = isolating.parent; above != null; above = above.parent) {
+      if (above is PrismSurfaceContentLayer) return;
+    }
+    _debugReportedIsolation = true;
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: FlutterError.fromParts([
+          ErrorSummary(
+            'RawPrismSurface: an ancestor ${isolating.runtimeType} isolates '
+            'the backdrop of this glass.',
+          ),
+          ErrorDescription(
+            'The glass renders into the pass that layer opens, so it refracts '
+            'an empty or offset backdrop.',
+          ),
+          ErrorHint(
+            'Fade glass with PrismVisibility or PrismVisibility.driven instead '
+            'of Opacity or FadeTransition, and keep filters, masks and '
+            'saveLayer clips off its ancestors. See doc/rendering.md.',
+          ),
+        ]),
+        library: 'liquid_prism',
+      ),
+    );
+  }
+
   @override
   void paint(PaintingContext context, Offset offset) {
     if (size.isEmpty) return;
@@ -733,9 +795,11 @@ class PrismSurfaceLayer extends ContainerLayer {
     final owner = glass;
     if (owner == null || !owner.attached) return;
     assert(() {
-      owner._debugCheckRasterTransform(this);
+      owner
+        .._debugCheckRasterTransform(this)
+        .._debugCheckIsolation(this);
       return true;
-    }(), 'raster transform diagnostics must complete');
+    }(), 'surface diagnostics must complete');
     final group = owner._group;
     if (group == null && !owner.onScreen(this)) return;
     if (group != null && group.merged.containsKey(owner)) return;

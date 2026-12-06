@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/prism_colors.dart';
+import 'package:liquid_prism/src/menu/menu.dart';
+import 'package:liquid_prism/src/menu/menu_region.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_title.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
@@ -15,8 +18,10 @@ class PrismNavigationTitles {
     required bool rail,
     required bool horizontalDuo,
     required bool customTitle,
+    PrismMenu? menu,
     bool sheet = false,
   }) {
+    this.menu = customTitle ? null : menu;
     final mode = style.titleDisplayMode ?? PrismTitleDisplayMode.automatic;
     final automatic = mode == PrismTitleDisplayMode.automatic;
     final preferred = largeTitle ?? title;
@@ -44,6 +49,7 @@ class PrismNavigationTitles {
         : style.largeTitleStyle;
   }
 
+  late final PrismMenu? menu;
   late final Widget? expanded;
   late final Widget? largeInRow;
   late final Widget? compact;
@@ -90,6 +96,103 @@ TextStyle prismNavigationSubtitleTypography(
 ).merge(override);
 
 @internal
+Widget prismNavigationHeading(
+  Widget child,
+  TextStyle style, {
+  PrismMenu? menu,
+  ValueChanged<Object?>? onMenuSelected,
+}) {
+  final heading = Semantics(
+    header: true,
+    headingLevel: 1,
+    child: DefaultTextStyle(
+      style: style,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      child: child,
+    ),
+  );
+  if (menu == null) return heading;
+  return PrismMenuRegion(
+    menu: menu,
+    onSelected: onMenuSelected,
+    child: heading,
+  );
+}
+
+const double _menuIndicatorDiameter = 52 / 3;
+const double _menuIndicatorGap = 8;
+const Size _menuChevronInkSize = Size(9, 5);
+const double _menuChevronStroke = 2;
+
+@internal
+Widget prismNavigationMenuTitle(Widget title, {required bool menu}) => !menu
+    ? title
+    : Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: title),
+          const _MenuIndicator(),
+        ],
+      );
+
+class _MenuIndicator extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = PrismColors.of(context);
+    final fontSize = DefaultTextStyle.of(context).style.fontSize ?? 17;
+    final scale = MediaQuery.textScalerOf(context).scale(fontSize) / fontSize;
+    return Padding(
+      padding: EdgeInsetsDirectional.only(start: _menuIndicatorGap * scale),
+      child: CustomPaint(
+        size: Size.square(_menuIndicatorDiameter * scale),
+        painter: _MenuIndicatorPainter(
+          fill: colors.secondarySystemFill,
+          chevron: colors.secondaryLabel,
+          scale: scale,
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuIndicatorPainter extends CustomPainter {
+  const new({required this.fill, required this.chevron, required this.scale});
+
+  final Color fill;
+  final Color chevron;
+  final double scale;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    canvas.drawCircle(center, size.shortestSide / 2, Paint()..color = fill);
+    final half = Offset(
+      (_menuChevronInkSize.width - _menuChevronStroke) / 2 * scale,
+      (_menuChevronInkSize.height - _menuChevronStroke) / 2 * scale,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(center.dx - half.dx, center.dy - half.dy)
+        ..lineTo(center.dx, center.dy + half.dy)
+        ..lineTo(center.dx + half.dx, center.dy - half.dy),
+      Paint()
+        ..color = chevron
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _menuChevronStroke * scale
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MenuIndicatorPainter old) =>
+      old.fill != fill || old.chevron != chevron || old.scale != scale;
+}
+
+@internal
 Widget prismNavigationTitleSlot({
   required Listenable motion,
   required bool Function() visible,
@@ -113,13 +216,14 @@ Widget prismNavigationPinnedTitle({
   required bool collapsed,
   required double controlHeight,
   required Widget Function(Widget, TextStyle) decorate,
+  bool menu = false,
 }) {
   final textAlignment = alignment == PrismTitleAlignment.automatic
       ? PrismTitleAlignment.center
       : alignment;
   Widget styled(Widget child, {required bool large}) => decorate(
     prismTitled(
-      child,
+      prismNavigationMenuTitle(child, menu: menu),
       large != collapsed ? subtitle : null,
       large ? largeSubtitleStyle : compactSubtitleStyle,
       large: false,

@@ -1,6 +1,7 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// Chrome dock placement and sizing overrides for `PrismScaffold`.
+/// Page background, status bar, and chrome dock overrides for `PrismScaffold`.
 @immutable
 class PrismScaffoldStyle {
   /// Creates a partial scaffold style override.
@@ -11,6 +12,9 @@ class PrismScaffoldStyle {
     this.bottomBarAlignment,
     this.bottomBarMargin,
     this.bottomBarMaxWidth,
+    this.backgroundColor,
+    this.systemOverlayStyle,
+    this.setsSystemOverlayStyle,
   }) : assert(
          tabBarMaxWidth == null || tabBarMaxWidth > 0,
          'tabBarMaxWidth must be > 0.',
@@ -38,6 +42,15 @@ class PrismScaffoldStyle {
   /// Maximum width of the bottom bar.
   final double? bottomBarMaxWidth;
 
+  /// Page fill and scroll-edge fade color; fully transparent paints nothing.
+  final Color? backgroundColor;
+
+  /// Status bar style; null follows the theme brightness.
+  final SystemUiOverlayStyle? systemOverlayStyle;
+
+  /// Whether to set the status bar style; false leaves it to the app.
+  final bool? setsSystemOverlayStyle;
+
   /// Returns a copy with specified fields replaced.
   PrismScaffoldStyle copyWith({
     AlignmentGeometry? tabBarAlignment,
@@ -46,6 +59,9 @@ class PrismScaffoldStyle {
     AlignmentGeometry? bottomBarAlignment,
     EdgeInsetsGeometry? bottomBarMargin,
     double? bottomBarMaxWidth,
+    Color? backgroundColor,
+    SystemUiOverlayStyle? systemOverlayStyle,
+    bool? setsSystemOverlayStyle,
   }) => PrismScaffoldStyle(
     tabBarAlignment: tabBarAlignment ?? this.tabBarAlignment,
     tabBarMargin: tabBarMargin ?? this.tabBarMargin,
@@ -53,6 +69,10 @@ class PrismScaffoldStyle {
     bottomBarAlignment: bottomBarAlignment ?? this.bottomBarAlignment,
     bottomBarMargin: bottomBarMargin ?? this.bottomBarMargin,
     bottomBarMaxWidth: bottomBarMaxWidth ?? this.bottomBarMaxWidth,
+    backgroundColor: backgroundColor ?? this.backgroundColor,
+    systemOverlayStyle: systemOverlayStyle ?? this.systemOverlayStyle,
+    setsSystemOverlayStyle:
+        setsSystemOverlayStyle ?? this.setsSystemOverlayStyle,
   );
 
   /// Merges non-null fields from [other] over this style.
@@ -65,6 +85,10 @@ class PrismScaffoldStyle {
           bottomBarAlignment: other.bottomBarAlignment ?? bottomBarAlignment,
           bottomBarMargin: other.bottomBarMargin ?? bottomBarMargin,
           bottomBarMaxWidth: other.bottomBarMaxWidth ?? bottomBarMaxWidth,
+          backgroundColor: other.backgroundColor ?? backgroundColor,
+          systemOverlayStyle: other.systemOverlayStyle ?? systemOverlayStyle,
+          setsSystemOverlayStyle:
+              other.setsSystemOverlayStyle ?? setsSystemOverlayStyle,
         );
 
   @override
@@ -76,7 +100,10 @@ class PrismScaffoldStyle {
           other.tabBarMaxWidth == tabBarMaxWidth &&
           other.bottomBarAlignment == bottomBarAlignment &&
           other.bottomBarMargin == bottomBarMargin &&
-          other.bottomBarMaxWidth == bottomBarMaxWidth;
+          other.bottomBarMaxWidth == bottomBarMaxWidth &&
+          other.backgroundColor == backgroundColor &&
+          other.systemOverlayStyle == systemOverlayStyle &&
+          other.setsSystemOverlayStyle == setsSystemOverlayStyle;
 
   @override
   int get hashCode => Object.hash(
@@ -86,5 +113,8 @@ class PrismScaffoldStyle {
     bottomBarAlignment,
     bottomBarMargin,
     bottomBarMaxWidth,
+    backgroundColor,
+    systemOverlayStyle,
+    setsSystemOverlayStyle,
   );
 }

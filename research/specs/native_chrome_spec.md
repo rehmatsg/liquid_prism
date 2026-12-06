@@ -104,3 +104,24 @@ run used the same two `UIBarButtonItem` instances and `fixedSpace()` with
   split and rejoin reached their final frames on the first visible update,
   even with `withAnimation`. Inserting a new action with its own capsule
   still animated in both axes.
+
+## Navigation title menu
+
+Captured with `research/probes/native_state_probe`, scene `bars --titlemenu`:
+SwiftUI `toolbarTitleMenu` on the iOS 27.1 simulator (iPhone 17 Pro), lossless
+3× screenshots in light and dark appearance.
+
+- Inline title: a filled circle with a chevron pointing down follows the title.
+  Circle diameter 17⅓ pt; 8 pt from the title text's trailing edge to the
+  circle; the circle is vertically centred on the title text (text ink rows
+  125–163 px, circle rows 119–170 px at 3×).
+- Circle fill (233, 233, 234) over white and (38, 38, 41) over black, which is
+  `secondarySystemFill` composited. Chevron (130, 130, 134) light and
+  (156, 156, 163) dark, which is `secondaryLabel` composited over the circle.
+  Chevron ink about 9 × 5 pt with a 2 pt rounded stroke.
+- The title keeps its usual position (leading at x = 21⅓ pt on that screen);
+  the circle is extra trailing content, so title, gap and circle are measured
+  as one unit for alignment and truncation.
+- Large title: no indicator while the large title shows. Whether a tap on the
+  large title opens the menu was not tested; Prism makes only the inline title
+  the trigger.

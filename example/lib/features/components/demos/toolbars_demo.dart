@@ -134,6 +134,68 @@ class _ToolbarsDemoState extends State<ToolbarsDemo> {
             ),
           ),
           VariantRow(
+            label: 'Prominent',
+            child: PrismToolbar(
+              content: [
+                PrismToolbarItem(
+                  icon: const Icon(CupertinoIcons.share),
+                  label: 'Share',
+                  onPressed: _act,
+                ),
+                PrismToolbarItem(
+                  icon: const Icon(CupertinoIcons.checkmark),
+                  label: 'Done',
+                  prominent: true,
+                  onPressed: _act,
+                ),
+              ],
+            ),
+          ),
+          VariantRow(
+            label: 'Roles',
+            child: PrismToolbar(
+              content: [
+                PrismToolbarItem(
+                  label: 'Close',
+                  role: PrismButtonRole.close,
+                  onPressed: _act,
+                ),
+                PrismToolbarItem(
+                  icon: const Icon(CupertinoIcons.trash),
+                  label: 'Delete',
+                  role: PrismButtonRole.destructive,
+                  onPressed: _act,
+                ),
+                PrismToolbarItem(
+                  label: 'Done',
+                  role: PrismButtonRole.confirm,
+                  onPressed: _act,
+                ),
+              ],
+            ),
+          ),
+          VariantRow(
+            label: 'Without glass',
+            child: PrismToolbar(
+              content: [
+                PrismToolbarItem(
+                  icon: const Icon(
+                    CupertinoIcons.person_crop_circle_fill,
+                    size: 30,
+                  ),
+                  label: 'Account',
+                  sharedBackground: false,
+                  onPressed: _act,
+                ),
+                PrismToolbarItem(
+                  icon: const Icon(CupertinoIcons.square_pencil),
+                  label: 'Compose',
+                  onPressed: _act,
+                ),
+              ],
+            ),
+          ),
+          VariantRow(
             label: 'Selected',
             child: PrismToolbar.group(
               items: [

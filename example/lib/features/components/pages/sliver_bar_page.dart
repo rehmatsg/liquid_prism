@@ -23,14 +23,14 @@ class _SliverBarPageState extends State<SliverBarPage> {
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
     return ColoredBox(
-      color: colors.groupedBackground,
+      color: colors.systemGroupedBackground,
       child: CustomScrollView(
         key: const ValueKey('sliver-bar-scroll'),
         slivers: [
           PrismSliverAppBar(
             title: const Text('Library'),
             largeTitle: const Text('Library'),
-            backgroundColor: colors.groupedBackground,
+            backgroundColor: colors.systemGroupedBackground,
             scrollEdge: widget.scrollEdge,
             toolbar: [
               PrismToolbarGroup(

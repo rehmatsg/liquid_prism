@@ -20,7 +20,14 @@ Scenarios: `none` (the backdrop alone; subtract it), `free7` (seven
 free-standing surfaces), `chrome` (scaffold, tab bar, toolbar), `buttons8`,
 `split8` (the buttons with content painted between them), `cards3`, `bars4`,
 and `-light` variants. `GPU_BENCH_SHOTS=1` writes a PNG of
-each scenario instead of timing it.
+each scenario instead of timing it. The `ax-<setting>-<appearance>-<backdrop>`
+scenarios (setting `base`, `rt` for Reduce Transparency or `ic` for Increase
+Contrast) lay out bars and
+controls over the backdrops of the
+[native accessibility captures](../../specs/native_accessibility_display.md)
+and print each element's rectangle as an `AX_RECT` line; use them with
+`GPU_BENCH_SHOTS`, for example
+`GPU_BENCH_SHOTS=1 GPU_BENCH_SCENES=ax-rt-light-white <app binary>`.
 
 Limits: an Apple-silicon Mac renders at 2x in 8-bit sRGB; an iPhone renders
 at 3x in 10-bit wide gamut, so absolute times differ and the phone pays more

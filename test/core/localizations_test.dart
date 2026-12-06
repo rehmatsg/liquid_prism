@@ -19,6 +19,7 @@ void main() {
       'Hide sidebar',
       'Refreshing',
       'New activity',
+      'Show menu',
     ]);
     await _expectSpoken(
       tester,
@@ -189,6 +190,7 @@ List<String> _strings(PrismLocalizations strings) => [
   strings.hideSidebarButtonLabel,
   strings.refreshingAnnouncement,
   strings.newActivityBadgeLabel,
+  strings.showMenuActionLabel,
 ];
 
 Widget _german(Widget home, {PrismLocalizations? prism}) => CupertinoApp(
@@ -419,6 +421,9 @@ class _Custom extends PrismDefaultLocalizations {
 
   @override
   String get moreButtonLabel => 'Custom more';
+
+  @override
+  String get showMenuActionLabel => 'Custom show menu';
 
   @override
   String get showSidebarButtonLabel => 'Custom show sidebar';

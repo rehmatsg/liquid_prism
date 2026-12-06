@@ -94,7 +94,7 @@ class _NoteSheet extends StatelessWidget {
   Widget build(BuildContext context) => PrismScaffold(
     sheet: true,
     scrollController: controller,
-    backgroundColor: PrismColors.of(context).groupedBackground,
+    backgroundColor: PrismColors.of(context).systemGroupedBackground,
     title: const Text('New Note'),
     leading: PrismBackButton(
       close: true,

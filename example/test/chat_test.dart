@@ -282,12 +282,7 @@ void main() {
     await settle(tester);
     expect(find.byType(ConversationInfo), findsOneWidget);
     expect(find.byType(Composer), findsNothing);
-    await tapVisible(
-      tester,
-      find.byWidgetPredicate(
-        (widget) => widget is PrismSwitch && widget.label == 'Mute',
-      ),
-    );
+    await tapVisible(tester, switchLabelled('Mute'));
     expect(app.chats.byId('leo')!.muted, isTrue);
     await tester.tap(find.bySemanticsLabel('Back'));
     await settle(tester);

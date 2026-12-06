@@ -128,10 +128,13 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
 
   final ValueListenable<double?> _deviceTint =
       PrismSystemChrome.deviceGlassTintAmount;
+  final ValueListenable<bool> _reduceTransparency =
+      PrismSystemChrome.reduceTransparency;
   @override
   void initState() {
     super.initState();
     _deviceTint.addListener(_deviceTintChanged);
+    _reduceTransparency.addListener(_reduceTransparencyChanged);
     PrismDisplay.headroom.addListener(_displayChanged);
   }
 
@@ -141,6 +144,10 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
 
   void _deviceTintChanged() {
     if (mounted && _theme.glassTint == null) setState(() {});
+  }
+
+  void _reduceTransparencyChanged() {
+    if (mounted && _theme.reduceTransparency == null) setState(() {});
   }
 
   double _tint = GlassTint.standard;
@@ -208,6 +215,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
   @override
   void dispose() {
     _deviceTint.removeListener(_deviceTintChanged);
+    _reduceTransparency.removeListener(_reduceTransparencyChanged);
     PrismDisplay.headroom.removeListener(_displayChanged);
     _shader?.dispose();
     super.dispose();
@@ -265,7 +273,6 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     final materialize =
         (presenceScope?.materialize ?? false) &&
         (geometry?.materializes ?? true);
-    final tint = _tint = GlassTint.resolve(theme.glassTint, _deviceTint.value);
     final recipe =
         PrismRecipe.resolve(
               material,
@@ -273,12 +280,15 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
               widget.role,
               customOptics: optics != null,
               disabledProminent: widget.disabledProminent,
+              reduceTransparency: colors.reduceTransparency,
+              highContrast: colors.highContrast,
             )
-            .withTint(tint)
+            .withTint(GlassTint.resolve(theme.glassTint, _deviceTint.value))
             .withPresence(presence)
             .withLensRim(widget.lensRim)
             .withUnderlay(widget.underlay * (materialize ? presence : 1))
             .withShadow(widget.shadow ?? theme.shadow ?? true);
+    _tint = recipe.tintAmount;
     var style = resolveSurfaceOptics(
       optics ?? recipe.optics(shape.radius),
       cornerRadius: shape.radius,
@@ -294,7 +304,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     var frost = resolveSurfaceFrost(
       recipe,
       style.frost,
-      tint: tint,
+      tint: recipe.tintAmount,
       followsTint: followsTint,
     );
 
@@ -313,7 +323,8 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     style = style.copyWith(
       frost: math.min(FrostPass.effectiveSigma(frost), 12),
     );
-    final shader = _shader;
+    final opaque = recipe.opaque;
+    final shader = opaque == null ? _shader : null;
     final press = PrismPressFeedback.of(context);
     final held = PrismPressFeedback.stretchOf(context);
     final pressStretch = entering == null
@@ -337,6 +348,29 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
       material.tintColor ?? const Color(0x00000000),
       optics?.tint ?? Color(recipe.dark ? 0x99000000 : 0x99FFFFFF),
     );
+    final side = opaque == null
+        ? const BorderSide(color: Color(0x55FFFFFF))
+        : BorderSide.none;
+    final face = DecoratedBox(
+      decoration: ShapeDecoration(
+        color: Color.alphaBlend(
+          Color.from(alpha: 0.08 * press, red: 1, green: 1, blue: 1),
+          opaque ?? fallbackTint,
+        ),
+        shape: shape.isSmooth
+            ? RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(shape.radius),
+                side: side,
+              )
+            : shape.isCircle
+            ? CircleBorder(side: side)
+            : RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(shape.radius),
+                side: side,
+              ),
+      ),
+      child: content,
+    );
     final glass = CustomPaint(
       painter: shader == null
           ? PrismExteriorShadow(
@@ -346,6 +380,9 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
               hdrSurface: isHDRSurface(recipe),
             )
           : null,
+      foregroundPainter: opaque == null
+          ? null
+          : PrismOpaqueRim(shape, dark: recipe.dark),
       child: shader != null
           ? PrismSurfaceRenderWidget(
               shader: shader,
@@ -370,39 +407,15 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
             )
           : ClipPath(
               clipper: PrismShapeClipper(shape),
-              child: BackdropFilter(
-                filter: ui.ImageFilter.blur(
-                  sigmaX: frostReachOf(frost) + 4,
-                  sigmaY: frostReachOf(frost) + 4,
-                ),
-                child: DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: Color.alphaBlend(
-                      Color.from(
-                        alpha: 0.08 * press,
-                        red: 1,
-                        green: 1,
-                        blue: 1,
+              child: opaque != null
+                  ? face
+                  : BackdropFilter(
+                      filter: ui.ImageFilter.blur(
+                        sigmaX: frostReachOf(frost) + 4,
+                        sigmaY: frostReachOf(frost) + 4,
                       ),
-                      fallbackTint,
+                      child: face,
                     ),
-                    shape: shape.isSmooth
-                        ? RoundedSuperellipseBorder(
-                            borderRadius: BorderRadius.circular(shape.radius),
-                            side: const BorderSide(color: Color(0x55FFFFFF)),
-                          )
-                        : shape.isCircle
-                        ? const CircleBorder(
-                            side: BorderSide(color: Color(0x55FFFFFF)),
-                          )
-                        : RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(shape.radius),
-                            side: const BorderSide(color: Color(0x55FFFFFF)),
-                          ),
-                  ),
-                  child: content,
-                ),
-              ),
             ),
     );
 

@@ -18,6 +18,7 @@ class SlidersDemo extends StatefulWidget {
 class _SlidersDemoState extends State<SlidersDemo> {
   var _level = .62;
   var _stepped = 40.0;
+  var _ticked = 3.0;
   var _track = 6.0;
   var _held = 1.55;
 
@@ -61,6 +62,15 @@ class _SlidersDemoState extends State<SlidersDemo> {
             divisions: 10,
             format: (value) => value.round().toString(),
             onChanged: (value) => setState(() => _stepped = value),
+          ),
+          SliderRow(
+            label: 'Stepped with Ticks',
+            value: _ticked,
+            max: 5,
+            divisions: 5,
+            format: (value) => value.round().toString(),
+            style: const PrismSliderStyle(showTicks: true),
+            onChanged: (value) => setState(() => _ticked = value),
           ),
           const SliderRow(label: 'Disabled', value: .35, onChanged: null),
         ],

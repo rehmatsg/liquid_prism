@@ -30,7 +30,7 @@ class _InboxPreviewState extends State<InboxPreview> {
           automaticallyImplyLeading: false,
           title: const Text('Inbox'),
           largeTitle: const Text('Inbox'),
-          backgroundColor: PrismColors.of(context).groupedBackground,
+          backgroundColor: PrismColors.of(context).systemGroupedBackground,
           toolbar: [
             PrismToolbarGroup(
               items: [

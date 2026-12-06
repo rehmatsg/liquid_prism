@@ -35,7 +35,7 @@ class _SidebarDemoState extends State<SidebarDemo> {
           key: const ValueKey('sidebar-preview'),
           placement: PreviewWindow.placement,
           automaticallyImplyLeading: false,
-          backgroundColor: colors.groupedBackground,
+          backgroundColor: colors.systemGroupedBackground,
           title: Text(['Library', 'Albums', 'Search'][_tab]),
           largeTitle: Text(['Library', 'Albums', 'Search'][_tab]),
           tabBarPlacement: _sidebar

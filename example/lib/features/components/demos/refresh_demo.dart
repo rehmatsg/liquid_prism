@@ -54,7 +54,7 @@ class _RefreshDemoState extends State<RefreshDemo> {
             key: const ValueKey('refresh-preview'),
             placement: PreviewWindow.placement,
             automaticallyImplyLeading: false,
-            backgroundColor: colors.groupedBackground,
+            backgroundColor: colors.systemGroupedBackground,
             title: const Text('Inbox'),
             onRefresh: _reload,
             refreshController: _refresh,

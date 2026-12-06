@@ -17,6 +17,7 @@ import 'package:liquid_prism/src/controls/prism_tooltip_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
+import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/rendering/edge_blur.dart';
@@ -28,6 +29,7 @@ final class PrismColorResolver {
     this.dark = false,
     this.highContrast = false,
     this.elevated = false,
+    this.reduceTransparency = false,
   });
 
   factory of(BuildContext context) => PrismColorResolver(
@@ -36,11 +38,15 @@ final class PrismColorResolver {
     elevated:
         CupertinoUserInterfaceLevel.maybeOf(context) ==
         CupertinoUserInterfaceLevelData.elevated,
+    reduceTransparency:
+        PrismTheme.of(context).reduceTransparency ??
+        PrismSystemChrome.reduceTransparency.value,
   );
 
   final bool dark;
   final bool highContrast;
   final bool elevated;
+  final bool reduceTransparency;
 
   Color call(Color color) => color is! CupertinoDynamicColor
       ? color
@@ -65,6 +71,21 @@ final class PrismColorResolver {
 }
 
 @internal
+class ResolvedColorsBuilder extends StatelessWidget {
+  const new({super.key, required this.builder});
+
+  final Widget Function(BuildContext context, PrismColorResolver colors)
+  builder;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: PrismSystemChrome.reduceTransparency,
+    builder: (context, _, _) =>
+        builder(context, PrismColorResolver.of(context)),
+  );
+}
+
+@internal
 extension PrismGlassColors on PrismGlass {
   PrismGlass resolve(PrismColorResolver colors) =>
       tint(colors.maybe(tintColor));
@@ -78,8 +99,11 @@ extension PrismOpticsColors on PrismOptics {
 
 @internal
 extension PrismEdgeBlurStripColors on PrismEdgeBlurStrip {
-  PrismEdgeBlurStrip resolve(PrismColorResolver colors) =>
-      copyWith(fadeColor: colors.maybe(fadeColor));
+  PrismEdgeBlurStrip resolve(PrismColorResolver colors) => copyWith(
+    fadeColor: colors.maybe(fadeColor),
+    sigma: colors.reduceTransparency ? 0 : null,
+    haze: colors.reduceTransparency ? 0 : null,
+  );
 }
 
 @internal
@@ -131,6 +155,7 @@ extension PrismSliderStyleColors on PrismSliderStyle {
     activeColor: colors.maybe(activeColor),
     inactiveColor: colors.maybe(inactiveColor),
     thumbColor: colors.maybe(thumbColor),
+    tickColor: colors.maybe(tickColor),
   );
 }
 

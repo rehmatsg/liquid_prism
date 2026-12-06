@@ -26,6 +26,11 @@ probe, so these components share the extracted recipe. The separate pill matrix
 retains every float32 coefficient; only its additive offsets are multiplied by
 255 for `ColorFilter.matrix`. Its independent blur remains 2 logical pixels.
 
+The high-contrast blue tint matrices (`contrastTintMatrices` in
+`lib/src/rendering/recipe.dart`) are the exception: they are fitted from
+Increase Contrast screenshots over white and black, not decoded from layers
+(see [native accessibility display](native_accessibility_display.md)).
+
 `GlassColors` exposes the 12 extracted accent source colors, four label levels
 and four fill levels. Fill opacities use `Color.from` rather than quantizing to an
 8-bit alpha (for example, dark system fill is exactly 0.36 in the source record).
@@ -35,6 +40,14 @@ The original local research is `_research/tint_extraction/REPORT.md` and
 `extracted.json`, with 161 resting fixtures, 624 interaction frames and native
 XCTest evidence. That ignored research directory is not required to build or
 use the package. The shipped fixture keeps the relevant values reviewable.
+
+`PrismColors.systemBackground` and `systemGroupedBackground` come from the
+`measured.palette` record of [the defaults packet](native_defaults_spec.json):
+`UIColor.systemBackgroundColor` and `systemGroupedBackgroundColor` resolved for
+the base (non-elevated) level, white and `#F2F2F7` in light and black for both
+in dark. The elevated dark variant used in sheets was not measured: `PrismScaffold`
+uses `#1C1C1E` there, the measured dark `secondarySystemGroupedBackground`, until
+it is.
 
 ## Limits
 

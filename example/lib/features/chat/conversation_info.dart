@@ -63,7 +63,6 @@ class ConversationInfo extends StatelessWidget {
                   ),
                   label: const Text('Pin'),
                   trailing: PrismSwitch(
-                    label: 'Pin',
                     value: conversation.pinned,
                     onChanged: (_) => chats.togglePinned(conversation),
                   ),
@@ -75,7 +74,6 @@ class ConversationInfo extends StatelessWidget {
                   ),
                   label: const Text('Mute'),
                   trailing: PrismSwitch(
-                    label: 'Mute',
                     value: conversation.muted,
                     onChanged: (_) => chats.toggleMuted(conversation),
                   ),

@@ -94,6 +94,64 @@ void main() {
     }
   });
 
+  testWidgets('an Opacity around the selection cross-fades it over the '
+      'backdrop instead of isolating its filter', (tester) async {
+    final imageKey = GlobalKey();
+    const content = SizedBox(width: 160, height: 80);
+    final points = [
+      for (final double x in [
+        60,
+        100,
+        112,
+        116,
+        119,
+        120,
+        121,
+        124,
+        128,
+        140,
+        180,
+      ])
+        Offset(x, 80),
+    ];
+    Future<List<int>> render(Widget child) async {
+      await tester.pumpWidget(
+        _stepScene(imageKey: imageKey, width: 240, steps: 2, child: child),
+      );
+      return [
+        for (final pixel in await pixelsAt(tester, imageKey, points))
+          ...pixel.take(3),
+      ];
+    }
+
+    final none = await render(content);
+    for (final color in [null, const Color(0x66FFFFFF)]) {
+      final full = await render(
+        PrismSelection(selected: true, color: color, blur: 8, child: content),
+      );
+      for (final opacity in [.25, .5, .75]) {
+        final faded = await render(
+          Opacity(
+            opacity: opacity,
+            child: PrismSelection(
+              selected: true,
+              color: color,
+              blur: 8,
+              child: content,
+            ),
+          ),
+        );
+        for (var i = 0; i < faded.length; i++) {
+          expect(
+            faded[i],
+            closeTo(none[i] + (full[i] - none[i]) * opacity, 1),
+            reason: '$color at $opacity, channel $i',
+          );
+        }
+      }
+    }
+  });
+
   testWidgets('tab pill blur is independent of bar zero and '
       'follows live overrides and selection', (tester) async {
     final imageKey = GlobalKey();

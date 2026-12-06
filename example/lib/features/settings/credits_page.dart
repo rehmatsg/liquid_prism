@@ -14,7 +14,7 @@ class CreditsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
     return PrismScaffold(
-      backgroundColor: colors.groupedBackground,
+      backgroundColor: colors.systemGroupedBackground,
       title: const Text('Image Credits'),
       body: PageScrollView(
         slivers: [
