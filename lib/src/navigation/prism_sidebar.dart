@@ -110,40 +110,46 @@ class PrismSidebar extends StatelessWidget {
     final colors = PrismTheme.colorsOf(context);
     final accent = PrismTheme.tintOf(context);
     return ClipRect(
-      child: BackdropFilter(
-        filter: NativeSidebar.material(colors.brightness),
-        child: Padding(
-          padding: EdgeInsets.only(top: top),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    end: NativeSidebar.rowInset,
-                  ),
-                  child: SidebarToggle(
-                    label: 'Hide sidebar',
-                    onPressed: onHide,
-                  ),
-                ),
-              ),
-              const SizedBox(height: NativeSidebar.rowGap),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: NativeSidebar.rowInset,
-                  ),
-                  children: [
-                    for (var i = 0; i < tabBar.tabs.length; i++)
-                      _row(context, i, colors, accent),
-                  ],
-                ),
-              ),
-            ],
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          BackdropFilter(
+            filter: NativeSidebar.material(colors.brightness),
+            child: const SizedBox(),
           ),
-        ),
+          Padding(
+            padding: EdgeInsets.only(top: top),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      end: NativeSidebar.rowInset,
+                    ),
+                    child: SidebarToggle(
+                      label: 'Hide sidebar',
+                      onPressed: onHide,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: NativeSidebar.rowGap),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: NativeSidebar.rowInset,
+                    ),
+                    children: [
+                      for (var i = 0; i < tabBar.tabs.length; i++)
+                        _row(context, i, colors, accent),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
