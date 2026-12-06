@@ -18,6 +18,8 @@ class PrismSliderStyle {
     this.activeColor,
     this.inactiveColor,
     this.thumbColor,
+    this.tickColor,
+    this.showTicks,
     this.trackShape,
     this.lens,
     this.haptics,
@@ -64,6 +66,12 @@ class PrismSliderStyle {
   /// Resting thumb fill color.
   final Color? thumbColor;
 
+  /// Tick mark color; defaults to the palette's opaque separator.
+  final Color? tickColor;
+
+  /// Whether a stepped slider draws a tick for every value; native default off.
+  final bool? showTicks;
+
   /// Contour shape of the track.
   final PrismShape? trackShape;
 
@@ -87,6 +95,8 @@ class PrismSliderStyle {
     Color? activeColor,
     Color? inactiveColor,
     Color? thumbColor,
+    Color? tickColor,
+    bool? showTicks,
     PrismShape? trackShape,
     PrismLensStyle? lens,
     bool? haptics,
@@ -101,6 +111,8 @@ class PrismSliderStyle {
     activeColor: activeColor ?? this.activeColor,
     inactiveColor: inactiveColor ?? this.inactiveColor,
     thumbColor: thumbColor ?? this.thumbColor,
+    tickColor: tickColor ?? this.tickColor,
+    showTicks: showTicks ?? this.showTicks,
     trackShape: trackShape ?? this.trackShape,
     lens: lens ?? this.lens,
     haptics: haptics ?? this.haptics,
@@ -120,6 +132,8 @@ class PrismSliderStyle {
           activeColor: other.activeColor ?? activeColor,
           inactiveColor: other.inactiveColor ?? inactiveColor,
           thumbColor: other.thumbColor ?? thumbColor,
+          tickColor: other.tickColor ?? tickColor,
+          showTicks: other.showTicks ?? showTicks,
           trackShape: other.trackShape ?? trackShape,
           lens: lens == null && other.lens == null
               ? null
@@ -143,6 +157,8 @@ class PrismSliderStyle {
           other.activeColor == activeColor &&
           other.inactiveColor == inactiveColor &&
           other.thumbColor == thumbColor &&
+          other.tickColor == tickColor &&
+          other.showTicks == showTicks &&
           other.trackShape == trackShape &&
           other.lens == lens &&
           other.haptics == haptics &&
@@ -159,6 +175,8 @@ class PrismSliderStyle {
     activeColor,
     inactiveColor,
     thumbColor,
+    tickColor,
+    showTicks,
     trackShape,
     lens,
     haptics,

@@ -240,6 +240,14 @@ constraints fit the resting thumb proportionally. Values are in your real range;
 `divisions` specifies intervals. The formatter receives actual values for current,
 increased and decreased semantics. `max == min` disables interaction.
 
+A stepped slider draws no tick marks by default, as a SwiftUI
+`Slider(value:in:step:)` on iOS 27 does. Set `showTicks: true` in the style or
+the theme's `slider` style to draw one dot per allowed value, as
+`UISlider.trackConfiguration` does: 3-point dots in the opaque separator color,
+4 points below the track, from the thumb centre's first position to its last.
+The thumb covers the dot under it, and the slider keeps its size and hit area.
+`tickColor` overrides the color.
+
 The grabbed thumb follows the finger directly. The fill blends smoothly to the
 endpoints across the first/last 2%. Default thumb lift is 1.55×; the track seen
 through it keeps its normal thickness. Both are preserved under customization.

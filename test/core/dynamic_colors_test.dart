@@ -213,11 +213,13 @@ void main() {
           activeColor: d(1),
           inactiveColor: d(2),
           thumbColor: d(3),
+          tickColor: d(4),
         ).resolve(colors),
         PrismSliderStyle(
           activeColor: r(1),
           inactiveColor: r(2),
           thumbColor: r(3),
+          tickColor: r(4),
         ),
       ),
       'PrismSwitchStyle': (
