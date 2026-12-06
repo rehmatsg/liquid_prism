@@ -234,9 +234,9 @@ iOS 27 black/white levels, saturation and fill alpha. Clear glass uses its own
 extracted face values. Named material tints use full RGB matrices, and the tab
 pill uses the decoded native color matrix with normalized offsets converted to
 Flutter units. [Native color provenance](../research/specs/native_colors.md) records the source and
-scope. Ordinary buttons and selected tabs retain their separately calibrated
-resting foreground; explicit foreground overrides remain literal, and prominent
-buttons default to white.
+scope. Selected tabs retain their separately calibrated resting foreground;
+regular glass buttons use the label color, explicit foreground overrides remain
+literal, and prominent buttons default to white.
 
 The shader does not reproduce Apple's complete compositor, backdrop-dependent
 appearance switching, or system blur preference. `materialBrightness` can select

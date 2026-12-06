@@ -47,7 +47,7 @@ with lens height like shadow metrics and are ignored when `optics` is supplied.
 | `minimumSize` | Standard/menu: no added minimum; icon: 48×48 |
 | `textStyle` | 17-point regular in the app font, merged over `PrismThemeData.textStyle` |
 | `iconSize` | Ambient icon size |
-| `foregroundColor` | Semantic tint; prominent defaults white |
+| `foregroundColor` | Label color; destructive red; prominent white |
 | `tintColor` | Material tint override; prominent uses the theme accent by default |
 | `loadingIndicator` | Built-in activity indicator; optional replacement widget |
 
@@ -119,7 +119,7 @@ and artwork can override ambient styling themselves.
 | `sizing` | `PrismTabBarSizing.compact`; `.fill` fills a bounded main axis |
 | `minimumTabWidth`, `labelPadding` | 86 / 32; spacing uses the widest measured label |
 | `labelBehavior` | Always; selected/never hide visual labels, not semantic names |
-| `selectedColor`, `unselectedColor` | Calibrated accent / semantic label |
+| `selectedColor`, `unselectedColor` | Theme `foregroundColor`, else calibrated accent / semantic label |
 | `selectionColor`, `selectionBlur` | Native resting pill recipe / the native pill's 2-point extra blur (2.32 for the engine), 0–12 |
 | `shape`, `selectionShape`, `lens` | Capsule housing / capsule pill / shared-lens override |
 | `haptics` | True for user selection feedback |
@@ -138,14 +138,23 @@ and glyph refraction are separate effects. Tab motion uses style/theme
 | `size` | Bottom unless explicitly navigation |
 | `height`, `inset`, `spacing` | 44 / 4 / 16; bottom: 48 / 5 / 14 |
 | `iconSize` | 25.5 |
-| `foregroundColor`, `pressedColor` | Label color / no press fill (explicit color opts in) |
+| `foregroundColor`, `pressedColor` | Label color, not theme `foregroundColor` / no press fill (explicit color opts in) |
 | `shape`, `itemShape` | Capsule / capsule |
 | `glass`, `optics`, `blur`, `motion` | Component overrides of material/theme settings |
 | `backIcon`, `closeIcon` | Back chevron / close mark of `PrismBackButton` |
 | `backIconShift`, `backIconMirrors` | .5 toward the tip / true, the shift mirrors in RTL |
 
 Each `PrismToolbarItem` owns its width (38 default, at least 36), selected state,
-label, callback/menu, key and optional foreground. Style `groupSpacing` defaults
+prominence, shared background, label, callback/menu, key and optional
+foreground. An item off the shared background keeps the lone-capsule slot and
+gaps but draws no glass. A prominent item
+takes the lone-capsule geometry and the group gap on both sides; its glass takes
+the toolbar `glass` tint, else the theme `PrismButtonStyle.tintColor`, else the
+accent, and its glyph the toolbar `foregroundColor`, else the button style's,
+else white. These match native `.glassProminent` and `role: .confirm` bar items
+on iOS 27.1: a 48-point circle on the rail, system blue fill, white glyph and
+the same gap as between two ordinary groups (`research/probes/native_state_probe`,
+scene `bars`). Style `groupSpacing` defaults
 to 8 between capsules. `itemTransition` defaults to `PrismTransition.materialize`;
 `itemTransitionStyle` overrides its springs and blur. Badge colors/typography
 are listed below.

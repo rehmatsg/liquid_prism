@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_row.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
@@ -29,6 +30,8 @@ class PrismSliverAppBar extends StatelessWidget {
   const new({
     super.key,
     this.title,
+    this.titleMenu,
+    this.onTitleMenuSelected,
     this.largeTitle,
     this.subtitle,
     this.sheet = false,
@@ -45,6 +48,15 @@ class PrismSliverAppBar extends StatelessWidget {
 
   /// Compact navigation title.
   final Widget? title;
+
+  /// Menu the inline title opens on tap, marked with the native chevron.
+  ///
+  /// Ignored when the title is a [PrismTitle] or principal toolbar items.
+  /// The large title stays a plain heading.
+  final PrismMenu? titleMenu;
+
+  /// Called after the title menu closes with the selected value, or null.
+  final ValueChanged<Object?>? onTitleMenuSelected;
 
   /// Expanded navigation title.
   final Widget? largeTitle;
@@ -124,6 +136,7 @@ class PrismSliverAppBar extends StatelessWidget {
       rail: rail,
       horizontalDuo: horizontalDuo,
       customTitle: suppliedTitle is PrismTitle || principal.isNotEmpty,
+      menu: titleMenu,
     );
     final inlineTitle = titles.inRow;
     final expandedTitle = titles.expanded;
@@ -313,6 +326,7 @@ class PrismSliverAppBar extends StatelessWidget {
             inlineTitle: inlineTitle,
             expandedTitle: expandedTitle,
             compactTitle: titles.compact,
+            titleMenu: titles.menu,
             largeInRow: largeInRow,
             placement: placement,
             corner: barCorner,
@@ -421,6 +435,7 @@ class _SliverBarDelegate extends SliverPersistentHeaderDelegate {
     required this.inlineTitle,
     required this.expandedTitle,
     required this.compactTitle,
+    required this.titleMenu,
     required this.largeInRow,
     required this.placement,
     required this.corner,
@@ -451,6 +466,7 @@ class _SliverBarDelegate extends SliverPersistentHeaderDelegate {
   final Widget? inlineTitle;
   final Widget? expandedTitle;
   final Widget? compactTitle;
+  final PrismMenu? titleMenu;
   final Widget? accessory;
   final bool largeInRow;
   final PrismChromePlacement placement;
@@ -494,6 +510,7 @@ class _SliverBarDelegate extends SliverPersistentHeaderDelegate {
       old.inlineTitle != inlineTitle ||
       old.expandedTitle != expandedTitle ||
       old.compactTitle != compactTitle ||
+      old.titleMenu != titleMenu ||
       old.largeInRow != largeInRow ||
       old.placement != placement ||
       old.corner != corner ||
@@ -622,15 +639,11 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
   }
 
   Widget _header(Widget child, TextStyle style, {required bool large}) {
-    final text = Semantics(
-      header: true,
-      headingLevel: 1,
-      child: DefaultTextStyle(
-        style: style,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        child: child,
-      ),
+    final text = prismNavigationHeading(
+      child,
+      style,
+      menu: large ? null : _d.titleMenu,
+      onMenuSelected: _d.bar.onTitleMenuSelected,
     );
     final swaps = _d.expandedTitle != null;
     final minimizes = switch (_d.navigation.minimizationBehavior) {
@@ -866,11 +879,15 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
                                 controlHeight: titleControlHeight,
                                 decorate: (child, style) =>
                                     _header(child, style, large: false),
+                                menu: _d.titleMenu != null,
                               ),
                         )
                       : _header(
                           prismTitled(
-                            titleContent(title),
+                            prismNavigationMenuTitle(
+                              titleContent(title),
+                              menu: _d.titleMenu != null,
+                            ),
                             bar.subtitle,
                             _d.largeInRow
                                 ? _d.largeSubtitleStyle

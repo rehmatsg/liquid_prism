@@ -271,6 +271,17 @@ struct OnOff: View {
     }
 }
 
+struct Tabs: View {
+    var body: some View {
+        TabView {
+            Tab("Home", systemImage: "house.fill") { Bars() }
+            Tab("Search", systemImage: "magnifyingglass") { Backdrop().ignoresSafeArea() }
+            Tab("Library", systemImage: "books.vertical.fill") { Backdrop().ignoresSafeArea() }
+            Tab("Profile", systemImage: "person.fill") { Backdrop().ignoresSafeArea() }
+        }
+    }
+}
+
 @main
 struct StateProbeApp: App {
     var body: some Scene {
@@ -280,6 +291,7 @@ struct StateProbeApp: App {
             case "kitticks": ZStack { Backdrop().ignoresSafeArea(); KitTicks() }
             case "kitbuttons": ZStack { Backdrop().ignoresSafeArea(); KitButtons() }
             case "onoff": ZStack { Backdrop().ignoresSafeArea(); OnOff() }
+            case "tabs": Tabs()
             case "ticks": ZStack { Backdrop().ignoresSafeArea(); Ticks() }
             case "toggles": ZStack { Backdrop().ignoresSafeArea(); Toggles() }
             default: ZStack { Backdrop().ignoresSafeArea(); Controls() }

@@ -704,17 +704,8 @@ class _PrismTabBarState extends State<PrismTabBar>
     final colors = PrismTheme.colorsOf(context);
     final resolver = PrismColorResolver.of(context);
     final style = _style.resolve(resolver);
-    final accent =
-        style.selectedColor ??
-        resolver.maybe(PrismTheme.of(context).foregroundColor) ??
-        PrismTheme.tintOf(context);
-    final calibrated =
-        widget.onSelected != null &&
-        style.selectedColor == null &&
-        PrismTheme.of(context).foregroundColor == null;
-    final selectedAccent = calibrated
-        ? prismAccent(accent, colors.brightness)
-        : accent;
+    final selectedAccent =
+        style.selectedColor ?? prismAccentForeground(context, calibrated: true);
     final vertical = _vertical;
     final padding =
         (style.padding ??
@@ -829,9 +820,9 @@ class _PrismTabBarState extends State<PrismTabBar>
             ],
           ),
         );
-        final heldAccent = calibrated
-            ? prismAccent(accent, colors.brightness, held: true)
-            : selectedAccent;
+        final heldAccent =
+            style.selectedColor ??
+            prismAccentForeground(context, calibrated: true, held: true);
         Widget selectedContent(double lift) => Flex(
           direction: vertical ? Axis.vertical : Axis.horizontal,
           children: [

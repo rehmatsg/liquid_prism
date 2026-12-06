@@ -38,7 +38,7 @@ count from 2 to 100, in light or dark mode. Ticks appear only when asked for:
 | Horizontal span | the thumb centre's travel: track width minus the 36.67 pt thumb width, first and last tick at the two end positions |
 | Colour | opaque (198, 198, 200) light, (56, 56, 58) dark, the same over black and white backdrops |
 | Active side | no tint; ticks left of the thumb match ticks right of it |
-| Disabled | ticks read the same values when the slider is disabled |
+| Disabled | not measured; the probe's `--disabled` flag did not reach the UIKit sliders |
 | Count | no limit; 101 ticks are all drawn and overlap into a dotted line |
 | Under the thumb | hidden by the thumb, which draws above them |
 

@@ -128,6 +128,8 @@ Use `title` for the compact title and `largeTitle` for the expanded title. Use
 A custom header uses its measured extent; do not assume a large-title reveal
 threshold controls it. Keep interactive titles in the title slot, with a single
 accessible activation owner, rather than moving them to `leading` for tap support.
+For a title that opens a menu, pass `titleMenu` and `onTitleMenuSelected` instead
+of wrapping the title in `PrismMenuRegion` and drawing a chevron.
 
 `PrismNavigationBarStyle` controls alignment and minimization. Exercise pinned,
 scroll-away and reveal-on-scroll-up with an accessory present: the accessory
