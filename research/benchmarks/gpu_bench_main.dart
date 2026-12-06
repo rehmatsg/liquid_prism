@@ -474,12 +474,16 @@ Future<void> main() async {
   runApp(const _App());
   final only = Platform.environment['GPU_BENCH_SCENES']?.split(',');
   final frames = int.parse(Platform.environment['GPU_BENCH_FRAMES'] ?? '300');
+  final shots = Platform.environment['GPU_BENCH_SHOTS'];
   await _frames(10);
   for (final scene in _scenarios) {
     if (only != null && !only.contains(scene.name)) continue;
+    if (only == null && shots == null && scene.name.startsWith('ax-')) {
+      continue;
+    }
     _scene.value = scene;
     await _frames(20);
-    if (Platform.environment['GPU_BENCH_SHOTS'] != null) {
+    if (shots != null) {
       if (scene.name.startsWith('ax-')) _printAxRects();
       final image = await _render();
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
