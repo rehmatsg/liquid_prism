@@ -3,8 +3,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism/src/core/prism_glass.dart'
-    show PrismContour, PrismShapeClip;
+import 'package:liquid_prism/src/core/prism_container_shape.dart'
+    show PrismShapeClip;
+import 'package:liquid_prism/src/core/prism_glass.dart' show PrismContour;
 import 'package:liquid_prism/src/rendering/contour.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';

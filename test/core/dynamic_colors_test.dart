@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
+import 'package:liquid_prism/src/rendering/surface_render.dart' show PrismFace;
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 CupertinoDynamicColor _dynamic(int id) => CupertinoDynamicColor(
@@ -311,13 +312,13 @@ void main() {
 
   group('widgets', () {
     Color fill(WidgetTester tester, Finder of) => tester
-        .widgetList<DecoratedBox>(
-          find.descendant(of: of, matching: find.byType(DecoratedBox)),
+        .widgetList<CustomPaint>(
+          find.descendant(of: of, matching: find.byType(CustomPaint)),
         )
-        .map((box) => box.decoration)
-        .whereType<ShapeDecoration>()
+        .map((paint) => paint.painter)
+        .whereType<PrismFace>()
         .single
-        .color!;
+        .color;
 
     Color label(WidgetTester tester) => tester
         .widget<RichText>(
