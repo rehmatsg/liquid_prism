@@ -633,8 +633,9 @@ class RenderPrismSurface extends RenderProxyBox {
       canvas.restore();
     }, offset);
 
-    final blur = blurPass != null;
-    final fill = fillSigma != null;
+    final present = recipe.presence > 0;
+    final blur = present && blurPass != null;
+    final fill = present && fillSigma != null;
     if (blur || fill) {
       final frost = (_frostLayer.layer ??= PrismFrostLayer())..glass = this;
       final local = _scaleTransform;
@@ -666,12 +667,15 @@ class RenderPrismSurface extends RenderProxyBox {
         _scaleTransform ?? Matrix4.identity(),
         Offset.zero & size,
       ).inflate(2),
-      (context, offset) => context.pushLayer(
-        layer,
-        (context, offset) =>
-            context.pushLayer(layer.filter!, (context, offset) {}, offset),
-        offset,
-      ),
+      (context, offset) {
+        if (!present) return;
+        context.pushLayer(
+          layer,
+          (context, offset) =>
+              context.pushLayer(layer.filter!, (context, offset) {}, offset),
+          offset,
+        );
+      },
       oldLayer: _clipLayer.layer,
     );
     final content = _contentLayer.layer ??= PrismSurfaceContentLayer();

@@ -362,6 +362,10 @@ rebuild on unchanged values).
   reload per thumb, every frame) bought nothing. Custom `optics`, frost, a
   `PrismVisibility.driven` ancestor or a tab glint (`rim`) keep the glass, since
   those are not neutral at rest. `test/resting_thumb_test.dart` covers it.
+- Glass at presence 0 (an inline title under its large title) pushes no optical
+  or frost layers and is skipped when a group hoists frost. It keeps its render
+  object, clip layer and group membership, so batches, merges and the first
+  frame back above 0 are unchanged.
 
 `test/frame_budget_test.dart` covers these contracts.
 

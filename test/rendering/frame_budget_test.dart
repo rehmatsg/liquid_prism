@@ -1,13 +1,17 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart'
     show PrismPressFeedback;
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 Future<int> _barPaints(Future<void> Function() scroll) async {
   var paints = 0;
@@ -219,5 +223,104 @@ void main() {
       }
     });
     expect(paints, 0);
+  });
+
+  testWidgets('glass at zero presence adds no backdrop or fill layers', (
+    tester,
+  ) async {
+    final program = (await tester.runAsync(
+      () => ui.FragmentProgram.fromAsset('shaders/glass.frag'),
+    ))!;
+    final shader = program.fragmentShader();
+    addTearDown(shader.dispose);
+    final recipe = PrismRecipe.resolve(
+      PrismGlass.regular,
+      Brightness.light,
+      PrismRole.surface,
+      customOptics: false,
+    );
+    Future<RenderPrismSurface> pump(double presence) async {
+      await tester.pumpWidget(
+        Transform.translate(
+          offset: const Offset(-5000, 0),
+          child: Center(
+            child: SizedBox(
+              width: 120,
+              height: 44,
+              child: PrismSurfaceRenderWidget(
+                shader: shader,
+                style: recipe.optics(22),
+                shape: PrismShape.capsule,
+                recipe: recipe.withPresence(presence),
+                frost: [
+                  const FrostPass(4).scaled(presence),
+                  const FrostPass.fill(12, .5).scaled(presence),
+                ],
+                bleed: 0,
+                sizedLens: false,
+                press: 0,
+                stretch: PrismStretchTransform.identity,
+                group: null,
+                pixelRatio: 3,
+              ),
+            ),
+          ),
+        ),
+      );
+      return tester.renderObject(find.byType(PrismSurfaceRenderWidget));
+    }
+
+    Iterable<Layer> passes() => tester.layers.where(
+      (layer) =>
+          layer is BackdropFilterLayer ||
+          layer is PrismSurfaceLayer ||
+          layer is PrismFrostLayer,
+    );
+
+    final hidden = await pump(0);
+    expect(passes(), isEmpty);
+    expect(hidden.clipLayer?.attached, isTrue);
+
+    final shown = await pump(.001);
+    expect(shown, same(hidden));
+    expect(passes().whereType<BackdropFilterLayer>(), hasLength(2));
+    expect(passes().whereType<PrismSurfaceLayer>().single.glass, same(shown));
+
+    expect(await pump(0), same(hidden));
+    expect(passes(), isEmpty);
+  });
+
+  testWidgets('a hidden inline title adds no backdrop pass', (tester) async {
+    phone(tester);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: PrismScaffold(
+          largeTitle: const Text('Large'),
+          title: const PrismTitle(child: Text('Inline')),
+          body: ListView.builder(
+            controller: controller,
+            itemCount: 200,
+            itemBuilder: (context, index) =>
+                SizedBox(height: 44, child: Text('Row $index')),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final glass = find.descendant(
+      of: find.byType(PrismTitle),
+      matching: find.byType(BackdropFilter),
+    );
+    bool composited() =>
+        tester.renderObject(glass).debugLayer?.attached ?? false;
+
+    expect(PrismPresence.of(tester.element(glass)), 0);
+    expect(composited(), isFalse);
+    controller.jumpTo(300);
+    await tester.pumpAndSettle();
+    expect(PrismPresence.of(tester.element(glass)), 1);
+    expect(composited(), isTrue);
   });
 }
