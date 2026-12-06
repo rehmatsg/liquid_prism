@@ -293,6 +293,7 @@ class _WallpaperStrip extends StatelessWidget {
     return SizedBox(
       height: Space.tap,
       child: ListView.separated(
+        key: PageStorageKey('studio-wallpapers-$swatch'),
         scrollDirection: Axis.horizontal,
         itemCount: wallpapers.length,
         separatorBuilder: (context, index) => const SizedBox(width: Space.xs),
