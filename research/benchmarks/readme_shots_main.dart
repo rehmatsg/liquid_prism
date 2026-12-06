@@ -129,7 +129,10 @@ class _Messenger implements BinaryMessenger {
 
 void _report() => ServicesBinding.instance.channelBuffers.push(
   _chrome,
-  _codec.encodeSuccessEnvelope(_device.value.report),
+  _codec.encodeSuccessEnvelope({
+    ..._device.value.report,
+    'glassTintAmount': ?_glassTint,
+  }),
   (_) {},
 );
 
@@ -534,6 +537,7 @@ double _bounce(double seconds, double period, double range) {
   return range * (phase <= 1 ? phase : 2 - phase);
 }
 
+double? _glassTint;
 final _time = ValueNotifier<double>(0);
 Completer<void> _refreshed = Completer<void>();
 
@@ -548,6 +552,232 @@ const _mail = [
   ('Lena Fischer', 'Thank you!', 'The book arrived, and it is wonderful.'),
   ('Calendar', 'Tomorrow at a glance', 'Three events and one reminder.'),
 ];
+
+/// The iOS Liquid Glass setting screen, rebuilt with Prism glass.
+class _GlassSetting extends StatelessWidget {
+  const _GlassSetting(this.amount);
+
+  final double amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = PrismColors.of(context);
+    Widget glass(PrismShape shape, Widget child) =>
+        PrismSurface(shape: shape, child: child);
+    return PrismScaffold(
+      backgroundColor: colors.systemGroupedBackground,
+      title: const Text('Liquid Glass'),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+          sliver: SliverList.list(
+            children: [
+              ClipRSuperellipse(
+                borderRadius: BorderRadius.circular(34),
+                child: Stack(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Image(
+                          image: AssetImage('assets/wallpapers/atrium.jpg'),
+                          height: 200,
+                          fit: BoxFit.cover,
+                        ),
+                        ColoredBox(
+                          color: const Color(0xFFE8E5E1),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(18, 26, 18, 20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Welcome to the Atrium',
+                                  style: TextStyle(
+                                    color: colors.label,
+                                    fontSize: 27,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -.4,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'San Francisco, California',
+                                  style: TextStyle(
+                                    color: colors.secondaryLabel,
+                                    fontSize: 24,
+                                  ),
+                                ),
+                                const SizedBox(height: 18),
+                                Text(
+                                  'Learn about the design and history of the '
+                                  'atrium, and discover the light that fills it '
+                                  'from morning to dusk.',
+                                  style: TextStyle(
+                                    color: colors.label,
+                                    fontSize: 20,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Positioned(
+                      left: 22,
+                      right: 20,
+                      bottom: 22,
+                      child: Row(
+                        children: [
+                          glass(
+                            PrismShape.circle,
+                            SizedBox.square(
+                              dimension: 48,
+                              child: Icon(
+                                CupertinoIcons.line_horizontal_3_decrease,
+                                color: colors.label,
+                                size: 24,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: glass(
+                              PrismShape.capsule,
+                              SizedBox(
+                                height: 48,
+                                child: Row(
+                                  children: [
+                                    const SizedBox(width: 14),
+                                    Icon(
+                                      CupertinoIcons.search,
+                                      color: colors.label,
+                                      size: 21,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Search',
+                                      style: TextStyle(
+                                        color: colors.secondaryLabel,
+                                        fontSize: 17,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 36),
+              DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: colors.systemBackground,
+                  shape: const StadiumBorder(),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 4,
+                  ),
+                  child: Row(
+                    children: [
+                      CustomPaint(
+                        size: const Size(22, 18),
+                        painter: _GlassGlyph(
+                          colors.secondaryLabel,
+                          filled: false,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: PrismSlider(
+                          label: 'Liquid Glass',
+                          value: amount,
+                          divisions: 2,
+                          onChanged: (_) {},
+                          style: const PrismSliderStyle(showTicks: true),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      CustomPaint(
+                        size: const Size(22, 18),
+                        painter: _GlassGlyph(
+                          colors.secondaryLabel,
+                          filled: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                child: Text(
+                  'Clear is more transparent and tinted increases opacity, '
+                  'adding contrast to content and controls.',
+                  style: TextStyle(
+                    color: colors.secondaryLabel,
+                    fontSize: 13,
+                    height: 1.6,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Two stacked panes: outlined for clear glass, filled for tinted.
+class _GlassGlyph extends CustomPainter {
+  const _GlassGlyph(this.ink, {required this.filled});
+
+  final Color ink;
+  final bool filled;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final back = RRect.fromRectAndRadius(
+      Rect.fromLTWH(1, 1, size.width * .68, size.height * .62),
+      const Radius.circular(4),
+    );
+    final front = RRect.fromRectAndRadius(
+      Rect.fromLTWH(
+        size.width * .26,
+        size.height * .32,
+        size.width * .7,
+        size.height * .62,
+      ),
+      Radius.circular(size.height * .31),
+    );
+    final stroke = Paint()
+      ..color = ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    if (filled) {
+      canvas
+        ..drawRRect(back, Paint()..color = ink.withValues(alpha: .55))
+        ..drawRRect(front, Paint()..color = ink);
+    } else {
+      canvas
+        ..drawRRect(back, stroke)
+        ..drawRRect(front, stroke);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GlassGlyph oldDelegate) =>
+      oldDelegate.ink != ink || oldDelegate.filled != filled;
+}
 
 /// A mail list whose refresh drop comes out of the Dynamic Island.
 class _Inbox extends StatelessWidget {
@@ -768,6 +998,14 @@ final Map<String, Future<void> Function()> _scenes = {
     await _wait(2500);
     await _shot('hero-morph');
   },
+  for (final (name, amount) in [('clear', 0.0), ('tinted', 1.0)])
+    'pro-glass-$name': () async {
+      _glassTint = amount;
+      await _use(_pro);
+      await _push((_) => _GlassSetting(amount));
+      await _shot('pro-glass-$name');
+      _glassTint = null;
+    },
   'pro-chat': () async {
     await _use(_pro);
     await _tab(AppTab.chats);
