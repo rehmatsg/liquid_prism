@@ -416,6 +416,45 @@ void main() {
     expect(itemTopRight.dy, closeTo(trigger.dy + 8, 1));
   });
 
+  testWidgets('fallback opens at the anchor when the app is offset', (t) async {
+    await t.pumpWidget(
+      Padding(
+        padding: const EdgeInsets.only(left: 120, top: 90),
+        child: app(
+          Align(
+            alignment: .topLeft,
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => prismMenus.show<Object?>(
+                    context: context,
+                    menu: const PrismMenu(
+                      children: [PrismMenuAction<Object?>(title: 'Item')],
+                    ),
+                  ),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final trigger = t.getTopLeft(find.byType(TextButton));
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    final itemTopLeft = t.getTopLeft(
+      find.ancestor(
+        of: find.text('Item'),
+        matching: find.byType(PopupMenuItem<Object?>),
+      ),
+    );
+    expect(itemTopLeft.dx, closeTo(trigger.dx, 1));
+    expect(itemTopLeft.dy, closeTo(trigger.dy + 8, 1));
+  });
+
   testWidgets('fallback submenu opens a second popup', (t) async {
     Object? selected;
     await t.pumpWidget(

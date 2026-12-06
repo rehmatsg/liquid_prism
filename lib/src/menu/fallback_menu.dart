@@ -31,23 +31,20 @@ final class FallbackMenu {
   }
 
   static RelativeRect _position(BuildContext context, PrismMenuAnchor anchor) {
-    final overlay = Overlay.of(
-      context,
-      rootOverlay: true,
-    ).context.findRenderObject();
-    final overlaySize = overlay is RenderBox
-        ? overlay.size
-        : MediaQuery.sizeOf(context);
+    final overlay =
+        Overlay.of(context, rootOverlay: true).context.findRenderObject()!
+            as RenderBox;
     final rect = switch (anchor) {
-      PrismMenuPointAnchor(:final position) => Rect.fromLTWH(
-        position.dx,
-        position.dy,
-        0,
-        0,
-      ),
+      PrismMenuPointAnchor(:final position) => position & Size.zero,
       PrismMenuRectAnchor(:final rect) => rect,
     };
-    return RelativeRect.fromRect(rect, Offset.zero & overlaySize);
+    return RelativeRect.fromRect(
+      Rect.fromPoints(
+        overlay.globalToLocal(rect.topLeft),
+        overlay.globalToLocal(rect.bottomRight),
+      ),
+      Offset.zero & overlay.size,
+    );
   }
 
   static Future<Object?> _present(
