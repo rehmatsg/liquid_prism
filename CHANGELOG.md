@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix a "multiple heroes share the same tag" error when a route that shows two `PrismScaffold`s side by side is pushed, covered or popped. Every top-level scaffold wrapped its toolbar in the route's toolbar flight; now only the first one in a route does, and the others draw their toolbar in place.
+
 - Match the native gap between neighbouring toolbar capsules: `PrismToolbarStyle.groupSpacing` now defaults to 12 points, as measured on the iPhone Duo rail, where it was 8. **Visible change:** separate toolbar groups and standalone items sit 4 points further apart; set `groupSpacing: 8` to keep the old spacing. A `trailing` bar widget also sits 12 points from the toolbar, where it sat 8.
 - Report in debug builds, once per surface, when glass sits under a layer that isolates its backdrop: `Opacity` or `FadeTransition` below full opacity, `ShaderMask`, `ColorFiltered`, `ImageFiltered`, `BackdropFilter` or a saveLayer clip. Such glass refracts an empty or offset backdrop; fade it with `PrismVisibility` instead.
 - A disabled glass-variant `PrismSegmentedControl` now shows its glass track and selection: they sampled the empty layer of the disabled colour filter and disappeared, leaving only the labels. The glass now sits outside the dimmed group and keeps its full body, and only the labels dim, as a disabled native glass surface does. A disabled switch, slider or segmented control whose thumb has custom lens optics or frost, or sits under `PrismVisibility`, now paints the plain resting thumb instead of glass that sampled the same empty layer. Disabled controls without glass look exactly as before.

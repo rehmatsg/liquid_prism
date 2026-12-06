@@ -471,6 +471,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   @override
   void dispose() {
+    PrismToolbarFlightOwner.release(_flightRoute, this);
     SystemChromeListener.instance.island.removeListener(_islandChanged);
     _refreshDisplacement.dispose();
     _refreshBoundary.dispose();
@@ -734,13 +735,20 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final outermost =
         !isolated &&
         this.context.findAncestorStateOfType<_PrismScaffoldState>() == null;
-    final routeToolbarMotion =
+    final fliesToolbar =
         route is PageRoute &&
         route.maintainState &&
         !route.fullscreenDialog &&
         !widget.sheet &&
         !prismReducedMotionOf(context) &&
         outermost;
+    if (!fliesToolbar || !identical(route, _flightRoute)) {
+      PrismToolbarFlightOwner.release(_flightRoute, this);
+      _flightRoute = null;
+    }
+    final routeToolbarMotion =
+        fliesToolbar && PrismToolbarFlightOwner.claim(route, this);
+    if (routeToolbarMotion) _flightRoute = route;
     final animateActions = routeToolbarMotion && _canFlyToolbar(content);
     final animateRail =
         rail &&
@@ -1653,6 +1661,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
       },
     );
   }
+
+  ModalRoute<Object?>? _flightRoute;
 
   bool _canFlyToolbar(List<PrismToolbarContent> content) {
     bool supported(PrismToolbarItem item) =>
