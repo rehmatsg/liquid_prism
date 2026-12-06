@@ -46,7 +46,7 @@ class DemoPage extends StatelessWidget {
     final colors = PrismColors.of(context);
     final entry = catalogue.firstWhere((entry) => entry.id == id);
     return PrismScaffold(
-      backgroundColor: colors.groupedBackground,
+      backgroundColor: colors.systemGroupedBackground,
       title: Text(entry.title),
       toolbar: toolbar,
       slivers: [
@@ -135,9 +135,7 @@ class VariantRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PrismFormRow(
     label: Text(label),
-    trailing: Flexible(
-      child: Align(alignment: AlignmentDirectional.centerEnd, child: child),
-    ),
+    child: Align(alignment: AlignmentDirectional.centerEnd, child: child),
   );
 }
 

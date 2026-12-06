@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
+import 'package:liquid_prism/src/theme/prism_theme.dart';
+
 @internal
 Color prismAccent(Color tint, Brightness brightness, {bool held = false}) {
   if (tint.a < 1) return tint;
@@ -16,4 +19,19 @@ Color prismAccent(Color tint, Brightness brightness, {bool held = false}) {
     green: dark ? (tint.g + .23).clamp(0, 1) : tint.g * .75,
     blue: dark ? (tint.b + .23).clamp(0, 1) : tint.b * .75,
   );
+}
+
+@internal
+Color prismAccentForeground(
+  BuildContext context, {
+  bool calibrated = false,
+  bool held = false,
+}) {
+  final literal = PrismColorResolver.of(context)
+      .maybe(PrismTheme.of(context).foregroundColor);
+  if (literal != null) return literal;
+  final tint = PrismTheme.tintOf(context);
+  return calibrated
+      ? prismAccent(tint, PrismTheme.brightnessOf(context), held: held)
+      : tint;
 }

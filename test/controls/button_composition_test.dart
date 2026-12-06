@@ -743,7 +743,7 @@ void main() {
                 data: PrismThemeData(button: theme),
                 child: PrismButton(
                   label: label,
-                  destructive: true,
+                  role: PrismButtonRole.destructive,
                   enabled: enabled,
                   variant: prominent
                       ? PrismButtonVariant.prominent

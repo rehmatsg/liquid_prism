@@ -130,14 +130,15 @@ class _SliverPageState extends State<_SliverPage> {
     }
   }
 
-  static List<Widget> _inset(List<Widget> slivers, EdgeInsets padding) {
+  static List<Widget> _inset(List<Widget> slivers) {
     final result = <Widget>[];
     var run = <Widget>[];
     void flush() {
       if (run.isEmpty && result.isNotEmpty) return;
       result.add(
-        SliverPadding(
-          padding: padding,
+        SliverSafeArea(
+          top: false,
+          bottom: false,
           sliver: SliverMainAxisGroup(slivers: run),
         ),
       );
@@ -158,7 +159,6 @@ class _SliverPageState extends State<_SliverPage> {
 
   @override
   Widget build(BuildContext context) {
-    final padding = MediaQuery.paddingOf(context);
     final header = widget.header;
     return CustomScrollView(
       controller: widget.controller,
@@ -168,19 +168,32 @@ class _SliverPageState extends State<_SliverPage> {
       slivers: [
         SliverPersistentHeader(
           pinned: true,
-          delegate: _TopInset(padding.top, _ScaffoldScrollInset.of(context)),
+          delegate: _TopInset(
+            MediaQuery.paddingOf(context).top,
+            _ScaffoldScrollInset.of(context),
+          ),
         ),
-        ..._inset([
-          if (header != null)
-            SliverToBoxAdapter(
-              child: _SizeReporter(
-                onHeight: widget.onHeaderExtent,
-                child: header,
-              ),
+        MediaQuery.removePadding(
+          context: context,
+          removeTop: true,
+          child: SliverSafeArea(
+            top: false,
+            left: false,
+            right: false,
+            sliver: SliverMainAxisGroup(
+              slivers: _inset([
+                if (header != null)
+                  SliverToBoxAdapter(
+                    child: _SizeReporter(
+                      onHeight: widget.onHeaderExtent,
+                      child: header,
+                    ),
+                  ),
+                ...widget.slivers,
+              ]),
             ),
-          ...widget.slivers,
-        ], EdgeInsets.only(left: padding.left, right: padding.right)),
-        SliverToBoxAdapter(child: SizedBox(height: padding.bottom)),
+          ),
+        ),
       ],
     );
   }

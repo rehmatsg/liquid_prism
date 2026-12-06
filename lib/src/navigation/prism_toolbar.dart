@@ -5,10 +5,12 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart' show internal, listEquals;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/controls/prism_button.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
+import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/menu/menu_region.dart';
@@ -65,7 +67,7 @@ class PrismBackButton extends StatelessWidget {
         );
     final Widget glyph;
     if (close) {
-      glyph = icon ?? appearance.closeIcon ?? const Icon(CupertinoIcons.xmark);
+      glyph = icon ?? PrismCloseGlyph(style: style);
     } else {
       final shift = appearance.backIconShift ?? .5;
       final mirrors = appearance.backIconMirrors ?? true;
@@ -108,7 +110,7 @@ class PrismToolbar extends StatefulWidget {
     this.style,
   }) : items = null;
 
-  /// Creates a single capsule with animated item insertion and removal.
+  /// Creates one capsule, split around prominent items, that animates changes.
   const new group({
     super.key,
     required List<PrismToolbarItem> this.items,
@@ -193,18 +195,23 @@ class _PrismToolbarState extends State<PrismToolbar>
   @override
   void didUpdateWidget(PrismToolbar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _regrouping = _regroups(oldWidget.content);
+    _regrouping = _regroups(oldWidget);
     _sync(animated: !_regrouping || _axis == Axis.vertical);
   }
 
   Axis get _axis =>
       widget.axis ?? PrismChrome.maybeOf(context)?.axis ?? Axis.horizontal;
 
-  List<PrismToolbarContent> get _content =>
-      prismToolbarSegments(widget.content);
+  static List<PrismToolbarContent> _segmentsOf(PrismToolbar toolbar) =>
+      prismToolbarSegments(switch (toolbar.items) {
+        final items? => [PrismToolbarGroup(items: items)],
+        null => toolbar.content,
+      });
 
-  bool _regroups(List<PrismToolbarContent> previous) {
-    final before = prismToolbarSegments(previous);
+  List<PrismToolbarContent> get _content => _segmentsOf(widget);
+
+  bool _regroups(PrismToolbar previous) {
+    final before = _segmentsOf(previous);
     final after = _content;
     if ([...before, ...after].any((entry) => entry is! PrismToolbarGroup)) {
       return false;
@@ -357,9 +364,20 @@ class _PrismToolbarState extends State<PrismToolbar>
     }
   }
 
+  Object? _material(PrismToolbarContent content) => switch (content) {
+    PrismToolbarGroup(:final style) => (
+      content.surface,
+      _appearance.merge(style).glass,
+    ),
+    _ => null,
+  };
+
   GlobalKey? _anchor(_ToolbarSegment segment) {
     final center = _toolbarCenter(segment.layoutKey);
-    final leading = PrismToolbarAnchor.controlOf(context);
+    final material = _material(segment.content);
+    final leading = material == (PrismToolbarSurface.shared, _appearance.glass)
+        ? PrismToolbarAnchor.controlOf(context)
+        : null;
     final leadingCenter = _toolbarCenter(leading);
     var best = leadingCenter == null ? null : leading;
     var distance = center == null || leadingCenter == null
@@ -368,7 +386,11 @@ class _PrismToolbarState extends State<PrismToolbar>
     final index = _segments.indexOf(segment);
     for (var i = 0; i < _segments.length; i++) {
       final candidate = _segments[i];
-      if (candidate == segment || !candidate.canAnchor) continue;
+      if (candidate == segment ||
+          !candidate.canAnchor ||
+          _material(candidate.content) != material) {
+        continue;
+      }
       final point = _toolbarCenter(candidate.layoutKey);
       final next = center == null || point == null
           ? (i - index).abs().toDouble()
@@ -405,10 +427,12 @@ class _PrismToolbarState extends State<PrismToolbar>
 
   @override
   Widget build(BuildContext context) {
-    final items = widget.items;
-    if (items != null) {
+    final content = _content;
+    if (content case [final PrismToolbarGroup group]
+        when widget.items != null) {
       return _ToolbarCapsule(
-        items: items,
+        items: group.items,
+        surface: group.surface,
         axis: widget.axis,
         size: widget.size,
         style: widget.style,
@@ -421,7 +445,6 @@ class _PrismToolbarState extends State<PrismToolbar>
         ? AlignmentDirectional.centerEnd
         : AlignmentDirectional.centerStart;
     final spacing = _appearance.groupSpacing ?? 8.0;
-    final content = _content;
     return AnimatedBuilder(
       animation: Listenable.merge([
         for (final segment in _segments) segment.spring,
@@ -464,6 +487,7 @@ class _PrismToolbarState extends State<PrismToolbar>
             PrismToolbarGroup(:final items, :final style) => _ToolbarCapsule(
               key: entry.key,
               items: items,
+              surface: entry.surface,
               size: widget.size,
               style: (widget.style ?? const PrismToolbarStyle())
                   .merge(style)
@@ -729,6 +753,7 @@ class _ToolbarCapsule extends StatefulWidget {
   const new({
     super.key,
     required this.items,
+    required this.surface,
     this.size,
     this.style,
     this.axis,
@@ -736,6 +761,7 @@ class _ToolbarCapsule extends StatefulWidget {
     this.glyphPresence = 1,
   });
   final List<PrismToolbarItem> items;
+  final PrismToolbarSurface surface;
   final PrismToolbarSize? size;
   final PrismToolbarStyle? style;
   final Axis? axis;
@@ -989,10 +1015,27 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     final height = appearance.height ?? (navigation ? 44.0 : 48.0);
     final inset = appearance.inset ?? (navigation ? 4.0 : 5.0);
     final gap = appearance.spacing ?? (navigation ? 16.0 : 14.0);
+    final enabled = widget.items.any((item) => item.isEnabled);
+    final destructive = widget.items.every(
+      (item) => item.role == PrismButtonRole.destructive,
+    );
+    final look = widget.surface == PrismToolbarSurface.prominent
+        ? prismProminentLook(
+            context,
+            base: appearance.glass ?? theme.glass ?? PrismGlass.regular,
+            enabled: enabled,
+            tintColor:
+                appearance.glass?.tintColor ??
+                (destructive ? null : theme.button?.tintColor),
+            foregroundColor:
+                appearance.foregroundColor ??
+                theme.button?.foregroundColor ??
+                theme.button?.textStyle?.color,
+            destructive: destructive,
+          )
+        : null;
     final foreground =
-        appearance.foregroundColor ??
-        resolver.maybe(theme.foregroundColor) ??
-        colors.label;
+        look?.foreground ?? appearance.foregroundColor ?? colors.label;
     final present = [
       for (final entry in _entries)
         if (!entry.leaving) entry,
@@ -1073,6 +1116,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
               inset,
               colors,
               foreground,
+              look?.foreground ?? colors.red,
               appearance,
               vertical,
               contentBlur,
@@ -1080,25 +1124,29 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
             ),
           );
         }
-        Widget capsule = ChromeMaterial(
-          height: height,
-          role: PrismRole.toolbar,
-          glass: appearance.glass,
-          optics: appearance.optics,
-          blur: appearance.blur,
-          shape: appearance.shape,
-          child: ClipPath(
-            clipper: PrismShapeClipper(appearance.shape ?? PrismShape.capsule),
-            child: SingleChildScrollView(
-              scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
-              child: Flex(
-                direction: vertical ? Axis.vertical : Axis.horizontal,
-                mainAxisSize: MainAxisSize.min,
-                children: cells,
-              ),
+        final content = ClipPath(
+          clipper: PrismShapeClipper(appearance.shape ?? PrismShape.capsule),
+          child: SingleChildScrollView(
+            scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
+            child: Flex(
+              direction: vertical ? Axis.vertical : Axis.horizontal,
+              mainAxisSize: MainAxisSize.min,
+              children: cells,
             ),
           ),
         );
+        var capsule = widget.surface == PrismToolbarSurface.none
+            ? content
+            : ChromeMaterial(
+                height: height,
+                role: PrismRole.toolbar,
+                glass: look?.glass ?? appearance.glass,
+                disabledProminent: look?.disabledProminent ?? false,
+                optics: appearance.optics,
+                blur: appearance.blur,
+                shape: appearance.shape,
+                child: content,
+              );
         if (badged) {
           capsule = Stack(
             clipBehavior: Clip.none,
@@ -1147,9 +1195,9 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
           height: vertical ? width : height,
           child: capsule,
         );
-        final body = widget.items.every((item) => !item.isEnabled)
-            ? capsule
-            : _withFeedback(capsule, width, appearance, theme);
+        final body = enabled
+            ? _withFeedback(capsule, width, appearance, theme)
+            : capsule;
         final owner = context
             .dependOnInheritedWidgetOfExactType<_ToolbarGroupPresenceOwner>();
         if (identical(owner?.group, widget)) {
@@ -1255,15 +1303,36 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
 
   Widget _menuOwner(
     PrismToolbarItem item,
-    Widget Function(VoidCallback? onPressed) pressable,
+    Widget Function(VoidCallback? onPressed, VoidCallback? onLongPress)
+    pressable,
   ) {
     final menu = item.menu;
-    if (menu == null) return pressable(item.onPressed);
+    if (menu == null) return pressable(item.onPressed, null);
+    final enabled = item.isEnabled;
+    final primary = item.onPressed;
     return PrismMenuRegion.builder(
       menu: menu,
       anchor: .triggerRect,
+      trigger: primary == null
+          ? .tap
+          : enabled
+          ? .longPress
+          : null,
       onSelected: item.onMenuSelected,
-      builder: (_, show) => pressable(item.isEnabled ? show : null),
+      builder: (context, show) => !enabled
+          ? pressable(null, null)
+          : primary == null
+          ? pressable(show, null)
+          : pressable(primary, () {
+              dispatchPrismHaptic(
+                context,
+                const PrismHapticEvent(
+                  PrismHapticComponent.button,
+                  PrismHapticKind.longPress,
+                ),
+              );
+              show();
+            }),
     );
   }
 
@@ -1276,6 +1345,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     double inset,
     PrismColors colors,
     Color foreground,
+    Color destructiveForeground,
     PrismToolbarStyle appearance,
     bool vertical,
     double contentBlur,
@@ -1296,13 +1366,14 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
           )
         : _menuOwner(
             item,
-            (onPressed) => PrismPressable.glass(
+            (onPressed, onLongPress) => PrismPressable.glass(
               label: item.badge == null
                   ? item.label
                   : '${item.label}, ${item.badge!.semanticLabelOf(context)}',
               selected: item.selected,
               motion: appearance.motion,
               onPressed: onPressed,
+              onLongPress: onLongPress,
               child: Builder(
                 builder: (context) {
                   final press = PrismPressFeedback.of(context);
@@ -1310,7 +1381,9 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
                       ? colors.disabledLabel
                       : PrismColorResolver.of(context)
                                 .maybe(item.foregroundColor) ??
-                            foreground;
+                            (item.role == PrismButtonRole.destructive
+                                ? destructiveForeground
+                                : foreground);
                   return SizedBox(
                     width: vertical ? height : extent,
                     height: vertical ? extent : height,

@@ -53,7 +53,7 @@ class _RefreshDemoState extends State<RefreshDemo> {
           child: PrismScaffold(
             key: const ValueKey('refresh-preview'),
             automaticallyImplyLeading: false,
-            backgroundColor: colors.groupedBackground,
+            backgroundColor: colors.systemGroupedBackground,
             title: const Text('Inbox'),
             onRefresh: _reload,
             refreshController: _refresh,

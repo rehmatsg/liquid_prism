@@ -42,7 +42,7 @@ class _ConversationTitlePageState extends State<ConversationTitlePage> {
     final contact = contacts[1];
     Widget avatar() => ContactAvatar(contact: contact, size: 64);
     return PrismScaffold(
-      backgroundColor: colors.background,
+      backgroundColor: colors.systemBackground,
       title: PrismTitle(
         key: const ValueKey('conversation-title'),
         avatar: _layout == 0 ? avatar() : null,

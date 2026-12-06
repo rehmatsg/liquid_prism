@@ -9,7 +9,7 @@ import 'package:liquid_prism_example/shared/avatar.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
 
-enum _Composition { avatar, inline, capsule, text }
+enum _Composition { avatar, inline, capsule, text, menu }
 
 /// Navigation titles: glass capsules with avatars, plain titles and alignment.
 class TitlesDemo extends StatefulWidget {
@@ -32,7 +32,7 @@ class _TitlesDemoState extends State<TitlesDemo> {
     final contact = contacts[1];
     Widget avatar() => ContactAvatar(contact: contact, size: 64);
     final title = switch (_composition) {
-      _Composition.text => Text(contact.firstName),
+      _Composition.text || _Composition.menu => Text(contact.firstName),
       _ => PrismTitle(
         key: const ValueKey('titles-preview'),
         avatar: _composition == _Composition.avatar ? avatar() : null,
@@ -59,9 +59,24 @@ class _TitlesDemoState extends State<TitlesDemo> {
                 viewPadding: EdgeInsets.zero,
               ),
               child: PrismScaffold(
+                backgroundColor: const Color(0x00000000),
                 automaticallyImplyLeading: false,
                 leading: PrismBackButton(onPressed: () {}),
                 title: title,
+                titleMenu: _composition == _Composition.menu
+                    ? const PrismMenu(
+                        children: [
+                          PrismMenuAction<String>(
+                            title: 'Rename',
+                            icon: PrismMenuSfSymbol('pencil'),
+                          ),
+                          PrismMenuAction<String>(
+                            title: 'Mute',
+                            icon: PrismMenuSfSymbol('bell.slash'),
+                          ),
+                        ],
+                      )
+                    : null,
                 subtitle: _subtitle ? const Text('Active now') : null,
                 navigationBarStyle: PrismNavigationBarStyle(
                   titleAlignment: _alignment,
@@ -96,6 +111,7 @@ class _TitlesDemoState extends State<TitlesDemo> {
                 _Composition.inline: 'Inline',
                 _Composition.capsule: 'Capsule',
                 _Composition.text: 'Text',
+                _Composition.menu: 'Menu',
               },
               onChanged: (value) => setState(() => _composition = value),
             ),

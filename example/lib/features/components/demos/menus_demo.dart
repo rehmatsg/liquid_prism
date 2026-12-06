@@ -36,6 +36,7 @@ class _MenusDemoState extends State<MenusDemo> {
       PrismMenuAction<String>(
         id: 'menu-idea',
         title: 'New Idea',
+        subtitle: '$_ideas so far',
         value: 'New Idea',
         icon: const PrismMenuSfSymbol('sparkles'),
         onSelected: () => setState(() => _ideas++),
@@ -43,6 +44,7 @@ class _MenusDemoState extends State<MenusDemo> {
       const PrismMenuDivider(),
       PrismSubmenu(
         title: 'Sort By',
+        subtitle: _sort,
         icon: const PrismMenuSfSymbol('arrow.up.arrow.down'),
         singleSelection: true,
         children: [
@@ -135,6 +137,20 @@ class _MenusDemoState extends State<MenusDemo> {
                   onSelected: _selected,
                 ),
               ],
+            ),
+          ),
+          VariantRow(
+            label: 'Primary action',
+            child: PrismButton.menu(
+              key: const ValueKey('menus-primary'),
+              label: 'New Idea',
+              icon: const Icon(CupertinoIcons.lightbulb),
+              menu: _menu(),
+              primaryAction: () {
+                setState(() => _ideas++);
+                _selected('New Idea');
+              },
+              onSelected: _selected,
             ),
           ),
           VariantRow(

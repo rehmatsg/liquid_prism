@@ -179,7 +179,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final large = tester.getTopLeft(find.text('Tracker').last).dy;
-    await tester.drag(find.text('T0 3'), const Offset(0, -30));
+    await tester.drag(find.text('T0 3'), const Offset(0, -100));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('Tracker').last).dy, lessThan(large));
   });

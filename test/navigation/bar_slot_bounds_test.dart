@@ -17,6 +17,7 @@ Widget _bar({
   Widget? title,
   Widget? trailing,
   List<PrismToolbarContent> toolbar = const [],
+  PrismNavigationBarStyle? style,
 }) => CupertinoApp(
   home: Directionality(
     textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
@@ -28,6 +29,7 @@ Widget _bar({
                 title: title,
                 trailing: trailing,
                 toolbar: toolbar,
+                navigationBarStyle: style,
               ),
               ...rows(),
             ],
@@ -37,6 +39,7 @@ Widget _bar({
             title: title,
             trailing: trailing,
             toolbar: toolbar,
+            navigationBarStyle: style,
             slivers: rows(),
           ),
   ),
@@ -80,6 +83,164 @@ void main() {
         }
       });
 
+      testWidgets('content padding bounds a wide leading widget ($name)', (
+        tester,
+      ) async {
+        phone(tester);
+        await tester.pumpWidget(
+          _bar(
+            sliver: sliver,
+            rtl: rtl,
+            style: const PrismNavigationBarStyle(
+              contentPadding: EdgeInsets.symmetric(horizontal: 30),
+            ),
+            leading: const SizedBox(
+              key: ValueKey('switcher'),
+              width: double.infinity,
+              height: 36,
+            ),
+            trailing: const SizedBox(
+              key: ValueKey('pill'),
+              width: 60,
+              height: 30,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final leading = rectOf(tester, 'switcher');
+        final pill = rectOf(tester, 'pill');
+        if (rtl) {
+          expect(leading.right, 402 - 30 - 16);
+          expect(pill.left, 30 + 16);
+          expect(leading.left, pill.right + 12);
+        } else {
+          expect(leading.left, 30 + 16);
+          expect(pill.right, 402 - 30 - 16);
+          expect(leading.right, pill.left - 12);
+        }
+      });
+
+      testWidgets('a title without a gutter starts at the padding ($name)', (
+        tester,
+      ) async {
+        phone(tester);
+        await tester.pumpWidget(
+          _bar(
+            sliver: sliver,
+            rtl: rtl,
+            style: const PrismNavigationBarStyle(
+              gutter: 0,
+              titleAlignment: PrismTitleAlignment.leading,
+              contentPadding: EdgeInsets.symmetric(horizontal: 10),
+            ),
+            title: const Text('Inbox', key: ValueKey('title')),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final title = rectOf(tester, 'title');
+        if (rtl) {
+          expect(title.right, 402 - 10);
+        } else {
+          expect(title.left, 10);
+        }
+      });
+
+      testWidgets(
+        'a squeezed centred title takes the room beside the leading ($name)',
+        (tester) async {
+          phone(tester);
+          await tester.pumpWidget(
+            _bar(
+              sliver: sliver,
+              rtl: rtl,
+              style: const PrismNavigationBarStyle(
+                titleAlignment: PrismTitleAlignment.center,
+              ),
+              leading: const SizedBox(
+                key: ValueKey('switcher'),
+                width: 160,
+                height: 36,
+              ),
+              title: const Text(
+                'A title far too long to centre',
+                key: ValueKey('title'),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final leading = rectOf(tester, 'switcher');
+          final title = rectOf(tester, 'title');
+          if (rtl) {
+            expect(title.right, leading.left - 12);
+            expect(title.left, 16);
+          } else {
+            expect(title.left, leading.right + 12);
+            expect(title.right, 402 - 16);
+          }
+        },
+      );
+
+      testWidgets('an empty trailing widget reserves no room ($name)', (
+        tester,
+      ) async {
+        phone(tester);
+        await tester.pumpWidget(
+          _bar(
+            sliver: sliver,
+            rtl: rtl,
+            style: const PrismNavigationBarStyle(
+              titleAlignment: PrismTitleAlignment.leading,
+            ),
+            title: const Text(
+              'A title long enough to fill the whole row',
+              key: ValueKey('title'),
+            ),
+            trailing: const SizedBox.shrink(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final title = rectOf(tester, 'title');
+        expect(title.left, 16);
+        expect(title.right, 402 - 16);
+      });
+
+      testWidgets('a control taller than the row hangs from its top ($name)', (
+        tester,
+      ) async {
+        phone(tester);
+        await tester.pumpWidget(
+          _bar(
+            sliver: sliver,
+            rtl: rtl,
+            trailing: const SizedBox(
+              key: ValueKey('pill'),
+              width: 60,
+              height: 60,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(rectOf(tester, 'pill').top, 62);
+      });
+
+      testWidgets('controls centre in the control row ($name)', (tester) async {
+        phone(tester);
+        await tester.pumpWidget(
+          _bar(
+            sliver: sliver,
+            rtl: rtl,
+            style: const PrismNavigationBarStyle(
+              contentPadding: EdgeInsets.only(bottom: 20),
+            ),
+            title: const Text('Inbox'),
+            toolbar: [_item('Save')],
+          ),
+        );
+        await tester.pumpAndSettle();
+        final toolbar = tester.getRect(find.byType(PrismToolbar));
+        expect(toolbar.center.dy, 62 + 44 / 2);
+      });
+
       testWidgets('a two-line title fits the row at large text ($name)', (
         tester,
       ) async {
@@ -109,6 +270,34 @@ void main() {
         expect(toolbar.center.dy, closeTo(62 + row / 2, .01));
       });
     }
+  }
+
+  for (final sliver in [false, true]) {
+    testWidgets(
+      'a text item stops at the rail (${sliver ? 'sliver bar' : 'scaffold'})',
+      (tester) async {
+        tester.view
+          ..devicePixelRatio = 1
+          ..physicalSize = const Size(466, 678)
+          ..padding = const FakeViewPadding(right: 84, bottom: 34)
+          ..viewPadding = const FakeViewPadding(right: 84, bottom: 34);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          _bar(
+            sliver: sliver,
+            rtl: false,
+            title: const Text('Inbox'),
+            toolbar: [PrismToolbarItem(label: 'Edit', onPressed: () {})],
+          ),
+        );
+        await tester.pumpAndSettle();
+        final toolbar = find.ancestor(
+          of: find.text('Edit'),
+          matching: find.byType(PrismToolbar),
+        );
+        expect(tester.getRect(toolbar).right, 466 - 84);
+      },
+    );
   }
 
   testWidgets('a title that fits keeps its size', (tester) async {

@@ -4,6 +4,7 @@ library;
 export 'src/controls/prism_button.dart' show PrismButton;
 export 'src/controls/prism_button_style.dart'
     show
+        PrismButtonRole,
         PrismButtonSizing,
         PrismButtonStyle,
         PrismButtonVariant,

@@ -17,6 +17,7 @@ class ButtonsDemo extends StatefulWidget {
 class _ButtonsDemoState extends State<ButtonsDemo> {
   var _taps = 0;
   var _favorite = false;
+  var _bold = false;
   var _prominent = true;
   PrismControlSize _size = PrismControlSize.regular;
   PrismLabelPlacement _placement = PrismLabelPlacement.leading;
@@ -48,7 +49,7 @@ class _ButtonsDemoState extends State<ButtonsDemo> {
                     ? PrismButtonVariant.prominent
                     : PrismButtonVariant.regular,
                 size: _size,
-                destructive: _destructive,
+                role: _destructive ? PrismButtonRole.destructive : null,
                 enabled: _enabled,
                 style: PrismButtonStyle(labelPlacement: _placement),
                 onPressed: () => setState(() => _taps++),
@@ -95,7 +96,7 @@ class _ButtonsDemoState extends State<ButtonsDemo> {
             child: PrismButton(
               label: 'Delete',
               icon: const Icon(CupertinoIcons.trash),
-              destructive: true,
+              role: PrismButtonRole.destructive,
               onPressed: () {},
             ),
           ),
@@ -105,6 +106,15 @@ class _ButtonsDemoState extends State<ButtonsDemo> {
               label: 'Compose',
               icon: const Icon(CupertinoIcons.square_pencil),
               onPressed: () {},
+            ),
+          ),
+          VariantRow(
+            label: 'Toggle',
+            child: PrismButton.toggle(
+              label: 'Bold',
+              icon: const Icon(CupertinoIcons.bold),
+              selected: _bold,
+              onChanged: (value) => setState(() => _bold = value),
             ),
           ),
           VariantRow(

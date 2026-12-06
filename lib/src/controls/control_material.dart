@@ -21,6 +21,15 @@ abstract final class NativeControl {
   /// Native slider thumb enlargement while held.
   static const thumbHeldScale = 1.55;
 
+  /// Whether a stepped slider draws ticks by default; native draws none.
+  static const sliderShowsTicks = false;
+
+  /// Native slider tick dot diameter.
+  static const sliderTickDiameter = 3.0;
+
+  /// Native gap between the slider track and its tick row.
+  static const sliderTickGap = 4.0;
+
   /// Creates a spring from native duration and damping inputs.
   static SpringDescription spring(int milliseconds, double ratio) =>
       SpringDescription.withDurationAndBounce(
