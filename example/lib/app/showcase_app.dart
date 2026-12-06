@@ -57,7 +57,7 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
         theme: CupertinoThemeData(
           brightness: brightness,
           primaryColor: tint,
-          scaffoldBackgroundColor: colors.groupedBackground,
+          scaffoldBackgroundColor: colors.systemGroupedBackground,
           textTheme: CupertinoTextThemeData(
             primaryColor: tint,
             textStyle: AppText.body.copyWith(color: colors.label),

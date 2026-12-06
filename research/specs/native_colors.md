@@ -36,6 +36,12 @@ The original local research is `_research/tint_extraction/REPORT.md` and
 XCTest evidence. That ignored research directory is not required to build or
 use the package. The shipped fixture keeps the relevant values reviewable.
 
+`PrismColors.systemBackground` and `systemGroupedBackground` come from the
+`measured.palette` record of [the defaults packet](native_defaults_spec.json):
+`UIColor.systemBackgroundColor` and `systemGroupedBackgroundColor` resolved for
+the base (non-elevated) level, white and `#F2F2F7` in light and black for both
+in dark. The elevated dark variants used in sheets were not measured.
+
 ## Limits
 
 These are exact extracted inputs, not a claim of identical Apple pixels. The

@@ -46,7 +46,7 @@ class DemoPage extends StatelessWidget {
     final colors = PrismColors.of(context);
     final entry = catalogue.firstWhere((entry) => entry.id == id);
     return PrismScaffold(
-      backgroundColor: colors.groupedBackground,
+      backgroundColor: colors.systemGroupedBackground,
       title: Text(entry.title),
       toolbar: toolbar,
       slivers: [

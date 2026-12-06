@@ -131,14 +131,6 @@ abstract final class AppText {
 extension AppColors on PrismColors {
   bool get _dark => brightness == Brightness.dark;
 
-  /// The background of plain screens, such as a conversation.
-  Color get background =>
-      _dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
-
-  /// The background behind grouped sections.
-  Color get groupedBackground =>
-      _dark ? const Color(0xFF000000) : const Color(0xFFF2F2F7);
-
   /// The fill of a grouped row or card.
   Color get cell => _dark ? const Color(0xFF1C1C1E) : const Color(0xFFFFFFFF);
 
