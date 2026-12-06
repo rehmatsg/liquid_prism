@@ -394,7 +394,8 @@ over its last `revealExtent` points (16 by default) and draws none at zero heigh
 height and must size to its content: an `Align` or a presence animation that
 fills its constraints would cover the page, so wrap one in
 `Column(mainAxisSize: MainAxisSize.min)`. A `body` still works for content that builds its own scrollable:
-the insets arrive as `MediaQuery.padding`. When that body's lists sit one level
+the insets arrive as `MediaQuery.padding` ([Content under
+glass](#content-under-glass) covers explicit padding). When that body's lists sit one level
 down, as in a tab view, pass `scrollDepth: 1`. A reversed body, such as a
 chat's `ListView(reverse: true)`, is read as it appears on screen: the edge
 effects, large title, hide on scroll, pull to refresh and the status-bar tap
@@ -765,8 +766,9 @@ other. Pass `placement` to force one. The [adaptive layout
 measurements](../research/specs/native_adaptive_layout.md) record the native frames this follows.
 
 The body receives `MediaQuery.padding` that includes the space the chrome
-covers plus 16 points below the top bar's capsules, so scroll views keep
-content clear while it still shows through the glass. Its `viewPadding` is at
+covers plus 12 points below the top bar's capsules (16 beside a rail or
+sidebar), so scroll views keep content clear while it still shows through the
+glass; see [Content under glass](#content-under-glass). Its `viewPadding` is at
 least as large, so `SafeArea(maintainBottomViewPadding: true)` clears the bars too. When the device is partly folded, the fold reaches the body as a
 `MediaQuery.displayFeatures` entry; `DisplayFeatureSubScreen` keeps content out
 of it. Read `PrismScaffold.placementOf(context)` to adapt your own layout.
@@ -799,6 +801,52 @@ with the native spring; a toggle that materializes at the top leading corner
 brings it back. As natively, the tabs stay out of the tab bar and rail while the
 sidebar is hidden. Reduce Motion skips the slide. Regular width comes from
 UIKit's size class on iOS 27.1, or a 700 pt window elsewhere.
+
+### Content under glass
+
+A `body` fills the window and the toolbar, tab bar, rail and `bottomBar` float
+over it. The space they cover reaches the body as `MediaQuery.padding`. A
+vertical `ListView` or `GridView` with no `padding` turns its top and bottom
+into scroll padding, so the first and last items rest clear of the bars and
+scroll under them.
+
+An explicit `padding` replaces those insets: the first row starts under the
+toolbar and the last ends under the tab bar or `bottomBar`. Add your padding to
+the published one, read from a context inside the body. The page's own
+`context` sits above the scaffold and sees only the window's insets.
+
+```dart
+PrismScaffold(
+  title: const Text('Maya'),
+  bottomBar: composer,
+  body: Builder(
+    builder: (context) => ListView(
+      reverse: true,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12) +
+          MediaQuery.paddingOf(context),
+      children: newestFirst,
+    ),
+  ),
+)
+```
+
+- Adding all four sides also keeps rows beside a side rail; a list with no
+  `padding` applies only the top and bottom.
+- `reverse: true` keeps top and bottom physical: the newest message, at index
+  0, rests above the composer, and the oldest stops below the toolbar.
+- Host a composer in `bottomBar` with its own horizontal padding. The scaffold
+  sizes the bar to its content, keeps it above the keyboard and adds its height
+  to the body's bottom padding, so a `PrismTextField(minLines: 1, maxLines: 5)`
+  that grows, or a keyboard that opens, pushes the messages up rather than
+  covering them.
+- An explicit `padding` leaves the insets in the rows' `MediaQuery`; give a
+  nested scroll view `padding: EdgeInsets.zero` so it does not add them again.
+
+`slivers:` avoids the arithmetic for ordinary pages: the scaffold applies the
+insets on all four sides, and a `SliverPadding` adds to them instead of
+replacing them. Use `body` when the scroll view must be your own, such as a
+reversed list. The showcase's Conversation page combines a reversed list, a
+growing composer and a row of colour that passes under both bars.
 
 ### Your own sheets, dialogs and bars
 

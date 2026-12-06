@@ -38,6 +38,23 @@ padding automatically. Explicit padding replaces that behavior; a custom scroll
 view must apply the supplied insets itself, from a context **inside** the body.
 Do not apply the same insets through both `SafeArea` and scroll padding.
 
+```dart
+body: Builder(
+  builder: (context) => ListView(
+    reverse: true,
+    padding: const EdgeInsets.symmetric(horizontal: 16) +
+        MediaQuery.paddingOf(context),
+    children: newestFirst,
+  ),
+),
+```
+
+Add all four sides so rows also clear a side rail; `reverse: true` keeps
+`top` at the toolbar and `bottom` at the composer. Put a chat composer in
+`bottomBar`: it rides the keyboard and its height, as it grows, joins the
+body's bottom padding. A nested scroll view inside explicitly padded rows
+needs `padding: EdgeInsets.zero`, because the rows still see the insets.
+
 `scrollDepth` counts nested scrollables: zero for the outer one, one for a
 vertical list inside a page view. Verify the actual notification depth rather
 than increasing it until a title happens to animate. Preserve the appropriate
