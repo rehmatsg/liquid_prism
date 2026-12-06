@@ -55,6 +55,7 @@ jobs:
               - 'android/**'
               - 'example/ios/**'
               - 'example/android/**'
+              - 'shaders/**'
               - 'pubspec.yaml'
               - 'example/pubspec.yaml'
               - '.github/workflows/ci.yml'
