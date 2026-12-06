@@ -517,6 +517,14 @@ class _ControlInteractionState extends State<ControlInteraction>
               advance(_rtl ? -step : step),
           const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
               advance(_rtl ? step : -step),
+          if (widget.continuous &&
+              MediaQuery.navigationModeOf(context) !=
+                  NavigationMode.directional) ...{
+            const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                advance(step),
+            const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                advance(-step),
+          },
           const SingleActivator(LogicalKeyboardKey.home): () => _activate(0),
           const SingleActivator(LogicalKeyboardKey.end): () => _activate(1),
           const SingleActivator(LogicalKeyboardKey.space): () =>

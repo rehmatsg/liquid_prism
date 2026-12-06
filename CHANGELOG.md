@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Step a focused `PrismSlider` with the Up and Down arrow keys, by the same step as Right and Left. Under `NavigationMode.directional` Up and Down still move focus.
 - Touching a `PrismSwitch`, `PrismSlider` or `PrismSegmentedControl` no longer takes focus, so a focused text field keeps its keyboard. Tab and the activation keys still reach the control.
 
 ## 1.3.0
