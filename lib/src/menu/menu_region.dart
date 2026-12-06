@@ -24,7 +24,7 @@ enum PrismMenuAnchorMode {
 
 /// Opens a menu using a region gesture or an existing child handler.
 final class PrismMenuRegion extends StatefulWidget {
-  /// Creates a PrismMenuRegion.
+  /// Makes a non-interactive [child] the trigger and one accessible element.
   const new({
     super.key,
     required this.menu,
@@ -34,7 +34,7 @@ final class PrismMenuRegion extends StatefulWidget {
     this.onSelected,
   }) : builder = null;
 
-  /// Creates a region using the child’s existing activation handler.
+  /// Lets a control that owns its gesture, such as a button, call `show`.
   const new builder({
     super.key,
     required this.menu,
@@ -111,11 +111,16 @@ class _PrismMenuRegionState extends State<PrismMenuRegion> {
       onPointerDown: _recordPointer,
       child: trigger == null
           ? child
-          : GestureDetector(
-              behavior: .translucent,
-              onTap: trigger == .tap ? _show : null,
-              onLongPress: trigger == .longPress ? _show : null,
-              child: child,
+          : MergeSemantics(
+              child: Semantics(
+                button: trigger == .tap,
+                child: GestureDetector(
+                  behavior: .translucent,
+                  onTap: trigger == .tap ? _show : null,
+                  onLongPress: trigger == .longPress ? _show : null,
+                  child: child,
+                ),
+              ),
             ),
     );
   }

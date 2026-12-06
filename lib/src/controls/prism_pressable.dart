@@ -423,6 +423,7 @@ class _PrismPressableState extends State<PrismPressable>
     );
     if (widget._feedbackOnly) return listener;
     return Semantics(
+      container: true,
       button: true,
       label: widget.label,
       selected: widget.selected,

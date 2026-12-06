@@ -272,6 +272,7 @@ class _PrismTextFieldState extends State<PrismTextField> {
       enableSuggestions: widget.enableSuggestions,
       autofillHints: widget.autofillHints,
       textAlign: widget.textAlign,
+      textAlignVertical: multiline ? null : TextAlignVertical.center,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
       onEditingComplete: widget.onEditingComplete,
@@ -296,8 +297,10 @@ class _PrismTextFieldState extends State<PrismTextField> {
       suffix: widget.suffix ?? clear,
     );
     final field = Semantics(
-      label: widget.label ?? widget.placeholder,
-      textField: true,
+      container: true,
+      label:
+          widget.label ??
+          (_controller.text.isEmpty ? null : widget.placeholder),
       child: editor,
     );
     if (plain) {
@@ -305,6 +308,7 @@ class _PrismTextFieldState extends State<PrismTextField> {
     }
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
       onTap: widget.enabled ? _node.requestFocus : null,
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: height),
@@ -317,12 +321,7 @@ class _PrismTextFieldState extends State<PrismTextField> {
           shape:
               appearance.shape ??
               (multiline ? const PrismShape.rect() : PrismShape.capsule),
-          child: multiline
-              ? field
-              : SizedBox(
-                  height: height,
-                  child: Center(child: field),
-                ),
+          child: multiline ? field : SizedBox(height: height, child: field),
         ),
       ),
     );

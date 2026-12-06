@@ -1,8 +1,11 @@
+import 'dart:convert';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/menu/menu_engine.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'fake_platform.dart';
 
@@ -150,5 +153,95 @@ void main() {
     await t.longPress(find.text('trigger'));
     await t.pump();
     expect(platform.shows, hasLength(1));
+  });
+
+  testWidgets('each region form exposes exactly one actionable node', (
+    t,
+  ) async {
+    const menu = PrismMenu(children: [PrismMenuAction<Object?>(title: 'A')]);
+    final photo = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAX'
+      'peqz8AAAAASUVORK5CYII=',
+    );
+    final semantics = t.ensureSemantics();
+    var opened = 0;
+    await t.pumpWidget(
+      CupertinoApp(
+        home: Center(
+          child: Column(
+            mainAxisSize: .min,
+            children: [
+              const PrismMenuRegion(
+                menu: menu,
+                child: Icon(CupertinoIcons.ellipsis, semanticLabel: 'More'),
+              ),
+              PrismMenuRegion(
+                menu: menu,
+                trigger: .longPress,
+                child: Image.memory(
+                  photo,
+                  semanticLabel: 'Sunset',
+                  width: 120,
+                  height: 80,
+                ),
+              ),
+              PrismMenuRegion.builder(
+                menu: menu,
+                builder: (context, show) =>
+                    PrismButton(label: 'Share', onPressed: show),
+              ),
+              PrismMenuRegion.builder(
+                menu: menu,
+                builder: (context, show) => PrismButton(
+                  label: 'Draft',
+                  onPressed: () => opened++,
+                  onLongPress: show,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    Matcher control(String label, {bool longPress = false}) => matchesSemantics(
+      label: label,
+      isButton: true,
+      hasEnabledState: true,
+      isEnabled: true,
+      hasSelectedState: true,
+      hasTapAction: true,
+      hasLongPressAction: longPress,
+    );
+    expect(
+      t.getSemantics(find.byType(Column)),
+      isSemantics(
+        children: [
+          matchesSemantics(label: 'More', isButton: true, hasTapAction: true),
+          matchesSemantics(
+            label: 'Sunset',
+            isImage: true,
+            hasLongPressAction: true,
+          ),
+          control('Share'),
+          control('Draft', longPress: true),
+        ],
+      ),
+    );
+
+    void perform(String label, SemanticsAction action) {
+      final node = t.getSemantics(find.bySemanticsLabel(label));
+      node.owner!.performAction(node.id, action);
+    }
+
+    perform('More', .tap);
+    perform('Sunset', .longPress);
+    perform('Share', .tap);
+    perform('Draft', .tap);
+    perform('Draft', .longPress);
+    await t.pump();
+    expect(platform.shows, hasLength(4));
+    expect(opened, 1);
+    semantics.dispose();
+    imageCache.clearLiveImages();
   });
 }

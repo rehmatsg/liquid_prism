@@ -81,6 +81,41 @@ void main() {
     );
   });
 
+  testWidgets('single-line content stays centred in the full-height field', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PrismTextField(key: ValueKey('bare'), label: 'Bare'),
+            PrismTextField(
+              key: ValueKey('decorated'),
+              placeholder: 'Name',
+              prefix: Text('P'),
+              suffix: Text('S'),
+            ),
+          ],
+        ),
+      ),
+    );
+    for (final key in ['bare', 'decorated']) {
+      final field = find.byKey(ValueKey(key));
+      final editor = find.descendant(
+        of: field,
+        matching: find.byType(EditableText),
+      );
+      expect(tester.getCenter(editor).dy, tester.getCenter(field).dy);
+    }
+    for (final text in ['Name', 'P', 'S']) {
+      expect(
+        tester.getCenter(find.text(text)).dy,
+        tester.getCenter(find.byKey(const ValueKey('decorated'))).dy,
+      );
+    }
+  });
+
   testWidgets('obscured, multiline, themed and clearable fields', (
     tester,
   ) async {
