@@ -5,7 +5,6 @@ import 'package:liquid_prism_example/showcase/component_page.dart';
 import 'package:liquid_prism_example/showcase/model.dart';
 import 'package:liquid_prism_example/showcase/pages.dart';
 import 'package:liquid_prism_example/showcase/widgets.dart';
-import 'package:material_ui/material_ui.dart' show DefaultMaterialLocalizations;
 
 /// The interactive Liquid Prism component showcase.
 class PrismExample extends StatefulWidget {
@@ -31,7 +30,6 @@ class _PrismExampleState extends State<PrismExample> {
       final colors = PrismColors(model.brightness);
       return CupertinoApp(
         title: 'Liquid Prism',
-        localizationsDelegates: const [DefaultMaterialLocalizations.delegate],
         debugShowCheckedModeBanner: false,
         theme: CupertinoThemeData(
           brightness: model.brightness,

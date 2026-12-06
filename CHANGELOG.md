@@ -11,6 +11,7 @@
 - Give every tap target one labelled, typed semantics node. A `PrismMenuRegion` with a trigger is now one element labelled by its child, including an image child: a button for a tap trigger, or an element with a long-press action for a long-press trigger. `PrismMenuRegion.builder` still adds nothing, so a `PrismButton` that calls `show` stays the only element. A `PrismTextField` is now one full-height node that carries its label and tap-to-focus action, instead of a label node above an unlabelled field node, and a label that falls back to the placeholder is no longer read twice. The text and search fields' tap-to-focus areas no longer add an extra tap action. `PrismPressable`, the switch, slider and segmented controls, and the text and search fields no longer absorb neighbouring text into their labels.
 - Step a focused `PrismSlider` with the Up and Down arrow keys, by the same step as Right and Left. Under `NavigationMode.directional` Up and Down still move focus.
 - Touching a `PrismSwitch`, `PrismSlider` or `PrismSegmentedControl` no longer takes focus, so a focused text field keeps its keyboard. Tab and the activation keys still reach the control.
+- The Flutter fallback menu (Android, and iOS before 17.4) now opens in a plain `CupertinoApp`. When the app supplies no Material localizations, the menu borrows English ones for its own labels only, so the `DefaultMaterialLocalizations.delegate` workaround is no longer needed; apps that register Material localizations keep using theirs.
 
 ## 1.3.0
 

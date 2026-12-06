@@ -15,8 +15,19 @@ final class FallbackMenu {
     BuildContext context,
     PrismMenu menu,
     PrismMenuAnchor anchor,
-  ) {
-    return _present(context, menu, _position(context, anchor));
+  ) async {
+    final position = _position(context, anchor);
+    final material = Localizations.of<MaterialLocalizations>(
+      context,
+      MaterialLocalizations,
+    );
+    if (material != null) {
+      return await _present(context, context, menu, position);
+    }
+    return await _MaterialLocalizationsHost.run(
+      context,
+      (host) => _present(context, host, menu, position),
+    );
   }
 
   static RelativeRect _position(BuildContext context, PrismMenuAnchor anchor) {
@@ -37,23 +48,24 @@ final class FallbackMenu {
   }
 
   static Future<Object?> _present(
-    BuildContext context,
+    BuildContext caller,
+    BuildContext host,
     PrismMenu menu,
     RelativeRect position,
   ) async {
-    final items = await _entries(context, menu.children);
-    if (items.isEmpty) return null;
-    if (!context.mounted) return null;
+    final items = await _entries(host, menu.children);
+    if (items.isEmpty || !caller.mounted || !host.mounted) return null;
     final selected = await showMenu<Object?>(
-      context: context,
+      context: host,
       position: position,
       items: items,
     );
     switch (selected) {
       case _SubmenuJump(:final submenu):
-        if (!context.mounted) return null;
+        if (!caller.mounted || !host.mounted) return null;
         return await _present(
-          context,
+          caller,
+          host,
           PrismMenu(children: submenu.children),
           position,
         );
@@ -153,6 +165,43 @@ final class FallbackMenu {
         ],
       ),
     );
+  }
+}
+
+final class _MaterialLocalizationsHost {
+  new _();
+
+  static Future<Object?> run(
+    BuildContext caller,
+    Future<Object?> Function(BuildContext host) present,
+  ) async {
+    BuildContext? host;
+    final scope = Localizations.override(
+      context: caller,
+      locale: const Locale('en'),
+      delegates: const [DefaultMaterialLocalizations.delegate],
+      child: InheritedTheme.captureAll(
+        caller,
+        Builder(
+          builder: (context) {
+            host = context;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    final entry = OverlayEntry(builder: (_) => scope);
+    Overlay.of(caller).insert(entry);
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      final context = host;
+      if (context == null || !context.mounted) return null;
+      return await present(context);
+    } finally {
+      entry
+        ..remove()
+        ..dispose();
+    }
   }
 }
 

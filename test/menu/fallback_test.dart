@@ -1,6 +1,11 @@
+import 'dart:async';
+
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoApp;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/menu/fallback_menu.dart';
 import 'package:liquid_prism/src/menu/menu_engine.dart';
 import 'package:liquid_prism/src/menu/menu_method_channel.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
@@ -23,6 +28,10 @@ void main() {
   });
 
   Widget app(Widget child) => MaterialApp(home: Scaffold(body: child));
+
+  Finder barrierLabelled(String label) => find.byWidgetPredicate(
+    (widget) => widget is ModalBarrier && widget.semanticsLabel == label,
+  );
 
   testWidgets('fallback works when no native plugin channels are installed', (
     t,
@@ -75,6 +84,141 @@ void main() {
     expect(selected, 'works');
     expect(eventSubscriptions, 0);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets(
+    'fallback opens in a CupertinoApp without Material localizations',
+    (t) async {
+      Object? selected;
+      await t.pumpWidget(
+        CupertinoApp(
+          home: Builder(
+            builder: (context) => GestureDetector(
+              onTap: () async {
+                selected = await prismMenus.show<Object?>(
+                  context: context,
+                  menu: const PrismMenu(
+                    children: [
+                      PrismMenuAction<String>(title: 'Cupertino', value: 'ok'),
+                    ],
+                  ),
+                );
+              },
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      expect(find.byType(Localizations), findsNWidgets(2));
+      expect(barrierLabelled('Dismiss menu'), findsOneWidget);
+      await t.tap(find.text('Cupertino'));
+      await t.pumpAndSettle();
+      expect(selected, 'ok');
+      expect(find.byType(Localizations), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets('fallback uses the app Material localizations when present', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      CupertinoApp(
+        localizationsDelegates: const [_CustomMaterialLocalizations.delegate],
+        home: Builder(
+          builder: (context) => GestureDetector(
+            onTap: () => prismMenus.show<Object?>(
+              context: context,
+              menu: const PrismMenu(
+                children: [PrismMenuAction<Object?>(title: 'Custom')],
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    expect(find.text('Custom'), findsOneWidget);
+    expect(barrierLabelled('Close custom menu'), findsOneWidget);
+    expect(find.byType(Localizations), findsOneWidget);
+  });
+
+  testWidgets('fallback completes with null when its host never builds', (
+    t,
+  ) async {
+    late BuildContext caller;
+    await t.pumpWidget(
+      CupertinoApp(
+        home: Builder(
+          builder: (context) {
+            caller = context;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    var done = false;
+    Object? selected = 'pending';
+    unawaited(
+      FallbackMenu.show(
+        caller,
+        const PrismMenu(children: [PrismMenuAction<Object?>(title: 'Gone')]),
+        const .point(.zero),
+      ).then((value) {
+        done = true;
+        selected = value;
+      }),
+    );
+    await t.pumpWidget(const SizedBox());
+    await t.pump();
+    expect(done, isTrue);
+    expect(selected, isNull);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('fallback skips the menu when its caller unmounts first', (
+    t,
+  ) async {
+    final showCaller = ValueNotifier(true);
+    addTearDown(showCaller.dispose);
+    late BuildContext caller;
+    await t.pumpWidget(
+      CupertinoApp(
+        home: ValueListenableBuilder(
+          valueListenable: showCaller,
+          builder: (_, visible, _) => visible
+              ? Builder(
+                  builder: (context) {
+                    caller = context;
+                    return const SizedBox();
+                  },
+                )
+              : const SizedBox(),
+        ),
+      ),
+    );
+    var done = false;
+    Object? selected = 'pending';
+    unawaited(
+      FallbackMenu.show(
+        caller,
+        const PrismMenu(children: [PrismMenuAction<Object?>(title: 'Late')]),
+        const .point(.zero),
+      ).then((value) {
+        done = true;
+        selected = value;
+      }),
+    );
+    showCaller.value = false;
+    await t.pumpAndSettle();
+    expect(done, isTrue);
+    expect(selected, isNull);
+    expect(find.text('Late'), findsNothing);
+    expect(find.byType(Localizations), findsOneWidget);
   });
 
   testWidgets('fallback renders actions; tapping returns the value', (t) async {
@@ -251,4 +395,29 @@ void main() {
     await t.pumpAndSettle();
     expect(selected, isNull);
   });
+}
+
+final class _CustomMaterialLocalizations extends DefaultMaterialLocalizations {
+  const new();
+
+  static const LocalizationsDelegate<MaterialLocalizations> delegate =
+      _CustomMaterialLocalizationsDelegate();
+
+  @override
+  String get menuDismissLabel => 'Close custom menu';
+}
+
+final class _CustomMaterialLocalizationsDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const new();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) =>
+      SynchronousFuture(const _CustomMaterialLocalizations());
+
+  @override
+  bool shouldReload(_CustomMaterialLocalizationsDelegate old) => false;
 }
