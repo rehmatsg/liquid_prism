@@ -226,6 +226,38 @@ such as a held tab pill or dragged switch thumb (use the glass fill), search
 and text fields (use the glass fill), and the bar background behind a bar that
 is not in the rail (uses the measured title bar).
 
+## How Liquid Prism follows Increase Contrast
+
+The flag is `MediaQueryData.highContrast`, read once per surface through
+`PrismColorResolver` (the same read that picks `CupertinoDynamicColor`
+high-contrast variants) and handed to `PrismRecipe.resolve`; `PrismTheme.colorsOf`
+reads the same resolver.
+
+| Part | Measured | Liquid Prism |
+| --- | --- | --- |
+| Light regular glass | 250 over white, 182 over black | `PrismRecipe.withTint` uses amount 1 (`GlassTint.increasedContrast`), the most tinted Liquid Glass setting: 253 to 254 and 178. The amount wins over `PrismThemeData.glassTint` and the device setting. |
+| Dark regular glass | 45 over white, 27 over black | amount 1 with a fitted face, fill .88 at gray .104 (`GlassTint.increasedContrastDarkFill`, `increasedContrastDarkGray`): 45 and 27 |
+| Selection pill | light 235 / 157, dark 22 / 6 | follows the housing: light 236 / 151, dark 21 / 5 |
+| Blue prominent glass | light (29, 109, 243) / (20, 93, 220), dark (94, 185, 255) / (89, 183, 255) | the high-contrast blue with a tint matrix fitted to these four values (`contrastTintMatrices`): within 2 levels |
+| Dark prominent label | black | black |
+| Palette | blue, green, switch off track (`tertiaryLabel`) | `PrismColors(highContrast: true)`: exact |
+| Rim | light unchanged, dark slightly lower | unchanged |
+
+The fitted values assume the face is `k × L + b` per channel over the graded
+backdrop luminance `L`, which reproduces the base blue prominent glass from
+its decoded matrix within a level. The offscreen harness (`ax-ic-*`) gives,
+against these captures over white and black: regular glass 0 to 4 levels,
+the pill 1 to 6, prominent 0 to 2, switches, slider and segmented track 0 to 1
+(the dark segmented track keeps its existing 6 to 7 level difference), and
+the disabled prominent button 8 (light) and 14 (dark), which keeps its
+standard grey matrix.
+
+Needs native measurement (left on the standard value): accents other than
+blue and green, secondary and quaternary labels, fills and separators; tint
+matrices for other high-contrast accents and for clear glass (they use the
+generic fallback); the disabled prominent matrix; how Increase Contrast and a
+device Liquid Glass setting combine; and the selected tab foreground.
+
 ## What the captures cannot tell
 
 - How either setting changes glass while it is pressed or lifted (held tab

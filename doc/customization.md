@@ -63,6 +63,13 @@ pass. Switches, sliders and resting thumbs are unchanged.
 `PrismThemeData(reduceTransparency: true)` forces it for an app or subtree and
 `false` keeps glass; null follows the device, which reports it only on iOS.
 
+Increase Contrast (`MediaQueryData.highContrast`) makes glass more opaque, as
+the most tinted Liquid Glass setting does in light appearance and with a dark,
+nearly opaque body in dark, and switches `PrismTheme.colorsOf` to the
+high-contrast palette (`PrismColors(brightness, highContrast: true)`): blue,
+green and the tertiary label change, the rest of the palette does not yet.
+It takes precedence over `glassTint`. Override `MediaQuery` to preview it.
+
 Shapes: `PrismShape.capsule`, `PrismShape.circle`,
 `PrismShape.rect(cornerRadius: ...)` for continuous corners, and
 `PrismShape.roundedRect(cornerRadius: ...)` for circular corners. A circle is

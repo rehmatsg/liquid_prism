@@ -22,6 +22,8 @@ material's adaptive frost, so inspect app themes before diagnosing the renderer.
 With iOS Reduce Transparency on (or `reduceTransparency: true` in the theme),
 glass renders as opaque fills with a hairline rim and no backdrop pass; opaque
 glass under a test or screenshot is that setting, not a renderer fault.
+`MediaQueryData.highContrast` (Increase Contrast) makes glass more opaque and
+switches `PrismTheme.colorsOf` to `PrismColors(..., highContrast: true)`.
 
 Paint meaningful content behind glass. Stacked glass surfaces, opaque ancestors
 and clipping can change the result without a shader defect. Keep room for lifted
