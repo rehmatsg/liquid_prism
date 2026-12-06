@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Snap a half-scrolled `PrismScaffold` large title on release, as iOS does. When a scroll the user started comes to rest with the large title row partly scrolled, the page animates to the nearer end: past the row's middle the title collapses, short of it the title expands. The snap waits for flings to stop and fingers to lift, follows reversed body lists by their distance from the top, and is skipped when the content cannot scroll far enough to collapse the title, after programmatic scrolls, for a custom `header`, and under Reduce Motion.
 - Stop the scroll-edge blur sampling a vertically mirrored backdrop on Android devices that use Impeller's OpenGL ES backend.
 - Glass and native menus now follow the app theme's brightness: `PrismTheme.brightnessOf` resolves the nearest `PrismTheme` brightness, then the `CupertinoTheme` or `MaterialApp` theme, then the platform. A `MaterialApp(themeMode: ThemeMode.light)` on a dark-mode phone gets light glass, and a `CupertinoApp` without a brightness no longer opens light menus over dark glass.
 - `PrismTheme` is now an inherited theme, so `showDialog` and routes built with `InheritedTheme.capture` keep the brightness, tint and styles of the subtree that opened them.

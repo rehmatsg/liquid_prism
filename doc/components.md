@@ -508,7 +508,14 @@ for your own island-anchored effects.
 `header:` puts your own heading at the top of the slivers, such as a detail
 page's icon and title; it scrolls away under the bar and the inline `title`
 fades in once it has, as after a large title. The large title fades over 200 ms
-with ease-in-out timing. The inline title fades and rises 15 points with separate
+with ease-in-out timing. As on iOS, a scroll that the user lets go of with the
+large title row half scrolled settles the row: once the scroll comes to rest
+past the row's middle the page animates on until the title collapses, and short
+of it back until the title is fully expanded. The snap waits for a fling to stop
+and for a finger to lift, applies only to the scroll view the title follows
+(the slivers or the body list at `scrollDepth`, reversed lists included), and
+is skipped when the content is too short to collapse the title, after a
+programmatic scroll, and under Reduce Motion. A custom `header` does not snap. The inline title fades and rises 15 points with separate
 native-fitted reveal/hide springs (`revealSpring` and `hideSpring`).
 
 Automatic inline titles center when they fit between the controls, then align
