@@ -222,7 +222,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
 
   void _focusChanged() {
     final focused = widget.enabled && _node.hasFocus;
-    final immediate = MediaQuery.disableAnimationsOf(context);
+    final immediate = prismReducedMotionOf(context);
     final focusSpring =
         _appearance.focusSpring?.description ??
         SpringDescription.withDurationAndBounce(

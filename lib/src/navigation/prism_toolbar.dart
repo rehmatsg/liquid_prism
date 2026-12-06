@@ -215,7 +215,7 @@ class _PrismToolbarState extends State<PrismToolbar>
       final immediate =
           !animated ||
           appearance.itemTransition == PrismTransition.identity ||
-          MediaQuery.disableAnimationsOf(context);
+          prismReducedMotionOf(context);
       final transition =
           (PrismTheme.of(context).transition ?? const PrismTransitionStyle())
               .merge(appearance.itemTransitionStyle);
@@ -322,7 +322,7 @@ class _PrismToolbarState extends State<PrismToolbar>
           group = PrismPresence(
             progress: spring,
             contentBlur: transition.contentBlur ?? 4,
-            materialize: !MediaQuery.disableAnimationsOf(context),
+            materialize: !prismReducedMotionOf(context),
             child: _ToolbarGroupPresenceOwner(group: group, child: group),
           );
           group = Padding(
@@ -564,7 +564,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
         !animated ||
         _hidden ||
         _appearance.itemTransition == PrismTransition.identity ||
-        MediaQuery.disableAnimationsOf(context);
+        prismReducedMotionOf(context);
     _hidden = false;
     final transition =
         (PrismTheme.of(context).transition ?? const PrismTransitionStyle())
@@ -1061,7 +1061,7 @@ class _ToolbarGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final still = !animated || MediaQuery.disableAnimationsOf(context);
+    final still = !animated || prismReducedMotionOf(context);
     return AnimatedSwitcher(
       duration: still ? Duration.zero : _enter,
       reverseDuration: still ? Duration.zero : _exit,

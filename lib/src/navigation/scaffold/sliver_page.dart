@@ -112,7 +112,7 @@ class _SliverPageState extends State<_SliverPage> {
     final controller =
         widget.controller ?? PrimaryScrollController.maybeOf(context);
     if (controller == null || !controller.hasClients) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (prismReducedMotionOf(context)) {
       controller.jumpTo(0);
     } else {
       controller.animateTo(

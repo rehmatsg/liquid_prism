@@ -318,7 +318,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
   void didUpdateWidget(PrismScaffold old) {
     super.didUpdateWidget(old);
     if (old.scrollEdge == widget.scrollEdge) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (prismReducedMotionOf(context)) {
       _edgePresence.value = widget.scrollEdge ? 1 : 0;
     } else if (widget.scrollEdge) {
       _edgePresence.forward();
@@ -401,7 +401,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       inline: _inlineFade,
       style: navigation,
       collapsed: collapsed,
-      immediate: MediaQuery.disableAnimationsOf(context),
+      immediate: prismReducedMotionOf(context),
       isMounted: () => mounted,
     );
   }
@@ -418,7 +418,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       _reveal,
       hidden ? 0 : 1,
       NativeSidebar.spring,
-      immediate: MediaQuery.disableAnimationsOf(context),
+      immediate: prismReducedMotionOf(context),
     );
   }
 

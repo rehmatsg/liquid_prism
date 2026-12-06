@@ -315,7 +315,7 @@ class __PrismScrollFadeState extends State<_PrismScrollFade>
       _end.value = wantEnd ? 1 : 0;
       return false;
     }
-    final immediate = MediaQuery.disableAnimationsOf(context);
+    final immediate = prismReducedMotionOf(context);
     if (wantStart != _wantStart) {
       _wantStart = wantStart;
       springPrism(_start, wantStart ? 1 : 0, _spring, immediate: immediate);

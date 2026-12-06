@@ -340,7 +340,7 @@ class _PrismVisibilityState extends State<PrismVisibility>
     super.didChangeDependencies();
     _group = PrismGroupScope.of(context);
     _outer = PrismPresenceGeometryScope.of(context);
-    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    _reduceMotion = prismReducedMotionOf(context);
     _resolveStyle();
   }
 

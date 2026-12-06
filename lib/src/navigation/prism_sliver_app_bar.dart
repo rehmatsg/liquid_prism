@@ -572,7 +572,7 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
     super.didUpdateWidget(old);
     final edge = _d.bar.scrollEdge;
     if (old.delegate.bar.scrollEdge != edge) {
-      if (MediaQuery.disableAnimationsOf(context)) {
+      if (prismReducedMotionOf(context)) {
         _edgePresence.value = edge ? 1 : 0;
       } else if (edge) {
         _edgePresence.forward();
@@ -588,7 +588,7 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
       inline: _inlineFade,
       style: _d.navigation,
       collapsed: collapsed,
-      immediate: MediaQuery.disableAnimationsOf(context),
+      immediate: prismReducedMotionOf(context),
       isMounted: () => mounted,
     );
   }
@@ -663,7 +663,7 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
             ? PrismPresence(
                 progress: AlwaysStoppedAnimation(opacity),
                 contentBlur: _titleBlur,
-                materialize: !MediaQuery.disableAnimationsOf(context),
+                materialize: !prismReducedMotionOf(context),
                 child: moved,
               )
             : PrismContentPresence(
