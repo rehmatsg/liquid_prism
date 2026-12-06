@@ -13,6 +13,7 @@
 - Touching a `PrismSwitch`, `PrismSlider` or `PrismSegmentedControl` no longer takes focus, so a focused text field keeps its keyboard. Tab and the activation keys still reach the control.
 - The Flutter fallback menu (Android, and iOS before 17.4) now opens in a plain `CupertinoApp`. When the app supplies no Material localizations, the menu borrows English ones for its own labels only, so the `DefaultMaterialLocalizations.delegate` workaround is no longer needed; apps that register Material localizations keep using theirs.
 - Fallback menu rows with a checkmark now report their checked or mixed state to TalkBack and VoiceOver, and rows in a `singleSelection` section or submenu are announced as one exclusive group. The fallback menu now opens on the root navigator and converts its anchor into the root overlay's own coordinates, so a menu opened inside a nested navigator, or in an app that does not fill the screen from its top-left corner, is no longer clipped or misplaced.
+- A native menu opened by a `PrismMenuRegion` is now dismissed when the region is removed, for example when its route is popped while the menu is open, and its action callbacks no longer run afterwards. Menus opened by other regions stay open.
 
 ## 1.3.0
 

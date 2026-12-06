@@ -133,6 +133,99 @@ void main() {
     expect(reported, 'alpha');
   });
 
+  testWidgets('disposing the region dismisses its menu and drops actions', (
+    t,
+  ) async {
+    var actionCalls = 0;
+    var reported = false;
+    await t.pumpWidget(
+      Directionality(
+        textDirection: .ltr,
+        child: PrismMenuRegion(
+          menu: PrismMenu(
+            children: [
+              PrismMenuAction<Object?>(
+                title: 'A',
+                onSelected: () => actionCalls++,
+              ),
+            ],
+          ),
+          onSelected: (_) => reported = true,
+          child: const SizedBox(width: 100, height: 40, child: Text('trigger')),
+        ),
+      ),
+    );
+
+    await t.tap(find.text('trigger'));
+    await t.pump();
+    final menuId = platform.shows.single.menuId;
+    final actionId =
+        ((platform.shows.single.menu['items']! as List).single as Map)['id']
+            as String;
+
+    await t.pumpWidget(const SizedBox());
+    expect(platform.dismissCalls, 1);
+    expect(PrismMenuEngine.instance.isPresented, isFalse);
+
+    platform
+      ..emit(PrismMenuActionEvent(menuId: menuId, actionId: actionId))
+      ..emit(PrismMenuDismissed(menuId: menuId));
+    await t.pump();
+    expect(actionCalls, 0);
+    expect(reported, isFalse);
+  });
+
+  testWidgets('disposing a region leaves another region menu open', (t) async {
+    var actionCalls = 0;
+    Widget regions({required bool first}) => Directionality(
+      textDirection: .ltr,
+      child: Column(
+        children: [
+          if (first)
+            const PrismMenuRegion(
+              menu: PrismMenu(children: [PrismMenuAction<Object?>(title: 'A')]),
+              child: SizedBox(width: 100, height: 40, child: Text('first')),
+            ),
+          PrismMenuRegion(
+            key: const ValueKey('second'),
+            menu: PrismMenu(
+              children: [
+                PrismMenuAction<Object?>(
+                  title: 'B',
+                  onSelected: () => actionCalls++,
+                ),
+              ],
+            ),
+            child: const SizedBox(
+              width: 100,
+              height: 40,
+              child: Text('second'),
+            ),
+          ),
+        ],
+      ),
+    );
+    await t.pumpWidget(regions(first: true));
+
+    await t.tap(find.text('first'));
+    await t.pump();
+    await t.tap(find.text('second'));
+    await t.pump();
+    final second = platform.shows.last;
+    final actionId =
+        ((second.menu['items']! as List).single as Map)['id'] as String;
+
+    await t.pumpWidget(regions(first: false));
+    expect(platform.dismissCalls, 0);
+    expect(PrismMenuEngine.instance.isPresented, isTrue);
+
+    platform.emit(
+      PrismMenuActionEvent(menuId: second.menuId, actionId: actionId),
+    );
+    await t.pump();
+    expect(actionCalls, 1);
+  });
+
   testWidgets('long-press trigger opens on long press, not tap', (t) async {
     const menu = PrismMenu(children: [PrismMenuAction<Object?>(title: 'A')]);
     await t.pumpWidget(
