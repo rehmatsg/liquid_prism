@@ -21,6 +21,7 @@ import 'package:liquid_prism/src/navigation/prism_scaffold_style.dart';
 import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
+import 'package:liquid_prism/src/rendering/prism.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
@@ -41,6 +42,7 @@ class PrismThemeData {
     this.refraction,
     this.glassTint,
     this.reduceTransparency,
+    this.renderMode,
     this.shadow,
     this.shape,
     this.motion,
@@ -108,6 +110,9 @@ class PrismThemeData {
 
   /// Whether glass is opaque; null follows the device's Reduce Transparency.
   final bool? reduceTransparency;
+
+  /// How glass renders; null renders [PrismRenderMode.auto].
+  final PrismRenderMode? renderMode;
 
   /// Whether exterior and inset material shadows are painted.
   final bool? shadow;
@@ -180,6 +185,7 @@ class PrismThemeData {
     double? refraction,
     double? glassTint,
     bool? reduceTransparency,
+    PrismRenderMode? renderMode,
     bool? shadow,
     PrismShape? shape,
     PrismMotion? motion,
@@ -212,6 +218,7 @@ class PrismThemeData {
     refraction: refraction ?? this.refraction,
     glassTint: glassTint ?? this.glassTint,
     reduceTransparency: reduceTransparency ?? this.reduceTransparency,
+    renderMode: renderMode ?? this.renderMode,
     shadow: shadow ?? this.shadow,
     shape: shape ?? this.shape,
     motion: motion ?? this.motion,
@@ -247,6 +254,7 @@ class PrismThemeData {
     refraction: other.refraction ?? refraction,
     glassTint: other.glassTint ?? glassTint,
     reduceTransparency: other.reduceTransparency ?? reduceTransparency,
+    renderMode: other.renderMode ?? renderMode,
     shadow: other.shadow ?? shadow,
     shape: other.shape ?? shape,
     motion: other.motion ?? motion,
@@ -322,6 +330,7 @@ class PrismThemeData {
           other.refraction == refraction &&
           other.glassTint == glassTint &&
           other.reduceTransparency == reduceTransparency &&
+          other.renderMode == renderMode &&
           other.shadow == shadow &&
           other.shape == shape &&
           other.motion == motion &&
@@ -356,6 +365,7 @@ class PrismThemeData {
     refraction,
     glassTint,
     reduceTransparency,
+    renderMode,
     shadow,
     shape,
     motion,

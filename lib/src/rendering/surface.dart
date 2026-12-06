@@ -27,6 +27,7 @@ class PrismSurface extends StatelessWidget {
     this.optics,
     this.shape,
     this.shadow,
+    this.renderMode,
     this.child,
   });
 
@@ -45,6 +46,9 @@ class PrismSurface extends StatelessWidget {
   /// Whether exterior and inset material shadows are painted.
   final bool? shadow;
 
+  /// How this surface renders, otherwise inherited from the theme.
+  final PrismRenderMode? renderMode;
+
   /// Foreground content painted above the glass.
   final Widget? child;
 
@@ -55,6 +59,7 @@ class PrismSurface extends StatelessWidget {
     optics: optics,
     shape: shape,
     shadow: shadow,
+    renderMode: renderMode,
     child: child,
   );
 }
@@ -69,6 +74,7 @@ class RawPrismSurface extends StatefulWidget {
     this.optics,
     this.shape,
     this.shadow,
+    this.renderMode,
     this.child,
     this.role = PrismRole.surface,
     this.lensRim = 0,
@@ -90,6 +96,8 @@ class RawPrismSurface extends StatefulWidget {
   final PrismShape? shape;
 
   final bool? shadow;
+
+  final PrismRenderMode? renderMode;
   @internal
   final PrismRole role;
 
@@ -116,7 +124,8 @@ class RawPrismSurface extends StatefulWidget {
       ..add(DiagnosticsProperty<PrismOptics>('optics', optics))
       ..add(DiagnosticsProperty<PrismGlass>('glass', glass))
       ..add(DoubleProperty('blur', blur))
-      ..add(DiagnosticsProperty<PrismShape>('shape', shape));
+      ..add(DiagnosticsProperty<PrismShape>('shape', shape))
+      ..add(EnumProperty<PrismRenderMode>('renderMode', renderMode));
   }
 }
 
@@ -124,6 +133,9 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
   PrismGlass get _material =>
       widget.glass ?? _theme.glass ?? PrismGlass.regular;
   PrismThemeData _theme = const PrismThemeData();
+
+  bool get _frosted =>
+      (widget.renderMode ?? _theme.renderMode) == PrismRenderMode.frosted;
 
   final ValueListenable<double?> _deviceTint =
       PrismSystemChrome.deviceGlassTintAmount;
@@ -175,6 +187,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
   void _ensureShader() {
     if (_material.variant == PrismGlassVariant.identity ||
         _material.isInteractive ||
+        _frosted ||
         _shader != null ||
         _loadingShader) {
       return;
@@ -233,6 +246,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
           shape: widget.shape,
           shadow: widget.shadow,
           blur: widget.blur,
+          renderMode: widget.renderMode,
           role: widget.role,
           lensRim: widget.lensRim,
           underlay: widget.underlay,
@@ -322,7 +336,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
       frost: math.min(FrostPass.effectiveSigma(frost), 12),
     );
     final opaque = recipe.opaque;
-    final shader = opaque == null ? _shader : null;
+    final shader = opaque == null && !_frosted ? _shader : null;
     final press = PrismPressFeedback.of(context);
     final held = PrismPressFeedback.stretchOf(context);
     final motion = geometry == null ? null : presenceScope?.progress;
