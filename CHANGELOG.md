@@ -21,6 +21,7 @@
 - `PrismTooltip` keeps its bubble clear of the device safe area even below an ancestor that zeroed the inherited padding, and no longer joins the trigger's `PrismGroup`. Set the new `useRootOverlay` to show the bubble above chrome hosted in an outer overlay.
 - Place the `PrismTooltip` bubble during layout instead of while building it. A tooltip shown while a sheet was pushed filled the overlay with an error until it hid, and a bubble stayed where its target had been when the target moved; it now follows the target every frame. The bubble now centres on the target as drawn, so it also lines up with a target inside a scaled page.
 - Choose the glass a `PrismTransition.matchedGeometry` visibility grows from, or flows back into, at its first paint instead of while building. Toggling the visibility in the frame a sheet was pushed turned the whole glass group into an error until the page rebuilt. The nearest glass is now measured from that frame's layout rather than the previous one.
+- Paint the sidebar's frost behind its content instead of around it, so the Hide sidebar button's glass no longer renders inside the frost's backdrop pass. In right-to-left layouts and while the sidebar slides, the button refracted an offset backdrop; it now refracts what is behind it, as the Show sidebar button does. Layout, hit testing and semantics are unchanged.
 
 ## 1.3.0
 
