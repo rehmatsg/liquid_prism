@@ -1,0 +1,90 @@
+name: Tracked task
+description: Planned, scoped work for maintainers and contributors. Use a bug report or feature request for anything new.
+title: "[Task]: "
+labels: [task]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A tracked task describes one change that fits in one pull request. Larger work belongs in a tracking issue whose sub-issues are tasks.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: One or two sentences on what changes and why it matters to users.
+    validations:
+      required: true
+  - type: textarea
+    id: background
+    attributes:
+      label: Background
+      description: The current behavior, its root cause, and the native iOS behavior it should match.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Affected code
+      description: Permalinks to the files and lines involved.
+      placeholder: |
+        - https://github.com/rehmatsg/liquid_prism/blob/<sha>/lib/src/...#L10-L20
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: How to reproduce or observe
+      description: Steps, a snippet, or the device setting that shows the problem. Write "Not applicable" for pure features.
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: The approach, including any public API added or changed.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: A checklist that defines done.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification
+      description: The checks the pull request must pass.
+      value: |
+        - [ ] `./tool/check.sh` passes
+        - [ ] New or updated tests cover the change
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - P1 - user-visible bug or accessibility barrier
+        - P2 - robustness, performance, or accessibility improvement
+        - P3 - nice to have
+    validations:
+      required: true
+  - type: dropdown
+    id: compatibility
+    attributes:
+      label: Compatibility
+      description: Liquid Prism follows SemVer. Breaking changes wait for the next major release.
+      options:
+        - Non-breaking fix or internal change
+        - Additive public API
+        - Behavior change that needs a decision
+        - Breaking change (next major)
+    validations:
+      required: true
+  - type: textarea
+    id: related
+    attributes:
+      label: Related issues
+      description: Tracking issue, dependencies, and follow-ups.
