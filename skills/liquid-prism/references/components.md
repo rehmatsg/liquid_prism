@@ -34,7 +34,10 @@ shared capsule. Use `PrismToolbar.group(items: ...)` for a standalone capsule
 and `PrismToolbarGroup(items: ...)` as typed toolbar content. Set
 `PrismToolbarItem(prominent: true)` for a primary action such as Done: it
 stands alone in a tinted capsule instead of hosting a prominent `PrismButton`
-in custom content. Each button requires
+in custom content. `role: PrismButtonRole.confirm` does the same; `close`
+supplies the close glyph, `destructive` the system red (prefer it over the
+deprecated `PrismButton(destructive: true)`), and `cancel` keeps the regular
+look, on both `PrismButton` and `PrismToolbarItem`. Each button requires
 `label`, including icon, menu and custom-child buttons.
 
 Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups.

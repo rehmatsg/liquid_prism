@@ -55,8 +55,8 @@ PrismTheme(
 )
 ```
 
-On a prominent button, a local `PrismButtonStyle.tintColor` wins over
-`destructive`, and `destructive` wins over a tint set in the theme.
+On a prominent button, a local `PrismButtonStyle.tintColor` wins over the
+destructive role, and the destructive role wins over a tint set in the theme.
 
 ## Surfaces
 
@@ -163,7 +163,7 @@ PrismButton(
   label: 'Delete',
   style: const PrismButtonStyle(size: PrismControlSize.small),
   icon: const Icon(CupertinoIcons.trash),
-  destructive: true,
+  role: PrismButtonRole.destructive,
   autoLoading: true,
   onPressed: deleteDraft,
 )
@@ -182,9 +182,18 @@ Null callbacks and `enabled: false` disable every activation path.
 swaps the content for an activity indicator in the same space and ignores
 activation while keeping its colors, focus and enabled semantics;
 `PrismButtonStyle.loadingIndicator` replaces the built-in indicator. Without either, async callbacks can
-overlap. `destructive` draws the system red as a regular button's foreground
-and a prominent button's tint, over a component theme's foreground (the
-local style's `foregroundColor` still wins); style `tintColor` tints the glass directly. `icon`
+overlap. `role` says what the action does, as SwiftUI's `ButtonRole` does:
+`PrismButtonRole.confirm` takes the prominent look unless `variant` says
+otherwise, and stands alone in a tinted capsule on a `PrismToolbarItem`;
+`close` shows the system close glyph (the toolbar style's `closeIcon`, as on
+`PrismBackButton(close: true)`) when no icon is given, so
+`PrismButton.icon(role: PrismButtonRole.close)` needs no icon; `cancel` keeps
+the regular look; `destructive` draws the system red as a regular button's
+foreground and a prominent button's tint, over a component theme's foreground
+(the local style's `foregroundColor` still wins). Flutter's semantics have no
+role for these, so a role changes the look only, not what assistive
+technologies hear. The `destructive` flag is deprecated in favour of
+`role: PrismButtonRole.destructive`. Style `tintColor` tints the glass directly. `icon`
 sits beside the label at the style's `labelPlacement` and `trailingIcon`
 follows both. `onLongPress` plays the theme's long-press haptic
 (`PrismHapticComponent.button`) and wins over the tap once recognized.
@@ -919,14 +928,20 @@ Consecutive loose actions share one capsule. `PrismToolbarGroup(items: [...])`
 starts a separate capsule, with an optional local `style`. A
 `PrismToolbarItem(prominent: true)` action, such as Done or Add, always stands
 alone in a capsule of tinted glass, like a native `.glassProminent` bar button:
-it splits the loose run or group it is declared in, and the items before and
+`role: PrismButtonRole.confirm` does the same. It splits the loose run or
+group it is declared in, and the items before and
 after it form their own capsules, in every placement including the rail. It is
 tinted with the theme accent and draws a white glyph, as a prominent
 `PrismButton` does; the theme's `PrismButtonStyle.tintColor` and
 `foregroundColor`, then the toolbar style's `glass` tint and `foregroundColor`,
 then the item's `foregroundColor` override them. A prominent capsule never
 grows out of, merges with or morphs into glass of another tint, on the page or
-across a route transition; it materializes in place instead. Fixed and flexible
+across a route transition; it materializes in place instead. An item with
+`role: PrismButtonRole.close` and no icon shows the close glyph, a
+`destructive` one draws the system red (white on a red capsule when
+prominent), and `cancel` keeps the regular look. A confirm item with a text
+label stays a text capsule, so on the iPhone Duo it stays in the top bar like
+other text items. Fixed and flexible
 `PrismToolbarSpacer`s separate capsules; flexible space uses a bounded main axis
 and collapses under unbounded constraints. A standalone toolbar respects list
 order and ignores placements. Long intrinsic toolbars scroll along their axis.

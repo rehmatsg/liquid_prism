@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/controls/prism_button_style.dart';
 import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_elements.dart';
@@ -68,16 +70,18 @@ final class PrismToolbarItem extends PrismToolbarContent {
   const new({
     required this.label,
     required this.onPressed,
-    this.icon,
+    Widget? icon,
     super.key,
     super.placement,
+    this.role,
     this.selected = false,
     this.prominent = false,
     this.foregroundColor,
     this.badge,
     this.width,
     this.axisBehavior = PrismToolbarAxisBehavior.automatic,
-  }) : menu = null,
+  }) : icon = icon ?? (role == PrismButtonRole.close ? _closeGlyph : null),
+       menu = null,
        onMenuSelected = null,
        _menuEnabled = false,
        child = null,
@@ -87,18 +91,20 @@ final class PrismToolbarItem extends PrismToolbarContent {
   const new menu({
     required this.label,
     required PrismMenu this.menu,
-    this.icon,
+    Widget? icon,
     ValueChanged<Object?>? onSelected,
     bool enabled = true,
     super.key,
     super.placement,
+    this.role,
     this.selected = false,
     this.prominent = false,
     this.foregroundColor,
     this.badge,
     this.width,
     this.axisBehavior = PrismToolbarAxisBehavior.automatic,
-  }) : onPressed = null,
+  }) : icon = icon ?? (role == PrismButtonRole.close ? _closeGlyph : null),
+       onPressed = null,
        onMenuSelected = onSelected,
        _menuEnabled = enabled,
        child = null,
@@ -117,11 +123,14 @@ final class PrismToolbarItem extends PrismToolbarContent {
        menu = null,
        onMenuSelected = null,
        _menuEnabled = false,
+       role = null,
        selected = false,
        prominent = false,
        foregroundColor = null,
        badge = null,
        assert(width == null || width >= 0, 'width must be >= 0.');
+
+  static const _closeGlyph = PrismCloseGlyph();
 
   /// Optional action icon; an omitted icon displays the label.
   final Widget? icon;
@@ -134,6 +143,9 @@ final class PrismToolbarItem extends PrismToolbarContent {
 
   /// Activation callback; null disables the action.
   final FutureOr<void> Function()? onPressed;
+
+  /// What this action does; sets its default look and glyph.
+  final PrismButtonRole? role;
 
   /// Whether this action reports selected semantics.
   final bool selected;
@@ -161,7 +173,9 @@ final class PrismToolbarItem extends PrismToolbarContent {
   /// The glass drawn by this item's capsule.
   @internal
   PrismToolbarSurface get surface =>
-      prominent ? PrismToolbarSurface.prominent : PrismToolbarSurface.shared;
+      prominent || role == PrismButtonRole.confirm
+      ? PrismToolbarSurface.prominent
+      : PrismToolbarSurface.shared;
 
   /// Whether this item takes a capsule of its own.
   @internal
@@ -206,6 +220,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
           other.child == child &&
           other.label == label &&
           other.onPressed == onPressed &&
+          other.role == role &&
           other.selected == selected &&
           other.prominent == prominent &&
           other.foregroundColor == foregroundColor &&
@@ -224,6 +239,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     child,
     label,
     onPressed,
+    role,
     selected,
     prominent,
     foregroundColor,
@@ -368,6 +384,20 @@ List<PrismToolbarContent> prismToolbarAt(
             entry.placement == PrismToolbarPlacement.automatic))
       entry,
 ];
+
+@internal
+class PrismCloseGlyph extends StatelessWidget {
+  const new({super.key, this.style});
+
+  final PrismToolbarStyle? style;
+
+  @override
+  Widget build(BuildContext context) =>
+      (PrismTheme.of(context).toolbar ?? const PrismToolbarStyle())
+          .merge(style)
+          .closeIcon ??
+      const Icon(CupertinoIcons.xmark);
+}
 
 @internal
 TextStyle prismToolbarTextStyle(

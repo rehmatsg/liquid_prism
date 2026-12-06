@@ -151,6 +151,29 @@ class _ToolbarsDemoState extends State<ToolbarsDemo> {
             ),
           ),
           VariantRow(
+            label: 'Roles',
+            child: PrismToolbar(
+              content: [
+                PrismToolbarItem(
+                  label: 'Close',
+                  role: PrismButtonRole.close,
+                  onPressed: _act,
+                ),
+                PrismToolbarItem(
+                  icon: const Icon(CupertinoIcons.trash),
+                  label: 'Delete',
+                  role: PrismButtonRole.destructive,
+                  onPressed: _act,
+                ),
+                PrismToolbarItem(
+                  label: 'Done',
+                  role: PrismButtonRole.confirm,
+                  onPressed: _act,
+                ),
+              ],
+            ),
+          ),
+          VariantRow(
             label: 'Selected',
             child: PrismToolbar.group(
               items: [
