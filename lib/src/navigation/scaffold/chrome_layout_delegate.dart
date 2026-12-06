@@ -37,37 +37,6 @@ class _BottomToolbar extends StatelessWidget {
   }
 }
 
-class _Ellipsis extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = IconTheme.of(context);
-    final size = theme.size ?? 24;
-    final dot = size * .16;
-    return Semantics(
-      excludeSemantics: true,
-      child: SizedBox.square(
-        dimension: size,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            for (var i = 0; i < 3; i++)
-              Container(
-                width: dot,
-                height: dot,
-                decoration: BoxDecoration(
-                  color: theme.color,
-                  shape: BoxShape.circle,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _ChromeLayout extends MultiChildLayoutDelegate {
   new({
     required this.placement,

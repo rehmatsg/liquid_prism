@@ -117,6 +117,7 @@ export 'src/navigation/prism_toolbar_content.dart'
         PrismToolbarContent,
         PrismToolbarGroup,
         PrismToolbarItem,
+        PrismToolbarOverflow,
         PrismToolbarPlacement,
         PrismToolbarSpacer;
 export 'src/navigation/prism_toolbar_style.dart'

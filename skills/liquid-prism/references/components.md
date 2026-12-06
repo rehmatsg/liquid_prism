@@ -44,6 +44,16 @@ supplies the close glyph, `destructive` the system red (prefer it over the
 deprecated `PrismButton(destructive: true)`), and `cancel` keeps the regular
 look, on both `PrismButton` and `PrismToolbarItem`. Set
 `PrismToolbarItem(sharedBackground: false)` for an item such as an avatar that
+should stand alone without glass, instead of custom content. Set
+`PrismToolbarItem(overflow:)` to choose what folds into the overflow "More"
+menu when the Duo rail runs out of room: `PrismToolbarOverflow.priority(n)`
+(lower folds first, ties from the end), `never` (stays; the rail scrolls) or
+`always` (menu only, in every layout). `PrismScaffold.overflowMenu` adds
+menu-only `PrismMenuElement`s; `PrismToolbarStyle.overflowIcon` swaps the
+glyph. Each button requires
+`label`, including icon, menu and custom-child buttons. Use
+`PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.
+
 should stand alone without glass, instead of custom content. Each button requires
 `label`, including icon, menu and custom-child buttons. Use
 `PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.

@@ -48,6 +48,38 @@ enum PrismToolbarAxisBehavior {
   verticalPreferred,
 }
 
+/// When a toolbar item moves into its toolbar's overflow menu.
+@immutable
+final class PrismToolbarOverflow {
+  /// Folds when room runs out; lower priorities fold first, ties from the end.
+  const new priority(int this.priority) : _always = false;
+
+  const new _(this._always) : priority = null;
+
+  /// Folds at the default priority, 0, when room runs out.
+  static const automatic = PrismToolbarOverflow.priority(0);
+
+  /// Stays in the bar; a toolbar that still cannot fit scrolls.
+  static const never = PrismToolbarOverflow._(false);
+
+  /// Appears only in the overflow menu, never in the bar.
+  static const always = PrismToolbarOverflow._(true);
+
+  /// Fold order when room runs out; null for [never] and [always].
+  final int? priority;
+  final bool _always;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PrismToolbarOverflow &&
+          other.priority == priority &&
+          other._always == _always;
+
+  @override
+  int get hashCode => Object.hash(priority, _always);
+}
+
 @internal
 enum PrismToolbarSurface { shared, prominent, none }
 
@@ -81,6 +113,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     this.badge,
     this.width,
     this.axisBehavior = PrismToolbarAxisBehavior.automatic,
+    this.overflow = PrismToolbarOverflow.automatic,
   }) : icon = icon ?? (role == PrismButtonRole.close ? _closeGlyph : null),
        menu = null,
        onMenuSelected = null,
@@ -108,6 +141,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     this.badge,
     this.width,
     this.axisBehavior = PrismToolbarAxisBehavior.automatic,
+    this.overflow = PrismToolbarOverflow.automatic,
   }) : icon = icon ?? (role == PrismButtonRole.close ? _closeGlyph : null),
        onPressed = primaryAction,
        onMenuSelected = onSelected,
@@ -134,6 +168,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
        sharedBackground = true,
        foregroundColor = null,
        badge = null,
+       overflow = PrismToolbarOverflow.never,
        assert(width == null || width >= 0, 'width must be >= 0.');
 
   static const _closeGlyph = PrismCloseGlyph();
@@ -198,15 +233,21 @@ final class PrismToolbarItem extends PrismToolbarContent {
   @internal
   PrismMenuElement get overflowElement {
     final menu = this.menu;
+    final destructive = role == PrismButtonRole.destructive;
     if (menu == null || !_menuEnabled) {
       return PrismMenuAction<Object?>(
         title: label,
+        state: selected ? .on : .off,
+        destructive: destructive,
         enabled: isEnabled,
         onSelected: onPressed,
       );
     }
     return PrismSubmenu(
       title: label,
+      icon: menu.image,
+      destructive: destructive,
+      preferredElementSize: menu.preferredElementSize,
       children: [
         for (final child in menu.children)
           child.mapValues((value) => _OverflowSelection(this, value)),
@@ -219,6 +260,9 @@ final class PrismToolbarItem extends PrismToolbarContent {
 
   /// Axes this item supports in adaptive system chrome.
   final PrismToolbarAxisBehavior axisBehavior;
+
+  /// When this item moves into the toolbar's overflow menu.
+  final PrismToolbarOverflow overflow;
 
   @override
   bool operator ==(Object other) =>
@@ -240,7 +284,8 @@ final class PrismToolbarItem extends PrismToolbarContent {
           other.onMenuSelected == onMenuSelected &&
           other._menuEnabled == _menuEnabled &&
           other.width == width &&
-          other.axisBehavior == axisBehavior;
+          other.axisBehavior == axisBehavior &&
+          other.overflow == overflow;
 
   @override
   int get hashCode => Object.hashAll([
@@ -261,6 +306,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     _menuEnabled,
     width,
     axisBehavior,
+    overflow,
   ]);
 }
 
@@ -276,6 +322,119 @@ final class _OverflowSelection {
 void prismToolbarOverflowSelected(Object? selected) {
   if (selected case _OverflowSelection(:final item, :final value)) {
     item.onMenuSelected?.call(value);
+  }
+}
+
+/// Moves [fold] and [PrismToolbarOverflow.always] items into an overflow item.
+///
+/// The overflow item ends the content and lists folded items in content
+/// order, then [menu]. Content without either comes back unchanged.
+@internal
+List<PrismToolbarContent> prismToolbarOverflow(
+  List<PrismToolbarContent> content, {
+  required String label,
+  Widget? icon,
+  Set<PrismToolbarItem> fold = const {},
+  List<PrismMenuElement> menu = const [],
+}) {
+  bool folds(PrismToolbarItem item) =>
+      item.overflow == PrismToolbarOverflow.always || fold.contains(item);
+  final folded = <PrismToolbarItem>[];
+  final result = <PrismToolbarContent>[];
+  for (final entry in content) {
+    switch (entry) {
+      case PrismToolbarItem() when folds(entry):
+        folded.add(entry);
+      case PrismToolbarGroup(:final items) when items.any(folds):
+        folded.addAll(items.where(folds));
+        result.add(
+          PrismToolbarGroup(
+            key: entry.key,
+            style: entry.style,
+            placement: entry.placement,
+            items: [
+              for (final item in items)
+                if (!folds(item)) item,
+            ],
+          ),
+        );
+      default:
+        result.add(entry);
+    }
+  }
+  if (folded.isEmpty && menu.isEmpty) return content;
+  return [
+    ...result,
+    PrismToolbarItem.menu(
+      key: _overflowKey,
+      label: label,
+      icon: icon ?? const _OverflowGlyph(),
+      overflow: PrismToolbarOverflow.never,
+      menu: PrismMenu(
+        children: [for (final item in folded) item.overflowElement, ...menu],
+      ),
+      onSelected: prismToolbarOverflowSelected,
+    ),
+  ];
+}
+
+const _overflowKey = ValueKey<Type>(_OverflowGlyph);
+
+/// Items in the order they fold when room runs out.
+///
+/// Lower priorities fold first; equal priorities fold from the end.
+/// [PrismToolbarOverflow.never], [PrismToolbarOverflow.always] and custom
+/// items never take part.
+@internal
+List<PrismToolbarItem> prismToolbarFoldOrder(
+  List<PrismToolbarContent> content,
+) {
+  final items =
+      [
+          for (final entry in content)
+            ...switch (entry) {
+              PrismToolbarItem() => [entry],
+              PrismToolbarGroup(:final items) => items,
+              PrismToolbarSpacer() => const <PrismToolbarItem>[],
+            },
+        ].indexed.where((entry) => entry.$2.overflow.priority != null).toList()
+        ..sort((a, b) {
+          final order = a.$2.overflow.priority!.compareTo(
+            b.$2.overflow.priority!,
+          );
+          return order != 0 ? order : b.$1.compareTo(a.$1);
+        });
+  return [for (final (_, item) in items) item];
+}
+
+class _OverflowGlyph extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = IconTheme.of(context);
+    final size = theme.size ?? 24;
+    final dot = size * .16;
+    return Semantics(
+      excludeSemantics: true,
+      child: SizedBox.square(
+        dimension: size,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            for (var i = 0; i < 3; i++)
+              Container(
+                width: dot,
+                height: dot,
+                decoration: BoxDecoration(
+                  color: theme.color,
+                  shape: BoxShape.circle,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
