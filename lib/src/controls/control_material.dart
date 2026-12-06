@@ -136,8 +136,8 @@ class ControlTrack extends StatelessWidget {
   /// Track contour.
   final PrismShape shape;
   @override
-  Widget build(BuildContext context) => ClipPath(
-    clipper: PrismShapeClipper(shape),
+  Widget build(BuildContext context) => PrismShapeClip(
+    shape: shape,
     child: ColoredBox(
       color: color.withValues(alpha: color.a * PrismPresence.of(context)),
       child: child,

@@ -53,7 +53,9 @@ class ControlLens extends StatelessWidget {
     final progress = lift.clamp(0.0, 1.0);
     final appearance = (PrismTheme.of(context).lens ?? const PrismLensStyle())
         .merge(style);
-    final contour = appearance.shape ?? shape;
+    final contour = (appearance.shape ?? shape).resolve(
+      Directionality.maybeOf(context) ?? TextDirection.ltr,
+    );
     final slider = role == PrismRole.sliderLens;
     final minify = appearance.minifyUnderlay ?? !slider;
     final materialRole = switch ((slider, minify)) {

@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
+import 'package:liquid_prism/src/rendering/contour.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/layer_transform.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
@@ -187,7 +188,9 @@ class PrismExteriorShadow extends CustomPainter {
 
   void _drawOutline(Canvas canvas, Rect rect, Offset shift, Paint paint) {
     final bounds = shape.rect(rect.size).shift(shift);
-    if (shape.isSmooth && shape.radius > 0) {
+    if (shape.contour != PrismContour.box) {
+      canvas.drawPath(shape.path(rect.size).shift(shift), paint);
+    } else if (shape.isSmooth && shape.radius > 0) {
       canvas.drawRSuperellipse(
         BorderRadius.circular(shape.effectiveRadius(rect.size))
             .toRSuperellipse(bounds),
@@ -525,9 +528,7 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     if (size != _contourSize || shape != _contourShape) {
       _contourSize = size;
       _contourShape = shape;
-      _contour = shape.isSmooth
-          ? superellipseUniforms(size, shape.radius)
-          : List.filled(superellipseUniformCount, 0);
+      _contour = contourUniforms(shape, size);
     }
     final transform = resolvedTransform ?? glassTransform();
     final m = transform.storage;
@@ -573,7 +574,7 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     );
     writeLensUnderlayUniform(values, recipe, rect);
     values[42] = press;
-    values[43] = shape.isSmooth && shape.radius > .001 ? 1 : 0;
+    values[43] = contourCode(shape);
     return values;
   }
 

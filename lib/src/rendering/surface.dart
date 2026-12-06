@@ -247,17 +247,20 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     final material = _material.resolve(colors);
     final optics = (widget.optics ?? theme.optics)?.resolve(colors);
     final shape =
-        widget.shape ??
-        (widget.optics == null
-            ? null
-            : PrismShape.rect(cornerRadius: widget.optics!.cornerRadius)) ??
-        theme.shape ??
-        (optics == null
-            ? PrismShape.capsule
-            : PrismShape.rect(cornerRadius: optics.cornerRadius));
+        (widget.shape ??
+                (widget.optics == null
+                    ? null
+                    : PrismShape.rect(
+                        cornerRadius: widget.optics!.cornerRadius,
+                      )) ??
+                theme.shape ??
+                (optics == null
+                    ? PrismShape.capsule
+                    : PrismShape.rect(cornerRadius: optics.cornerRadius)))
+            .resolve(Directionality.maybeOf(context) ?? TextDirection.ltr);
     if (widget.resting) {
-      return ClipPath(
-        clipper: PrismShapeClipper(shape),
+      return PrismShapeClip(
+        shape: shape,
         child: widget.child ?? const SizedBox.shrink(),
       );
     }
@@ -349,17 +352,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
           Color.from(alpha: 0.08 * press, red: 1, green: 1, blue: 1),
           opaque ?? fallbackTint,
         ),
-        shape: shape.isSmooth
-            ? RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(shape.radius),
-                side: side,
-              )
-            : shape.isCircle
-            ? CircleBorder(side: side)
-            : RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(shape.radius),
-                side: side,
-              ),
+        shape: shape.border(side),
       ),
       child: content,
     );
@@ -394,13 +387,10 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
               presence: motion,
               group: PrismGroupScope.of(context),
               pixelRatio: MediaQuery.devicePixelRatioOf(context),
-              child: ClipPath(
-                clipper: PrismShapeClipper(shape),
-                child: content,
-              ),
+              child: PrismShapeClip(shape: shape, child: content),
             )
-          : ClipPath(
-              clipper: PrismShapeClipper(shape),
+          : PrismShapeClip(
+              shape: shape,
               child: opaque != null
                   ? face
                   : BackdropFilter(

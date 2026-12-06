@@ -69,7 +69,7 @@ class PrismSelection extends StatelessWidget {
             child: child,
           );
         }
-        return ClipPath(clipper: PrismShapeClipper(shape), child: content);
+        return PrismShapeClip(shape: shape, child: content);
       },
     );
   }
