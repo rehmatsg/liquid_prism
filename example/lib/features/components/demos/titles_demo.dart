@@ -86,8 +86,8 @@ class _TitlesDemoState extends State<TitlesDemo> {
           header: const Text('Composition'),
           footer: const Text(
             'Changing the avatar or leading widget animates one avatar '
-            'between the layouts on a shared spring. Tap the capsule to '
-            'cycle.',
+            'between the layouts, and the subtitle grows the glass beneath '
+            'the title, on a shared spring. Tap the capsule to cycle.',
           ),
           children: [
             ChoiceRow<_Composition>(
