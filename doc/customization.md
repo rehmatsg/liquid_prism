@@ -74,6 +74,26 @@ Shapes: `PrismShape.capsule`, `PrismShape.circle`,
 `PrismShape.rect(cornerRadius: ...)` for continuous corners, and
 `PrismShape.roundedRect(cornerRadius: ...)` for circular corners. A circle is
 inscribed in the available rectangle without changing layout dimensions.
+`PrismShape.uneven(topLeading: ..., topTrailing: ..., bottomLeading: ...,
+bottomTrailing: ...)` gives each corner its own radius (continuous by default,
+`smooth: false` for circular arcs); leading and trailing swap in right-to-left
+text, and radii that overflow a side scale down together as `RRect` radii do.
+`PrismShape.ellipse` fills its bounds. `PrismShape.custom(border)` takes the
+outer path of any `ShapeBorder`, such as `StarBorder` or
+`BeveledRectangleBorder`; the glass refracts and lights along that outline,
+which the shader reads as up to 128 points, so very detailed outlines are
+simplified (content still clips to the exact path).
+
+```dart
+PrismSurface(
+  shape: const PrismShape.uneven(topLeading: 28, topTrailing: 28, bottomLeading: 8, bottomTrailing: 8),
+  child: card,
+)
+```
+
+Per-corner, ellipse and custom shapes share a `PrismGroup`'s backdrop capture
+but do not liquid-merge with their neighbours; only `rect`, `roundedRect`,
+`capsule` and `circle` merge.
 
 ## Defaults and precedence
 
