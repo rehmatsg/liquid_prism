@@ -120,6 +120,59 @@ void main() {
         equals(const PrismSearchStyle(height: 50, showCancelButton: false)),
       );
       expect(
+        const PrismSearchStyle(
+          scopeSpacing: 8,
+          scopeStyle: PrismSegmentedStyle(trackHeight: 36),
+          tokenColor: Color(0xFF112233),
+        ),
+        equals(
+          const PrismSearchStyle(
+            scopeSpacing: 8,
+            scopeStyle: PrismSegmentedStyle(trackHeight: 36),
+            tokenColor: Color(0xFF112233),
+          ),
+        ),
+      );
+      expect(
+        const PrismSearchStyle(selectedTokenColor: Color(0xFF112233)),
+        isNot(const PrismSearchStyle(selectedTokenColor: Color(0xFF332211))),
+      );
+      expect(
+        const PrismSearchStyle(scopeStyle: PrismSegmentedStyle(trackHeight: 36))
+            .merge(
+              const PrismSearchStyle(scopeStyle: PrismSegmentedStyle(scale: 2)),
+            ),
+        const PrismSearchStyle(
+          scopeStyle: PrismSegmentedStyle(trackHeight: 36, scale: 2),
+        ),
+      );
+      expect(
+        const PrismSearchToken(value: 1, label: 'One'),
+        equals(const PrismSearchToken(value: 1, label: 'One')),
+      );
+      expect(
+        const PrismSearchToken(value: 1, label: 'One').hashCode,
+        equals(const PrismSearchToken(value: 1, label: 'One').hashCode),
+      );
+      expect(
+        const PrismSearchToken(value: 1, label: 'One'),
+        isNot(const PrismSearchToken(value: 2, label: 'One')),
+      );
+      expect(
+        const PrismSearchScopes<int>(
+          children: _scopes,
+          selectedValue: 1,
+          onValueChanged: _scoped,
+        ),
+        equals(
+          const PrismSearchScopes<int>(
+            children: _scopes,
+            selectedValue: 1,
+            onValueChanged: _scoped,
+          ),
+        ),
+      );
+      expect(
         const PrismTabBarStyle(height: 60, sizing: PrismTabBarSizing.fill),
         equals(
           const PrismTabBarStyle(height: 60, sizing: PrismTabBarSizing.fill),
@@ -224,3 +277,7 @@ void main() {
     expect(builds, 1);
   });
 }
+
+const _scopes = {1: Text('One'), 2: Text('Two')};
+
+void _scoped(int _) {}
