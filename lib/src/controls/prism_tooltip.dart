@@ -154,10 +154,15 @@ class PrismTooltipState extends State<PrismTooltip> {
     final rect = origin & target.size;
     final margin = appearance.margin ?? 12;
     final gap = appearance.offset ?? 8;
-    final safe = MediaQuery.paddingOf(overlayContext);
+    final view = MediaQueryData.fromView(View.of(overlayContext));
+    final screen = view.padding.deflateRect(Offset.zero & view.size);
+    final bounds = Rect.fromPoints(
+      overlay.globalToLocal(screen.topLeft),
+      overlay.globalToLocal(screen.bottomRight),
+    ).intersect(Offset.zero & overlay.size);
     final below = appearance.preferBelow ?? false;
-    final spaceAbove = rect.top - safe.top - margin;
-    final spaceBelow = overlay.size.height - safe.bottom - margin - rect.bottom;
+    final spaceAbove = rect.top - bounds.top - margin;
+    final spaceBelow = bounds.bottom - margin - rect.bottom;
     final placeBelow = below
         ? spaceBelow >= 44 || spaceBelow >= spaceAbove
         : !(spaceAbove >= 44 || spaceAbove >= spaceBelow);
@@ -177,7 +182,7 @@ class PrismTooltipState extends State<PrismTooltip> {
             below: placeBelow,
             gap: gap,
             margin: margin,
-            safe: safe,
+            bounds: bounds,
           ),
           child: PrismVisibility(
             visible: _visible,
@@ -234,32 +239,26 @@ class _TooltipLayout extends SingleChildLayoutDelegate {
     required this.below,
     required this.gap,
     required this.margin,
-    required this.safe,
+    required this.bounds,
   });
 
   final Rect target;
   final bool below;
   final double gap;
   final double margin;
-  final EdgeInsets safe;
+  final Rect bounds;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
       BoxConstraints(
-        maxWidth: math.max(
-          0,
-          constraints.maxWidth - safe.horizontal - 2 * margin,
-        ),
+        maxWidth: math.max(0, bounds.width - 2 * margin),
         maxHeight: constraints.maxHeight,
       );
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
-    final minX = safe.left + margin;
-    final maxX = math.max(
-      minX,
-      size.width - safe.right - margin - childSize.width,
-    );
+    final minX = bounds.left + margin;
+    final maxX = math.max(minX, bounds.right - margin - childSize.width);
     final x = (target.center.dx - childSize.width / 2).clamp(minX, maxX);
     final y = below ? target.bottom + gap : target.top - gap - childSize.height;
     return Offset(x, y);
@@ -271,5 +270,5 @@ class _TooltipLayout extends SingleChildLayoutDelegate {
       below != old.below ||
       gap != old.gap ||
       margin != old.margin ||
-      safe != old.safe;
+      bounds != old.bounds;
 }

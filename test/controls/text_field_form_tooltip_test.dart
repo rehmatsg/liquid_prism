@@ -399,4 +399,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Near the corner'), findsNothing);
   });
+
+  testWidgets('the bubble clears the device safe area when padding is zeroed', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(top: 177, bottom: 102);
+    addTearDown(tester.view.reset);
+    final key = GlobalKey<PrismTooltipState>();
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Builder(
+          builder: (context) => MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            removeBottom: true,
+            child: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (_) => SafeArea(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 60),
+                        child: PrismTooltip(
+                          key: key,
+                          message: 'Below the island',
+                          child: const SizedBox(width: 40, height: 40),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    key.currentState!.show(temporary: false);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text('Below the island')).top, greaterThan(100));
+  });
 }
