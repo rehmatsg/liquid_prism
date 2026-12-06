@@ -36,7 +36,6 @@ TabPage studioTab(BuildContext context) {
       PrismToolbarGroup(
         items: [
           PrismToolbarItem.menu(
-            key: const ValueKey('studio-wallpapers'),
             icon: const Icon(CupertinoIcons.photo),
             label: 'Wallpaper',
             menu: PrismMenu(

@@ -123,6 +123,57 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Duo tab switches replace the top toolbar glyph in place', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      size: const Size(466, 678),
+      padding: const EdgeInsets.only(right: 84, bottom: 34),
+    );
+    final bar = find.byKey(Shell.tabBarKey);
+    final filter = find.byIcon(
+      CupertinoIcons.line_horizontal_3_decrease_circle,
+    );
+    final photo = find.byIcon(CupertinoIcons.photo);
+    final compose = find.byIcon(CupertinoIcons.square_pencil);
+    final slot = tester.getCenter(filter);
+    final secondSlot = tester.getCenter(compose);
+
+    Future<void> select(AppTab tab) async {
+      tester.widget<PrismTabBar>(bar).onSelected!(tab.index);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 75));
+    }
+
+    await select(AppTab.studio);
+    expect(tester.getCenter(filter), slot);
+    expect(tester.getCenter(photo), slot);
+    expect(tester.getCenter(compose).dy, lessThan(secondSlot.dy));
+    await settle(tester);
+    expect(filter, findsNothing);
+    expect(compose, findsNothing);
+
+    await select(AppTab.chats);
+    expect(tester.getCenter(photo), slot);
+    expect(tester.getCenter(filter), slot);
+    expect(tester.getCenter(compose).dy, lessThan(secondSlot.dy));
+    await settle(tester);
+    expect(tester.getCenter(compose), secondSlot);
+
+    await select(AppTab.components);
+    expect(tester.getCenter(filter), slot);
+    expect(tester.getCenter(compose), secondSlot);
+    await settle(tester);
+    expect(filter, findsNothing);
+    expect(compose, findsNothing);
+
+    await select(AppTab.chats);
+    expect(tester.getCenter(filter), slot);
+    expect(tester.getCenter(compose), secondSlot);
+    await settle(tester);
+  });
+
   testWidgets('landscape Settings uses the pane beside the rail', (
     tester,
   ) async {

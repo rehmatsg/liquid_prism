@@ -26,7 +26,6 @@ TabPage chatsTab(BuildContext context, ScrollController controller) {
       PrismToolbarGroup(
         items: [
           PrismToolbarItem.menu(
-            key: const ValueKey('chats-filter'),
             icon: Icon(
               chats.filter.value == ChatFilter.unread
                   ? CupertinoIcons.line_horizontal_3_decrease_circle_fill
