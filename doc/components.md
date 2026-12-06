@@ -820,6 +820,30 @@ on a fullscreen dialog, popping through `Navigator.maybePop`. Pass
 `automaticallyImplyLeading: false` to suppress it, or your own
 `PrismBackButton(icon: ...)` for a custom glyph.
 
+Hold the back button to open a native menu of the earlier pages in the same
+navigator, nearest first, as UIKit does; choosing one pops back to it. The tap
+still pops one page, and VoiceOver offers the menu as a "Show menu" action. A
+page is listed under the title from `PrismScaffold.historyTitle` (or
+`PrismSliverAppBar.historyTitle`), else its route's title, such as
+`CupertinoPageRoute(title: ...)` or `CupertinoPage(title: ...)`. Pages without
+either are left out: a route's `settings.name` is an identifier such as `/`,
+not a title. Pages are listed when their scaffold, sliver app bar or back
+button has built, in the order they first built. A page whose `PopScope`
+blocks popping stays, and its `onPopInvokedWithResult` hears the attempt. The
+close button of a fullscreen dialog has no history.
+
+```dart
+PrismScaffold(
+  title: const Text('Mailboxes'),
+  historyTitle: 'Mailboxes',
+  slivers: [...],
+)
+```
+
+Pass `PrismBackButton(menu: ...)` to show your own menu instead, or set
+`PrismToolbarStyle(showsBackHistory: false)` in the theme to turn the history
+off.
+
 To use an icon pack's glyphs everywhere, including the implied button, set
 them in the theme:
 

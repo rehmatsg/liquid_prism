@@ -144,6 +144,7 @@ and glyph refraction are separate effects. Tab motion uses style/theme
 | `glass`, `optics`, `blur`, `motion` | Component overrides of material/theme settings |
 | `backIcon`, `closeIcon` | Back chevron / close mark of `PrismBackButton` |
 | `backIconShift`, `backIconMirrors` | .5 toward the tip / true, the shift mirrors in RTL |
+| `showsBackHistory` | True; a long press on `PrismBackButton` lists the earlier pages |
 
 Each `PrismToolbarItem` owns its width (38 default, at least 36), selected state,
 prominence, shared background, label, callback/menu, key and optional

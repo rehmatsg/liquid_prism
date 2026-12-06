@@ -50,6 +50,10 @@ should stand alone without glass, instead of custom content. Each button require
 
 Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups. Add
 `primaryAction` to run an action on tap and open the menu on long press.
+Holding `PrismBackButton` lists the earlier pages of its navigator; name each
+page with `PrismScaffold.historyTitle` (or the route's `title`) or it is left
+out. `PrismBackButton(menu: ...)` replaces the list and
+`PrismToolbarStyle(showsBackHistory: false)` turns it off.
 Do not recreate the native popup in Flutter or add another gesture detector
 around a menu trigger, button, tab bar or control.
 
