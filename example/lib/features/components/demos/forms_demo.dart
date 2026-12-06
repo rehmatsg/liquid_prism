@@ -82,7 +82,6 @@ class _FormsDemoState extends State<FormsDemo> {
                 PrismFormRow(
                   label: const Text('Send Updates'),
                   trailing: PrismSwitch(
-                    label: 'Send updates',
                     value: _updates,
                     onChanged: (value) => setState(() => _updates = value),
                   ),

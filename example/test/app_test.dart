@@ -48,12 +48,7 @@ void main() {
     await tapVisible(tester, find.text('Clear'));
     expect(PrismTheme.of(tester.element(tabs)).glass, PrismGlass.clear);
 
-    await tapVisible(
-      tester,
-      find.byWidgetPredicate(
-        (widget) => widget is PrismSwitch && widget.label == 'Match Device',
-      ),
-    );
+    await tapVisible(tester, switchLabelled('Match Device'));
     expect(PrismTheme.of(tester.element(tabs)).glassTint, .5);
 
     await tapVisible(tester, find.text('Hidden'));
@@ -62,12 +57,7 @@ void main() {
       PrismTabLabelBehavior.never,
     );
 
-    await tapVisible(
-      tester,
-      find.byWidgetPredicate(
-        (widget) => widget is PrismSwitch && widget.label == 'Reduce Motion',
-      ),
-    );
+    await tapVisible(tester, switchLabelled('Reduce Motion'));
     expect(MediaQuery.disableAnimationsOf(tester.element(tabs)), isTrue);
 
     await tapVisible(
@@ -107,13 +97,7 @@ void main() {
     await settle(tester);
     await openTab(tester, 'Settings');
     expect(find.byKey(Shell.tabBarKey), findsNothing);
-    await tapVisible(
-      tester,
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is PrismSwitch && widget.label == 'Sidebar on Wide Windows',
-      ),
-    );
+    await tapVisible(tester, switchLabelled('Sidebar on Wide Windows'));
     expect(app.settings.sidebar, isFalse);
     expect(find.byKey(Shell.tabBarKey), findsOneWidget);
     await openTab(tester, 'Components');

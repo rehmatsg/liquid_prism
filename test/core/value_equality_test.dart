@@ -94,8 +94,22 @@ void main() {
         equals(const PrismSwitchStyle(scale: 1.2, haptics: false)),
       );
       expect(
-        const PrismSliderStyle(trackHeight: 8, heldScale: 1.5),
-        equals(const PrismSliderStyle(trackHeight: 8, heldScale: 1.5)),
+        const PrismSliderStyle(trackHeight: 8, heldScale: 1.5, showTicks: true),
+        equals(
+          const PrismSliderStyle(
+            trackHeight: 8,
+            heldScale: 1.5,
+            showTicks: true,
+          ),
+        ),
+      );
+      expect(
+        const PrismSliderStyle(showTicks: true),
+        isNot(const PrismSliderStyle(showTicks: false)),
+      );
+      expect(
+        const PrismSliderStyle(tickColor: Color(0xFFFF0000)),
+        isNot(const PrismSliderStyle(tickColor: Color(0xFF00FF00))),
       );
       expect(
         const PrismSegmentedStyle(trackHeight: 36),

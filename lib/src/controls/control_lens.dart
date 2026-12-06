@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/controls/control_material.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
@@ -83,17 +84,21 @@ class ControlLens extends StatelessWidget {
             : 0.0;
         final light = appearance.rimLight ?? (slider ? 1.0 : .6);
         final faceBlack = appearance.faceBlack ?? (slider ? .1 : 0.0);
+        final resting =
+            ControlDisabled.dims(context) ||
+            (progress == 0 &&
+                rim == 0 &&
+                appearance.optics == null &&
+                (appearance.blur ?? 0) == 0 &&
+                PrismPresence.maybeData(context) == null);
         final fill = ColoredBox(
           color: restingColor.withValues(
-            alpha: restingColor.a * (1 - progress),
+            alpha:
+                restingColor.a *
+                (1 - progress) *
+                (resting ? PrismPresence.of(context) : 1),
           ),
         );
-        final resting =
-            progress == 0 &&
-            rim == 0 &&
-            appearance.optics == null &&
-            (appearance.blur ?? 0) == 0 &&
-            PrismPresence.maybeData(context) == null;
         return CustomPaint(
           foregroundPainter: _LensShadow(
             progress,

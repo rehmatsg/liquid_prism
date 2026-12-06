@@ -57,7 +57,7 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
         theme: CupertinoThemeData(
           brightness: brightness,
           primaryColor: tint,
-          scaffoldBackgroundColor: colors.groupedBackground,
+          scaffoldBackgroundColor: colors.systemGroupedBackground,
           textTheme: CupertinoTextThemeData(
             primaryColor: tint,
             textStyle: AppText.body.copyWith(color: colors.label),
@@ -74,7 +74,6 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
               data: PrismThemeData(
                 brightness: brightness,
                 tint: tint,
-                foregroundColor: colors.label,
                 glass: _settings.glass,
                 glassTint: _settings.glassTint,
                 reduceTransparency: _settings.reduceTransparency ? true : null,

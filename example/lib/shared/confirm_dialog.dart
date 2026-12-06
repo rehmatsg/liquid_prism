@@ -103,6 +103,7 @@ class ConfirmCard extends StatelessWidget {
                           Expanded(
                             child: PrismButton(
                               label: 'Cancel',
+                              role: PrismButtonRole.cancel,
                               style: fill,
                               onPressed: () => Navigator.of(context).pop(false),
                             ),
@@ -111,7 +112,9 @@ class ConfirmCard extends StatelessWidget {
                           Expanded(
                             child: PrismButton(
                               label: confirmLabel,
-                              destructive: destructive,
+                              role: destructive
+                                  ? PrismButtonRole.destructive
+                                  : PrismButtonRole.confirm,
                               variant: PrismButtonVariant.prominent,
                               style: fill,
                               onPressed: () => Navigator.of(context).pop(true),

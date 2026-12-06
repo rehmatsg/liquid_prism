@@ -627,5 +627,18 @@ void main() {
       const PrismSliderStyle(haptics: true).copyWith(haptics: false).haptics,
       false,
     );
+    const ticks = PrismSliderStyle(
+      showTicks: false,
+      tickColor: Color(0xFF00FF00),
+    );
+    expect(
+      ticks.merge(const PrismSliderStyle(trackHeight: 4)).showTicks,
+      false,
+    );
+    expect(
+      ticks.merge(const PrismSliderStyle(trackHeight: 4)).tickColor,
+      const Color(0xFF00FF00),
+    );
+    expect(ticks.copyWith(showTicks: true).showTicks, true);
   });
 }

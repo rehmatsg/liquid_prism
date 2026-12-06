@@ -15,7 +15,7 @@ class SwitchRow extends StatelessWidget {
     this.leading,
   });
 
-  /// The row title, also the switch's accessible name.
+  /// The row title, read with the switch as one element.
   final String label;
 
   /// Whether the switch is on.
@@ -31,7 +31,7 @@ class SwitchRow extends StatelessWidget {
   Widget build(BuildContext context) => PrismFormRow(
     leading: leading,
     label: Text(label),
-    trailing: PrismSwitch(label: label, value: value, onChanged: onChanged),
+    trailing: PrismSwitch(value: value, onChanged: onChanged),
   );
 }
 
@@ -117,6 +117,7 @@ class SliderRow extends StatelessWidget {
     this.max = 1,
     this.divisions,
     this.format,
+    this.style,
   });
 
   /// The row title, also the slider's accessible name.
@@ -139,6 +140,9 @@ class SliderRow extends StatelessWidget {
 
   /// Formats the value shown beside the label.
   final String Function(double value)? format;
+
+  /// Visual overrides for the slider.
+  final PrismSliderStyle? style;
 
   @override
   Widget build(BuildContext context) {
@@ -185,6 +189,7 @@ class SliderRow extends StatelessWidget {
             semanticFormatterCallback: (value) =>
                 format?.call(value) ?? value.toStringAsFixed(2),
             onChanged: onChanged,
+            style: style,
           ),
         ],
       ),

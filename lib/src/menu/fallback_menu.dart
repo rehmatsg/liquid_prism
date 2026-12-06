@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_anchor.dart';
 import 'package:liquid_prism/src/menu/menu_elements.dart';
@@ -105,11 +106,19 @@ final class FallbackMenu {
     BuildContext context,
     List<PrismMenuElement> children,
   ) {
-    return _entriesWithTheme(Theme.of(context), children);
+    final theme = Theme.of(context);
+    return _entriesWithTheme(
+      theme,
+      theme.textTheme.bodySmall!.copyWith(
+        color: PrismColors.of(context).secondaryLabel,
+      ),
+      children,
+    );
   }
 
   static Future<List<PopupMenuEntry<Object?>>> _entriesWithTheme(
     ThemeData theme,
+    TextStyle subtitleStyle,
     List<PrismMenuElement> children, {
     bool exclusive = false,
   }) async {
@@ -118,7 +127,7 @@ final class FallbackMenu {
       switch (element) {
         case final PrismMenuAction<Object?> action:
           if (action.hidden) break;
-          entries.add(_actionEntry(theme, action, exclusive));
+          entries.add(_actionEntry(theme, subtitleStyle, action, exclusive));
         case PrismMenuDivider():
           if (entries.isNotEmpty) entries.add(const PopupMenuDivider());
         case final PrismMenuSection section:
@@ -129,17 +138,23 @@ final class FallbackMenu {
           entries.addAll(
             await _entriesWithTheme(
               theme,
+              subtitleStyle,
               section.children,
               exclusive: section.singleSelection,
             ),
           );
         case final PrismSubmenu submenu:
-          entries.add(_submenuEntry(theme, submenu));
+          entries.add(_submenuEntry(subtitleStyle, submenu));
         case final PrismMenuDeferred deferred:
           try {
             final resolved = await deferred.loader();
             entries.addAll(
-              await _entriesWithTheme(theme, resolved, exclusive: exclusive),
+              await _entriesWithTheme(
+                theme,
+                subtitleStyle,
+                resolved,
+                exclusive: exclusive,
+              ),
             );
           } on Object catch (_) {}
       }
@@ -149,6 +164,7 @@ final class FallbackMenu {
 
   static PopupMenuEntry<Object?> _actionEntry(
     ThemeData theme,
+    TextStyle subtitleStyle,
     PrismMenuAction<Object?> action,
     bool exclusive,
   ) {
@@ -168,7 +184,12 @@ final class FallbackMenu {
               const SizedBox(width: 12),
             ],
             Expanded(
-              child: Text(action.title, style: TextStyle(color: color)),
+              child: _label(
+                action.title,
+                action.subtitle,
+                TextStyle(color: color),
+                subtitleStyle,
+              ),
             ),
             if (action.state != .off) ...[
               const SizedBox(width: 12),
@@ -189,7 +210,7 @@ final class FallbackMenu {
   }
 
   static PopupMenuEntry<Object?> _submenuEntry(
-    ThemeData theme,
+    TextStyle subtitleStyle,
     PrismSubmenu submenu,
   ) {
     return PopupMenuItem<Object?>(
@@ -200,10 +221,30 @@ final class FallbackMenu {
             _FallbackIcon(icon: submenu.icon!),
             const SizedBox(width: 12),
           ],
-          Expanded(child: Text(submenu.title)),
+          Expanded(
+            child: _label(submenu.title, submenu.subtitle, null, subtitleStyle),
+          ),
           const Icon(Icons.chevron_right, size: 18),
         ],
       ),
+    );
+  }
+
+  static Widget _label(
+    String title,
+    String? subtitle,
+    TextStyle? titleStyle,
+    TextStyle subtitleStyle,
+  ) {
+    final text = Text(title, style: titleStyle);
+    if (subtitle == null) return text;
+    return Column(
+      crossAxisAlignment: .start,
+      mainAxisSize: .min,
+      children: [
+        text,
+        Text(subtitle, style: subtitleStyle),
+      ],
     );
   }
 }

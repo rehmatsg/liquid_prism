@@ -4,13 +4,14 @@ import 'dart:ui' show DisplayFeature;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
-import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
+import 'package:liquid_prism/src/navigation/navigation_bar_row.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
 import 'package:liquid_prism/src/navigation/navigation_title_motion.dart';
 import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
@@ -55,6 +56,8 @@ class PrismScaffold extends StatefulWidget {
     this.bottomBar,
     this.scrollDepth = 0,
     this.title,
+    this.titleMenu,
+    this.onTitleMenuSelected,
     this.largeTitle,
     this.header,
     this.subtitle,
@@ -117,6 +120,15 @@ class PrismScaffold extends StatefulWidget {
   /// Compact navigation title.
   final Widget? title;
 
+  /// Menu the inline title opens on tap, marked with the native chevron.
+  ///
+  /// Ignored when the title is a [PrismTitle], principal toolbar items or a
+  /// [header]. The large title stays a plain heading.
+  final PrismMenu? titleMenu;
+
+  /// Called after the title menu closes with the selected value, or null.
+  final ValueChanged<Object?>? onTitleMenuSelected;
+
   /// Expanded navigation title.
   final Widget? largeTitle;
 
@@ -165,7 +177,8 @@ class PrismScaffold extends StatefulWidget {
   /// Scaffold region that receives this content.
   final PrismChromePlacement? placement;
 
-  /// Page background and scroll-edge fade color.
+  /// Page fill and scroll-edge fade color; null uses the style, then the
+  /// system background. Fully transparent paints nothing.
   final Color? backgroundColor;
 
   /// Preferred tab dock or sidebar placement.
@@ -223,18 +236,9 @@ class PrismScaffold extends StatefulWidget {
     icon: const _Ellipsis(),
     label: label,
     menu: PrismMenu(
-      children: [
-        for (final item in actions)
-          if (item.menu case final menu?)
-            PrismSubmenu(title: item.label, children: menu.children)
-          else
-            PrismMenuAction<void>(
-              title: item.label,
-              enabled: item.onPressed != null,
-              onSelected: () => item.onPressed?.call(),
-            ),
-      ],
+      children: [for (final item in actions) item.overflowElement],
     ),
+    onSelected: prismToolbarOverflowSelected,
   );
 }
 
@@ -404,6 +408,44 @@ class _PrismScaffoldState extends State<PrismScaffold>
   late final _inlineFade = RetargetablePrismSpring(vsync: this);
   bool _collapsed = false;
   double _collapseAt = double.infinity;
+  bool _dragged = false;
+
+  void _snapLargeTitle(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return;
+    switch (notification) {
+      case ScrollStartNotification(dragDetails: _?):
+        _dragged = true;
+      case ScrollEndNotification(:final context?) when _dragged:
+        _dragged = false;
+        SchedulerBinding.instance
+          ..addPostFrameCallback((_) {
+            if (!context.mounted) return;
+            final position = context
+                .findAncestorStateOfType<ScrollableState>()
+                ?.position;
+            if (position != null) _settleLargeTitle(position);
+          })
+          ..scheduleFrame();
+      default:
+    }
+  }
+
+  void _settleLargeTitle(ScrollPosition position) {
+    if (!mounted ||
+        widget.header != null ||
+        !_collapseAt.isFinite ||
+        position.isScrollingNotifier.value ||
+        prismReducedMotionOf(context)) {
+      return;
+    }
+    if (largeTitleSnapTarget(position, _collapseAt) case final target?) {
+      position.animateTo(
+        target,
+        duration: largeTitleSnapDuration,
+        curve: largeTitleSnapCurve,
+      );
+    }
+  }
 
   void _syncTitle() {
     final collapsed =
@@ -702,13 +744,15 @@ class _PrismScaffoldState extends State<PrismScaffold>
         ? _overflowRailContent(trailingSplit.vertical)
         : trailingSplit.vertical;
     final route = ModalRoute.of(context);
+    final outermost =
+        this.context.findAncestorStateOfType<_PrismScaffoldState>() == null;
     final routeToolbarMotion =
         route is PageRoute &&
         route.maintainState &&
         !route.fullscreenDialog &&
         !widget.sheet &&
         !prismReducedMotionOf(context) &&
-        this.context.findAncestorStateOfType<_PrismScaffoldState>() == null;
+        outermost;
     final animateActions = routeToolbarMotion && _canFlyToolbar(content);
     final animateRail =
         rail &&
@@ -754,9 +798,6 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final features = addFeatures
         ? system?.displayFeatures ?? const []
         : const <DisplayFeature>[];
-    final top = widget.sheet
-        ? _ChromeLayout._sheetTop
-        : math.max(viewPadding.top, _ChromeLayout._minimumTop);
     final merged =
         (PrismTheme.of(context).navigationBar ??
                 const PrismNavigationBarStyle())
@@ -774,6 +815,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       rail: rail,
       horizontalDuo: horizontalDuo,
       sheet: widget.sheet,
+      menu: widget.titleMenu,
       customTitle:
           suppliedTitle is PrismTitle ||
           principal.isNotEmpty ||
@@ -790,7 +832,24 @@ class _PrismScaffoldState extends State<PrismScaffold>
           widget.header == null &&
           (inlineTitle != null || expandedTitle != null),
     );
+    final contentPadding = (navigation.contentPadding ?? EdgeInsets.zero)
+        .resolve(Directionality.of(context));
+    final top = NavigationBarRow.topOf(
+      sheet: widget.sheet,
+      corner: corner,
+      viewPadding: padding,
+      contentPadding: contentPadding,
+    );
     final colors = PrismColors.of(context);
+    final resolver = PrismColorResolver.of(context);
+    final background = resolver(
+      widget.backgroundColor ??
+          scaffoldStyle.backgroundColor ??
+          (resolver.dark && resolver.elevated
+              ? _elevatedDarkSystemBackground
+              : colors.systemBackground),
+    );
+    final fill = background.a == 0 ? null : background;
     final hasSubtitle = widget.subtitle != null;
     final titleStyle = prismNavigationTitleTypography(
       context,
@@ -974,15 +1033,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
         sharedTitle ? KeyedSubtree(key: _sharedTitleKey, child: child) : child;
     final titleBlur = PrismTheme.of(context).transition?.contentBlur ?? 4;
     Widget header(Widget child, TextStyle style, {required bool large}) {
-      final Widget text = Semantics(
-        header: true,
-        headingLevel: 1,
-        child: DefaultTextStyle(
-          style: style,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          child: child,
-        ),
+      final text = prismNavigationHeading(
+        child,
+        style,
+        menu: large ? null : titles.menu,
+        onMenuSelected: widget.onTitleMenuSelected,
       );
       if (!swaps && !minimizes) return text;
       return AnimatedBuilder(
@@ -1100,17 +1155,15 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 ? 16
                 : PrismScaffold.topBarClearance),
         titleAlignment: titleAlignment,
-        contentPadding: (navigation.contentPadding ?? EdgeInsets.zero).resolve(
-          Directionality.of(context),
-        ),
+        contentPadding: contentPadding,
         expandedHeight: expandedHeight,
         expandedLead: expandedLead,
         largeTitleTop: widget.subtitle == null ? 3.67 : 6.67,
         collapseExtent: extent,
         scrollOffset: _layoutOffset,
         overscroll: _overscroll,
-        titleGutter: navigation.gutter ?? 16,
-        titleGap: navigation.controlGap ?? 12,
+        titleGutter: navigation.gutter ?? NavigationBarRow.titleGutter,
+        titleGap: navigation.controlGap ?? NavigationBarRow.controlGap,
         actionsTop: actionsTop,
         railBottom: railBottom,
         sheet: widget.sheet,
@@ -1159,6 +1212,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       onNotification: (n) {
                         if (n.depth != widget.scrollDepth) return false;
                         _refreshKey.currentState?.handleScroll(n);
+                        _snapLargeTitle(n);
                         return _onScroll(n.metrics);
                       },
                       child: ValueListenableBuilder<double>(
@@ -1199,7 +1253,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                               ),
                           builder: (context, progress) => PrismScrollEdge(
                             progress: progress,
-                            color: widget.backgroundColor,
+                            color: fill,
                             style: !fullEdge || (compactWhenHidden && !revealed)
                                 ? compactEdge.style
                                 : navigationScrollEdgeStyle(
@@ -1237,7 +1291,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       builder: (context, progress) => PrismScrollEdge(
                         edge: PrismEdge.bottom,
                         progress: progress,
-                        color: widget.backgroundColor,
+                        color: fill,
                         style:
                             (widget.scrollEdgeStyle ??
                                     const PrismScrollEdgeStyle())
@@ -1274,12 +1328,16 @@ class _PrismScaffoldState extends State<PrismScaffold>
                               controlHeight: titleControlHeight,
                               decorate: (child, style) =>
                                   header(child, style, large: false),
+                              menu: titles.menu != null,
                             ),
                       )
                     : titleSlot(
                         header(
                           prismTitled(
-                            titleContent(title),
+                            prismNavigationMenuTitle(
+                              titleContent(title),
+                              menu: titles.menu != null,
+                            ),
                             widget.subtitle,
                             rowSubtitleStyle,
                             large: false,
@@ -1563,11 +1621,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
         ),
       ],
     );
-    return CustomPaint(
-      painter: switch (widget.backgroundColor) {
-        final color? => _Background(PrismColorResolver.of(context)(color)),
-        null => null,
-      },
+    final page = CustomPaint(
+      painter: fill == null ? null : _Background(fill),
       child: PrismTabReselection.scope(
         reselection: widget.tabBar == null
             ? PrismTabReselection.maybeOf(context) ?? _reselection
@@ -1575,7 +1630,27 @@ class _PrismScaffoldState extends State<PrismScaffold>
         child: hosted,
       ),
     );
+    if (!outermost || scaffoldStyle.setsSystemOverlayStyle == false) {
+      return page;
+    }
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value:
+          scaffoldStyle.systemOverlayStyle ??
+          _statusBarStyle(PrismTheme.brightnessOf(context)),
+      child: page,
+    );
   }
+
+  static const _elevatedDarkSystemBackground = Color(0xFF1C1C1E);
+
+  static SystemUiOverlayStyle _statusBarStyle(Brightness page) =>
+      SystemUiOverlayStyle(
+        statusBarColor: const Color(0x00000000),
+        statusBarBrightness: page,
+        statusBarIconBrightness: page == Brightness.dark
+            ? Brightness.light
+            : Brightness.dark,
+      );
 
   Widget? _impliedLeading(BuildContext context) {
     final route = ModalRoute.of(context);
@@ -1602,6 +1677,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     bool supported(PrismToolbarItem item) =>
         item.child == null &&
         item.badge == null &&
+        item.surface != PrismToolbarSurface.none &&
         (item.icon == null || item.icon is Icon);
     return content.every(
       (entry) => switch (entry) {
