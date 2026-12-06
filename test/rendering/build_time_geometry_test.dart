@@ -8,8 +8,8 @@ import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 const _issue =
-    'Issue 111: matched geometry reads ancestor transforms during build, so '
-    'these fail until those reads move to paint.';
+    'Issue 111: the glass stretch reads ancestor transforms during build, so '
+    'these fail until that read moves to paint.';
 
 late ui.FragmentProgram _program;
 
@@ -237,7 +237,20 @@ void main() {
   group('ancestors whose paint transform needs layout', () {
     for (final MapEntry(key: name, value: wrap) in _layoutDependent.entries) {
       _tooltipCase(name, wrap);
+      _locateCase(name, wrap);
     }
+
+    testWidgets('hiding matched glass in the frame a sheet is pushed', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const CupertinoApp(home: _Page(source: false)));
+      final page = tester.state<_PageState>(find.byType(_Page))..toggle();
+      await tester.pumpAndSettle();
+      page.toggle();
+      Navigator.of(page.context).push(_sheet());
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('a shown tooltip while a sheet is pushed', (tester) async {
       final tip = GlobalKey<PrismTooltipState>();
@@ -325,23 +338,35 @@ void main() {
     });
   });
 
+  testWidgets('matched glass grows from the nearest glass as laid out', (
+    tester,
+  ) async {
+    Widget app(bool visible, double left) => CupertinoApp(
+      home: Center(
+        child: PrismGroup(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const _Source(),
+              SizedBox(width: left),
+              _matched(visible),
+              SizedBox(width: 50 - left),
+              const _Source(),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(app(false, 10));
+    await tester.pumpWidget(app(true, 40));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(_translate(tester), greaterThan(0));
+  });
+
   group('build-time geometry reads', skip: _issue, () {
     for (final MapEntry(key: name, value: wrap) in _layoutDependent.entries) {
-      _locateCase(name, wrap);
       _stretchCase(name, wrap);
     }
-
-    testWidgets('hiding matched glass in the frame a sheet is pushed', (
-      tester,
-    ) async {
-      await tester.pumpWidget(const CupertinoApp(home: _Page(source: false)));
-      final page = tester.state<_PageState>(find.byType(_Page))..toggle();
-      await tester.pumpAndSettle();
-      page.toggle();
-      Navigator.of(page.context).push(_sheet());
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-    });
 
     testWidgets('matched glass in flight while a sheet is pushed', (
       tester,

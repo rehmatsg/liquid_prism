@@ -312,13 +312,17 @@ A visibility composes its geometry with an enclosing visibility's (scales
 multiply, drifts add), and one using `PrismTransition.identity` passes the
 enclosing geometry through unchanged.
 
-Materialize scales in place from `materializeScale` (1.2). Matched geometry
-picks its neighbour once, when `visible` changes, from
-`PrismGroupData.members`: the nearest attached surface that is not a lens, is
-fully present, is not itself stretched and is not under the visibility. A
-reversal mid-flight keeps the neighbour it had. It measures from the
-visibility's own box, which on entry is the empty placeholder. The neighbour's
-centre is refreshed while the spring runs and kept if the neighbour detaches.
+Materialize scales in place from `materializeScale` (1.2). When `visible`
+changes, matched geometry decides only whether `PrismGroupData.members` holds
+a neighbour: an attached surface that is not a lens, is fully present, is not
+itself stretched and is not under the visibility. That decision, which reads
+no geometry, picks the spring, the pulse and the presence rate. Which
+neighbour, the one nearest the visibility's own box, and its centre are read
+at the visibility's first paint after the change, when layout is complete, so
+a route transition that reparents the page that frame cannot make the read
+throw and the choice uses the frame's own layout. A reversal mid-flight keeps
+the neighbour it had. The neighbour's centre is refreshed while the spring
+runs and kept if the neighbour detaches.
 Glass presence runs at four times the spring so the small shape is opaque
 while it is still inside the neighbour, which also means `PrismPresence.of`
 under a matched visibility reads that faster value. The neighbour's swell is

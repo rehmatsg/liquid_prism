@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_motion.dart';
@@ -312,7 +313,7 @@ class _PrismVisibilityState extends State<PrismVisibility>
         ..value = widget.visible ? 1 : 0
         ..addStatusListener(_status);
 
-  bool get _matched => _matching && !_reduceMotion && _origin != null;
+  bool get _matched => _matching && !_reduceMotion;
 
   void _status(AnimationStatus status) {
     if (status == AnimationStatus.completed ||
@@ -370,7 +371,9 @@ class _PrismVisibilityState extends State<PrismVisibility>
         _origin = heldOrigin;
         _matching = true;
       } else {
-        _locate();
+        final own = context.findRenderObject();
+        _matching =
+            _group?.members.any((member) => _eligible(member, own)) ?? false;
       }
     }
     final matched = _matching;
@@ -424,32 +427,26 @@ class _PrismVisibilityState extends State<PrismVisibility>
     );
   }
 
-  bool _owns(RenderObject surface, RenderObject root) {
-    for (RenderObject? node = surface; node != null; node = node.parent) {
-      if (node == root) return true;
+  bool _eligible(RenderPrismSurface member, RenderObject? own) {
+    for (RenderObject? node = member; node != null; node = node.parent) {
+      if (node == own) return false;
     }
-    return false;
+    return member.attached &&
+        !member.recipe.isLens &&
+        member.recipe.presence >= 1 &&
+        member.stretch.isIdentity;
   }
 
   void _locate() {
     final group = _group;
-    final own = context.findRenderObject();
-    if (group == null || own is! RenderBox || !own.attached || !own.hasSize) {
-      return;
-    }
+    if (_source != null || group == null) return;
+    final own = context.findRenderObject()! as RenderBox;
     final centre = own.localToGlobal(own.size.center(Offset.zero));
     RenderPrismSurface? nearest;
     Offset? origin;
     var best = double.infinity;
     for (final member in group.members) {
-      if (!member.attached ||
-          !member.hasSize ||
-          member.recipe.isLens ||
-          member.recipe.presence < 1 ||
-          !member.stretch.isIdentity ||
-          _owns(member, own)) {
-        continue;
-      }
+      if (!member.hasSize || !_eligible(member, own)) continue;
       final at = member.localToGlobal(member.size.center(Offset.zero));
       final distance = (at - centre).distanceSquared;
       if (distance < best) {
@@ -460,7 +457,6 @@ class _PrismVisibilityState extends State<PrismVisibility>
     }
     _source = nearest;
     _origin = origin;
-    _matching = nearest != null;
   }
 
   PrismStretchTransform _stretchFor(RenderObject? surface) {
@@ -482,6 +478,7 @@ class _PrismVisibilityState extends State<PrismVisibility>
         source.hasSize) {
       _origin = source.localToGlobal(source.size.center(Offset.zero));
     }
+    final origin = _origin;
     final centre = surface is RenderBox && surface.attached && surface.hasSize
         ? surface.size.center(Offset.zero)
         : null;
@@ -490,7 +487,9 @@ class _PrismVisibilityState extends State<PrismVisibility>
       scale: _style.matchedScale ?? NativeGlassTransition.matchedScale,
       from: centre == null
           ? Offset.zero
-          : (surface! as RenderBox).globalToLocal(_origin!),
+          : origin == null
+          ? centre
+          : (surface! as RenderBox).globalToLocal(origin),
       centre: centre ?? Offset.zero,
     );
   }
@@ -551,23 +550,57 @@ class _PrismVisibilityState extends State<PrismVisibility>
     if (!widget.visible && !presence.isAnimating && presence.value <= 0) {
       return const SizedBox.shrink();
     }
-    return IgnorePointer(
-      ignoring: !widget.visible,
-      child: ExcludeSemantics(
-        excluding: !widget.visible,
-        child: PrismPresence(
-          progress: _glass ??= _GlassPresence(presence, () => _matched),
-          contentBlur: _style.contentBlur ?? 4,
-          materialize: !_reduceMotion,
-          child: PrismPresenceGeometryScope(
-            geometry: widget.transition == PrismTransition.identity
-                ? _outer
-                : this,
-            child: widget.child,
+    return _LocateAtPaint(
+      locate: _matched && _source == null ? _locate : null,
+      child: IgnorePointer(
+        ignoring: !widget.visible,
+        child: ExcludeSemantics(
+          excluding: !widget.visible,
+          child: PrismPresence(
+            progress: _glass ??= _GlassPresence(presence, () => _matched),
+            contentBlur: _style.contentBlur ?? 4,
+            materialize: !_reduceMotion,
+            child: PrismPresenceGeometryScope(
+              geometry: widget.transition == PrismTransition.identity
+                  ? _outer
+                  : this,
+              child: widget.child,
+            ),
           ),
         ),
       ),
     );
+  }
+}
+
+class _LocateAtPaint extends SingleChildRenderObjectWidget {
+  const new({required this.locate, super.child});
+
+  final VoidCallback? locate;
+
+  @override
+  _RenderLocateAtPaint createRenderObject(BuildContext context) =>
+      _RenderLocateAtPaint()..locate = locate;
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderLocateAtPaint renderObject,
+  ) {
+    if (locate != null && locate != renderObject.locate) {
+      renderObject.markNeedsPaint();
+    }
+    renderObject.locate = locate;
+  }
+}
+
+class _RenderLocateAtPaint extends RenderProxyBox {
+  VoidCallback? locate;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    locate?.call();
+    super.paint(context, offset);
   }
 }
 
