@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/menu/menu_engine.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
+import 'package:material_ui/material_ui.dart' show MaterialApp, ThemeMode;
 
 import 'fake_platform.dart';
 
@@ -169,5 +170,37 @@ void main() {
     expect(platform.shows.single.anchor['height'], 60);
     select();
     await pending;
+  });
+
+  testWidgets('native menus open with the same brightness as the glass', (
+    tester,
+  ) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    late BuildContext trigger;
+    final home = Builder(
+      builder: (context) {
+        trigger = context;
+        return const SizedBox();
+      },
+    );
+    for (final (app, expected) in [
+      (CupertinoApp(home: home), 'dark'),
+      (MaterialApp(themeMode: ThemeMode.light, home: home), 'light'),
+      (
+        CupertinoApp(
+          home: PrismTheme(brightness: Brightness.light, child: home),
+        ),
+        'light',
+      ),
+    ]) {
+      await tester.pumpWidget(app);
+      final pending = prismMenus.show<Object?>(context: trigger, menu: menu);
+      await tester.pump();
+      expect(platform.shows.last.menu['appearance'], expected);
+      expect(PrismTheme.brightnessOf(trigger).name, expected);
+      select();
+      await pending;
+    }
   });
 }

@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTheme;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -399,9 +400,9 @@ class PrismTheme extends StatelessWidget {
       context.dependOnInheritedWidgetOfExactType<_PrismThemeScope>()?.data ??
       const PrismThemeData();
 
-  /// Returns the active appearance brightness for [context].
+  /// Returns the Prism brightness, else the app theme's, else the platform's.
   static Brightness brightnessOf(BuildContext context) =>
-      of(context).brightness ?? MediaQuery.platformBrightnessOf(context);
+      of(context).brightness ?? CupertinoTheme.brightnessOf(context);
 
   /// Returns the active glass material brightness for [context].
   static Brightness materialBrightnessOf(BuildContext context) =>
