@@ -15,10 +15,18 @@ import 'package:liquid_prism_example/shared/tappable_row.dart';
 /// Tap opens it; a long press opens its native context menu.
 class ConversationRow extends StatelessWidget {
   /// Creates a row for [conversation].
-  const new({super.key, required this.conversation, this.divider = true});
+  const new({
+    super.key,
+    required this.conversation,
+    this.match,
+    this.divider = true,
+  });
 
   /// The conversation shown.
   final Conversation conversation;
+
+  /// The matching message to preview when showing a search result.
+  final Message? match;
 
   /// Whether a hairline separates this row from the next.
   final bool divider;
@@ -29,7 +37,7 @@ class ConversationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
     final contact = conversation.contact;
-    final last = conversation.last;
+    final last = match ?? conversation.last;
     final now = AppScope.of(context).chats.clock();
     final preview = switch (last) {
       null => '',
@@ -58,10 +66,11 @@ class ConversationRow extends StatelessWidget {
                 width: 12,
                 height: _avatar + Space.m * 2,
                 child: Center(
-                  child: AnimatedScale(
-                    scale: conversation.unread ? 1 : 0,
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutBack,
+                  child: AnimatedOpacity(
+                    opacity: conversation.unread ? 1 : 0,
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 140),
                     child: Container(
                       width: 10,
                       height: 10,

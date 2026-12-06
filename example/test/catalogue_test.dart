@@ -47,8 +47,8 @@ void main() {
       hasLength(catalogue.length),
     );
     for (final entry in catalogue) {
-      expect(entry.matches(entry.title), isTrue);
-      expect(entry.matches(entry.symbols.first), isTrue);
+      expect(searchCatalogue(entry.title).first, entry);
+      expect(searchCatalogue(entry.symbols.first), contains(entry));
     }
   });
 

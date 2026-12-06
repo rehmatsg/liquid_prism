@@ -9,7 +9,7 @@ import 'package:liquid_prism_example/shared/form_rows.dart';
 import 'package:liquid_prism_example/shared/symbol_tile.dart';
 
 /// A search screen: a field pinned in the bar's accessory whose cancel stays
-/// visible and closes the screen, results in the body and a bottom bar.
+/// visible and closes the screen, with live results in the body.
 class SearchPage extends StatefulWidget {
   /// Creates the page.
   const new({super.key});
@@ -33,10 +33,7 @@ class _SearchPageState extends State<SearchPage> {
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
     final query = _query.text.trim();
-    final found = [
-      for (final entry in catalogue)
-        if (entry.matches(query)) entry,
-    ];
+    final found = searchCatalogue(query);
     return PrismScaffold(
       backgroundColor: colors.groupedBackground,
       title: const Text('Search'),
@@ -55,23 +52,17 @@ class _SearchPageState extends State<SearchPage> {
             controller: _query,
             focusNode: _focus,
             placeholder: 'Components and APIs',
+            autofocus: true,
+            autocorrect: false,
             style: const PrismSearchStyle(
               cancelVisibility: PrismSearchCancelVisibility.always,
             ),
             onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _focus.unfocus(),
             onCancel: () => Navigator.of(context).maybePop(),
           ),
         ),
       ),
-      onRefresh: () => Future<void>.delayed(const Duration(seconds: 1)),
-      bottomBar: query.isEmpty
-          ? null
-          : PrismButton(
-              key: const ValueKey('search-page-done'),
-              label: 'Show ${found.length} results',
-              variant: PrismButtonVariant.prominent,
-              onPressed: _focus.unfocus,
-            ),
       slivers: [
         if (found.isEmpty)
           SliverFillRemaining(
@@ -89,7 +80,7 @@ class _SearchPageState extends State<SearchPage> {
             child: PrismFormSection(
               header: Text(query.isEmpty ? 'Suggestions' : 'Components'),
               children: [
-                for (final entry in found)
+                for (final entry in query.isEmpty ? found.take(5) : found)
                   LinkRow(
                     leading: SymbolTile(entry.icon, color: entry.color(colors)),
                     label: entry.title,

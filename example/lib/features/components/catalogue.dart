@@ -28,6 +28,7 @@ import 'package:liquid_prism_example/features/components/demos/titles_demo.dart'
 import 'package:liquid_prism_example/features/components/demos/toolbars_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/tooltips_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/transitions_demo.dart';
+import 'package:liquid_prism_example/shared/search.dart';
 
 /// The catalogue's sections.
 enum ComponentGroup {
@@ -99,14 +100,34 @@ class ComponentEntry {
     ComponentGroup.platform => colors.green,
   };
 
-  /// Whether [query] matches the title, summary or any symbol.
-  bool matches(String query) {
-    final needle = query.trim().toLowerCase();
-    return needle.isEmpty ||
-        title.toLowerCase().contains(needle) ||
-        summary.toLowerCase().contains(needle) ||
-        symbols.any((symbol) => symbol.toLowerCase().contains(needle));
+  int? _searchRank(String phrase, List<String> words) {
+    final name = searchKey(title);
+    final api = symbols.map(searchKey);
+    if (name == phrase || api.contains(phrase)) return 0;
+    if (name.startsWith(phrase) ||
+        api.any((symbol) => symbol.startsWith(phrase))) {
+      return 1;
+    }
+    if (words.every(name.contains) ||
+        api.any((symbol) => words.every(symbol.contains))) {
+      return 2;
+    }
+    final description = searchKey('$title $summary ${symbols.join(' ')}');
+    return words.every(description.contains) ? 3 : null;
   }
+}
+
+/// Finds catalogue entries by title, API name and description, in that order.
+List<ComponentEntry> searchCatalogue(String query) {
+  final phrase = searchKey(query);
+  if (phrase.isEmpty) return catalogue;
+  final words = phrase.split(' ');
+  final matches = [
+    for (final (index, entry) in catalogue.indexed)
+      if (entry._searchRank(phrase, words) case final rank?)
+        (rank, index, entry),
+  ]..sort((a, b) => a.$1 == b.$1 ? a.$2.compareTo(b.$2) : a.$1.compareTo(b.$1));
+  return [for (final match in matches) match.$3];
 }
 
 /// Every page in the catalogue, in display order.

@@ -7,6 +7,7 @@ import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/empty_state.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
 import 'package:liquid_prism_example/shared/page_scroll_view.dart';
+import 'package:liquid_prism_example/shared/search.dart';
 import 'package:liquid_prism_example/shared/symbol_tile.dart';
 
 /// The Components tab: every public component, searchable.
@@ -57,11 +58,18 @@ class _CatalogueListState extends State<CatalogueList> {
     return ListenableBuilder(
       listenable: _query,
       builder: (context, _) {
-        final query = _query.text;
-        final found = [
-          for (final entry in catalogue)
-            if (entry.matches(query)) entry,
-        ];
+        final query = _query.text.trim();
+        final found = searchCatalogue(query);
+        Widget row(ComponentEntry entry) => Semantics(
+          identifier: 'catalogue-${entry.id}',
+          child: LinkRow(
+            key: ValueKey('catalogue-${entry.id}'),
+            leading: SymbolTile(entry.icon, color: entry.color(colors)),
+            label: entry.title,
+            subtitle: entry.summary,
+            onTap: () => openEntry(context, entry),
+          ),
+        );
         return PageScrollView(
           controller: widget.controller,
           slivers: [
@@ -77,6 +85,8 @@ class _CatalogueListState extends State<CatalogueList> {
                   key: CatalogueList.searchKey,
                   controller: _query,
                   placeholder: 'Components and APIs',
+                  autocorrect: false,
+                  style: showcaseSearchStyle,
                 ),
               ),
             ),
@@ -96,26 +106,15 @@ class _CatalogueListState extends State<CatalogueList> {
             else
               SliverList.list(
                 children: [
-                  for (final group in ComponentGroup.values)
-                    if (found.any((entry) => entry.group == group))
+                  if (query.isNotEmpty)
+                    PrismFormSection(children: found.map(row).toList())
+                  else
+                    for (final group in ComponentGroup.values)
                       PrismFormSection(
                         header: Text(group.title),
                         children: [
                           for (final entry in found)
-                            if (entry.group == group)
-                              Semantics(
-                                identifier: 'catalogue-${entry.id}',
-                                child: LinkRow(
-                                  key: ValueKey('catalogue-${entry.id}'),
-                                  leading: SymbolTile(
-                                    entry.icon,
-                                    color: entry.color(colors),
-                                  ),
-                                  label: entry.title,
-                                  subtitle: entry.summary,
-                                  onTap: () => openEntry(context, entry),
-                                ),
-                              ),
+                            if (entry.group == group) row(entry),
                         ],
                       ),
                 ],

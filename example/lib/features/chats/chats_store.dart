@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:liquid_prism_example/data/contacts.dart';
 import 'package:liquid_prism_example/data/models.dart';
 import 'package:liquid_prism_example/data/seed.dart';
+import 'package:liquid_prism_example/shared/search.dart';
 
 /// Which conversations the chat list shows.
 enum ChatFilter {
@@ -50,19 +51,44 @@ class ChatsStore extends ChangeNotifier {
     return list;
   }
 
-  /// Conversations whose contact or messages mention [query], newest first.
-  List<Conversation> search(String query) {
-    final needle = query.trim().toLowerCase();
-    final list = [
-      for (final conversation in _conversations)
-        if (conversation.messages.isNotEmpty &&
-            (conversation.contact.name.toLowerCase().contains(needle) ||
-                conversation.messages.any(
-                  (message) => message.text.toLowerCase().contains(needle),
-                )))
-          conversation,
-    ]..sort((a, b) => b.updated!.compareTo(a.updated!));
-    return list;
+  /// Finds names first, then the newest matching message in each thread.
+  List<({Conversation conversation, Message? message})> search(String query) {
+    final needle = searchKey(query);
+    if (needle.isEmpty) return [];
+    final words = needle.split(' ');
+    final matches =
+        <({Conversation conversation, Message? message, int rank})>[];
+    for (final conversation in _conversations) {
+      if (conversation.messages.isEmpty ||
+          (filter.value == ChatFilter.unread && !conversation.unread)) {
+        continue;
+      }
+      final name = searchKey(conversation.contact.name);
+      if (words.every(name.contains)) {
+        final rank = name == needle ? 0 : (name.startsWith(needle) ? 1 : 2);
+        matches.add((conversation: conversation, message: null, rank: rank));
+        continue;
+      }
+      for (final message in conversation.messages.reversed) {
+        final text = searchKey(message.text);
+        if (words.every(text.contains)) {
+          matches.add((conversation: conversation, message: message, rank: 3));
+          break;
+        }
+      }
+    }
+    matches.sort((a, b) {
+      final rank = a.rank.compareTo(b.rank);
+      return rank != 0
+          ? rank
+          : (b.message?.time ?? b.conversation.updated!).compareTo(
+              a.message?.time ?? a.conversation.updated!,
+            );
+    });
+    return [
+      for (final match in matches)
+        (conversation: match.conversation, message: match.message),
+    ];
   }
 
   /// How many conversations have unread messages, for the tab badge.

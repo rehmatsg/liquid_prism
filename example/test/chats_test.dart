@@ -53,6 +53,11 @@ void main() {
     await settle(tester);
     expect(find.byType(ConversationRow), findsOneWidget);
     expect(find.text('Noor Haddad'), findsOneWidget);
+    expect(find.textContaining('dumplings'), findsWidgets);
+    await tester.enterText(field, '  ines  duarte ');
+    await settle(tester);
+    expect(find.byType(ConversationRow), findsOneWidget);
+    expect(find.text('Inês Duarte'), findsOneWidget);
     await tester.enterText(field, 'zzz');
     await settle(tester);
     expect(find.text('No Results'), findsOneWidget);
