@@ -681,8 +681,8 @@ layouts, ordinary automatic titles lead when the page has trailing actions and
 center when it has none; glass titles remain centered and explicit alignment
 wins.
 
-Toolbar groups materialize as complete, unclipped capsules while their reserved
-layout extent changes. The parent toolbar owns this transition for its groups;
+Toolbar groups retain their full glass contour while their reserved layout
+extent changes. The parent toolbar owns this transition for its groups;
 standalone groups own their own. Activity badges without a count use the full native
 badge height, placed consistently in horizontal and vertical bars. Counted toolbar badges grow inward from their trailing edge; tab/sidebar badge centers stay fixed as text grows.
 
@@ -955,9 +955,19 @@ transitions.
 `PrismToolbarStyle.itemTransition: PrismTransition.identity` swaps at once, as
 Reduce Motion does; `itemTransitionStyle` sets the springs.
 
+A capsule added to a toolbar grows from the nearest existing capsule and
+shrinks back into it when removed. With no neighbor it materializes in place.
+Keep an explicit group key when its items and position can both change.
+
+`PrismScaffold` carries its top action capsules through ordinary page pushes
+and pops. A surviving capsule anchors new and departing glass, including an
+existing Back button on the Duo rail. Replaced icons crossfade through blur
+inside the shared capsule. The effect applies to standard icon and text actions
+on full pages. Reduce Motion disables the glass flight.
+
 Several capsules in one bar are one `PrismToolbar`, with typed content
-laid out with style `groupSpacing` (default 8) between them. Declare every group the bar can show and
-let emptiness animate, so groups keep their positions:
+laid out with style `groupSpacing` (default 8) between them. An empty group can
+reserve its place in the content list while its capsule is hidden:
 
 ```dart
 PrismToolbar(

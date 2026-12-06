@@ -528,18 +528,20 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
             : barRight -
                   (corner != null && barRight < contentRight ? 0 : _edge) -
                   actions.width;
-        if (rtl) {
-          leadingEnd = x + actions.width;
-        } else {
-          trailingStart = x;
+        if (!actions.isEmpty) {
+          if (rtl) {
+            leadingEnd = x + actions.width;
+          } else {
+            trailingStart = x;
+          }
+          refreshHeaderBottom = math.max(
+            refreshHeaderBottom,
+            top +
+                math.max<double>(0, (controlRow - actions.height) / 2) +
+                actions.height,
+          );
+          actionsInBar = true;
         }
-        refreshHeaderBottom = math.max(
-          refreshHeaderBottom,
-          top +
-              math.max<double>(0, (controlRow - actions.height) / 2) +
-              actions.height,
-        );
-        actionsInBar = true;
         positionChild(
           _Slot.actions,
           Offset(

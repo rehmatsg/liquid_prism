@@ -131,6 +131,46 @@ void main() {
     }
   });
 
+  testWidgets(
+    'a later capsule emerges from its neighbor and rejoins on removal',
+    (tester) async {
+      Widget toolbar(bool show) => CupertinoApp(
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: PrismToolbar(
+            content: [
+              if (show) PrismToolbarGroup(items: [_item('New')]),
+              PrismToolbarGroup(items: [_item('Existing')]),
+            ],
+          ),
+        ),
+      );
+      final resting = find.byKey(const ValueKey('icon-Existing'));
+      final added = find.byKey(const ValueKey('icon-New'));
+      double spacing() =>
+          (tester.getCenter(added).dx - tester.getCenter(resting).dx).abs();
+
+      await tester.pumpWidget(toolbar(false));
+      await tester.pumpWidget(toolbar(true));
+      await tester.pump(const Duration(milliseconds: 35));
+      await tester.pump(const Duration(milliseconds: 15));
+      expect(added, findsOneWidget);
+      final enteringGap = spacing();
+      await tester.pumpAndSettle();
+      final finalGap = spacing();
+      expect(enteringGap, lessThan(finalGap / 2));
+
+      await tester.pumpWidget(toolbar(false));
+      await tester.pump(const Duration(milliseconds: 35));
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(added, findsOneWidget);
+      expect(spacing(), lessThan(finalGap));
+      await tester.pumpAndSettle();
+      expect(added, findsNothing);
+      expect(resting, findsOneWidget);
+    },
+  );
+
   testWidgets('a capsule growing in keeps the bar row in place', (
     tester,
   ) async {

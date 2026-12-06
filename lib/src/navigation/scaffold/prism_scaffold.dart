@@ -30,6 +30,7 @@ import 'package:liquid_prism/src/navigation/prism_toolbar.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
+import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/edge_fade.dart' show PrismEdge;
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
@@ -270,6 +271,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   final GlobalKey<State<StatefulWidget>> _statusBarKey = GlobalKey();
   final _refreshKey = GlobalKey<PrismRefreshLayerState>();
+  final GlobalKey _railLeadingKey = GlobalKey();
   final _refreshBoundary = ValueNotifier<Rect>(Rect.zero);
   final _refreshDisplacement = ValueNotifier<double>(0);
   final _appPointers = <int>{};
@@ -699,6 +701,56 @@ class _PrismScaffoldState extends State<PrismScaffold>
             )
         ? _overflowRailContent(trailingSplit.vertical)
         : trailingSplit.vertical;
+    final route = ModalRoute.of(context);
+    final routeToolbarMotion =
+        route is PageRoute &&
+        route.maintainState &&
+        !route.fullscreenDialog &&
+        !widget.sheet &&
+        !prismReducedMotionOf(context) &&
+        this.context.findAncestorStateOfType<_PrismScaffoldState>() == null;
+    final animateActions = routeToolbarMotion && _canFlyToolbar(content);
+    final animateRail =
+        rail &&
+        animateActions &&
+        widget.leading == null &&
+        _canFlyToolbar(leadingContent);
+    final actions = PrismToolbar(
+      key: const ValueKey('top-actions'),
+      content: content,
+      style: prismToolbarStyleFor(
+        context,
+        rail || corner != null
+            ? PrismToolbarSize.bottom
+            : PrismToolbarSize.navigation,
+      ),
+      axis: rail ? Axis.vertical : Axis.horizontal,
+    );
+    final routeActions = switch ((rail, animateRail, animateActions)) {
+      (true, true, _) => prismToolbarRouteFlight(
+        slot: PrismToolbarFlightSlot.rail,
+        spacing: prismToolbarMergeSpacing,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (leading != null)
+              ConstrainedBox(
+                key: _railLeadingKey,
+                constraints: const BoxConstraints(maxWidth: 48),
+                child: leading,
+              ),
+            if (leading != null) const SizedBox(height: _ChromeLayout._railGap),
+            PrismToolbarAnchor(control: _railLeadingKey, child: actions),
+          ],
+        ),
+      ),
+      (false, _, true) => prismToolbarRouteFlight(
+        slot: PrismToolbarFlightSlot.trailing,
+        spacing: prismToolbarMergeSpacing,
+        child: PrismToolbarAnchor(trailing: true, child: actions),
+      ),
+      _ => content.isEmpty ? null : actions,
+    };
     final features = addFeatures
         ? system?.displayFeatures ?? const []
         : const <DisplayFeature>[];
@@ -1313,26 +1365,15 @@ class _PrismScaffoldState extends State<PrismScaffold>
                   ),
                 ),
               ),
-            if (leading case final leading?)
+            if (!animateRail && leading != null)
               LayoutId(
                 id: _Slot.leading,
                 child: PrismGroupMembers(child: leading),
               ),
-            if (content.isNotEmpty)
+            if (routeActions != null)
               LayoutId(
                 id: _Slot.actions,
-                child: PrismGroupMembers(
-                  child: PrismToolbar(
-                    content: content,
-                    style: prismToolbarStyleFor(
-                      context,
-                      rail || corner != null
-                          ? PrismToolbarSize.bottom
-                          : PrismToolbarSize.navigation,
-                    ),
-                    axis: rail ? Axis.vertical : Axis.horizontal,
-                  ),
-                ),
+                child: PrismGroupMembers(child: routeActions),
               ),
             if (prismToolbarHasContent(barLeading))
               LayoutId(
@@ -1553,6 +1594,20 @@ class _PrismScaffoldState extends State<PrismScaffold>
         if (extent == _headerExtent || !mounted) return;
         setState(() => _headerExtent = extent);
         _syncTitle();
+      },
+    );
+  }
+
+  bool _canFlyToolbar(List<PrismToolbarContent> content) {
+    bool supported(PrismToolbarItem item) =>
+        item.child == null &&
+        item.badge == null &&
+        (item.icon == null || item.icon is Icon);
+    return content.every(
+      (entry) => switch (entry) {
+        PrismToolbarItem() => supported(entry),
+        PrismToolbarGroup(:final items) => items.every(supported),
+        PrismToolbarSpacer() => true,
       },
     );
   }

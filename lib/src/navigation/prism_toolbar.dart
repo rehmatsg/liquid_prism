@@ -14,6 +14,7 @@ import 'package:liquid_prism/src/menu/menu_region.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
+import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/chrome_material.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
@@ -134,6 +135,38 @@ class PrismToolbar extends StatefulWidget {
   State<PrismToolbar> createState() => _PrismToolbarState();
 }
 
+@internal
+class PrismToolbarAnchor extends InheritedWidget {
+  const new({
+    super.key,
+    required super.child,
+    this.control,
+    this.trailing = false,
+  });
+
+  final GlobalKey? control;
+  final bool trailing;
+
+  static Offset? centerOf(BuildContext context) {
+    final anchor = context
+        .dependOnInheritedWidgetOfExactType<PrismToolbarAnchor>();
+    final box = anchor?.control?.currentContext?.findRenderObject();
+    return box is RenderBox && box.attached && box.hasSize && !box.size.isEmpty
+        ? box.localToGlobal(box.size.center(Offset.zero))
+        : null;
+  }
+
+  static bool trailingOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<PrismToolbarAnchor>()
+          ?.trailing ??
+      false;
+
+  @override
+  bool updateShouldNotify(PrismToolbarAnchor oldWidget) =>
+      control != oldWidget.control || trailing != oldWidget.trailing;
+}
+
 class _ToolbarGroupPresenceOwner extends InheritedWidget {
   const new({required this.group, required super.child});
   final Widget group;
@@ -144,7 +177,7 @@ class _ToolbarGroupPresenceOwner extends InheritedWidget {
 
 class _PrismToolbarState extends State<PrismToolbar>
     with TickerProviderStateMixin {
-  final _presence = <RetargetablePrismSpring>[];
+  final _segments = <_ToolbarSegment>[];
   bool _synced = false;
   bool _regrouping = false;
 
@@ -202,20 +235,94 @@ class _PrismToolbarState extends State<PrismToolbar>
         );
   }
 
+  bool _sameSegment(PrismToolbarContent a, PrismToolbarContent b) {
+    if (a.key != null || b.key != null) return a.key == b.key;
+    return a is PrismToolbarGroup &&
+        b is PrismToolbarGroup &&
+        a.items.isNotEmpty &&
+        listEquals(
+          [for (final item in a.items) item.key ?? ValueKey(item.label)],
+          [for (final item in b.items) item.key ?? ValueKey(item.label)],
+        );
+  }
+
+  _ToolbarSegment _segment(PrismToolbarContent content) {
+    final segment = _ToolbarSegment(
+      content,
+      RetargetablePrismSpring(vsync: this),
+    );
+    segment.spring.addStatusListener((status) {
+      if (!mounted ||
+          (status != AnimationStatus.completed &&
+              status != AnimationStatus.dismissed)) {
+        return;
+      }
+      if (status == AnimationStatus.dismissed && segment.retiring) {
+        scheduleMicrotask(() {
+          if (!mounted || !segment.retiring || !_segments.remove(segment)) {
+            return;
+          }
+          segment.spring.dispose();
+          setState(() {});
+        });
+      } else {
+        setState(() {});
+      }
+    });
+    return segment;
+  }
+
   void _sync({required bool animated}) {
     final content = _content;
-    while (_presence.length < content.length) {
-      _presence.add(
-        RetargetablePrismSpring(vsync: this)..addStatusListener((status) {
-          if (status.isCompleted || status.isDismissed) setState(() {});
-        }),
-      );
-    }
-    while (_presence.length > content.length) {
-      _presence.removeLast().dispose();
-    }
+    final remaining = _segments.toList();
+    final matches = List<_ToolbarSegment?>.filled(content.length, null);
     for (var i = 0; i < content.length; i++) {
-      final entry = content[i];
+      final index = remaining.indexWhere(
+        (old) => _sameSegment(old.content, content[i]),
+      );
+      if (index != -1) matches[i] = remaining.removeAt(index);
+    }
+    for (var i = 0; i < math.min(content.length, _segments.length); i++) {
+      final candidate = _segments[i];
+      final next = content[i];
+      if (matches[i] == null &&
+          candidate.content.key == null &&
+          next.key == null &&
+          candidate.content.runtimeType == next.runtimeType &&
+          remaining.remove(candidate)) {
+        matches[i] = candidate;
+      }
+    }
+    final next = [
+      for (var i = 0; i < content.length; i++)
+        (matches[i] ?? _segment(content[i]))
+          ..content = content[i]
+          ..retiring = false,
+    ];
+    for (final segment in remaining) {
+      final retiring =
+          animated &&
+          !_regrouping &&
+          !prismReducedMotionOf(context) &&
+          segment.content is PrismToolbarGroup &&
+          segment.spring.value > 0 &&
+          _appearance
+                  .merge((segment.content as PrismToolbarGroup).style)
+                  .itemTransition !=
+              PrismTransition.identity;
+      if (!retiring) {
+        segment.spring.dispose();
+        continue;
+      }
+      segment.retiring = true;
+      next.insert(math.min(_segments.indexOf(segment), next.length), segment);
+    }
+    _segments
+      ..clear()
+      ..addAll(next);
+
+    for (final segment in _segments) {
+      final entry = segment.content;
       final appearance = _appearance.merge(
         entry is PrismToolbarGroup ? entry.style : null,
       );
@@ -226,34 +333,57 @@ class _PrismToolbarState extends State<PrismToolbar>
       final transition =
           (PrismTheme.of(context).transition ?? const PrismTransitionStyle())
               .merge(appearance.itemTransitionStyle);
-      final target =
-          (content[i] is PrismToolbarGroup &&
-              (content[i] as PrismToolbarGroup).items.isEmpty)
-          ? 0.0
-          : 1.0;
-      final spring = _presence[i];
-      if (spring.value == target && !spring.isAnimating) continue;
+      final target = segment.visible ? 1.0 : 0.0;
+      final spring = segment.spring;
+      if ((spring.value == target && !spring.isAnimating) ||
+          segment.target == target && spring.isAnimating && !immediate) {
+        continue;
+      }
+      segment.target = target;
+      final anchored =
+          PrismToolbarAnchor.centerOf(context) != null ||
+          _segments.any(
+            (candidate) => candidate != segment && candidate.canAnchor,
+          );
       springPrism(
         spring,
         target,
         target > 0
             ? transition.enterSpring?.description ??
-                  SpringDescription.withDurationAndBounce(
-                    duration: const Duration(milliseconds: 280),
-                  )
+                  (anchored
+                      ? NativeGlassTransition.matchedEnter
+                      : NativeGlassTransition.materialize)
             : transition.exitSpring?.description ??
-                  SpringDescription.withDurationAndBounce(
-                    duration: const Duration(milliseconds: 280),
-                  ),
+                  (anchored
+                      ? NativeGlassTransition.matchedExit
+                      : NativeGlassTransition.materialize),
         immediate: immediate,
       );
     }
   }
 
+  Offset? _anchor(_ToolbarSegment segment) {
+    final center = segment.center;
+    var best = PrismToolbarAnchor.centerOf(context);
+    var distance = best == null || center == null
+        ? double.infinity
+        : (best - center).distanceSquared;
+    for (final candidate in _segments) {
+      if (candidate == segment || !candidate.canAnchor) continue;
+      final point = candidate.center;
+      if (point == null) continue;
+      final next = center == null ? 0.0 : (point - center).distanceSquared;
+      if (next >= distance) continue;
+      best = point;
+      distance = next;
+    }
+    return best;
+  }
+
   @override
   void dispose() {
-    for (final spring in _presence) {
-      spring.dispose();
+    for (final segment in _segments) {
+      segment.spring.dispose();
     }
     super.dispose();
   }
@@ -270,20 +400,27 @@ class _PrismToolbarState extends State<PrismToolbar>
       );
     }
     final vertical = _axis == Axis.vertical;
+    final alignment = vertical
+        ? Alignment.topCenter
+        : PrismToolbarAnchor.trailingOf(context)
+        ? AlignmentDirectional.centerEnd
+        : AlignmentDirectional.centerStart;
     final spacing = _appearance.groupSpacing ?? 8.0;
     final content = _content;
     return AnimatedBuilder(
-      animation: Listenable.merge(_presence),
+      animation: Listenable.merge([
+        for (final segment in _segments) segment.spring,
+      ]),
       builder: (context, _) {
         final children = <Widget>[];
         var before = 0.0;
-        for (var i = 0; i < content.length; i++) {
-          final spring = _presence[i];
+        for (final segment in _segments) {
+          final spring = segment.spring;
           final presence = spring.value.clamp(0.0, 1.0);
           if (presence <= 0 && !spring.isAnimating) continue;
           final gap = spacing * before;
           before = math.max(before, presence);
-          final entry = content[i];
+          final entry = segment.content;
           if (entry case PrismToolbarSpacer(:final extent, :final flex)) {
             children.add(
               extent != null
@@ -327,10 +464,31 @@ class _PrismToolbarState extends State<PrismToolbar>
                       const PrismTransitionStyle())
                   .merge(appearance.itemTransitionStyle);
           if (entry is PrismToolbarGroup) {
-            final startScale = transition.materializeScale ?? .2;
-            group = Transform.scale(
-              scale: startScale + (1 - startScale) * presence,
-              child: _ToolbarGroupPresenceOwner(group: group, child: group),
+            final anchor = presence < 1 ? _anchor(segment) : null;
+            final center = segment.center;
+            final stretch = anchor == null
+                ? prismMaterializeStretch(
+                    presence,
+                    transition.materializeScale ??
+                        NativeGlassTransition.materializeScale,
+                  )
+                : prismMatchedStretch(
+                    progress: presence,
+                    scale:
+                        transition.matchedScale ??
+                        NativeGlassTransition.matchedScale,
+                    from: anchor,
+                    centre: center ?? anchor,
+                  );
+            group = SizedBox(
+              key: segment.layoutKey,
+              child: Transform.translate(
+                offset: stretch.offset,
+                child: Transform.scale(
+                  scale: stretch.scaleX,
+                  child: _ToolbarGroupPresenceOwner(group: group, child: group),
+                ),
+              ),
             );
           }
           group = PrismPresence(
@@ -347,21 +505,23 @@ class _PrismToolbarState extends State<PrismToolbar>
           );
           children.add(
             IgnorePointer(
-              key: entry.key ?? ValueKey<int>(i),
-              ignoring: presence < 1,
+              key: ObjectKey(segment),
+              ignoring: !segment.visible || presence < 1,
               child: Align(
-                alignment: vertical
-                    ? Alignment.topCenter
-                    : AlignmentDirectional.centerStart,
+                alignment: alignment,
                 widthFactor: vertical ? 1 : presence,
                 heightFactor: vertical ? presence : 1,
-                child: group,
+                child: ExcludeSemantics(
+                  excluding: !segment.visible,
+                  child: group,
+                ),
               ),
             ),
           );
         }
         return LayoutBuilder(
           builder: (context, constraints) {
+            if (children.isEmpty) return const SizedBox.shrink();
             final bounded = vertical
                 ? constraints.hasBoundedHeight
                 : constraints.hasBoundedWidth;
@@ -405,6 +565,33 @@ class _PrismToolbarState extends State<PrismToolbar>
         );
       },
     );
+  }
+}
+
+class _ToolbarSegment {
+  new(this.content, this.spring);
+
+  PrismToolbarContent content;
+  final RetargetablePrismSpring spring;
+  final GlobalKey layoutKey = GlobalKey();
+  bool retiring = false;
+  double? target;
+
+  bool get visible =>
+      !retiring &&
+      switch (content) {
+        PrismToolbarGroup(:final items) => items.isNotEmpty,
+        _ => true,
+      };
+
+  bool get canAnchor =>
+      content is PrismToolbarGroup && visible && spring.value >= 1;
+
+  Offset? get center {
+    final box = layoutKey.currentContext?.findRenderObject();
+    return box is RenderBox && box.attached && box.hasSize
+        ? box.localToGlobal(box.size.center(Offset.zero))
+        : null;
   }
 }
 
@@ -1023,23 +1210,26 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
                               color: color,
                               size: appearance.iconSize ?? 25.5,
                             ),
-                            child:
-                                _glyph(
-                                  item.icon,
-                                  contentBlur,
-                                  animated:
-                                      appearance.itemTransition !=
-                                      PrismTransition.identity,
-                                ) ??
-                                DefaultTextStyle(
-                                  style: prismToolbarTextStyle(
-                                    context,
-                                    appearance,
-                                  ).copyWith(color: color),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  child: Text(item.label),
-                                ),
+                            child: PrismToolbarFlightGlyph(
+                              identity: entry.identity,
+                              child:
+                                  _glyph(
+                                    item.icon,
+                                    contentBlur,
+                                    animated:
+                                        appearance.itemTransition !=
+                                        PrismTransition.identity,
+                                  ) ??
+                                  DefaultTextStyle(
+                                    style: prismToolbarTextStyle(
+                                      context,
+                                      appearance,
+                                    ).copyWith(color: color),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    child: Text(item.label),
+                                  ),
+                            ),
                           ),
                         ],
                       ),
