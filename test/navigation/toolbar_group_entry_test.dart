@@ -171,6 +171,49 @@ void main() {
     },
   );
 
+  testWidgets(
+    'explicit materialization keeps a new group beside its neighbor',
+    (tester) async {
+      Widget toolbar(bool show) => CupertinoApp(
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: PrismToolbar(
+            style: const PrismToolbarStyle(
+              groupSpacing: 0,
+              itemTransition: PrismTransition.materialize,
+            ),
+            content: [
+              PrismToolbarGroup(items: [_item('Existing')]),
+              if (show) PrismToolbarGroup(items: [_item('New')]),
+            ],
+          ),
+        ),
+      );
+      final glass = find.byType(RawPrismSurface);
+      final icon = find.byKey(const ValueKey('icon-New'));
+      await tester.pumpWidget(toolbar(false));
+      await tester.pumpWidget(toolbar(true));
+      await tester.pump(const Duration(milliseconds: 35));
+      final entering = tester.getRect(icon);
+      expect(PrismPresence.of(tester.element(icon)), inExclusiveRange(0, 1));
+      expect(
+        tester.getRect(glass.first).right,
+        tester.getRect(glass.last).left,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(icon), entering);
+      await tester.pumpWidget(toolbar(false));
+      await tester.pump(const Duration(milliseconds: 35));
+      expect(tester.getRect(icon), entering);
+      expect(
+        tester.getRect(glass.first).right,
+        tester.getRect(glass.last).left,
+      );
+      await tester.pumpAndSettle();
+      expect(icon, findsNothing);
+    },
+  );
+
   testWidgets('a capsule growing in keeps the bar row in place', (
     tester,
   ) async {

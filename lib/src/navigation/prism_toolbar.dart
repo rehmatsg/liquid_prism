@@ -341,10 +341,11 @@ class _PrismToolbarState extends State<PrismToolbar>
       }
       segment.target = target;
       final anchored =
-          PrismToolbarAnchor.centerOf(context) != null ||
-          _segments.any(
-            (candidate) => candidate != segment && candidate.canAnchor,
-          );
+          appearance.itemTransition != PrismTransition.materialize &&
+          (PrismToolbarAnchor.centerOf(context) != null ||
+              _segments.any(
+                (candidate) => candidate != segment && candidate.canAnchor,
+              ));
       segment.anchored = anchored;
       springPrism(
         spring,
@@ -413,6 +414,16 @@ class _PrismToolbarState extends State<PrismToolbar>
         for (final segment in _segments) segment.spring,
       ]),
       builder: (context, _) {
+        final singleCapsule =
+            _segments
+                .where(
+                  (segment) =>
+                      segment.content is PrismToolbarGroup &&
+                      (segment.visible || segment.spring.isAnimating),
+                )
+                .take(2)
+                .length <
+            2;
         final children = <Widget>[];
         var before = 0.0;
         for (final segment in _segments) {
@@ -476,8 +487,10 @@ class _PrismToolbarState extends State<PrismToolbar>
             final stretch = anchor == null
                 ? prismMaterializeStretch(
                     presence,
-                    transition.materializeScale ??
-                        NativeGlassTransition.materializeScale,
+                    singleCapsule
+                        ? transition.materializeScale ??
+                              NativeGlassTransition.materializeScale
+                        : 1,
                   )
                 : prismMatchedStretch(
                     progress: presence,

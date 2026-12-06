@@ -203,11 +203,15 @@ class _ToolbarFlight extends StatelessWidget {
           a.glyphs.any((old) => b.glyphs.any((next) => old.key == next.key)),
       pairRemaining: true,
     );
+    final materializing = from.capsules.isEmpty || to.capsules.isEmpty;
+    final materializeScale = pairs.length > 1
+        ? 1.0
+        : NativeGlassTransition.materializeScale;
     return ExcludeSemantics(
       child: PrismTheme(
         data: theme,
         child: PrismGroup(
-          spacing: spacing,
+          spacing: materializing ? 0 : spacing,
           child: AnimatedBuilder(
             animation: progress,
             builder: (context, _) {
@@ -264,9 +268,7 @@ class _ToolbarFlight extends StatelessWidget {
                             ? NativeGlassTransition.matchedScale +
                                   (1 - NativeGlassTransition.matchedScale) *
                                       presence
-                            : 1 +
-                                  (NativeGlassTransition.materializeScale - 1) *
-                                      (1 - presence),
+                            : 1 + (materializeScale - 1) * (1 - presence),
                       );
                 final amount = moving
                     ? 1.0
@@ -309,13 +311,14 @@ class _ToolbarFlight extends StatelessWidget {
                   );
                 }
 
+                final glyphTarget = materializing ? box : target;
                 for (final pair in symbols) {
                   final old = pair.from;
                   final next = pair.to;
                   if (old != null && next != null) {
                     final frame = Rect.lerp(
-                      _project(old.rect, from!.rect, target),
-                      _project(next.rect, to!.rect, target),
+                      _project(old.rect, from!.rect, glyphTarget),
+                      _project(next.rect, to!.rect, glyphTarget),
                       t,
                     )!;
                     if (old.symbol == next.symbol) {
@@ -327,11 +330,15 @@ class _ToolbarFlight extends StatelessWidget {
                   } else if (old != null) {
                     addGlyph(
                       old,
-                      _project(old.rect, from!.rect, target),
+                      _project(old.rect, from!.rect, glyphTarget),
                       1 - t,
                     );
                   } else if (next != null) {
-                    addGlyph(next, _project(next.rect, to!.rect, target), t);
+                    addGlyph(
+                      next,
+                      _project(next.rect, to!.rect, glyphTarget),
+                      t,
+                    );
                   }
                 }
               }

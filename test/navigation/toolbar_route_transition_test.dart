@@ -100,6 +100,55 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('two materializing actions keep separate glass and icon slots', (
+    tester,
+  ) async {
+    phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      CupertinoApp(navigatorKey: navigator, home: _page([])),
+    );
+    await tester.pumpAndSettle();
+    _push(navigator, [
+      _action('Add', CupertinoIcons.plus),
+      _action('Star', CupertinoIcons.star),
+    ]);
+    final group = find.byType(PrismGroup);
+    final glass = find.descendant(
+      of: group,
+      matching: find.byType(RawPrismSurface),
+    );
+    final add = _flightIcon(CupertinoIcons.plus);
+    final star = _flightIcon(CupertinoIcons.star);
+
+    Future<void> verifyFrames() async {
+      await tester.pump();
+      await tester.pump();
+      Offset? addCenter;
+      Offset? starCenter;
+      for (final ms in [35, 55, 70]) {
+        await tester.pump(Duration(milliseconds: ms));
+        expect(tester.widget<PrismGroup>(group).spacing, 0);
+        expect(glass, findsNWidgets(2));
+        expect(
+          tester.getRect(glass.first).overlaps(tester.getRect(glass.last)),
+          isFalse,
+        );
+        expect(add, findsOneWidget);
+        expect(star, findsOneWidget);
+        addCenter ??= tester.getCenter(add);
+        starCenter ??= tester.getCenter(star);
+        expect((tester.getCenter(add) - addCenter).distance, lessThan(.01));
+        expect((tester.getCenter(star) - starCenter).distance, lessThan(.01));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    await verifyFrames();
+    navigator.currentState!.pop();
+    await verifyFrames();
+  });
+
   testWidgets(
     'same-count pages overlap the old and new symbols inside one glass',
     (tester) async {
