@@ -464,7 +464,6 @@ class _PrismScaffoldState extends State<PrismScaffold>
     if (!widget.sheet || widget.placement != null) {
       return _build(context, system, addFeatures: addFeatures);
     }
-    final media = MediaQuery.of(context);
     final viewPadding = PrismChrome.viewPaddingOf(context);
     // A sheet builds the same tree with or without a rail, so a fold that
     // adds or removes the rail keeps the page's state.
@@ -474,15 +473,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
             prismSystemChromePlacement(viewPadding, system).isRail &&
             prismSheetClearsRail(
               sheetWidth: constraints.maxWidth,
-              windowWidth: media.size.width,
+              windowWidth: MediaQuery.widthOf(context),
               viewPadding: viewPadding,
             );
-        return MediaQuery(
-          data: clear
-              ? media
-                    .removePadding(removeLeft: true, removeRight: true)
-                    .removeViewPadding(removeLeft: true, removeRight: true)
-              : media,
+        return MediaQuery.removeViewPadding(
+          context: context,
+          removeLeft: clear,
+          removeRight: clear,
           child: Builder(
             builder: (context) => _build(
               context,
@@ -502,7 +499,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     required bool addFeatures,
     bool clearOfRail = false,
   }) {
-    final media = MediaQuery.of(context);
+    final size = MediaQuery.sizeOf(context);
     final inherited = PrismChrome.viewPaddingOf(context);
     final viewPadding = clearOfRail
         ? inherited.copyWith(left: 0, right: 0)
@@ -528,12 +525,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
         (PrismTheme.of(context).scaffold ?? const PrismScaffoldStyle()).merge(
           widget.style,
         );
-    final keyboard = media.viewInsets.bottom > 0;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
 
     final regular = switch (system?.horizontalSizeClass) {
       PrismSizeClass.regular => true,
       PrismSizeClass.compact => false,
-      null => media.size.width >= 700,
+      null => size.width >= 700,
     };
     final tabBar = widget.tabBar;
     final sidebarTabs =
@@ -554,25 +551,27 @@ class _PrismScaffoldState extends State<PrismScaffold>
     ];
     final padding = _ChromeLayout.withRail(viewPadding, resolved);
     final actionsTop = _ChromeLayout.railActionsTop(
-      media.size,
+      size,
       padding,
       resolved,
       occlusions,
       reported: system != null,
     );
     final railBottom = _ChromeLayout.railBottomOf(
-      media.size,
+      size,
       padding,
       resolved,
       occlusions,
     );
     final corner = rail || widget.sheet
         ? null
-        : prismTopChromeCorner(media.size, occlusions);
+        : prismTopChromeCorner(size, occlusions);
     final showTabBar =
         tabBar != null &&
         sidebarTabs == null &&
-        (verticalTabs || explicitDock == PrismTabBarPlacement.top || !keyboard);
+        (verticalTabs ||
+            explicitDock == PrismTabBarPlacement.top ||
+            keyboard == 0);
 
     final leadingSplit = _byAxis(
       prismToolbarAt(widget.toolbar, PrismToolbarPlacement.topLeading),
@@ -755,7 +754,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         (rail || horizontalDuo) &&
         inlineTitle != null &&
         inlineTitle is! PrismTitle;
-    final scaler = media.textScaler;
+    final scaler = MediaQuery.textScalerOf(context);
     final titleLine =
         scaler.scale(rowTitleStyle.fontSize!) * (rowTitleStyle.height ?? 1.2);
     final barHeight =
@@ -807,7 +806,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
       controlRowHeight,
       _animateTitleHeight(
         targetTitleRowHeight,
-        immediate: media.disableAnimations || inlineTitle is! PrismTitle,
+        immediate:
+            MediaQuery.disableAnimationsOf(context) ||
+            inlineTitle is! PrismTitle,
       ),
     );
     final expandedHeight = expandedTitle == null
@@ -945,7 +946,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               ? PrismPresence(
                   progress: AlwaysStoppedAnimation(opacity),
                   contentBlur: titleBlur,
-                  materialize: !media.disableAnimations,
+                  materialize: !MediaQuery.disableAnimationsOf(context),
                   child: moved,
                 )
               : PrismContentPresence(
@@ -1014,7 +1015,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         tabDock: explicitDock,
         style: scaffoldStyle,
         viewPadding: padding,
-        keyboard: widget.resizeToAvoidBottomInset ? media.viewInsets.bottom : 0,
+        keyboard: widget.resizeToAvoidBottomInset ? keyboard : 0,
         textDirection: Directionality.of(context),
         iOS: defaultTargetPlatform == TargetPlatform.iOS,
         topBar: topBar,
@@ -1077,14 +1078,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 child: _InsetBody(
                   consumeKeyboard: widget.resizeToAvoidBottomInset,
                   ownsScrollView: widget.slivers != null,
-                  media: features.isEmpty
-                      ? media
-                      : media.copyWith(
-                          displayFeatures: [
-                            ...media.displayFeatures,
-                            ...features,
-                          ],
-                        ),
+                  features: features,
 
                   child: NotificationListener<ScrollMetricsNotification>(
                     onNotification: (n) =>

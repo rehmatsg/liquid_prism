@@ -18,19 +18,20 @@ class _BodyConstraints extends BoxConstraints {
 
 class _InsetBody extends StatelessWidget {
   const new({
-    required this.media,
+    required this.features,
     required this.child,
     required this.consumeKeyboard,
     required this.ownsScrollView,
   });
   final bool consumeKeyboard;
   final bool ownsScrollView;
-  final MediaQueryData media;
+  final List<DisplayFeature> features;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      final media = MediaQuery.of(context);
       final covered = constraints is _BodyConstraints
           ? constraints.covered
           : EdgeInsets.zero;
@@ -49,6 +50,9 @@ class _InsetBody extends StatelessWidget {
               ? media.viewInsets.copyWith(bottom: 0)
               : media.viewInsets,
           padding: padding,
+          displayFeatures: features.isEmpty
+              ? null
+              : [...media.displayFeatures, ...features],
           viewPadding: padding.clamp(
             media.viewPadding,
             EdgeInsetsGeometry.infinity,

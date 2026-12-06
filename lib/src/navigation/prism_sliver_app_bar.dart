@@ -93,7 +93,6 @@ class PrismSliverAppBar extends StatelessWidget {
   }
 
   Widget _build(BuildContext context, PrismSystemChromeData? system) {
-    final media = MediaQuery.of(context);
     final systemPlacement = prismSystemChromePlacement(
       PrismChrome.viewPaddingOf(context),
       system,
@@ -111,7 +110,7 @@ class PrismSliverAppBar extends StatelessWidget {
             content: principal,
             style: prismToolbarStyleFor(context, PrismToolbarSize.navigation),
           );
-    final corner = prismTopChromeCorner(media.size, [
+    final corner = prismTopChromeCorner(MediaQuery.sizeOf(context), [
       for (final region in system?.occlusions ?? const <PrismReservedRegion>[])
         if (region.active) region.frame,
     ]);
@@ -153,7 +152,7 @@ class PrismSliverAppBar extends StatelessWidget {
         (rail || horizontalDuo) &&
         inlineTitle != null &&
         inlineTitle is! PrismTitle;
-    final scaler = media.textScaler;
+    final scaler = MediaQuery.textScalerOf(context);
     final insets = (navigation.contentPadding ?? EdgeInsets.zero).resolve(
       Directionality.of(context),
     );
@@ -161,7 +160,7 @@ class PrismSliverAppBar extends StatelessWidget {
         (sheet
             ? 16.0
             : corner == null || rail
-            ? math.max(media.padding.top, 24)
+            ? math.max(MediaQuery.paddingOf(context).top, 24)
             : 24.0) +
         insets.top;
     final bottom = prismBottomToolbarContent(toolbar);
