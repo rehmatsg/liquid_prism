@@ -1,6 +1,6 @@
 import 'dart:async' show FutureOr;
 
-import 'package:flutter/foundation.dart' show immutable, listEquals;
+import 'package:flutter/foundation.dart' show immutable, internal, listEquals;
 
 import 'package:liquid_prism/src/menu/menu_icon.dart';
 
@@ -38,6 +38,10 @@ sealed class PrismMenuElement {
 
   /// Serializes native wire fields.
   Map<String, Object?> toMap();
+
+  /// A copy whose actions, at any depth, return `map(value)` when selected.
+  @internal
+  PrismMenuElement mapValues(Object? Function(Object? value) map);
 }
 
 /// A selectable menu row with an optional result and callback.
@@ -141,6 +145,23 @@ final class PrismMenuAction<T> extends PrismMenuElement {
     if (discoverabilityTitle != null)
       'discoverabilityTitle': discoverabilityTitle,
   };
+
+  @internal
+  @override
+  PrismMenuAction<Object?> mapValues(Object? Function(Object? value) map) =>
+      PrismMenuAction<Object?>(
+        title: title,
+        id: id,
+        value: map(value),
+        icon: icon,
+        state: state,
+        destructive: destructive,
+        enabled: enabled,
+        hidden: hidden,
+        keepsMenuPresented: keepsMenuPresented,
+        discoverabilityTitle: discoverabilityTitle,
+        onSelected: onSelected,
+      );
 }
 
 /// A separator between adjacent menu groups.
@@ -162,6 +183,10 @@ final class PrismMenuDivider extends PrismMenuElement {
   /// Serializes native wire fields.
   @override
   Map<String, Object?> toMap() => const {'type': 'divider'};
+
+  @internal
+  @override
+  PrismMenuDivider mapValues(Object? Function(Object? value) map) => this;
 }
 
 /// An inline group of menu elements with an optional header.
@@ -234,6 +259,18 @@ final class PrismMenuSection extends PrismMenuElement {
       },
     },
   };
+
+  @internal
+  @override
+  PrismMenuSection mapValues(Object? Function(Object? value) map) =>
+      PrismMenuSection(
+        title: title,
+        icon: icon,
+        children: [for (final child in children) child.mapValues(map)],
+        singleSelection: singleSelection,
+        palette: palette,
+        preferredElementSize: preferredElementSize,
+      );
 }
 
 /// A nested menu presented as a navigable row.
@@ -306,6 +343,17 @@ final class PrismSubmenu extends PrismMenuElement {
       },
     },
   };
+
+  @internal
+  @override
+  PrismSubmenu mapValues(Object? Function(Object? value) map) => PrismSubmenu(
+    title: title,
+    icon: icon,
+    children: [for (final child in children) child.mapValues(map)],
+    destructive: destructive,
+    singleSelection: singleSelection,
+    preferredElementSize: preferredElementSize,
+  );
 }
 
 /// Menu elements loaded when the native menu requests them.
@@ -339,4 +387,14 @@ final class PrismMenuDeferred extends PrismMenuElement {
     'type': 'deferred',
     if (id != null) 'id': id,
   };
+
+  @internal
+  @override
+  PrismMenuDeferred mapValues(Object? Function(Object? value) map) =>
+      PrismMenuDeferred(
+        id: id,
+        loader: () async => [
+          for (final child in await loader()) child.mapValues(map),
+        ],
+      );
 }

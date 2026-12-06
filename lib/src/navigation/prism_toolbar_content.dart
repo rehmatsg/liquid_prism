@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
+import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
@@ -148,6 +149,29 @@ final class PrismToolbarItem extends PrismToolbarContent {
   @internal
   bool get isEnabled => menu == null ? onPressed != null : _menuEnabled;
 
+  /// The row this item becomes in an overflow menu.
+  ///
+  /// An enabled native menu becomes a submenu whose selections reach
+  /// [onMenuSelected] through [prismToolbarOverflowSelected].
+  @internal
+  PrismMenuElement get overflowElement {
+    final menu = this.menu;
+    if (menu == null || !_menuEnabled) {
+      return PrismMenuAction<Object?>(
+        title: label,
+        enabled: isEnabled,
+        onSelected: onPressed,
+      );
+    }
+    return PrismSubmenu(
+      title: label,
+      children: [
+        for (final child in menu.children)
+          child.mapValues((value) => _OverflowSelection(this, value)),
+      ],
+    );
+  }
+
   /// Main-axis extent; null uses the native item measurement.
   final double? width;
 
@@ -190,6 +214,21 @@ final class PrismToolbarItem extends PrismToolbarContent {
     width,
     axisBehavior,
   ]);
+}
+
+final class _OverflowSelection {
+  const new(this.item, this.value);
+
+  final PrismToolbarItem item;
+  final Object? value;
+}
+
+/// Delivers an overflow menu result to the folded item that produced it.
+@internal
+void prismToolbarOverflowSelected(Object? selected) {
+  if (selected case _OverflowSelection(:final item, :final value)) {
+    item.onMenuSelected?.call(value);
+  }
 }
 
 /// Ordered items sharing one animated glass capsule.

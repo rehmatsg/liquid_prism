@@ -782,7 +782,8 @@ the nearest scaffold or system placement.
 
 When the rail is too short for both the actions and the tab bar, the actions
 collapse into one "More" item whose native menu lists them, as native bars do
-before compressing the tab bar.
+before compressing the tab bar. A menu item becomes a submenu whose choices
+still reach its `onSelected`, and a disabled item becomes a disabled row.
 
 Inside the scaffold, `PrismTabBar` and the actions group adopt the
 placement's axis. Set `axis` on either widget to choose it yourself. A vertical

@@ -29,6 +29,7 @@
 - `PrismSearchField.placeholder`, `clearLabel` and `cancelLabel`, `PrismTextField.clearLabel` and `PrismBadge.semanticLabel` are now nullable, and null means the `PrismLocalizations` string. Passing a string works as before; only code that reads these fields as a non-null `String` needs a change.
 - The English clear actions now read "Clear" instead of "Clear search" and "Clear text", and the search cancel action reads "Cancel" instead of "Cancel search", matching Flutter's Cupertino wording so that they can be translated. Pass `clearLabel` or `cancelLabel`, or override them in a `PrismDefaultLocalizations` subclass, to keep the old wording.
 - Toolbar icons now default to the label color (black in light appearance, white in dark), as native bar buttons do, instead of the accent tint. Set `PrismToolbarStyle.foregroundColor`, the theme's `foregroundColor` or an item's `foregroundColor` to tint them.
+- Fix the rail's "More" overflow menu. A folded `PrismToolbarItem.menu` now reports its choice to its own `onSelected`; before, the value was dropped. A disabled menu item now folds into a disabled row instead of an enabled submenu. A dismissal without a choice calls no item's `onSelected`.
 
 ## 1.3.0
 
