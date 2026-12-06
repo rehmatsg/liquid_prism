@@ -30,6 +30,13 @@ no backdrop pass at all.
 `MediaQueryData.highContrast` (Increase Contrast) makes glass more opaque and
 switches `PrismTheme.colorsOf` to `PrismColors(..., highContrast: true)`.
 
+Shapes: `PrismShape.rect`/`roundedRect` (one radius, continuous or circular),
+`capsule`, `circle`, `uneven(topLeading:, topTrailing:, bottomLeading:,
+bottomTrailing:, smooth:)` (leading/trailing follow the text direction),
+`ellipse`, and `custom(ShapeBorder)` for any outline (optics follow it through
+at most 128 points; content clips to the exact path). Only the one-radius
+shapes liquid-merge inside a `PrismGroup`.
+
 Paint meaningful content behind glass. Stacked glass surfaces, opaque ancestors
 and clipping can change the result without a shader defect. Keep room for lifted
 lenses to paint outside their resting footprint.

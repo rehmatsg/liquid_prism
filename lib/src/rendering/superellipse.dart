@@ -47,6 +47,51 @@ List<double> superellipseUniforms(Size size, double radius) {
   return values;
 }
 
+@internal
+List<double> unevenSuperellipseUniforms(
+  Size size,
+  (double, double, double, double) radii,
+) {
+  final (topLeft, topRight, bottomRight, bottomLeft) = radii;
+  double split(double end, double low, double high) =>
+      low == 0 && high == 0 ? end / 2 : end * low / (low + high);
+  final top = split(size.width, topLeft, topRight);
+  final right = split(size.height, topRight, bottomRight);
+  final bottom = split(size.width, bottomLeft, bottomRight);
+  final left = split(size.height, topLeft, bottomLeft);
+  final values = List<double>.filled(superellipseUniformCount, 0);
+  var index = 16;
+  for (final (center, corner, radius) in [
+    (Offset(top, left), Offset.zero, topLeft),
+    (Offset(top, right), Offset(size.width, 0), topRight),
+    (Offset(bottom, right), Offset(size.width, size.height), bottomRight),
+    (Offset(bottom, left), Offset(0, size.height), bottomLeft),
+  ]) {
+    final half = corner - center;
+    final r = math.min(radius, math.min(half.dx.abs(), half.dy.abs()));
+    if (r > .001) {
+      final horizontal = _octant(half.dx.abs(), r);
+      final vertical = _octant(half.dy.abs(), r);
+      values.setAll(index, [
+        center.dx,
+        center.dy,
+        half.dx.abs(),
+        half.dy.abs(),
+        ...horizontal.$2.take(3),
+        math.cos(horizontal.$2[3]),
+        ...vertical.$2.take(3),
+        math.cos(vertical.$2[3]),
+        horizontal.$1,
+        vertical.$1,
+        half.dx.sign,
+        half.dy.sign,
+      ]);
+    }
+    index += 16;
+  }
+  return values;
+}
+
 (double, List<double>) _octant(double a, double radius) {
   final ratio = 2 * a / radius;
   double n;
