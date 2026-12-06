@@ -23,7 +23,25 @@ white, 135 over black in light mode; 177 and 55 in dark mode).
 A regular glass button draws its label in the label colour, black in light
 mode and white in dark mode, in both `UIButton.Configuration.glass()` and
 SwiftUI `.buttonStyle(.glass)`. Plain and bordered buttons use the tint.
-Prominent glass is white on the tint.
+Prominent glass is white on the tint. The scene's "Plain" button has no
+button style, so it is SwiftUI's `.automatic`, which is `.borderless` on iOS,
+not `.plain`.
+
+## Flat buttons (not yet measured)
+
+`PrismButtonVariant.bordered`, `borderless` and `plain` take only their label
+colours from the capture above. These values are stand-ins in
+`NativeButton` (`lib/src/controls/prism_button.dart`) until captured:
+
+| Property | Stand-in | Taken from |
+| --- | --- | --- |
+| Bordered fill, default tint | `tertiarySystemFill` | the segmented track fill |
+| Bordered fill, explicit tint or destructive | the tint at `tertiarySystemFill`'s alpha (.12 light, .24 dark) | the same fill's opacity |
+| Bordered shape | capsule, the glass button's | glass button |
+| Held opacity, all three | .5 of the whole button | the disabled `UIControl` group opacity |
+| Disabled | disabled label colour; bordered returns to the neutral fill | disabled glass and prominent glass buttons |
+| `.plain` label | label colour (the style leaves its content undecorated) | not captured |
+| Content padding and height | the glass button's size presets | glass button |
 
 ## Slider ticks (`ticks`, `kitticks`)
 

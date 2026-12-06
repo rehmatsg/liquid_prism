@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `PrismButtonVariant.bordered`, `borderless` and `plain`, the non-glass button styles for content such as forms and cards, like SwiftUI's `.bordered`, `.borderless` and `.plain`. Bordered fills a capsule with the tertiary system fill (or its tint at that fill's opacity) and draws accent content, borderless draws accent content with no background, and plain draws label-coloured content with no background. They build no glass surface, dim while held instead of stretching, and keep the glass variants' size presets, roles, loading, disabled state, menus and theme resolution; style `tintColor` recolours their content. The fill opacity, held dimming and disabled look are stand-ins until native captures land. Existing buttons are unchanged; code that switches over `PrismButtonVariant` exhaustively needs a case for the new values.
+
 - Fix a "multiple heroes share the same tag" error when a route that shows two `PrismScaffold`s side by side is pushed, covered or popped. Every top-level scaffold wrapped its toolbar in the route's toolbar flight; now only the first one in a route does, and the others draw their toolbar in place.
 
 - Match the native gap between neighbouring toolbar capsules: `PrismToolbarStyle.groupSpacing` now defaults to 12 points, as measured on the iPhone Duo rail, where it was 8. **Visible change:** separate toolbar groups and standalone items sit 4 points further apart; set `groupSpacing: 8` to keep the old spacing. A `trailing` bar widget also sits 12 points from the toolbar, where it sat 8.

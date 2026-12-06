@@ -11,6 +11,15 @@ enum PrismButtonVariant {
 
   /// Prominent tinted glass treatment.
   prominent,
+
+  /// Filled capsule without glass, like SwiftUI's `.bordered`.
+  bordered,
+
+  /// Tint-colored content without a background, like SwiftUI's `.borderless`.
+  borderless,
+
+  /// Label-colored content without a background, like SwiftUI's `.plain`.
+  plain,
 }
 
 /// What an action does, which sets its default look and glyph.
@@ -152,7 +161,7 @@ class PrismButtonStyle {
   /// Foreground color override for text and icons.
   final Color? foregroundColor;
 
-  /// Glass tint color override.
+  /// Glass tint, or the content and fill tint of bordered and borderless.
   final Color? tintColor;
 
   /// Custom widget shown while loading.
