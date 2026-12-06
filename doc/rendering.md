@@ -196,6 +196,11 @@ member. Each capture ends the render pass and copies the whole screen on a
 tile-based GPU, so this removes most of the pass breaks without resampling any
 output.
 
+A `PrismUnion` collapses its members into one merge-cluster member over their
+bounding box, rendered by the same pass as liquid merging. It costs one
+backdrop capture and one optical pass over that whole box, gaps included,
+whatever the number of members; a cluster holds at most eight such shapes.
+
 `PrismScaffold` hosts a group around its floating chrome (leading control,
 actions and tab bar) automatically; the body paints first and is not a member.
 Wrap your own app-bar chrome, such as toolbar groups painted over a page, in a

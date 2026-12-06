@@ -139,6 +139,38 @@ size and `pulse` the neighbour's peak swell; zero turns the swell off. The
 neighbour's own movement is the layout's to animate. Taps follow the layout
 box, not the moving glass, for the length of the transition.
 
+`PrismUnion(id:, child:)` is SwiftUI's `glassEffectUnion(id:namespace:)`: the
+outermost glass of every `PrismUnion` with the same `id` in one `PrismGroup`
+draws as one shape, the first member's shape stretched over the box around all
+of them, however far apart they are. Content, taps and semantics stay with each
+member; only the glass is shared, so the gaps between members show glass
+without taking taps. Use it for a row of buttons built in a loop, or where the
+layout cannot keep members within `spacing`.
+
+```dart
+PrismGroup(
+  child: Row(
+    spacing: 24,
+    children: [
+      for (final action in formatting)
+        PrismUnion(
+          id: 'format',
+          child: PrismButton.icon(icon: action.icon, label: action.label, onPressed: action.run),
+        ),
+    ],
+  ),
+)
+```
+
+A union takes its material, tint and shape from its first member in paint order,
+works with merging off (`spacing: 0`) and merges with neighbouring glass like
+one member. It needs a group and the shader renderer: outside a `PrismGroup`,
+with Reduce Transparency or where shader filters are unavailable, members draw
+their own glass. Members must be regular or clear glass with a one-radius
+shape (`rect`, `roundedRect`, `capsule` or `circle`; circles join as a capsule)
+and share their pixel ratio and clips; glass nested inside a member's content
+does not join.
+
 To drive presence yourself (a scroll, a drag), wrap the glass in
 `PrismVisibility.driven(progress: animation, child: ...)`. Nested presences multiply.
 Never fade glass with an ancestor `Opacity`: it cuts the lens off its backdrop.

@@ -37,6 +37,12 @@ their shape automatically; wrap non-glass containers in
 `PrismContainerShape(shape:, child:)`. With no container it uses `fallback` or
 the minimum.
 
+To draw separate glass as one shape whatever the gap (SwiftUI
+`glassEffectUnion`), wrap each in `PrismUnion(id: ...)` inside one `PrismGroup`;
+the union spans the members' bounding box with the first member's material and
+shape. It needs the group and the shader renderer, and one-radius regular or
+clear glass.
+
 Paint meaningful content behind glass. Stacked glass surfaces, opaque ancestors
 and clipping can change the result without a shader defect. Keep room for lifted
 lenses to paint outside their resting footprint.
