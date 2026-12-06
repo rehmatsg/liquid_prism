@@ -1336,22 +1336,26 @@ double _selectionBlur(
   final theme = PrismTheme.of(context);
   final explicit = blur ?? (optics != null ? optics.frost : theme.blur);
   if (explicit != null) return explicit >= 3 ? 0 : _nativeSelectionBlur;
-  final recipe = PrismRecipe.resolve(
-    glass ?? theme.glass ?? PrismGlass.regular,
-    PrismTheme.materialBrightnessOf(context),
-    PrismRole.tabBar,
-    customOptics: false,
-  );
+  final recipe =
+      PrismRecipe.resolve(
+        glass ?? theme.glass ?? PrismGlass.regular,
+        PrismTheme.materialBrightnessOf(context),
+        PrismRole.tabBar,
+        customOptics: false,
+        highContrast: PrismColorResolver.of(context).highContrast,
+      ).withTint(
+        GlassTint.resolve(
+          theme.glassTint,
+          PrismSystemChrome.deviceGlassTintAmount.value,
+        ),
+      );
   final covering = FrostPass.effectiveSigma(
     FrostPass.resolve(
       kind: recipe.kind,
       dark: recipe.dark,
       frost: recipe.optics(0).frost,
       fillFrost: PrismRecipe.blurFillFrost,
-      tint: GlassTint.resolve(
-        theme.glassTint,
-        PrismSystemChrome.deviceGlassTintAmount.value,
-      ),
+      tint: recipe.tintAmount,
     ),
   );
   return covering >= 3 ? 0 : _nativeSelectionBlur;

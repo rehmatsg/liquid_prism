@@ -315,7 +315,10 @@ PrismProminentLook prismProminentLook(
         : base,
     foreground: !enabled
         ? colors.disabledLabel
-        : resolver.maybe(foregroundColor) ?? const Color(0xFFFFFFFF),
+        : resolver.maybe(foregroundColor) ??
+              (resolver.highContrast && resolver.dark
+                  ? const Color(0xFF000000)
+                  : const Color(0xFFFFFFFF)),
     disabledProminent: !enabled && native,
   );
 }
