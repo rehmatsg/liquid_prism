@@ -54,6 +54,7 @@ class _ComposerState extends State<Composer> {
   static const double _control = Space.tap;
   static const double _gap = Space.xs + 2;
   static const double _face = 34;
+  static const double _overlap = (_control - _face - _gap) / 2;
 
   Widget _action({
     required String label,
@@ -235,20 +236,23 @@ class _ComposerState extends State<Composer> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        PrismTooltip(
-                          key: _voice,
-                          message: 'Dictation is unavailable in this demo',
-                          child: _action(
-                            key: Composer.voiceKey,
-                            label: 'Dictate',
-                            icon: const Icon(CupertinoIcons.mic),
-                            ink: colors.label,
-                            fill: neutral,
-                            motion: motion,
-                            onPressed: () => _voice.currentState?.show(),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          widthFactor: 1 - _overlap / _control,
+                          child: PrismTooltip(
+                            key: _voice,
+                            message: 'Dictation is unavailable in this demo',
+                            child: _action(
+                              key: Composer.voiceKey,
+                              label: 'Dictate',
+                              icon: const Icon(CupertinoIcons.mic),
+                              ink: colors.label,
+                              fill: neutral,
+                              motion: motion,
+                              onPressed: () => _voice.currentState?.show(),
+                            ),
                           ),
                         ),
-                        const SizedBox(width: _gap),
                         _action(
                           key: Composer.sendKey,
                           label: stopping ? 'Stop' : 'Send',
