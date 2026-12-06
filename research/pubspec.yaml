@@ -17,6 +17,7 @@ dependencies:
     path: ..
   liquid_prism_example:
     path: ../example
+  vm_service: ^15.0.0
 
 dev_dependencies:
   flutter_driver:

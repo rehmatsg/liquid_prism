@@ -8,19 +8,26 @@
 // GPU_BENCH_FRAMES: frames per timed round (default 300).
 // GPU_BENCH_SHOTS: write gpu_bench_<scene>_<PRISM_EXP>.png to the temp
 // folder instead of timing.
+// GPU_BENCH_ALLOC: print the Dart heap one composition of each unchanged
+// scenario allocates (median heap growth over a few back-to-back
+// compositions after a GC) instead of timing. Subtract `none`.
 //
 // The ax-<setting>-<appearance>-<backdrop> scenarios (base, rt for Reduce
 // Transparency, ic for Increase Contrast) lay out bars and
 // controls over the backdrops of the native accessibility captures
 // (research/specs/native_accessibility_display.md) and print each element's
 // rectangle as AX_RECT lines; they are for GPU_BENCH_SHOTS, not timing.
+import 'dart:developer' as developer;
 import 'dart:io';
+import 'dart:isolate' as isolates;
 import 'dart:ui' as ui;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:vm_service/vm_service.dart' show VmService;
+import 'package:vm_service/vm_service_io.dart';
 
 final _scene = ValueNotifier<_Scenario>(_scenarios.first);
 
@@ -490,12 +497,18 @@ Future<void> _frames(int count) async {
   }
 }
 
+/// The current layer tree composed into a scene, as a frame does.
+ui.Scene _compose() =>
+    // ignore: invalid_use_of_protected_member
+    RendererBinding.instance.renderViews.first.layer!.buildScene(
+      ui.SceneBuilder(),
+    );
+
 /// The current layer tree rendered offscreen at the view's physical size.
 Future<ui.Image> _render() async {
-  final view = RendererBinding.instance.renderViews.first;
-  final size = view.flutterView.physicalSize;
-  // ignore: invalid_use_of_protected_member
-  final scene = view.layer!.buildScene(ui.SceneBuilder());
+  final size =
+      RendererBinding.instance.renderViews.first.flutterView.physicalSize;
+  final scene = _compose();
   final image = await scene.toImage(size.width.round(), size.height.round());
   scene.dispose();
   return image;
@@ -516,6 +529,29 @@ Future<(double, double)> _measure(int frames) async {
   return (submitted, clock.elapsedMicroseconds / 1000 / frames);
 }
 
+/// Dart heap one composition of the unchanged layer tree allocates.
+///
+/// Each sample collects garbage, then reads the heap before and after a few
+/// back-to-back compositions, so new space never fills and scavenges
+/// mid-sample; the slope between two counts drops the reads' own cost.
+Future<double> _composedBytes(VmService service) async {
+  final isolate = developer.Service.getIsolateId(isolates.Isolate.current)!;
+  Future<int> grown(int count) async {
+    final samples = <int>[];
+    for (var sample = 0; sample < 9; sample++) {
+      await service.getAllocationProfile(isolate, gc: true);
+      final before = (await service.getMemoryUsage(isolate)).heapUsage!;
+      for (var i = 0; i < count; i++) {
+        _compose().dispose();
+      }
+      samples.add((await service.getMemoryUsage(isolate)).heapUsage! - before);
+    }
+    return (samples..sort())[samples.length ~/ 2];
+  }
+
+  return (await grown(6) - await grown(3)) / 3;
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Prism.initialize();
@@ -523,6 +559,13 @@ Future<void> main() async {
   final only = Platform.environment['GPU_BENCH_SCENES']?.split(',');
   final frames = int.parse(Platform.environment['GPU_BENCH_FRAMES'] ?? '300');
   final shots = Platform.environment['GPU_BENCH_SHOTS'];
+  final allocation = Platform.environment['GPU_BENCH_ALLOC'] == null
+      ? null
+      : await vmServiceConnectUri(
+          (await developer.Service.controlWebServer(
+            enable: true,
+          )).serverWebSocketUri!.toString(),
+        );
   await _frames(10);
   for (final scene in _scenarios) {
     if (only != null && !only.contains(scene.name)) continue;
@@ -531,6 +574,13 @@ Future<void> main() async {
     }
     _scene.value = scene;
     await _frames(20);
+    if (allocation != null) {
+      final bytes = await _composedBytes(allocation);
+      stdout.writeln(
+        'GPU_BENCH_ALLOC ${scene.name} bytes_per_frame=${bytes.round()}',
+      );
+      continue;
+    }
     if (shots != null) {
       if (scene.name.startsWith('ax-')) _printAxRects();
       final image = await _render();
