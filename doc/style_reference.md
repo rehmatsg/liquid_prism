@@ -201,7 +201,8 @@ stays on the widget.
 | `labelStyle`, `errorStyle` | 17-point label / 13-point red |
 | `sectionSpacing` | 35 above a section that has no header |
 
-Apply through `PrismFormSection.style`, `PrismFormRow.style` or theme `form`.
+Apply through `PrismFormSection.style`, `PrismSliverFormSection.style`,
+`PrismFormRow.style` or theme `form`.
 Defaults come from the SwiftUI `Form` capture in
 [native defaults](../research/specs/native_defaults.md).
 

@@ -47,6 +47,17 @@ Standalone tab bars do not add safe-area margins. Scaffold-owned tab bars receiv
 adaptive placement. Avoid nested repaint boundaries in custom tab icons because
 foreground refraction currently has that renderer limitation.
 
+## Forms
+
+Use `PrismFormSection(children: ...)` for a short grouped section and
+`PrismSliverFormSection(itemCount: ..., itemBuilder: ...)` in a
+`CustomScrollView` or `PrismScaffold.slivers` for a long one. The sliver builds
+rows lazily and matches the section's margins, corners, separators, header and
+footer. Fill both with `PrismFormRow`, `PrismTextFormField` or a
+`PrismTextField`, which drops its glass inside a section, and style them through
+`PrismFormStyle` or the theme's `form`. `Form.validate` only reaches fields that
+are built, so keep fields to check in a `PrismFormSection`.
+
 ## Titles and motion
 
 `PrismTitle` supports plain, inline-leading and above-avatar composition.
