@@ -153,7 +153,7 @@ class _ChatPageState extends State<ChatPage> {
         : keyboard > 0
         ? Space.floating
         : null;
-    final avatar = ContactAvatar(contact: contact, size: inline ? 22 : 36);
+    final avatar = ContactAvatar(contact: contact, size: inline ? 22 : 54);
     return PrismScaffold(
       backgroundColor: colors.systemBackground,
       style: PrismScaffoldStyle(
@@ -173,8 +173,8 @@ class _ChatPageState extends State<ChatPage> {
         avatar: inline ? null : avatar,
         leading: inline ? avatar : null,
         style: const PrismTitleStyle(
-          avatarSize: 36,
-          avatarOverlap: 7,
+          avatarSize: 54,
+          avatarOverlap: 10,
           leadingSize: 22,
           minHeight: 34,
           padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
