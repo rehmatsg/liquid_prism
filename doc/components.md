@@ -1172,10 +1172,14 @@ PrismTooltip(
 ```
 
 The bubble sits above its target unless `PrismTooltipStyle.preferBelow` is set
-or there is no room, and keeps clear of the screen edges. It listens without
-joining the gesture arena, so the control underneath still receives its own
-tap when the finger lifts. Use `PrismTooltip.rich` for custom content, and a
-`GlobalKey<PrismTooltipState>` to call `show` and `hide` yourself.
+or there is no room, and keeps clear of the screen edges and the safe area. It
+listens without joining the gesture arena, so the control underneath still
+receives its own tap when the finger lifts. Use `PrismTooltip.rich` for custom
+content, and a `GlobalKey<PrismTooltipState>` to call `show` and `hide`
+yourself.
+
+Set `useRootOverlay` to show the bubble in the root overlay, above a tab bar
+or toolbar hosted in an outer one.
 
 ## Platform and fold state
 

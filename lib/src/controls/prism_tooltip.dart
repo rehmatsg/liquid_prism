@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_tooltip_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
+import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
@@ -19,6 +20,7 @@ class PrismTooltip extends StatefulWidget {
     required String this.message,
     required this.child,
     this.enabled = true,
+    this.useRootOverlay = false,
     this.style,
   }) : richMessage = null;
 
@@ -29,6 +31,7 @@ class PrismTooltip extends StatefulWidget {
     required this.child,
     this.message,
     this.enabled = true,
+    this.useRootOverlay = false,
     this.style,
   });
 
@@ -43,6 +46,9 @@ class PrismTooltip extends StatefulWidget {
 
   /// Whether a hold or hover shows the bubble.
   final bool enabled;
+
+  /// Whether the bubble shows in the root overlay, above chrome in nested ones.
+  final bool useRootOverlay;
 
   /// Visual and timing overrides merged over the tooltip theme.
   final PrismTooltipStyle? style;
@@ -146,7 +152,10 @@ class PrismTooltipState extends State<PrismTooltip> {
     final appearance = _appearance.resolve(PrismColorResolver.of(context));
     final colors = PrismTheme.colorsOf(context);
     final target = context.findRenderObject();
-    final overlay = Overlay.of(overlayContext).context.findRenderObject();
+    final overlay = Overlay.of(
+      overlayContext,
+      rootOverlay: widget.useRootOverlay,
+    ).context.findRenderObject();
     if (target is! RenderBox || overlay is! RenderBox || !target.attached) {
       return const SizedBox.shrink();
     }
@@ -154,10 +163,15 @@ class PrismTooltipState extends State<PrismTooltip> {
     final rect = origin & target.size;
     final margin = appearance.margin ?? 12;
     final gap = appearance.offset ?? 8;
-    final safe = MediaQuery.paddingOf(overlayContext);
+    final view = MediaQueryData.fromView(View.of(overlayContext));
+    final screen = view.padding.deflateRect(Offset.zero & view.size);
+    final bounds = Rect.fromPoints(
+      overlay.globalToLocal(screen.topLeft),
+      overlay.globalToLocal(screen.bottomRight),
+    ).intersect(Offset.zero & overlay.size);
     final below = appearance.preferBelow ?? false;
-    final spaceAbove = rect.top - safe.top - margin;
-    final spaceBelow = overlay.size.height - safe.bottom - margin - rect.bottom;
+    final spaceAbove = rect.top - bounds.top - margin;
+    final spaceBelow = bounds.bottom - margin - rect.bottom;
     final placeBelow = below
         ? spaceBelow >= 44 || spaceBelow >= spaceAbove
         : !(spaceAbove >= 44 || spaceAbove >= spaceBelow);
@@ -177,7 +191,7 @@ class PrismTooltipState extends State<PrismTooltip> {
             below: placeBelow,
             gap: gap,
             margin: margin,
-            safe: safe,
+            bounds: bounds,
           ),
           child: PrismVisibility(
             visible: _visible,
@@ -211,7 +225,11 @@ class PrismTooltipState extends State<PrismTooltip> {
     tooltip: widget.message,
     child: OverlayPortal(
       controller: _portal,
-      overlayChildBuilder: _bubble,
+      overlayChildBuilder: (overlayContext) =>
+          PrismGroupScope(data: null, child: _bubble(overlayContext)),
+      overlayLocation: widget.useRootOverlay
+          ? OverlayChildLocation.rootOverlay
+          : OverlayChildLocation.nearestOverlay,
       child: MouseRegion(
         onEnter: (_) => _hover(true),
         onExit: (_) => _hover(false),
@@ -234,32 +252,26 @@ class _TooltipLayout extends SingleChildLayoutDelegate {
     required this.below,
     required this.gap,
     required this.margin,
-    required this.safe,
+    required this.bounds,
   });
 
   final Rect target;
   final bool below;
   final double gap;
   final double margin;
-  final EdgeInsets safe;
+  final Rect bounds;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
       BoxConstraints(
-        maxWidth: math.max(
-          0,
-          constraints.maxWidth - safe.horizontal - 2 * margin,
-        ),
+        maxWidth: math.max(0, bounds.width - 2 * margin),
         maxHeight: constraints.maxHeight,
       );
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
-    final minX = safe.left + margin;
-    final maxX = math.max(
-      minX,
-      size.width - safe.right - margin - childSize.width,
-    );
+    final minX = bounds.left + margin;
+    final maxX = math.max(minX, bounds.right - margin - childSize.width);
     final x = (target.center.dx - childSize.width / 2).clamp(minX, maxX);
     final y = below ? target.bottom + gap : target.top - gap - childSize.height;
     return Offset(x, y);
@@ -271,5 +283,5 @@ class _TooltipLayout extends SingleChildLayoutDelegate {
       below != old.below ||
       gap != old.gap ||
       margin != old.margin ||
-      safe != old.safe;
+      bounds != old.bounds;
 }

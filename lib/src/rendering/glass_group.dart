@@ -138,7 +138,7 @@ class PrismGroupMembers extends StatelessWidget {
 @internal
 class PrismGroupScope extends InheritedWidget {
   const new({super.key, required this.data, required super.child});
-  final PrismGroupData data;
+  final PrismGroupData? data;
   static PrismGroupData? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<PrismGroupScope>()?.data;
   @override
