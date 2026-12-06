@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Touching a `PrismSwitch`, `PrismSlider` or `PrismSegmentedControl` no longer takes focus, so a focused text field keeps its keyboard. Tab and the activation keys still reach the control.
+
 ## 1.3.0
 
 - Glass dispersion now splits the rim into a full spectrum. It is a share of the bend: red bends `0.2 × dispersion` less than the rim and blue that much more, sampled densely along the bend, so the colours run smoothly instead of separating into red and blue copies. Similar values look similar at typical refraction; `PrismOptics.dispersion` now accepts up to 3.

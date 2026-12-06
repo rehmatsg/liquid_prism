@@ -145,7 +145,6 @@ class _ControlInteractionState extends State<ControlInteraction>
     }
   }, settings: () => widget.motion);
 
-  final _focus = FocusNode();
   Timer? _release;
   int? _pointer;
   bool _dragging = false;
@@ -298,7 +297,6 @@ class _ControlInteractionState extends State<ControlInteraction>
     _downValue = _position.value;
     _candidate = widget.value;
     _feedbackValue = widget.value;
-    _focus.requestFocus();
     _grabbed = _grabs(_downX);
     if (_grabbed) {
       _raise();
@@ -484,7 +482,6 @@ class _ControlInteractionState extends State<ControlInteraction>
   void dispose() {
     _flex.stop();
     _release?.cancel();
-    _focus.dispose();
     _position.dispose();
     _lift.dispose();
     _deformation.dispose();
@@ -528,7 +525,6 @@ class _ControlInteractionState extends State<ControlInteraction>
               _activate(widget.toggle ? 1 - widget.value : widget.value),
         },
         child: Focus(
-          focusNode: _focus,
           canRequestFocus: _enabled,
           child: Listener(
             behavior: HitTestBehavior.opaque,
