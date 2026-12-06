@@ -29,6 +29,23 @@ final class SystemChromeTests: XCTestCase {
     XCTAssertEqual(SystemChrome.unsupported.map["supported"] as? Bool, false)
   }
 
+  func testEncodesLeadingAndTrailingLayoutMargins() {
+    var chrome = SystemChrome(
+      supported: true, verticalBarEdge: .right, occlusions: [], divisions: [])
+    XCTAssertTrue(chrome.map["layoutMargins"] is NSNull)
+    chrome.layoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 0)
+    XCTAssertEqual(chrome.map["layoutMargins"] as? [Double], [20, 0])
+  }
+
+  @MainActor
+  func testReadsTheViewControllersMinimumLayoutMargins() {
+    let controller = UIViewController()
+    controller.view.frame = CGRect(x: 0, y: 0, width: 466, height: 678)
+    let chrome = SystemChrome(view: controller.view)
+    XCTAssertEqual(chrome.layoutMargins, controller.systemMinimumLayoutMargins)
+    XCTAssertNil(SystemChrome(view: UIView()).layoutMargins)
+  }
+
   func testEncodesHingeStateAndDefaultsToNone() {
     var chrome = SystemChrome(
       supported: true, verticalBarEdge: .right, occlusions: [], divisions: [])

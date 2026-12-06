@@ -226,8 +226,8 @@ void main() {
       expect(message.left, left + Space.page);
       expect(message.right, right - Space.page);
       final composer = tester.getRect(find.byType(Composer));
-      expect(composer.left, left + Space.floating);
-      expect(composer.right, right - Space.floating);
+      expect(composer.left, left + Space.page - 6);
+      expect(composer.right, right - Space.page + 6);
       expect(tester.takeException(), isNull);
     });
   }

@@ -23,6 +23,21 @@ class PrismToolbarFlightGlyph extends StatelessWidget {
 @internal
 enum PrismToolbarFlightSlot { rail, trailing }
 
+/// Grants a route's toolbar flight to one owner, as Hero tags are per route.
+@internal
+abstract final class PrismToolbarFlightOwner {
+  static final Expando<Object> _owners = Expando<Object>();
+
+  static bool claim(ModalRoute<Object?> route, Object owner) =>
+      identical(_owners[route] ??= owner, owner);
+
+  static void release(ModalRoute<Object?>? route, Object owner) {
+    if (route != null && identical(_owners[route], owner)) {
+      _owners[route] = null;
+    }
+  }
+}
+
 @internal
 Widget prismToolbarRouteFlight({
   required PrismToolbarFlightSlot slot,

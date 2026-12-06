@@ -17,8 +17,14 @@ export 'src/controls/prism_form.dart'
         PrismSliverFormSection,
         PrismTextFormField;
 export 'src/controls/prism_form_style.dart' show PrismFormStyle;
+export 'src/controls/prism_search_controller.dart'
+    show PrismSearchController, PrismSearchToken;
 export 'src/controls/prism_search_field.dart'
-    show PrismSearchField, PrismSearchFieldBuilder, PrismSearchSuffixBuilder;
+    show
+        PrismSearchField,
+        PrismSearchFieldBuilder,
+        PrismSearchScopes,
+        PrismSearchSuffixBuilder;
 export 'src/controls/prism_search_style.dart'
     show PrismSearchCancelVisibility, PrismSearchStyle;
 export 'src/controls/prism_segmented_control.dart' show PrismSegmentedControl;
@@ -103,7 +109,8 @@ export 'src/navigation/prism_system_chrome.dart'
         PrismFoldPosture,
         PrismReservedRegion,
         PrismSizeClass,
-        PrismSystemChromeData;
+        PrismSystemChromeData,
+        PrismSystemChromeScope;
 export 'src/navigation/prism_tab_bar.dart' show PrismTab, PrismTabBar;
 export 'src/navigation/prism_tab_bar_style.dart'
     show PrismTabBarSizing, PrismTabBarStyle, PrismTabLabelBehavior;
@@ -116,6 +123,7 @@ export 'src/navigation/prism_toolbar_content.dart'
         PrismToolbarContent,
         PrismToolbarGroup,
         PrismToolbarItem,
+        PrismToolbarOverflow,
         PrismToolbarPlacement,
         PrismToolbarSpacer;
 export 'src/navigation/prism_toolbar_style.dart'

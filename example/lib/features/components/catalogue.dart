@@ -190,7 +190,7 @@ final catalogue = <ComponentEntry>[
   ComponentEntry(
     id: 'buttons',
     title: 'Buttons',
-    summary: 'Glass and prominent actions with a tactile press.',
+    summary: 'Glass, prominent and flat actions with a tactile press.',
     icon: CupertinoIcons.hand_point_right_fill,
     group: ComponentGroup.controls,
     symbols: [
@@ -260,13 +260,16 @@ final catalogue = <ComponentEntry>[
   ComponentEntry(
     id: 'search',
     title: 'Search Fields',
-    summary: 'Clear, cancel and host your own suggestions.',
+    summary: 'Scopes, tokens, a toolbar button and your own suggestions.',
     icon: CupertinoIcons.search,
     group: ComponentGroup.input,
     symbols: [
       'PrismSearchField',
       'PrismSearchStyle',
       'PrismSearchCancelVisibility',
+      'PrismSearchScopes',
+      'PrismSearchController',
+      'PrismSearchToken',
     ],
     builder: (context) => const SearchDemo(),
   ),
