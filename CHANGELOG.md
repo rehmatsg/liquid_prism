@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Keep the sidebar toggle at the same height as the sidebar hides and shows. The Show sidebar button was centred in the control row, while the Hide sidebar button sat at the safe-area top, ignoring `PrismNavigationBarStyle.contentPadding` and a corner status bar; both now sit at the top of the navigation bar, computed once. **Visible change:** with a title on the iPhone Duo, or with a control row taller or shorter than 48 points, the Show sidebar button moves up to the bar's top; with a top `contentPadding` or a corner status bar, the Hide sidebar button moves to match. The sidebar's last row now rests above the home indicator instead of under it.
 - Stop the scroll-edge blur sampling a vertically mirrored backdrop on Android devices that use Impeller's OpenGL ES backend.
 - Glass and native menus now follow the app theme's brightness: `PrismTheme.brightnessOf` resolves the nearest `PrismTheme` brightness, then the `CupertinoTheme` or `MaterialApp` theme, then the platform. A `MaterialApp(themeMode: ThemeMode.light)` on a dark-mode phone gets light glass, and a `CupertinoApp` without a brightness no longer opens light menus over dark glass.
 - `PrismTheme` is now an inherited theme, so `showDialog` and routes built with `InheritedTheme.capture` keep the brightness, tint and styles of the subtree that opened them.

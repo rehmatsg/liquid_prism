@@ -102,7 +102,7 @@ class PrismSidebar extends StatelessWidget {
   /// Tab bar displayed by the scaffold or sidebar.
   final PrismTabBar tabBar;
 
-  /// Top content inset above sidebar rows.
+  /// Top of the navigation bar, where the hide toggle sits.
   final double top;
 
   /// Callback that hides the sidebar.
@@ -135,7 +135,7 @@ class PrismSidebar extends StatelessWidget {
                   alignment: AlignmentDirectional.centerEnd,
                   child: Padding(
                     padding: const EdgeInsetsDirectional.only(
-                      end: NativeSidebar.rowInset,
+                      end: NativeSidebar.toggleInset,
                     ),
                     child: SidebarToggle(
                       label:
@@ -148,8 +148,11 @@ class PrismSidebar extends StatelessWidget {
                 const SizedBox(height: NativeSidebar.rowGap),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: NativeSidebar.rowInset,
+                    padding: EdgeInsets.fromLTRB(
+                      NativeSidebar.rowInset,
+                      0,
+                      NativeSidebar.rowInset,
+                      MediaQuery.paddingOf(context).bottom,
                     ),
                     children: [
                       for (var i = 0; i < tabBar.tabs.length; i++)

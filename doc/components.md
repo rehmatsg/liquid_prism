@@ -800,8 +800,10 @@ width, such as the unfolded iPhone Duo. Apple suggests it for
 information-dense apps. The sidebar is a frosted glass panel over full-width
 content. Its toggle slides it away while the content reflows into the space,
 with the native spring; a toggle that materializes at the top leading corner
-brings it back. As natively, the tabs stay out of the tab bar and rail while the
-sidebar is hidden. Reduce Motion skips the slide. Regular width comes from
+brings it back. Both toggles sit at the top of the navigation bar, 20 points in
+from their edge, so the button keeps its height as the sidebar hides and shows.
+The rows scroll under the home indicator and the last one rests above it. As
+natively, the tabs stay out of the tab bar and rail while the sidebar is hidden. Reduce Motion skips the slide. Regular width comes from
 UIKit's size class on iOS 27.1, or a 700 pt window elsewhere.
 
 ### Content under glass

@@ -744,9 +744,6 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final features = addFeatures
         ? system?.displayFeatures ?? const []
         : const <DisplayFeature>[];
-    final top = widget.sheet
-        ? _ChromeLayout._sheetTop
-        : math.max(viewPadding.top, _ChromeLayout._minimumTop);
     final merged =
         (PrismTheme.of(context).navigationBar ??
                 const PrismNavigationBarStyle())
@@ -779,6 +776,14 @@ class _PrismScaffoldState extends State<PrismScaffold>
       hasTitle:
           widget.header == null &&
           (inlineTitle != null || expandedTitle != null),
+    );
+    final contentPadding = (navigation.contentPadding ?? EdgeInsets.zero)
+        .resolve(Directionality.of(context));
+    final top = _ChromeLayout.barTop(
+      sheet: widget.sheet,
+      corner: corner,
+      viewPadding: padding,
+      contentPadding: contentPadding,
     );
     final colors = PrismColors.of(context);
     final hasSubtitle = widget.subtitle != null;
@@ -1090,9 +1095,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 ? 16
                 : PrismScaffold.topBarClearance),
         titleAlignment: titleAlignment,
-        contentPadding: (navigation.contentPadding ?? EdgeInsets.zero).resolve(
-          Directionality.of(context),
-        ),
+        contentPadding: contentPadding,
         expandedHeight: expandedHeight,
         expandedLead: expandedLead,
         largeTitleTop: widget.subtitle == null ? 3.67 : 6.67,
