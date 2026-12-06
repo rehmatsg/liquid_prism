@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `PrismScaffold(slivers:)` now removes the insets it applies from its slivers' `MediaQuery`, as `SliverSafeArea` does. The top, bottom and side rail insets used to stay in `MediaQuery.padding` and `viewPadding`, so a nested scroll view without its own padding, such as a horizontal `ListView` in a card, padded itself again by the bars and the 84-point rail, and a nested scaffold or `SafeArea` inherited them. A `PrismSliverEdgeToEdge` sliver still sees the side insets it does not apply. Code inside the slivers that read `MediaQuery.paddingOf` to clear the bars or rail should no longer add them.
 - Stop the scroll-edge blur sampling a vertically mirrored backdrop on Android devices that use Impeller's OpenGL ES backend.
 - Glass and native menus now follow the app theme's brightness: `PrismTheme.brightnessOf` resolves the nearest `PrismTheme` brightness, then the `CupertinoTheme` or `MaterialApp` theme, then the platform. A `MaterialApp(themeMode: ThemeMode.light)` on a dark-mode phone gets light glass, and a `CupertinoApp` without a brightness no longer opens light menus over dark glass.
 - `PrismTheme` is now an inherited theme, so `showDialog` and routes built with `InheritedTheme.capture` keep the brightness, tint and styles of the subtree that opened them.

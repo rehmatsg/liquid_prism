@@ -32,7 +32,10 @@ PrismScaffold(
 )
 ```
 
-Do not add a second top/bottom safe-area padding around managed slivers. With
+Do not add a second top/bottom safe-area padding around managed slivers. They
+apply the insets and remove them from the `MediaQuery` their content sees, so a
+nested scroll view inside a sliver needs no `padding: EdgeInsets.zero`;
+`PrismSliverEdgeToEdge` content keeps only the side insets. With
 `body`, a `ListView`/`GridView` without explicit padding consumes the supplied
 padding automatically. Explicit padding replaces that behavior; a custom scroll
 view must apply the supplied insets itself, from a context **inside** the body.

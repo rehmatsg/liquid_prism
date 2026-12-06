@@ -386,7 +386,9 @@ bar, `bottomBar` and keyboard; follows the scroll for the edge effects and the
 large title; and dismisses the keyboard on drag. `scrollController` hands the
 page its controller. Pinned `SliverPersistentHeader`s pin below the bar, and
 `SliverFillRemaining` fills the space between the insets, for empty and error
-states. `bottomBar` pins a bar above the home indicator, tab bar or keyboard;
+states. Like `SliverSafeArea`, the page removes the insets it applies from the
+`MediaQuery` its slivers see, so a nested scroll view, such as a horizontal
+`ListView` in a card, does not pad itself by the bars or the rail again. `bottomBar` pins a bar above the home indicator, tab bar or keyboard;
 content under it takes a bottom scroll edge effect in the same glass group as
 the top one. That edge follows the bar's laid-out height, so a bar that
 collapses to nothing (a presence animation kept mounted) fades its edge out
@@ -420,8 +422,10 @@ PrismScaffold(
 
 On a window with a side rail the scaffold insets every sliver so content clears
 the rail. Wrap a horizontal list in `PrismSliverEdgeToEdge.box` to let it rest
-inside that inset but scroll under the rail; read `MediaQuery.paddingOf` for
-the resting insets when you add your own page margin.
+inside that inset but scroll under the rail; it keeps the side insets in its
+`MediaQuery.padding`, so a horizontal `ListView` without its own padding rests
+inside them, and you can read `MediaQuery.paddingOf` for them when you add your
+own page margin. Plain slivers see no padding.
 
 
 With a compact title or accessory-only header, pulling scales and fades a circle
