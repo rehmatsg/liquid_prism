@@ -9,7 +9,7 @@ import 'package:liquid_prism_example/features/studio/lens_canvas.dart';
 import 'package:liquid_prism_example/features/studio/playgrounds.dart';
 import 'package:liquid_prism_example/features/studio/studio_model.dart';
 import 'package:liquid_prism_example/shared/design.dart';
-import 'package:liquid_prism_example/shared/fold_layout.dart';
+import 'package:liquid_prism_example/shared/page_layout.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// The Studio tab: a lens playground over the whole screen.
@@ -73,12 +73,12 @@ class StudioPage extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: studio,
     builder: (context, _) {
-      final insets = MediaQuery.paddingOf(context);
       return LayoutBuilder(
         builder: (context, constraints) {
           final size = constraints.biggest;
-          final pane = showcasePane(context, size, insets, trailingOnTie: true);
-          final fold = showcaseFold(context, Axis.horizontal);
+          final layout = PageLayout.of(context, size);
+          final pane = layout.pane;
+          final fold = layout.horizontalHinge;
           final bottomPane = fold != null && pane.bottom - fold.bottom >= 100;
           final dockTop = bottomPane && fold.bottom > pane.top
               ? fold.bottom
@@ -101,25 +101,34 @@ class StudioPage extends StatelessWidget {
                 right: size.width - pane.right + Space.s,
                 top: lensMode ? null : stageTop,
                 bottom: size.height - pane.bottom + Space.s,
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 380),
-                    child: lensMode
-                        ? ControlPanel(
-                            studio: studio,
-                            maxHeight:
-                                (pane.bottom - dockTop) *
-                                (bottomPane ? .90 : .60),
-                          )
-                        : StudioPlayground(
-                            key: ValueKey(studio.mode),
-                            mode: studio.mode,
-                            previewHeight: bottomPane
-                                ? stageBottom - stageTop
-                                : null,
-                            controlsTop: bottomPane ? dockTop - stageTop : null,
-                          ),
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeLeft: true,
+                  removeTop: true,
+                  removeRight: true,
+                  removeBottom: true,
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 380),
+                      child: lensMode
+                          ? ControlPanel(
+                              studio: studio,
+                              maxHeight:
+                                  (pane.bottom - dockTop) *
+                                  (bottomPane ? .90 : .60),
+                            )
+                          : StudioPlayground(
+                              key: ValueKey(studio.mode),
+                              mode: studio.mode,
+                              previewHeight: bottomPane
+                                  ? stageBottom - stageTop
+                                  : null,
+                              controlsTop: bottomPane
+                                  ? dockTop - stageTop
+                                  : null,
+                            ),
+                    ),
                   ),
                 ),
               ),

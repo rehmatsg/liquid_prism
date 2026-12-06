@@ -8,7 +8,7 @@ import 'package:liquid_prism_example/features/components/catalogue_tab.dart';
 import 'package:liquid_prism_example/features/settings/settings_tab.dart';
 import 'package:liquid_prism_example/features/studio/studio_tab.dart';
 import 'package:liquid_prism_example/shared/design.dart';
-import 'package:liquid_prism_example/shared/fold_layout.dart';
+import 'package:liquid_prism_example/shared/page_layout.dart';
 
 /// The app's top-level destinations.
 enum AppTab {
@@ -116,16 +116,7 @@ class _ShellState extends State<Shell> {
       builder: (context, _) {
         final page = _page(context);
         final studio = _tab == AppTab.studio;
-        final fold = studio ? showcaseFold(context, Axis.vertical) : null;
-        final media = MediaQuery.of(context);
-        final pane = fold == null
-            ? null
-            : showcasePane(
-                context,
-                media.size,
-                media.padding,
-                trailingOnTie: true,
-              );
+        final layout = PageLayout.of(context, MediaQuery.sizeOf(context));
         return PrismScaffold(
           backgroundColor: _tab == AppTab.chats
               ? colors.background
@@ -137,14 +128,11 @@ class _ShellState extends State<Shell> {
                   titleDisplayMode: PrismTitleDisplayMode.inline,
                   titleAlignment: PrismTitleAlignment.center,
                   minimizationBehavior: PrismMinimizationBehavior.never,
-                  contentPadding: pane == null
+                  contentPadding: layout.verticalHinge == null
                       ? null
                       : EdgeInsets.only(
-                          left: pane.left - media.padding.left,
-                          right:
-                              media.size.width -
-                              media.padding.right -
-                              pane.right,
+                          left: layout.pane.left - layout.bounds.left,
+                          right: layout.bounds.right - layout.pane.right,
                         ),
                 )
               : const PrismNavigationBarStyle(

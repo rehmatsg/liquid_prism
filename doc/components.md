@@ -878,7 +878,7 @@ CupertinoApp(
 - To keep interactive content off a bent fold, read
   `MediaQuery.displayFeaturesOf(context)` for a feature in
   `DisplayFeatureState.postureHalfOpened` and lay out on either side of its
-  bounds. The showcase's `PageScrollView` keeps its column on the wider side
+  bounds. The showcase's `PageLayout` keeps its column on the wider side
   of the fold this way. Scrolling content may cross the fold.
 
 The report is null on other platforms, before iOS 27.1 and without the plugin.

@@ -4,6 +4,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/data/wallpapers.dart';
 import 'package:liquid_prism_example/features/components/catalogue.dart';
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/page_layout.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// The template of every catalogue page: a live preview over a wallpaper,
@@ -49,74 +50,78 @@ class DemoPage extends StatelessWidget {
       backgroundColor: colors.groupedBackground,
       title: Text(entry.title),
       toolbar: toolbar,
-      slivers: [
-        SliverList.list(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.page,
-                Space.s,
-                Space.page,
-                0,
-              ),
-              child: ClipRSuperellipse(
-                borderRadius: BorderRadius.circular(26),
-                child: ConstrainedBox(
-                  key: previewKey,
-                  constraints: BoxConstraints(minHeight: previewHeight),
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: WallpaperView(wallpaper: wallpapers[wallpaper]),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(Space.page),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: previewHeight - Space.page * 2,
+      body: PageScrollView(
+        slivers: [
+          SliverList.list(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.page,
+                  Space.s,
+                  Space.page,
+                  0,
+                ),
+                child: ClipRSuperellipse(
+                  borderRadius: BorderRadius.circular(26),
+                  child: ConstrainedBox(
+                    key: previewKey,
+                    constraints: BoxConstraints(minHeight: previewHeight),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: WallpaperView(
+                            wallpaper: wallpapers[wallpaper],
                           ),
-                          child: Center(child: preview),
                         ),
-                      ),
-                    ],
+                        Padding(
+                          padding: const EdgeInsets.all(Space.page),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: previewHeight - Space.page * 2,
+                            ),
+                            child: Center(child: preview),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.page * 2,
-                Space.m,
-                Space.page * 2,
-                0,
-              ),
-              child: Text(
-                entry.summary,
-                style: AppText.subheadline.copyWith(
-                  color: colors.secondaryLabel,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.page * 2,
+                  Space.m,
+                  Space.page * 2,
+                  0,
+                ),
+                child: Text(
+                  entry.summary,
+                  style: AppText.subheadline.copyWith(
+                    color: colors.secondaryLabel,
+                  ),
                 ),
               ),
-            ),
-            ...sections,
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.page * 2,
-                Space.xl,
-                Space.page * 2,
-                Space.xl,
-              ),
-              child: Text(
-                entry.symbols.join(' · '),
-                style: AppText.footnote.copyWith(
-                  color: colors.tertiaryLabel,
-                  fontFamily: 'Menlo',
-                  fontSize: 12,
+              ...sections,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.page * 2,
+                  Space.xl,
+                  Space.page * 2,
+                  0,
+                ),
+                child: Text(
+                  entry.symbols.join(' · '),
+                  style: AppText.footnote.copyWith(
+                    color: colors.tertiaryLabel,
+                    fontFamily: 'Menlo',
+                    fontSize: 12,
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

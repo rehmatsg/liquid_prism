@@ -6,6 +6,7 @@ import 'package:liquid_prism_example/data/models.dart';
 import 'package:liquid_prism_example/features/chat/message_views.dart';
 import 'package:liquid_prism_example/shared/avatar.dart';
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/page_layout.dart';
 
 /// A conversation whose glass title cycles through its three compositions:
 /// avatar above, inline avatar and title only.
@@ -58,28 +59,31 @@ class _ConversationTitlePageState extends State<ConversationTitlePage> {
           onPressed: () {},
         ),
       ],
-      slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: Space.m),
-            child: Text(
-              'Tap the name: avatar above, inline avatar, title only.',
-              textAlign: TextAlign.center,
-              style: AppText.footnote.copyWith(color: colors.secondaryLabel),
+      body: PageScrollView(
+        column: PageColumn.readable,
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: Space.m),
+              child: Text(
+                'Tap the name: avatar above, inline avatar, title only.',
+                textAlign: TextAlign.center,
+                style: AppText.footnote.copyWith(color: colors.secondaryLabel),
+              ),
             ),
           ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.xxl),
-          sliver: SliverList.separated(
-            itemCount: _lines.length * 3,
-            separatorBuilder: (context, index) =>
-                const SizedBox(height: Space.s),
-            itemBuilder: (context, index) =>
-                MessageBubble(message: _lines[index % _lines.length]),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.xxl),
+            sliver: SliverList.separated(
+              itemCount: _lines.length * 3,
+              separatorBuilder: (context, index) =>
+                  const SizedBox(height: Space.s),
+              itemBuilder: (context, index) =>
+                  MessageBubble(message: _lines[index % _lines.length]),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
