@@ -17,6 +17,7 @@
 - Keep the `PrismScaffold` body mounted when `tabBar` or `backgroundColor` switches between null and a value, so scroll positions and state in the body survive.
 - Include the bars a `PrismScaffold` covers in its body's `MediaQuery.viewPadding`, not only `padding`, so `viewPadding` is never smaller than `padding` and `SafeArea(maintainBottomViewPadding: true)` clears the tab bar. `PrismScaffold.contentInsetsOf` and nested Prism chrome still use the physical safe insets.
 - `PrismSliverAppBar` and `PrismScaffold` depend only on the `MediaQuery` fields they use, so the app bar no longer rebuilds on every frame of a keyboard animation.
+- Read reversed scroll views as they appear on screen. With a `PrismScaffold` body such as a chat's `ListView(reverse: true)`, the top scroll edge now shows while content runs above the bar and the bottom one while it runs below the bottom bar; the large title and hide on scroll follow the distance from the top; pull to refresh starts from a pull at the top; and a status-bar tap scrolls to the top, the oldest message. All of these ran upside down before. `PrismScrollEdge.fade` follows the physical edges too, including horizontal lists in right-to-left layouts. Forward lists are unchanged, except that a status-bar tap on a list whose content starts before offset zero (a `CustomScrollView` with `center`) now scrolls to the content's top instead of to offset zero.
 
 ## 1.3.0
 

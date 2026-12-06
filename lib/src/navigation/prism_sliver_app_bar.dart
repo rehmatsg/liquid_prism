@@ -595,13 +595,10 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
   void _track() {
     final position = _position;
     if (position == null || !position.hasPixels) return;
-    final start = position.hasContentDimensions
-        ? position.minScrollExtent
-        : 0.0;
-    _scrolled.value = math.max<double>(
-      0,
-      position.pixels - start - _d.titleCollapseExtent,
-    );
+    final scrolled = position.hasContentDimensions
+        ? position.extentBefore
+        : position.pixels;
+    _scrolled.value = math.max<double>(0, scrolled - _d.titleCollapseExtent);
   }
 
   @override
