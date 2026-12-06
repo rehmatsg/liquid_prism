@@ -1,3 +1,5 @@
+import 'dart:ui' show ColorSpace;
+
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoLocalizations;
 import 'package:flutter/widgets.dart';
 
@@ -25,11 +27,17 @@ abstract class PrismLocalizations {
   /// Placeholder of an empty search field.
   String get searchFieldPlaceholder;
 
+  /// Accessible name of a minimized search field's button.
+  String get searchButtonLabel;
+
   /// Accessible name of the search field's clear action.
   String get clearSearchButtonLabel;
 
   /// Accessible name of the search field's cancel action.
   String get cancelSearchButtonLabel;
+
+  /// Accessible name of the action that deletes a search token.
+  String get deleteSearchTokenActionLabel;
 
   /// Accessible name of the text field's clear action.
   String get clearTextButtonLabel;
@@ -51,6 +59,19 @@ abstract class PrismLocalizations {
 
   /// Accessible value of a dot badge.
   String get newActivityBadgeLabel;
+
+  /// Accessible value of a color well: its sRGB hex code and any opacity.
+  String colorWellValue(Color color) {
+    final srgb = color.withValues(colorSpace: ColorSpace.sRGB);
+    String hex(double channel) => (channel.clamp(0, 1) * 255)
+        .round()
+        .toRadixString(16)
+        .padLeft(2, '0')
+        .toUpperCase();
+    final code = '#${hex(srgb.r)}${hex(srgb.g)}${hex(srgb.b)}';
+    final opacity = (srgb.a.clamp(0, 1) * 100).round();
+    return opacity == 100 ? code : '$code, $opacity% opacity';
+  }
 }
 
 /// Prism strings from [cupertino] where Flutter has them, else US English.
@@ -72,11 +93,18 @@ class PrismDefaultLocalizations extends PrismLocalizations {
       cupertino?.searchTextFieldPlaceholderLabel ?? 'Search';
 
   @override
+  String get searchButtonLabel =>
+      cupertino?.searchTextFieldPlaceholderLabel ?? 'Search';
+
+  @override
   String get clearSearchButtonLabel => cupertino?.clearButtonLabel ?? 'Clear';
 
   @override
   String get cancelSearchButtonLabel =>
       cupertino?.cancelButtonLabel ?? 'Cancel';
+
+  @override
+  String get deleteSearchTokenActionLabel => 'Delete';
 
   @override
   String get clearTextButtonLabel => cupertino?.clearButtonLabel ?? 'Clear';

@@ -112,12 +112,93 @@ void main() {
         isNot(const PrismSliderStyle(tickColor: Color(0xFF00FF00))),
       );
       expect(
+        const PrismSliderStyle(valueLabelSpacing: 8),
+        equals(const PrismSliderStyle(valueLabelSpacing: 8)),
+      );
+      expect(
+        const PrismSliderStyle(valueLabelSpacing: 8).hashCode,
+        const PrismSliderStyle(valueLabelSpacing: 8).hashCode,
+      );
+      expect(
+        const PrismSliderStyle(valueLabelSpacing: 8),
+        isNot(const PrismSliderStyle(valueLabelSpacing: 4)),
+      );
+      expect(
+        const PrismSliderStyle(valueLabelSpacing: 8)
+            .merge(const PrismSliderStyle(valueLabelSpacing: 0))
+            .valueLabelSpacing,
+        0,
+      );
+      expect(
+        const PrismSliderStyle().copyWith(valueLabelSpacing: 6),
+        const PrismSliderStyle(valueLabelSpacing: 6),
+      );
+      expect(const PrismSliderTick(.75), const PrismSliderTick(.75));
+      expect(
+        const PrismSliderTick(.75).hashCode,
+        const PrismSliderTick(.75).hashCode,
+      );
+      expect(const PrismSliderTick(.5), isNot(const PrismSliderTick(.75)));
+      expect(
         const PrismSegmentedStyle(trackHeight: 36),
         equals(const PrismSegmentedStyle(trackHeight: 36)),
       );
       expect(
         const PrismSearchStyle(height: 50, showCancelButton: false),
         equals(const PrismSearchStyle(height: 50, showCancelButton: false)),
+      );
+      expect(
+        const PrismSearchStyle(
+          scopeSpacing: 8,
+          scopeStyle: PrismSegmentedStyle(trackHeight: 36),
+          tokenColor: Color(0xFF112233),
+        ),
+        equals(
+          const PrismSearchStyle(
+            scopeSpacing: 8,
+            scopeStyle: PrismSegmentedStyle(trackHeight: 36),
+            tokenColor: Color(0xFF112233),
+          ),
+        ),
+      );
+      expect(
+        const PrismSearchStyle(selectedTokenColor: Color(0xFF112233)),
+        isNot(const PrismSearchStyle(selectedTokenColor: Color(0xFF332211))),
+      );
+      expect(
+        const PrismSearchStyle(scopeStyle: PrismSegmentedStyle(trackHeight: 36))
+            .merge(
+              const PrismSearchStyle(scopeStyle: PrismSegmentedStyle(scale: 2)),
+            ),
+        const PrismSearchStyle(
+          scopeStyle: PrismSegmentedStyle(trackHeight: 36, scale: 2),
+        ),
+      );
+      expect(
+        const PrismSearchToken(value: 1, label: 'One'),
+        equals(const PrismSearchToken(value: 1, label: 'One')),
+      );
+      expect(
+        const PrismSearchToken(value: 1, label: 'One').hashCode,
+        equals(const PrismSearchToken(value: 1, label: 'One').hashCode),
+      );
+      expect(
+        const PrismSearchToken(value: 1, label: 'One'),
+        isNot(const PrismSearchToken(value: 2, label: 'One')),
+      );
+      expect(
+        const PrismSearchScopes<int>(
+          children: _scopes,
+          selectedValue: 1,
+          onValueChanged: _scoped,
+        ),
+        equals(
+          const PrismSearchScopes<int>(
+            children: _scopes,
+            selectedValue: 1,
+            onValueChanged: _scoped,
+          ),
+        ),
       );
       expect(
         const PrismTabBarStyle(height: 60, sizing: PrismTabBarSizing.fill),
@@ -224,3 +305,7 @@ void main() {
     expect(builds, 1);
   });
 }
+
+const _scopes = {1: Text('One'), 2: Text('Two')};
+
+void _scoped(int _) {}

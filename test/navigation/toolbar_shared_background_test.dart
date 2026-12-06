@@ -50,10 +50,10 @@ void main() {
     final more = tester.getRect(_glass.last);
     expect(share.size, const Size(48, 48));
     expect(more.size, const Size(48, 48));
-    expect(more.left - share.right, 48 + 2 * 8, reason: 'a lone slot, gapped');
+    expect(more.left - share.right, 48 + 2 * 12, reason: 'a lone slot, gapped');
     expect(
       tester.getCenter(find.byKey(_avatar)).dx,
-      share.right + 8 + 24,
+      share.right + 12 + 24,
       reason: 'the content sits in the centre of its slot',
     );
     await tester.tap(find.byKey(_avatar));

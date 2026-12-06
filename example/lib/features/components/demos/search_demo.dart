@@ -7,7 +7,8 @@ import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
-/// Search fields: clear and cancel, hosted suggestions and a search page.
+/// Search fields: clear and cancel, scopes and tokens, a minimized toolbar
+/// search, hosted suggestions and a search page.
 class SearchDemo extends StatefulWidget {
   /// Creates the page.
   const new({super.key});
@@ -48,6 +49,22 @@ class _SearchDemoState extends State<SearchDemo> {
       ],
     ),
     sections: [
+      const PrismFormSection(
+        header: Text('Scopes and Tokens'),
+        footer: Text(
+          'Focus the field to choose a scope. Tags become tokens; backspace '
+          'at the start of the text selects the last one, then deletes it.',
+        ),
+        children: [VariantBlock(label: 'Scoped', child: _Scoped())],
+      ),
+      const PrismFormSection(
+        header: Text('Minimized'),
+        footer: Text(
+          'Search rests as a toolbar button beside other items, expands into '
+          'the field on tap and collapses again on cancel.',
+        ),
+        children: [VariantBlock(label: 'Toolbar', child: _Minimized())],
+      ),
       const PrismFormSection(
         header: Text('Suggestions'),
         footer: Text(
@@ -91,6 +108,106 @@ class _SearchDemoState extends State<SearchDemo> {
     ],
   );
 }
+
+class _Minimized extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      PrismToolbar.group(
+        items: [
+          PrismToolbarItem(
+            label: 'Filter',
+            icon: const Icon(CupertinoIcons.line_horizontal_3_decrease),
+            onPressed: () {},
+          ),
+          PrismToolbarItem(
+            label: 'Sort',
+            icon: const Icon(CupertinoIcons.arrow_up_arrow_down),
+            onPressed: () {},
+          ),
+        ],
+      ),
+      const SizedBox(width: Space.s),
+      const Expanded(
+        child: Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: PrismSearchField(
+            key: ValueKey('search-minimized'),
+            minimized: true,
+            placeholder: 'Search ideas',
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+enum _Scope { all, ideas, people }
+
+class _Scoped extends StatefulWidget {
+  const new();
+
+  @override
+  State<_Scoped> createState() => _ScopedState();
+}
+
+class _ScopedState extends State<_Scoped> {
+  final _query = PrismSearchController<String>(tokens: [_tag('Glass')]);
+  _Scope _scope = _Scope.all;
+
+  static const _tags = ['Glass', 'Light', 'Motion'];
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PrismSearchField(
+        key: const ValueKey('search-scoped'),
+        controller: _query,
+        placeholder: 'Ideas and people',
+        autocorrect: false,
+        scopes: PrismSearchScopes<_Scope>(
+          label: 'Search in',
+          selectedValue: _scope,
+          onValueChanged: (scope) => setState(() => _scope = scope),
+          children: const {
+            _Scope.all: Text('All'),
+            _Scope.ideas: Text('Ideas'),
+            _Scope.people: Text('People'),
+          },
+        ),
+      ),
+      const SizedBox(height: Space.m),
+      ListenableBuilder(
+        listenable: _query,
+        builder: (context, _) => Wrap(
+          spacing: Space.s,
+          runSpacing: Space.s,
+          children: [
+            for (final tag in _tags)
+              if (!_query.tokens.contains(_tag(tag)))
+                PrismButton(
+                  label: tag,
+                  icon: const Icon(CupertinoIcons.tag),
+                  onPressed: () => _query.insertToken(_tag(tag)),
+                ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+PrismSearchToken<String> _tag(String name) =>
+    PrismSearchToken(value: name, label: name, icon: CupertinoIcons.tag);
 
 class _Suggest extends StatefulWidget {
   const new();

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/controls/prism_button_style.dart';
+import 'package:liquid_prism/src/controls/prism_color_well_style.dart';
 import 'package:liquid_prism/src/controls/prism_form_style.dart';
 import 'package:liquid_prism/src/controls/prism_search_style.dart';
 import 'package:liquid_prism/src/controls/prism_segmented_style.dart';
@@ -59,6 +60,7 @@ class PrismThemeData {
     this.textField,
     this.form,
     this.tooltip,
+    this.colorWell,
     this.controlMotion,
     this.transition,
     this.scrollEdge,
@@ -162,6 +164,9 @@ class PrismThemeData {
   /// Default tooltip appearance.
   final PrismTooltipStyle? tooltip;
 
+  /// Default color well geometry.
+  final PrismColorWellStyle? colorWell;
+
   /// Default motion overrides for small controls.
   final PrismControlMotion? controlMotion;
 
@@ -202,6 +207,7 @@ class PrismThemeData {
     PrismTextFieldStyle? textField,
     PrismFormStyle? form,
     PrismTooltipStyle? tooltip,
+    PrismColorWellStyle? colorWell,
     PrismControlMotion? controlMotion,
     PrismTransitionStyle? transition,
     PrismScrollEdgeStyle? scrollEdge,
@@ -235,6 +241,7 @@ class PrismThemeData {
     textField: textField ?? this.textField,
     form: form ?? this.form,
     tooltip: tooltip ?? this.tooltip,
+    colorWell: colorWell ?? this.colorWell,
     controlMotion: controlMotion ?? this.controlMotion,
     transition: transition ?? this.transition,
     scrollEdge: scrollEdge ?? this.scrollEdge,
@@ -301,6 +308,9 @@ class PrismThemeData {
     tooltip: tooltip == null && other.tooltip == null
         ? null
         : (tooltip ?? const PrismTooltipStyle()).merge(other.tooltip),
+    colorWell: colorWell == null && other.colorWell == null
+        ? null
+        : (colorWell ?? const PrismColorWellStyle()).merge(other.colorWell),
     controlMotion: controlMotion == null && other.controlMotion == null
         ? null
         : (controlMotion ?? const PrismControlMotion()).merge(
@@ -347,6 +357,7 @@ class PrismThemeData {
           other.textField == textField &&
           other.form == form &&
           other.tooltip == tooltip &&
+          other.colorWell == colorWell &&
           other.controlMotion == controlMotion &&
           other.transition == transition &&
           other.scrollEdge == scrollEdge;
@@ -382,6 +393,7 @@ class PrismThemeData {
     textField,
     form,
     tooltip,
+    colorWell,
     controlMotion,
     transition,
     scrollEdge,

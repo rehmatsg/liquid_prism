@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/controls/prism_segmented_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
@@ -40,6 +41,10 @@ class PrismSearchStyle {
     this.blur,
     this.focusSpring,
     this.cancelSpring,
+    this.scopeSpacing,
+    this.scopeStyle,
+    this.tokenColor,
+    this.selectedTokenColor,
   }) : assert(height == null || height >= 44, 'Height must be at least 44.'),
        assert(
          restingInset == null || restingInset >= 0,
@@ -61,6 +66,10 @@ class PrismSearchStyle {
        assert(
          blur == null || (blur >= 0 && blur <= 12),
          'Blur must be between 0 and 12.',
+       ),
+       assert(
+         scopeSpacing == null || scopeSpacing >= 0,
+         'Scope spacing must be non-negative.',
        );
 
   /// Capsule height in logical pixels.
@@ -129,6 +138,18 @@ class PrismSearchStyle {
   /// Spring driving cancel button entrance.
   final PrismSpring? cancelSpring;
 
+  /// Gap between the search capsule and its scope bar.
+  final double? scopeSpacing;
+
+  /// Scope bar overrides merged over the glass segmented default.
+  final PrismSegmentedStyle? scopeStyle;
+
+  /// Fill of an unselected token chip.
+  final Color? tokenColor;
+
+  /// Fill of the token chip selected for deletion.
+  final Color? selectedTokenColor;
+
   /// Returns a copy with specified fields replaced.
   PrismSearchStyle copyWith({
     double? height,
@@ -153,6 +174,10 @@ class PrismSearchStyle {
     double? blur,
     PrismSpring? focusSpring,
     PrismSpring? cancelSpring,
+    double? scopeSpacing,
+    PrismSegmentedStyle? scopeStyle,
+    Color? tokenColor,
+    Color? selectedTokenColor,
   }) => PrismSearchStyle(
     height: height ?? this.height,
     restingInset: restingInset ?? this.restingInset,
@@ -176,6 +201,10 @@ class PrismSearchStyle {
     blur: blur ?? this.blur,
     focusSpring: focusSpring ?? this.focusSpring,
     cancelSpring: cancelSpring ?? this.cancelSpring,
+    scopeSpacing: scopeSpacing ?? this.scopeSpacing,
+    scopeStyle: scopeStyle ?? this.scopeStyle,
+    tokenColor: tokenColor ?? this.tokenColor,
+    selectedTokenColor: selectedTokenColor ?? this.selectedTokenColor,
   );
 
   /// Merges non-null fields from [other] over this style.
@@ -206,6 +235,10 @@ class PrismSearchStyle {
           blur: other.blur ?? blur,
           focusSpring: other.focusSpring ?? focusSpring,
           cancelSpring: other.cancelSpring ?? cancelSpring,
+          scopeSpacing: other.scopeSpacing ?? scopeSpacing,
+          scopeStyle: scopeStyle?.merge(other.scopeStyle) ?? other.scopeStyle,
+          tokenColor: other.tokenColor ?? tokenColor,
+          selectedTokenColor: other.selectedTokenColor ?? selectedTokenColor,
         );
 
   @override
@@ -233,7 +266,11 @@ class PrismSearchStyle {
           other.optics == optics &&
           other.blur == blur &&
           other.focusSpring == focusSpring &&
-          other.cancelSpring == cancelSpring;
+          other.cancelSpring == cancelSpring &&
+          other.scopeSpacing == scopeSpacing &&
+          other.scopeStyle == scopeStyle &&
+          other.tokenColor == tokenColor &&
+          other.selectedTokenColor == selectedTokenColor;
 
   @override
   int get hashCode => Object.hashAll([
@@ -259,5 +296,9 @@ class PrismSearchStyle {
     blur,
     focusSpring,
     cancelSpring,
+    scopeSpacing,
+    scopeStyle,
+    tokenColor,
+    selectedTokenColor,
   ]);
 }

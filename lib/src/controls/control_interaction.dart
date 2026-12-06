@@ -27,6 +27,9 @@ class ControlInteraction extends StatefulWidget {
     this.onSelectionFeedback,
     this.onEdgeFeedback,
     this.steps,
+    this.stops,
+    this.lower = 0,
+    this.upper = 1,
     this.toggle = false,
     this.continuous = false,
     this.hangTime = Duration.zero,
@@ -85,6 +88,15 @@ class ControlInteraction extends StatefulWidget {
 
   /// Number of equal normalized value divisions.
   final int? steps;
+
+  /// Ascending normalized values that input snaps to, overriding [steps].
+  final List<double>? stops;
+
+  /// Lowest normalized value that input may propose.
+  final double lower;
+
+  /// Highest normalized value that input may propose.
+  final double upper;
 
   /// Whether input toggles the value.
   final bool toggle;
@@ -162,8 +174,11 @@ class _ControlInteractionState extends State<ControlInteraction>
 
   double? _proposedEdge;
   bool _proposalExpiry = false;
-  static double? _edgeOf(double value) =>
-      value <= 1e-9 ? 0 : (value >= 1 - 1e-9 ? 1 : null);
+  double? _edgeOf(double value) {
+    final first = _quantize(0);
+    final last = _quantize(1);
+    return value <= first + 1e-9 ? first : (value >= last - 1e-9 ? last : null);
+  }
 
   bool _grabbed = true;
 
@@ -180,10 +195,34 @@ class _ControlInteractionState extends State<ControlInteraction>
   }
 
   double _quantize(double value) {
-    final bounded = value.clamp(0.0, 1.0);
-    return widget.steps == null
-        ? bounded
-        : (bounded * widget.steps!).round() / widget.steps!;
+    final bounded = value.clamp(widget.lower, widget.upper);
+    if (widget.stops case final stops? when stops.isNotEmpty) {
+      return stops.reduce(
+        (a, b) => (b - bounded).abs() < (a - bounded).abs() ? b : a,
+      );
+    }
+    final steps = widget.steps;
+    if (steps == null) return bounded;
+    final first = (widget.lower * steps - 1e-9).ceil();
+    final last = (widget.upper * steps + 1e-9).floor();
+    if (first > last) return bounded;
+    return (bounded * steps).round().clamp(first, last) / steps;
+  }
+
+  double _stepFrom(double value, int direction) {
+    final stops = widget.stops;
+    if (stops == null || stops.isEmpty) {
+      return _quantize(value + direction / (widget.steps ?? 20));
+    }
+    return direction > 0
+        ? stops.firstWhere(
+            (stop) => stop > value + 1e-9,
+            orElse: () => stops.last,
+          )
+        : stops.lastWhere(
+            (stop) => stop < value - 1e-9,
+            orElse: () => stops.first,
+          );
   }
 
   void _animate(
@@ -242,11 +281,15 @@ class _ControlInteractionState extends State<ControlInteraction>
   @override
   void didUpdateWidget(ControlInteraction oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_enabled ||
+    final quantizes =
         oldWidget.steps != widget.steps ||
-        oldWidget.travel != widget.travel) {
+        !listEquals(oldWidget.stops, widget.stops) ||
+        oldWidget.lower != widget.lower ||
+        oldWidget.upper != widget.upper;
+    if (!_enabled || quantizes || oldWidget.travel != widget.travel) {
       _cancel();
     }
+    if (quantizes) _edge = _edgeOf(widget.value);
     final acceptedDragUpdate =
         _dragging &&
         _lastEmitted != null &&
@@ -491,8 +534,13 @@ class _ControlInteractionState extends State<ControlInteraction>
 
   @override
   Widget build(BuildContext context) {
-    final step = 1 / (widget.steps ?? 20);
-    void advance(double delta) => _activate(widget.value + delta);
+    void advance(int direction) =>
+        _activate(_stepFrom(widget.value, direction));
+    String semanticStep(int direction) {
+      final next = _stepFrom(widget.value, direction);
+      return widget.semanticFormatter?.call(next) ?? '${(next * 100).round()}%';
+    }
+
     return Semantics(
       container: true,
       enabled: _enabled,
@@ -500,32 +548,25 @@ class _ControlInteractionState extends State<ControlInteraction>
       toggled: widget.toggle ? widget.value == 1 : null,
       slider: widget.continuous,
       value: widget.semanticValue,
-      increasedValue: widget.continuous
-          ? widget.semanticFormatter?.call(_quantize(widget.value + step)) ??
-                '${((widget.value + step).clamp(0, 1) * 100).round()}%'
-          : null,
-      decreasedValue: widget.continuous
-          ? widget.semanticFormatter?.call(_quantize(widget.value - step)) ??
-                '${((widget.value - step).clamp(0, 1) * 100).round()}%'
-          : null,
-      onIncrease: widget.continuous && _enabled ? () => advance(step) : null,
-      onDecrease: widget.continuous && _enabled ? () => advance(-step) : null,
+      increasedValue: widget.continuous ? semanticStep(1) : null,
+      decreasedValue: widget.continuous ? semanticStep(-1) : null,
+      onIncrease: widget.continuous && _enabled ? () => advance(1) : null,
+      onDecrease: widget.continuous && _enabled ? () => advance(-1) : null,
       onTap: widget.toggle && _enabled
           ? () => _activate(1 - widget.value)
           : null,
       child: CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
-              advance(_rtl ? -step : step),
+              advance(_rtl ? -1 : 1),
           const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
-              advance(_rtl ? step : -step),
+              advance(_rtl ? 1 : -1),
           if (widget.continuous &&
               MediaQuery.navigationModeOf(context) !=
                   NavigationMode.directional) ...{
-            const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-                advance(step),
+            const SingleActivator(LogicalKeyboardKey.arrowUp): () => advance(1),
             const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-                advance(-step),
+                advance(-1),
           },
           const SingleActivator(LogicalKeyboardKey.home): () => _activate(0),
           const SingleActivator(LogicalKeyboardKey.end): () => _activate(1),

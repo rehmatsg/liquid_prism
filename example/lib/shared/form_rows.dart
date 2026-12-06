@@ -116,6 +116,13 @@ class SliderRow extends StatelessWidget {
     this.min = 0,
     this.max = 1,
     this.divisions,
+    this.neutralValue,
+    this.enabledMin,
+    this.enabledMax,
+    this.ticks,
+    this.snapsToTicks = false,
+    this.minimumValueLabel,
+    this.maximumValueLabel,
     this.format,
     this.style,
   });
@@ -137,6 +144,27 @@ class SliderRow extends StatelessWidget {
 
   /// The number of steps, or null for a continuous slider.
   final int? divisions;
+
+  /// The value the fill grows from, or null to fill from [min].
+  final double? neutralValue;
+
+  /// The lowest value the slider accepts.
+  final double? enabledMin;
+
+  /// The highest value the slider accepts.
+  final double? enabledMax;
+
+  /// Tick marks under the track.
+  final List<PrismSliderTick>? ticks;
+
+  /// Whether the slider only accepts tick values.
+  final bool snapsToTicks;
+
+  /// A widget before the track.
+  final Widget? minimumValueLabel;
+
+  /// A widget after the track.
+  final Widget? maximumValueLabel;
 
   /// Formats the value shown beside the label.
   final String Function(double value)? format;
@@ -186,6 +214,13 @@ class SliderRow extends StatelessWidget {
             min: min,
             max: max,
             divisions: divisions,
+            neutralValue: neutralValue,
+            enabledMin: enabledMin,
+            enabledMax: enabledMax,
+            ticks: ticks,
+            snapsToTicks: snapsToTicks,
+            minimumValueLabel: minimumValueLabel,
+            maximumValueLabel: maximumValueLabel,
             semanticFormatterCallback: (value) =>
                 format?.call(value) ?? value.toStringAsFixed(2),
             onChanged: onChanged,

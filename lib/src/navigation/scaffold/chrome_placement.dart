@@ -72,16 +72,22 @@ Rect? prismTopChromeCorner(Size size, Iterable<Rect> occlusions) {
 class PrismChrome extends InheritedWidget {
   const new({
     super.key,
-    required this.placement,
-    required this.viewPadding,
+    required PrismChromePlacement this.placement,
+    required EdgeInsets this.viewPadding,
     required super.child,
     this.axis,
     this.systemTabRail = false,
   });
 
-  final PrismChromePlacement placement;
+  const new window({super.key, required super.child})
+    : placement = null,
+      viewPadding = null,
+      axis = null,
+      systemTabRail = false;
 
-  final EdgeInsets viewPadding;
+  final PrismChromePlacement? placement;
+
+  final EdgeInsets? viewPadding;
 
   final Axis? axis;
   final bool systemTabRail;
