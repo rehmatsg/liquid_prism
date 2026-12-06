@@ -637,7 +637,7 @@ class _ComponentPreviewState extends State<ComponentPreview> {
                     (
                       'open-conversation',
                       'Conversation',
-                      'A glass title with an avatar, and a text button',
+                      'A reversed chat under the bars, with a growing composer',
                       const ConversationPage(),
                     ),
                     (
