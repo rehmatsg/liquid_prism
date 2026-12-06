@@ -1521,6 +1521,69 @@ void main() {
       expect(MediaQuery.paddingOf(tester.element(body)), padding);
     });
 
+    testWidgets('the toggle keeps its place as the sidebar hides and shows', (
+      tester,
+    ) async {
+      window(tester, duoUnfolded);
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: PrismScaffold(
+            tabBarPlacement: PrismTabBarPlacement.sidebar,
+            title: const Text('Inbox'),
+            navigationBarStyle: const PrismNavigationBarStyle(
+              contentPadding: EdgeInsets.only(top: 6),
+            ),
+            tabBar: PrismTabBar(
+              selectedIndex: 0,
+              onSelected: (_) {},
+              tabs: _tabs,
+            ),
+            body: const SizedBox.expand(key: _body),
+          ),
+        ),
+      );
+      final hide = tester.getRect(find.bySemanticsLabel('Hide sidebar'));
+      expect(hide.topRight, const Offset(280 - 20, 24 + 6));
+
+      await tester.tap(find.bySemanticsLabel('Hide sidebar'));
+      await tester.pumpAndSettle();
+      final show = tester.getRect(find.bySemanticsLabel('Show sidebar'));
+      expect(show.topLeft, const Offset(20, 24 + 6));
+    });
+
+    testWidgets('sidebar rows scroll clear of the home indicator', (
+      tester,
+    ) async {
+      window(tester, duoUnfolded);
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: PrismScaffold(
+            tabBarPlacement: PrismTabBarPlacement.sidebar,
+            tabBar: PrismTabBar(
+              selectedIndex: 0,
+              onSelected: (_) {},
+              tabs: [
+                for (var i = 0; i < 16; i++)
+                  PrismTab(
+                    label: 'Tab $i',
+                    icon: const Icon(CupertinoIcons.star),
+                  ),
+              ],
+            ),
+            body: const SizedBox.expand(key: _body),
+          ),
+        ),
+      );
+      final list = find.descendant(
+        of: find.byType(PrismSidebar),
+        matching: find.byType(Scrollable),
+      );
+      expect(tester.getRect(list).bottom, 669);
+      await tester.drag(list, const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.text('Tab 15')).center.dy, 669 - 34 - 22);
+    });
+
     testWidgets('keeps the tab bar at compact width', (tester) async {
       window(tester, duo);
       await tester.pumpWidget(app(onSelected: (_) {}));
