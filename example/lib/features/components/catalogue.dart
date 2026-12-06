@@ -217,7 +217,7 @@ final catalogue = <ComponentEntry>[
     summary: 'Continuous or stepped, with a knob that grows on hold.',
     icon: CupertinoIcons.slider_horizontal_3,
     group: ComponentGroup.controls,
-    symbols: ['PrismSlider', 'PrismSliderStyle'],
+    symbols: ['PrismSlider', 'PrismSliderStyle', 'PrismSliderTick'],
     builder: (context) => const SlidersDemo(),
   ),
   ComponentEntry(
