@@ -19,6 +19,37 @@ const titleCompositionSpring = PrismSpring(
 );
 
 @internal
+final class TitleRowHeight {
+  new({required TickerProvider vsync, required VoidCallback onChanged})
+    : _spring = RetargetablePrismSpring(vsync: vsync) {
+    _spring.addListener(() {
+      if (!_configuring) onChanged();
+    });
+  }
+
+  final RetargetablePrismSpring _spring;
+  double? _target;
+  bool _configuring = false;
+
+  double follow(double target, {required bool immediate}) {
+    if (_target != target || (immediate && _spring.isAnimating)) {
+      _configuring = true;
+      springPrism(
+        _spring,
+        target,
+        titleCompositionSpring.description,
+        immediate: immediate || _target == null,
+      );
+      _target = target;
+      _configuring = false;
+    }
+    return math.max<double>(0, _spring.value);
+  }
+
+  void dispose() => _spring.dispose();
+}
+
+@internal
 class PrismTitleLayout extends InheritedWidget {
   const new({
     super.key,

@@ -95,17 +95,23 @@ class PrismSliverAppBar extends StatelessWidget {
   final PrismNavigationBarStyle? navigationBarStyle;
 
   @override
-  Widget build(BuildContext context) {
-    if (PrismSystemChrome.scopeOf(context) case final scope?) {
-      return _build(context, scope.chrome);
-    }
-    return ValueListenableBuilder<PrismSystemChromeData?>(
-      valueListenable: PrismSystemChrome.listenable,
-      builder: (context, system, _) => _build(context, system),
-    );
-  }
+  Widget build(BuildContext context) => _TitleRow(
+    builder: (context, row) {
+      if (PrismSystemChrome.scopeOf(context) case final scope?) {
+        return _build(context, scope.chrome, row);
+      }
+      return ValueListenableBuilder<PrismSystemChromeData?>(
+        valueListenable: PrismSystemChrome.listenable,
+        builder: (context, system, _) => _build(context, system, row),
+      );
+    },
+  );
 
-  Widget _build(BuildContext context, PrismSystemChromeData? system) {
+  Widget _build(
+    BuildContext context,
+    PrismSystemChromeData? system,
+    TitleRowHeight row,
+  ) {
     final systemPlacement = prismSystemChromePlacement(
       PrismChrome.viewPaddingOf(context),
       system,
@@ -239,7 +245,16 @@ class PrismSliverAppBar extends StatelessWidget {
             rowHeight,
             titleLine + 8 + (nativeDuoRow ? subtitleLine : 0),
           );
-    final barRow = math.max(controlRow, capsuleHeight) + insets.bottom;
+    final barRow =
+        math.max(
+          controlRow,
+          row.follow(
+            math.max(controlRow, capsuleHeight),
+            immediate:
+                prismReducedMotionOf(context) || inlineTitle is! PrismTitle,
+          ),
+        ) +
+        insets.bottom;
     final largeRow = expandedTitle == null
         ? 0.0
         : navigation.largeTitleExtent ??
@@ -354,6 +369,33 @@ class PrismSliverAppBar extends StatelessWidget {
       },
     );
   }
+}
+
+class _TitleRow extends StatefulWidget {
+  const new({required this.builder});
+  final Widget Function(BuildContext context, TitleRowHeight row) builder;
+
+  @override
+  State<_TitleRow> createState() => _TitleRowState();
+}
+
+class _TitleRowState extends State<_TitleRow>
+    with SingleTickerProviderStateMixin {
+  late final _row = TitleRowHeight(
+    vsync: this,
+    onChanged: () {
+      if (mounted) setState(() {});
+    },
+  );
+
+  @override
+  void dispose() {
+    _row.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _row);
 }
 
 class _MinimizingSliverBar extends StatefulWidget {
