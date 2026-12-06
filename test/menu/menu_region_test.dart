@@ -242,5 +242,6 @@ void main() {
     expect(platform.shows, hasLength(4));
     expect(opened, 1);
     semantics.dispose();
+    imageCache.clearLiveImages();
   });
 }
