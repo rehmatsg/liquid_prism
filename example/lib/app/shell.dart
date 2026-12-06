@@ -107,6 +107,7 @@ class _ShellState extends State<Shell> {
     final colors = PrismColors.of(context);
     return ListenableBuilder(
       listenable: Listenable.merge([
+        scope.settings,
         scope.chats.unread,
         scope.chats.filter,
         scope.studio.choices,

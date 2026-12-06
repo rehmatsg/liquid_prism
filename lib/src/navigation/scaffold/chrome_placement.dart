@@ -76,6 +76,7 @@ class PrismChrome extends InheritedWidget {
     required this.viewPadding,
     required super.child,
     this.axis,
+    this.systemTabRail = false,
   });
 
   final PrismChromePlacement placement;
@@ -83,6 +84,7 @@ class PrismChrome extends InheritedWidget {
   final EdgeInsets viewPadding;
 
   final Axis? axis;
+  final bool systemTabRail;
 
   static PrismChrome? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<PrismChrome>();
@@ -94,5 +96,6 @@ class PrismChrome extends InheritedWidget {
   bool updateShouldNotify(PrismChrome oldWidget) =>
       placement != oldWidget.placement ||
       viewPadding != oldWidget.viewPadding ||
-      axis != oldWidget.axis;
+      axis != oldWidget.axis ||
+      systemTabRail != oldWidget.systemTabRail;
 }

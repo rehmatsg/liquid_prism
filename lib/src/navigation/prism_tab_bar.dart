@@ -722,9 +722,14 @@ class _PrismTabBarState extends State<PrismTabBar>
                     ? const EdgeInsets.symmetric(horizontal: 2, vertical: 6)
                     : const EdgeInsets.symmetric(horizontal: 8, vertical: 4)))
             .resolve(Directionality.of(context));
-    final labels =
-        style.labelBehavior ??
-        (vertical ? PrismTabLabelBehavior.never : PrismTabLabelBehavior.always);
+    final systemRail =
+        vertical && (PrismChrome.maybeOf(context)?.systemTabRail ?? false);
+    final labels = systemRail
+        ? PrismTabLabelBehavior.never
+        : style.labelBehavior ??
+              (vertical
+                  ? PrismTabLabelBehavior.never
+                  : PrismTabLabelBehavior.always);
     final iconSize = style.iconSize ?? 25;
     final textStyle = prismTextStyle(
       context,

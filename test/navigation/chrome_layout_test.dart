@@ -1351,6 +1351,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('system rail hides labels even when selected labels are on', (
+    tester,
+  ) async {
+    window(tester, duo);
+    final bar = PrismTabBar(
+      selectedIndex: 1,
+      onSelected: (_) {},
+      tabs: _tabs,
+      style: const PrismTabBarStyle(
+        labelBehavior: PrismTabLabelBehavior.selected,
+      ),
+    );
+    Future<void> mount(PrismTabBarPlacement placement) => tester.pumpWidget(
+      CupertinoApp(
+        home: PrismScaffold(
+          tabBarPlacement: placement,
+          tabBar: bar,
+          body: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await mount(PrismTabBarPlacement.automatic);
+    await tester.pumpAndSettle();
+    expect(find.text('Saved'), findsNothing);
+    expect(find.bySemanticsLabel('Saved'), findsOneWidget);
+
+    await mount(PrismTabBarPlacement.bottom);
+    await tester.pumpAndSettle();
+    expect(find.text('Saved'), findsWidgets);
+  });
+
   group('sidebar placement', () {
     Widget app({
       required ValueChanged<int> onSelected,
@@ -1423,8 +1454,8 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.text('Saved'), findsNothing);
-      expect(find.byType(PrismTabBar), findsNothing);
+      expect(find.byType(PrismSidebar), findsNothing);
+      expect(find.byType(PrismTabBar), findsOneWidget);
       expect(MediaQuery.paddingOf(tester.element(find.byKey(_body))).left, 0);
       expect(
         tester.getTopLeft(find.bySemanticsLabel('Show sidebar')),
@@ -1456,6 +1487,38 @@ void main() {
       expect(find.byType(PrismSidebar), findsNothing);
       expect(MediaQuery.paddingOf(tester.element(find.byKey(_body))).left, 0);
       expect(find.bySemanticsLabel('Show sidebar'), findsOneWidget);
+    });
+
+    testWidgets('portrait sidebar overlays without moving content', (
+      tester,
+    ) async {
+      window(tester, (
+        size: const Size(720, 960),
+        padding: const FakeViewPadding(top: 74, bottom: 24),
+      ));
+      var selected = 0;
+      await tester.pumpWidget(app(onSelected: (index) => selected = index));
+      final body = find.byKey(_body);
+      final padding = MediaQuery.paddingOf(tester.element(body));
+      final layout = tester.getRect(body);
+      expect(find.byType(PrismTabBar), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Show sidebar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PrismSidebar), findsOneWidget);
+      expect(find.byType(PrismTabBar), findsOneWidget);
+      expect(tester.getRect(body), layout);
+      expect(MediaQuery.paddingOf(tester.element(body)), padding);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PrismSidebar),
+          matching: find.text('Search'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(selected, 2);
+      expect(find.byType(PrismSidebar), findsNothing);
+      expect(MediaQuery.paddingOf(tester.element(body)), padding);
     });
 
     testWidgets('keeps the tab bar at compact width', (tester) async {

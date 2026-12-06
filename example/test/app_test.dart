@@ -87,6 +87,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('turning the sidebar off restores the tab bar immediately', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester, size: const Size(1180, 820));
+    await openTab(tester, 'Settings');
+    expect(find.byKey(Shell.tabBarKey), findsNothing);
+    await tapVisible(
+      tester,
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is PrismSwitch && widget.label == 'Sidebar on Wide Windows',
+      ),
+    );
+    expect(app.settings.sidebar, isFalse);
+    expect(find.byKey(Shell.tabBarKey), findsOneWidget);
+    await openTab(tester, 'Components');
+    expect(find.byType(CatalogueList), findsOneWidget);
+  });
+
   testWidgets('a foldable rail keeps content beside it', (tester) async {
     await pumpApp(
       tester,

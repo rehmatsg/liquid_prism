@@ -239,7 +239,7 @@ class PrismScaffold extends StatefulWidget {
 
 class _PrismScaffoldState extends State<PrismScaffold>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  bool _sidebarHidden = false;
+  bool? _sidebarHidden;
   late final _titleHeight = RetargetablePrismSpring(vsync: this)
     ..addListener(() {
       if (mounted && !_configuringTitleHeight) setState(() {});
@@ -429,6 +429,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     });
 
   void _setSidebarHidden(bool hidden) {
+    if (_sidebarHidden == null && !hidden) _reveal.value = 0;
     setState(() => _sidebarHidden = hidden);
     springPrism(
       _reveal,
@@ -555,9 +556,16 @@ class _PrismScaffoldState extends State<PrismScaffold>
             tabBar is PrismTabBar
         ? tabBar
         : null;
+    final overlaySidebar = !rail && size.width < size.height;
+    final keepsTabs =
+        rail ||
+        system?.hasHinge == true ||
+        (system?.divisions.isNotEmpty ?? false);
+    final sidebarHidden = _sidebarHidden ?? overlaySidebar;
     final sidebar =
-        sidebarTabs != null && (!_sidebarHidden || _reveal.value > 0);
-    final sidebarToggle = sidebarTabs != null && _sidebarHidden;
+        sidebarTabs != null &&
+        (!sidebarHidden || (_sidebarHidden != null && _reveal.value > 0));
+    final sidebarToggle = sidebarTabs != null && sidebarHidden;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final sidebarLeft = !(resolved == PrismChromePlacement.leftRail) && !rtl;
 
@@ -584,7 +592,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
         : prismTopChromeCorner(size, occlusions);
     final showTabBar =
         tabBar != null &&
-        sidebarTabs == null &&
+        (sidebarTabs == null ||
+            overlaySidebar ||
+            (keepsTabs && sidebarHidden)) &&
         (verticalTabs ||
             explicitDock == PrismTabBarPlacement.top ||
             keyboard == 0);
@@ -1040,7 +1050,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
             navigation.contentSpacing ??
             (nativeDuoRow && widget.accessory == null
                 ? 0
-                : rail || sidebar || corner != null
+                : rail || sidebarTabs != null || corner != null
                 ? 16
                 : PrismScaffold.topBarClearance),
         titleAlignment: titleAlignment,
@@ -1080,6 +1090,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         sidebar: sidebar
             ? (sidebarLeft ? AxisDirection.left : AxisDirection.right)
             : null,
+        overlaySidebar: overlaySidebar,
         reveal: _reveal,
       ),
       children:
@@ -1285,7 +1296,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               LayoutId(
                 id: _Slot.sidebarToggle,
                 child: PrismVisibility(
-                  visible: sidebarToggle,
+                  visible: sidebarToggle || overlaySidebar,
                   transition: sidebarToggle
                       ? PrismTransition.materialize
                       : PrismTransition.identity,
@@ -1293,26 +1304,17 @@ class _PrismScaffoldState extends State<PrismScaffold>
                     enterSpring: PrismSpring.physical(NativeSidebar.spring),
                     materializeScale: NativeSidebar.toggleEntryScale,
                   ),
-                  child: SidebarToggle(
-                    label:
-                        widget.showSidebarLabel ??
-                        PrismLocalizations.of(context).showSidebarButtonLabel,
-                    onPressed: () => _setSidebarHidden(false),
-                  ),
-                ),
-              ),
-            if (sidebar)
-              LayoutId(
-                id: _Slot.sidebar,
-                child: IgnorePointer(
-                  ignoring: _sidebarHidden,
                   child: ExcludeSemantics(
-                    excluding: _sidebarHidden,
-                    child: PrismSidebar(
-                      tabBar: sidebarTabs,
-                      top: top,
-                      hideLabel: widget.hideSidebarLabel,
-                      onHide: () => _setSidebarHidden(true),
+                    excluding: !sidebarToggle,
+                    child: ExcludeFocus(
+                      excluding: !sidebarToggle,
+                      child: SidebarToggle(
+                        label:
+                            widget.showSidebarLabel ??
+                            PrismLocalizations.of(context)
+                                .showSidebarButtonLabel,
+                        onPressed: () => _setSidebarHidden(false),
+                      ),
                     ),
                   ),
                 ),
@@ -1393,7 +1395,50 @@ class _PrismScaffoldState extends State<PrismScaffold>
                     placement: resolved,
                     viewPadding: viewPadding,
                     axis: verticalTabs ? Axis.vertical : Axis.horizontal,
+                    systemTabRail: rail && explicitDock == null,
                     child: tabBar,
+                  ),
+                ),
+              ),
+            if (overlaySidebar && sidebar)
+              LayoutId(
+                id: _Slot.sidebarScrim,
+                child: IgnorePointer(
+                  ignoring: sidebarHidden,
+                  child: AnimatedBuilder(
+                    animation: _reveal,
+                    builder: (context, _) => ModalBarrier(
+                      color: Color.from(
+                        alpha: .25 * _reveal.value.clamp(0.0, 1.0),
+                        red: 0,
+                        green: 0,
+                        blue: 0,
+                      ),
+                      onDismiss: () => _setSidebarHidden(true),
+                      barrierSemanticsDismissible: false,
+                    ),
+                  ),
+                ),
+              ),
+            if (sidebar)
+              LayoutId(
+                id: _Slot.sidebar,
+                child: IgnorePointer(
+                  ignoring: sidebarHidden,
+                  child: ExcludeFocus(
+                    excluding: sidebarHidden,
+                    child: ExcludeSemantics(
+                      excluding: sidebarHidden,
+                      child: PrismSidebar(
+                        tabBar: sidebarTabs,
+                        top: top,
+                        hideLabel: widget.hideSidebarLabel,
+                        onHide: () => _setSidebarHidden(true),
+                        onSelect: overlaySidebar
+                            ? () => _setSidebarHidden(true)
+                            : null,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1409,16 +1454,26 @@ class _PrismScaffoldState extends State<PrismScaffold>
               _Slot.tabBar => explicitDock == PrismTabBarPlacement.top,
               _ => false,
             };
-            return moves
-                ? LayoutId(
-                    id: child.id,
-                    child: NavigationBarPresence(
-                      progress: _minimization.progress,
-                      fades: !hidesOnScrollDown,
-                      child: child.child,
-                    ),
-                  )
-                : child;
+            final protectsOverlay =
+                child.id != _Slot.sidebar && child.id != _Slot.sidebarScrim;
+            final obscured =
+                protectsOverlay && overlaySidebar && sidebar && !sidebarHidden;
+            if (!moves && !protectsOverlay) return child;
+            var content = child.child;
+            if (moves) {
+              content = NavigationBarPresence(
+                progress: _minimization.progress,
+                fades: !hidesOnScrollDown,
+                child: content,
+              );
+            }
+            if (protectsOverlay) {
+              content = ExcludeFocus(
+                excluding: obscured,
+                child: ExcludeSemantics(excluding: obscured, child: content),
+              );
+            }
+            return LayoutId(id: child.id, child: content);
           }).toList(),
     );
     Widget hosted = Listener(
@@ -1621,6 +1676,7 @@ enum _Slot {
   scrollEdge,
   accessory,
   sidebar,
+  sidebarScrim,
   sidebarToggle,
   leading,
   actions,
