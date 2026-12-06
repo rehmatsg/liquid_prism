@@ -322,6 +322,7 @@ void main() {
           id: 'a',
           title: 'A',
           value: 1,
+          subtitle: 'First',
           icon: icon,
           state: .mixed,
           destructive: true,
@@ -334,6 +335,7 @@ void main() {
         const PrismMenuDivider(),
         const PrismSubmenu(
           title: 'More',
+          subtitle: 'Extra',
           icon: icon,
           destructive: true,
           singleSelection: true,
@@ -355,6 +357,7 @@ void main() {
             id: 'a',
             title: 'A',
             value: 'v1',
+            subtitle: 'First',
             icon: icon,
             state: .mixed,
             destructive: true,
@@ -367,6 +370,7 @@ void main() {
           const PrismMenuDivider(),
           const PrismSubmenu(
             title: 'More',
+            subtitle: 'Extra',
             icon: icon,
             destructive: true,
             singleSelection: true,

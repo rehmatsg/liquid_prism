@@ -160,6 +160,7 @@ final class PrismMenuAction<T> extends PrismMenuElement {
         title: title,
         id: id,
         value: map(value),
+        subtitle: subtitle,
         icon: icon,
         state: state,
         destructive: destructive,
@@ -362,6 +363,7 @@ final class PrismSubmenu extends PrismMenuElement {
   @override
   PrismSubmenu mapValues(Object? Function(Object? value) map) => PrismSubmenu(
     title: title,
+    subtitle: subtitle,
     icon: icon,
     children: [for (final child in children) child.mapValues(map)],
     destructive: destructive,
@@ -412,6 +414,7 @@ final class PrismMenuDeferred extends PrismMenuElement {
   PrismMenuDeferred mapValues(Object? Function(Object? value) map) =>
       PrismMenuDeferred(
         id: id,
+        subtitle: subtitle,
         loader: () async => [
           for (final child in await loader()) child.mapValues(map),
         ],
