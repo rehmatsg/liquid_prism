@@ -74,3 +74,19 @@ circle (flat tint (0, 136, 255) in light mode, white glyph). The gap to the
 neighbouring capsule is 12 pt, the same as between two ordinary groups. The
 `.confirm` role supplies a checkmark glyph and `.close` an xmark when no label
 is given. Horizontal bars were not captured.
+
+## Navigation title menu (`bars --titlemenu`)
+
+`toolbarTitleMenu` adds an indicator after the inline title: a filled circle
+17.33 in diameter, 8 from the title text's trailing edge and centred on the
+text, holding a chevron about 9 wide and 5 tall. Circle fill (233, 233, 234)
+in light mode and (38, 38, 41) in dark mode; chevron (130, 130, 134) light and
+(156, 156, 163) dark. A large title shows no indicator.
+
+## Reduce Transparency and Increase Contrast
+
+Reference captures only, not yet reduced to numbers here: the probe's
+`controls`, `bars` and `tabs` scenes over striped, white and black backdrops
+with each setting on. Reduce Transparency is switched with
+`simctl spawn <id> defaults write com.apple.Accessibility EnhancedBackgroundContrastEnabled -bool YES`
+and Increase Contrast with `simctl ui <id> increase_contrast enabled`.
