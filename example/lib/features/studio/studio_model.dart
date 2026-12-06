@@ -163,8 +163,8 @@ class StudioModel extends ChangeNotifier {
   /// Fits the lens to a resized canvas while preserving its aspect ratio.
   Size lensSizeIn(Size canvas) {
     final lens = lensSize;
-    final scale = math.min(
-      1.0,
+    final scale = math.min<double>(
+      1,
       math.min(canvas.width / lens.width, canvas.height / lens.height),
     );
     return lens * scale;
