@@ -51,6 +51,8 @@ final _scenarios = <_Scenario>[
         () => _controls(enabled: enabled),
       ),
   ],
+  for (final dark in [true, false])
+    _Scenario('shapes${dark ? '' : '-light'}', dark, _shapes),
   _Scenario('buttons8', true, () => _grid(8, 104, 48)),
   // Content painted between surfaces: each needs its own fill capture.
   _Scenario('split8', true, () => _grid(8, 104, 48, split: true)),
@@ -318,6 +320,50 @@ Widget _free() => Stack(
     ),
     Positioned(left: 140, top: 330, child: _glass(120, 52)),
   ],
+);
+
+Widget _shaped(PrismShape shape, double w, double h) => PrismSurface(
+  shape: shape,
+  child: SizedBox(width: w, height: h),
+);
+
+/// Every shape kind alone, merged in a group and batched in a group.
+Widget _shapes() => SafeArea(
+  child: Padding(
+    padding: const EdgeInsets.all(16),
+    child: Wrap(
+      spacing: 16,
+      runSpacing: 16,
+      children: [
+        _shaped(PrismShape.capsule, 160, 48),
+        _shaped(PrismShape.circle, 56, 56),
+        _shaped(const PrismShape.rect(cornerRadius: 28), 200, 100),
+        _shaped(const PrismShape.roundedRect(cornerRadius: 20), 140, 80),
+        _shaped(const PrismShape.rect(cornerRadius: 0), 120, 60),
+        _shaped(PrismShape.circle, 72, 120),
+        PrismGroup(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              _shaped(PrismShape.capsule, 96, 48),
+              _shaped(PrismShape.capsule, 96, 48),
+            ],
+          ),
+        ),
+        PrismGroup(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 80,
+            children: [
+              _shaped(const PrismShape.roundedRect(cornerRadius: 16), 96, 48),
+              _shaped(PrismShape.circle, 48, 48),
+            ],
+          ),
+        ),
+      ],
+    ),
+  ),
 );
 
 /// Switches, a slider and both segmented variants, enabled or disabled.
