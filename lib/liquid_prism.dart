@@ -36,6 +36,7 @@ export 'src/controls/prism_tooltip.dart' show PrismTooltip, PrismTooltipState;
 export 'src/controls/prism_tooltip_style.dart' show PrismTooltipStyle;
 export 'src/core/prism_badge.dart' show PrismBadge;
 export 'src/core/prism_colors.dart' show PrismColors;
+export 'src/core/prism_container_shape.dart' show PrismContainerShape;
 export 'src/core/prism_glass.dart'
     show PrismGlass, PrismGlassVariant, PrismShape;
 export 'src/core/prism_haptics.dart'
