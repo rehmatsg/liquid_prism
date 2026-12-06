@@ -196,6 +196,30 @@ class _ToolbarsDemoState extends State<ToolbarsDemo> {
             ),
           ),
           VariantRow(
+            label: 'Overflow menu',
+            child: PrismToolbar(
+              content: [
+                PrismToolbarItem(
+                  icon: const Icon(CupertinoIcons.share),
+                  label: 'Share',
+                  overflow: PrismToolbarOverflow.never,
+                  onPressed: _act,
+                ),
+                PrismToolbarItem(
+                  label: 'Archive',
+                  overflow: PrismToolbarOverflow.always,
+                  onPressed: _act,
+                ),
+                PrismToolbarItem(
+                  label: 'Delete',
+                  role: PrismButtonRole.destructive,
+                  overflow: PrismToolbarOverflow.always,
+                  onPressed: _act,
+                ),
+              ],
+            ),
+          ),
+          VariantRow(
             label: 'Selected',
             child: PrismToolbar.group(
               items: [

@@ -814,7 +814,8 @@ the app, for example when it calls `SystemChrome.setSystemUIOverlayStyle`.
 `leading` control over a full-window `body`. Consecutive `PrismToolbarItem`s
 share a capsule; explicit `PrismToolbarGroup(items: [...])` entries create
 separate capsules. An empty group draws nothing and materializes in when it gains
-an item. In the iPhone Duo rail, groups stack or fold into one "More" menu. With no `leading`, a route that
+an item. In the iPhone Duo rail, groups stack, and the items that do not fit
+fold into one "More" menu at the rail's end (see [Overflow](#overflow)). With no `leading`, a route that
 can pop gets a `PrismBackButton`: a glass back chevron, or a close mark
 on a fullscreen dialog, popping through `Navigator.maybePop`. Pass
 `automaticallyImplyLeading: false` to suppress it, or your own
@@ -1029,6 +1030,54 @@ order and ignores placements. Long intrinsic toolbars scroll along their axis.
 Give stateful custom entries a stable `key` when reordering them.
 
 See the [1.0 migration guide](migration-1.0.md) for API changes.
+
+### Overflow
+
+When the iPhone Duo rail runs out of room, its icon actions fold into a "More"
+menu that ends the rail, as native toolbars move items into their overflow menu.
+By default the rail folds only as many items as it must, from the end.
+`PrismToolbarItem(overflow:)` changes that per item, after SwiftUI's
+`visibilityPriority(_:)` and `ToolbarOverflowMenu`:
+
+- `PrismToolbarOverflow.priority(n)`: lower priorities fold first and equal
+  ones from the end. `PrismToolbarOverflow.automatic` is priority 0.
+- `PrismToolbarOverflow.never`: the item stays in the bar. If the remaining
+  items still do not fit, the rail scrolls.
+- `PrismToolbarOverflow.always`: the item only appears in the overflow menu, in
+  every layout. Any toolbar, including a standalone `PrismToolbar`, ends with a
+  "More" item when it has such items.
+
+`PrismScaffold(overflowMenu: [...])` adds menu-only elements, such as
+`PrismMenuSection`s and `PrismMenuDivider`s, after the folded items; any element
+keeps the "More" item in the trailing toolbar. Folded items keep their label,
+enabled state, selection (a checkmark) and destructive role, and a folded menu
+item becomes a submenu whose choices still reach its own `onSelected`. Name the
+item with `PrismScaffold.overflowLabel` and replace its glyph with
+`PrismToolbarStyle.overflowIcon`. Custom items never fold.
+
+```dart
+PrismScaffold(
+  toolbar: [
+    PrismToolbarItem(
+      icon: const Icon(CupertinoIcons.share),
+      label: 'Share',
+      onPressed: share,
+      overflow: const PrismToolbarOverflow.priority(1),
+    ),
+    PrismToolbarItem(
+      label: 'Archive',
+      onPressed: archive,
+      overflow: PrismToolbarOverflow.always,
+    ),
+  ],
+  overflowMenu: [
+    PrismMenuSection(children: [
+      PrismMenuAction<void>(title: 'Export', onSelected: export),
+    ]),
+  ],
+  body: body,
+)
+```
 
 ### Shared capsule
 
@@ -1486,7 +1535,7 @@ changes, native measurements and remaining gaps.
 ## Spoken labels and localization
 
 Prism speaks a few strings of its own: the back and close buttons, the search
-placeholder, the clear and cancel actions, the rail's overflow menu, the sidebar
+placeholder, the clear and cancel actions, the toolbar overflow menu, the sidebar
 toggles, the refresh announcement and a dot badge. They come from
 `PrismLocalizations` and follow the app locale at three levels.
 

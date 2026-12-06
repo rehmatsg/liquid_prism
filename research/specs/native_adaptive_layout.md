@@ -76,6 +76,31 @@ the rail and bottom ones at its bottom, with the tab bar bottom-aligned; when
 the rail runs out of room, bar items collapse into an overflow menu before the
 tab bar compresses (`UIVerticalBarCompressionBehaviorAutomatic`).
 
+### Toolbar overflow APIs
+
+Checked in Apple's SwiftUI documentation on 2026-12-06; not captured on a
+device.
+
+- `ToolbarOverflowMenu { ... }` (iOS 27.0) holds actions "always placed in the
+  toolbar's overflow menu, regardless of the toolbar mode, platform, or
+  customizability"; on iOS it goes into the navigation bar's overflow menu.
+  `View.toolbarOverflowMenu(content:)` configures the same menu.
+- `ToolbarContent.visibilityPriority(_:)` (iOS 27.0, macOS 26.1) takes a
+  `ToolbarItemVisibilityPriority`: `automatic` (the system decides), `low`,
+  `high`, `init(lowerThan:)` and `init(higherThan:)`. "When a toolbar runs out
+  of space, it moves items into an overflow menu ... items with a lower
+  priority move first."
+- `View.toolbarVerticalCompressionBehavior(_:)` (iOS 27.1) with
+  `ToolbarVerticalCompressionBehavior.prefersToolbarItems` keeps toolbar items
+  ahead of the tab bar when a vertical bar runs out of room.
+
+Liquid Prism maps these to `PrismToolbarItem.overflow`
+(`PrismToolbarOverflow.priority(n)`, `never`, `always`) and
+`PrismScaffold.overflowMenu`. Not yet measured: which items the rail keeps
+when several share the default priority, where the overflow button sits, and
+whether it shares a capsule with the kept items. Liquid Prism folds from the
+end and places the button last, joining a capsule of loose items before it.
+
 With the vertical bar disabled (`preferredVerticalBarBehavior = .disabled`)
 on the unfolded Duo, iOS 27.1 reported no edge, a right safe area of 0, and the
 status bar's occlusion region at x 817, y 0, 134 × 82 in the top-right corner.
