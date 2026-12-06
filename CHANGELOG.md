@@ -29,6 +29,7 @@
 - `PrismSearchField.placeholder`, `clearLabel` and `cancelLabel`, `PrismTextField.clearLabel` and `PrismBadge.semanticLabel` are now nullable, and null means the `PrismLocalizations` string. Passing a string works as before; only code that reads these fields as a non-null `String` needs a change.
 - The English clear actions now read "Clear" instead of "Clear search" and "Clear text", and the search cancel action reads "Cancel" instead of "Cancel search", matching Flutter's Cupertino wording so that they can be translated. Pass `clearLabel` or `cancelLabel`, or override them in a `PrismDefaultLocalizations` subclass, to keep the old wording.
 - Toolbar icons now default to the label color (black in light appearance, white in dark), as native bar buttons do, instead of the accent tint. Set `PrismToolbarStyle.foregroundColor`, the theme's `foregroundColor` or an item's `foregroundColor` to tint them.
+- Resolve the stretch of entering and leaving glass when it paints instead of while building. Pushing a sheet while a matched transition was in flight showed an error for a frame, and glass growing from a neighbour that moved trailed it by one frame (up to 8 points for a neighbour moving 8 points a frame); it now follows the neighbour's position in the same frame. With a still neighbour only the first frame of an entry changes: the glass, still transparent, now starts inside the neighbour as in the rest of the transition, so the neighbour takes its merged look one frame earlier.
 
 ## 1.3.0
 

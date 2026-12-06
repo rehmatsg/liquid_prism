@@ -26,7 +26,6 @@ void main() {
       0,
       false,
       0,
-      PrismStretchTransform.identity,
       1,
       null,
     )..layout(BoxConstraints.tight(const ui.Size(60, 48)));

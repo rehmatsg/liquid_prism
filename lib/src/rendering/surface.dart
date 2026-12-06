@@ -7,7 +7,6 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
-import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
@@ -258,7 +257,6 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     final geometry = presenceScope == null
         ? null
         : PrismPresenceGeometryScope.of(context);
-    final entering = geometry?.stretchFor(context.findRenderObject());
     final presence = presenceScope == null
         ? 1.0
         : presenceScope.progress.value.clamp(0.0, 1.0);
@@ -316,13 +314,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     final shader = _shader;
     final press = PrismPressFeedback.of(context);
     final held = PrismPressFeedback.stretchOf(context);
-    final pressStretch = entering == null
-        ? held
-        : PrismStretchTransform(
-            scaleX: held.scaleX * entering.scaleX,
-            scaleY: held.scaleY * entering.scaleY,
-            offset: held.offset + entering.offset,
-          );
+    final motion = geometry == null ? null : presenceScope?.progress;
     final inner = widget.child ?? const SizedBox.shrink();
 
     final content = PrismPressFeedback(
@@ -360,7 +352,9 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
                   recipe.kind == 1 &&
                   widget.role == PrismRole.surface,
               press: press,
-              stretch: pressStretch,
+              held: held,
+              geometry: geometry,
+              presence: motion,
               group: PrismGroupScope.of(context),
               pixelRatio: MediaQuery.devicePixelRatioOf(context),
               child: ClipPath(
@@ -407,17 +401,11 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     );
 
     return shader == null
-        ? Transform.translate(
-            offset: pressStretch.offset,
-            child: Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.diagonal3Values(
-                pressStretch.scaleX,
-                pressStretch.scaleY,
-                1,
-              ),
-              child: Opacity(opacity: recipe.presence, child: glass),
-            ),
+        ? PrismStretchBox(
+            held: held,
+            geometry: geometry,
+            presence: motion,
+            child: Opacity(opacity: recipe.presence, child: glass),
           )
         : glass;
   }
