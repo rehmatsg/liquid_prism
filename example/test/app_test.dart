@@ -8,6 +8,7 @@ import 'package:liquid_prism_example/app/app_settings.dart';
 import 'package:liquid_prism_example/app/shell.dart';
 import 'package:liquid_prism_example/features/chats/chat_list.dart';
 import 'package:liquid_prism_example/features/components/catalogue_tab.dart';
+import 'package:liquid_prism_example/features/settings/liquid_glass_page.dart';
 import 'package:liquid_prism_example/features/settings/settings_tab.dart';
 import 'package:liquid_prism_example/features/studio/lens_canvas.dart';
 
@@ -224,5 +225,20 @@ void main() {
       if (error is FlutterError) debugPrint(error.toStringDeep());
       expect(error, isNull, reason: label);
     }
+  });
+
+  testWidgets('the Liquid Glass page sets the glass tint from its slider', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester);
+    await openTab(tester, 'Settings');
+    await tapVisible(tester, find.text('Liquid Glass'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LiquidGlassPage), findsOneWidget);
+    expect(app.settings.glassTint, isNull);
+    await tester.tapAt(tester.getCenter(find.byType(PrismSlider)));
+    await tester.pumpAndSettle();
+    expect(app.settings.glassTint, .5);
+    expect(tester.takeException(), isNull);
   });
 }
