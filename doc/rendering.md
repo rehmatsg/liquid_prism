@@ -238,6 +238,13 @@ scope. Ordinary buttons and selected tabs retain their separately calibrated
 resting foreground; explicit foreground overrides remain literal, and prominent
 buttons default to white.
 
+With Reduce Transparency on, glass paints no backdrop or optical pass at all:
+each surface is its measured opaque fill, its exterior shadow and a hairline
+rim drawn on the canvas, selection pills and the sidebar are opaque fills, and
+edge blurs keep only their fades. Opaque chrome is therefore also the cheapest
+way to render it. Native values and the differences that remain are in
+[native accessibility display](../research/specs/native_accessibility_display.md).
+
 The shader does not reproduce Apple's complete compositor, backdrop-dependent
 appearance switching, or system blur preference. `materialBrightness` can select
 a body/pill appearance independently of the source palette. Custom optics bypass

@@ -28,6 +28,7 @@
 - Add per-widget overrides for the strings that had none: `PrismScaffold.overflowLabel`, `showSidebarLabel`, `hideSidebarLabel` and `refreshingAnnouncement`.
 - `PrismSearchField.placeholder`, `clearLabel` and `cancelLabel`, `PrismTextField.clearLabel` and `PrismBadge.semanticLabel` are now nullable, and null means the `PrismLocalizations` string. Passing a string works as before; only code that reads these fields as a non-null `String` needs a change.
 - The English clear actions now read "Clear" instead of "Clear search" and "Clear text", and the search cancel action reads "Cancel" instead of "Cancel search", matching Flutter's Cupertino wording so that they can be translated. Pass `clearLabel` or `cancelLabel`, or override them in a `PrismDefaultLocalizations` subclass, to keep the old wording.
+- **Visible change:** glass follows the iOS Reduce Transparency setting, as native does. While it is on, glass buttons, toolbars, the tab bar, and search and text fields render as an opaque fill (white in light appearance, a dark grey in dark) with a hairline rim and their usual shadow; prominent glass becomes its opaque tint; the tab bar and segmented selection pill becomes an opaque grey (black in dark); a navigation `PrismScrollEdge` becomes an opaque bar background with a hairline; the sidebar becomes opaque; and `PrismEdgeBlur` and `PrismScrollEdge.fade` keep their fades without blurring. None of them runs a backdrop pass. Switches, sliders and resting thumbs are unchanged, as natively. Add `PrismThemeData.reduceTransparency` to force either rendering; null follows the device. The values were measured on iOS 27.1 ([spec](research/specs/native_accessibility_display.md)).
 - Toolbar icons now default to the label color (black in light appearance, white in dark), as native bar buttons do, instead of the accent tint. Set `PrismToolbarStyle.foregroundColor`, the theme's `foregroundColor` or an item's `foregroundColor` to tint them.
 
 ## 1.3.0
@@ -334,8 +335,7 @@
   opacities) and the white face fill thins, so glass shows more of the
   backdrop; above it the face whitens and clear glass frosts. At the default
   glass looks as before. `LiquidPrismThemeData.glassTint` fixes the amount;
-  an explicit `blur` or `optics` keeps a plain frost. Reduce Transparency is
-  not applied to glass yet: no capture shows what it changes.
+  an explicit `blur` or `optics` keeps a plain frost.
 
 - Regular glass rims read on white as native ones do: a full-white band
   inside the dark line at the top and bottom. Regular glass now draws the

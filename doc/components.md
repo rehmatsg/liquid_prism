@@ -874,6 +874,9 @@ CupertinoApp(
 - `PrismSystemChrome.deviceGlassTintAmount` is the device's Liquid Glass
   setting (0–1, null where iOS has none). Glass follows it already; read it to
   match your own surfaces, or override it with `PrismThemeData.glassTint`.
+- `PrismSystemChrome.reduceTransparency` is the device's Reduce Transparency
+  setting, on every iOS version. Glass turns opaque while it is on; override
+  it with `PrismThemeData.reduceTransparency`.
 - A `PrismScaffold` inside a sheet lays out its own rail too.
 - To keep interactive content off a bent fold, read
   `MediaQuery.displayFeaturesOf(context)` for a feature in

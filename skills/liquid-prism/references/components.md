@@ -16,6 +16,9 @@ glass should differ from it. Preserve clear/regular native material defaults bef
 `glassTint: null` follows the device setting where supported; an explicit value
 fixes it for the subtree. An explicit blur or optical packet can override the
 material's adaptive frost, so inspect app themes before diagnosing the renderer.
+With iOS Reduce Transparency on (or `reduceTransparency: true` in the theme),
+glass renders as opaque fills with a hairline rim and no backdrop pass; opaque
+glass under a test or screenshot is that setting, not a renderer fault.
 
 Paint meaningful content behind glass. Stacked glass surfaces, opaque ancestors
 and clipping can change the result without a shader defect. Keep room for lifted
