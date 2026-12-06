@@ -80,6 +80,10 @@ final class PrismColors {
       ? const Color.from(alpha: .1, red: 1, green: 1, blue: 1)
       : const Color.from(alpha: .1, red: 0, green: 0, blue: 0);
 
+  /// Opaque separator color, also used for slider tick marks.
+  Color get opaqueSeparator =>
+      _dark ? const Color(0xFF38383A) : const Color(0xFFC6C6C8);
+
   /// Secondary label color.
   Color get secondaryLabel => _dark
       ? const Color.from(

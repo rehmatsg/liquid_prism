@@ -117,6 +117,7 @@ class SliderRow extends StatelessWidget {
     this.max = 1,
     this.divisions,
     this.format,
+    this.style,
   });
 
   /// The row title, also the slider's accessible name.
@@ -139,6 +140,9 @@ class SliderRow extends StatelessWidget {
 
   /// Formats the value shown beside the label.
   final String Function(double value)? format;
+
+  /// Visual overrides for the slider.
+  final PrismSliderStyle? style;
 
   @override
   Widget build(BuildContext context) {
@@ -185,6 +189,7 @@ class SliderRow extends StatelessWidget {
             semanticFormatterCallback: (value) =>
                 format?.call(value) ?? value.toStringAsFixed(2),
             onChanged: onChanged,
+            style: style,
           ),
         ],
       ),

@@ -131,6 +131,7 @@ extension PrismSliderStyleColors on PrismSliderStyle {
     activeColor: colors.maybe(activeColor),
     inactiveColor: colors.maybe(inactiveColor),
     thumbColor: colors.maybe(thumbColor),
+    tickColor: colors.maybe(tickColor),
   );
 }
 

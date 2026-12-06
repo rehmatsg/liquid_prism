@@ -107,6 +107,8 @@ switch, slider and segmented styles. Use `PrismLensStyle` from `primitives.dart`
 for lifted lens appearance. Keep slider growth independent from underlay
 minification, switch tap lift at its 220 ms default, continuous slider endpoint
 fill, velocity deformation and independent tab foreground refraction.
+A stepped `PrismSlider` draws no ticks, like native, until its style or the
+theme's `slider` style sets `showTicks: true`.
 
 Use `PrismVisibility` or `PrismVisibility.driven` for glass presence. Preserve interruption,
 Reduce Motion and input ownership. Do not transplant a button's press spring
