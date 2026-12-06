@@ -286,7 +286,7 @@ haptics flags. Scaffold titles resolve `navigationBarStyle` above theme
 | `PrismNavigationBarStyle.titleAlignment` | Automatic centers the inline title; explicit leading/trailing remain available |
 | `controlRowHeight`, `contentPadding`, `largeTitleExtent` | 44 for standard bars or 58 for the Duo title row / zero / measured typography |
 | `PrismScaffoldStyle.tabBarMargin`, `tabBarMaxWidth`, `tabBarAlignment` | Bottom 21 at the sides and bottom (native); explicit top/side 12 all around / 440 / center |
-| `bottomBarMargin`, `bottomBarMaxWidth`, `bottomBarAlignment` | Native bottom gap or 8 above tabs / unbounded / center |
+| `bottomBarMargin`, `bottomBarMaxWidth`, `bottomBarAlignment` | iOS: 28 from the bottom, 10 above the keyboard (native); 8 above tabs / unbounded / center |
 
 Alignment uses the dock's cross axis. Directional insets/alignment follow RTL.
 Explicit zero margins replace package gaps. Top/side docks and their body insets

@@ -518,9 +518,10 @@ void main() {
   });
 
   testWidgets(
-    'on iOS a bottom bar sits on the tab bar line, not above the inset',
+    'on iOS a bottom bar keeps the native 28-point gap, 10 above the keyboard',
     (tester) async {
       window(tester, phone);
+      addTearDown(tester.view.resetViewInsets);
       const bar = Key('bar');
       await tester.pumpWidget(
         const CupertinoApp(
@@ -530,8 +531,11 @@ void main() {
           ),
         ),
       );
+      expect(tester.getRect(find.byKey(bar)).bottom, 874 - 28);
 
-      expect(tester.getRect(find.byKey(bar)).bottom, 874 - 21);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 335);
+      await tester.pump();
+      expect(tester.getRect(find.byKey(bar)).bottom, 874 - 335 - 10);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );

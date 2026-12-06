@@ -245,6 +245,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   static const _minimumTop = 24.0;
   static const _sheetTop = 16.0;
   static const _tabBarMargin = 21.0;
+  static const _bottomBarGap = 28.0;
+  static const _bottomBarKeyboardGap = 10.0;
   static const _railGap = 12.0;
   static const _railEdge = 24.0;
   static const double _railStrip = _railGap + 48 + _railEdge;
@@ -792,10 +794,10 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     if (hasChild(_Slot.bottomBar)) {
       final margin = style.bottomBarMargin?.resolve(textDirection);
       final floor = keyboard > 0
-          ? keyboard + (margin?.bottom ?? 0)
+          ? keyboard + (margin?.bottom ?? (iOS ? _bottomBarKeyboardGap : 0))
           : covered.bottom > 0
           ? covered.bottom + (margin?.bottom ?? 8)
-          : margin?.bottom ?? (iOS ? _tabBarMargin : viewPadding.bottom);
+          : margin?.bottom ?? (iOS ? _bottomBarGap : viewPadding.bottom);
       final width = math.max<double>(
         0,
         contentRight - contentLeft - (margin?.horizontal ?? 0),

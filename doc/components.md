@@ -387,7 +387,8 @@ large title; and dismisses the keyboard on drag. `scrollController` hands the
 page its controller. Pinned `SliverPersistentHeader`s pin below the bar, and
 `SliverFillRemaining` fills the space between the insets, for empty and error
 states. `bottomBar` pins a bar above the home indicator, tab bar or keyboard;
-content under it takes a bottom scroll edge effect in the same glass group as
+on iOS it rests 28 points above the window's bottom edge and 10 above the
+keyboard, as native bottom toolbars and search fields do. Content under it takes a bottom scroll edge effect in the same glass group as
 the top one. That edge follows the bar's laid-out height, so a bar that
 collapses to nothing (a presence animation kept mounted) fades its edge out
 over its last `revealExtent` points (16 by default) and draws none at zero height. Like a Material `bottomNavigationBar`, it is offered the screen's
