@@ -16,21 +16,19 @@ Defaults follow measured native iOS Liquid Glass behavior. Keep widget call site
 </p>
 
 <p align="center">
-  <img src="assets/readme/iphone-chat-title.png" width="520" alt="A chat on iPhone with a glass title capsule under a contact avatar" />
+  <img src="assets/readme/iphone-chat-title.png" width="400" alt="A chat on iPhone with a glass title capsule under a contact avatar" />
+  &nbsp;&nbsp;
+  <img src="assets/readme/iphone-island-refresh.png" width="400" alt="A pull to refresh drop coming out of the Dynamic Island" />
 </p>
 
 <p align="center">
-  <img src="assets/readme/iphone-edge-blur.png" width="340" alt="A list whose rows blur and fade under the navigation bar and a floating button" />
+  <img src="assets/readme/iphone-edge-blur.png" width="400" alt="Chat messages blurring and fading as they scroll under the glass title" />
   &nbsp;&nbsp;
-  <img src="assets/readme/iphone-island-refresh.png" width="340" alt="A pull to refresh drop coming out of the Dynamic Island" />
+  <img src="assets/readme/duo-chat.png" width="400" alt="The same chat on a folded iPhone Duo, with its controls in the side rail" />
 </p>
 
 <p align="center">
   <img src="assets/readme/hero-morph.jpg" alt="Pairs of glass icon buttons merging into one shape as they move together" />
-</p>
-
-<p align="center">
-  <img src="assets/readme/duo-chat.png" width="520" alt="The same chat on a folded iPhone Duo, with its controls in the side rail" />
 </p>
 
 ---

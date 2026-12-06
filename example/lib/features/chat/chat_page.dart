@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/primitives.dart';
 
 import 'package:liquid_prism_example/app/app_scope.dart';
 import 'package:liquid_prism_example/data/models.dart';
@@ -142,6 +143,7 @@ class _ChatPageState extends State<ChatPage> {
     final split = layout.verticalHinge != null;
     final inline = media.size.height < 460;
     final horizontalFold = layout.horizontalHinge;
+    final rail = PrismSystemChrome.of(context)?.hasVerticalBar ?? false;
     final keyboard = media.viewInsets.bottom;
     final floor = media.size.height - (keyboard > 0 ? keyboard : 21);
     final liftOverFold =
@@ -150,7 +152,7 @@ class _ChatPageState extends State<ChatPage> {
         floor - horizontalFold.bottom < 72;
     final bottomMargin = liftOverFold
         ? floor - horizontalFold.top + Space.floating + (keyboard > 0 ? 0 : 21)
-        : keyboard > 0
+        : keyboard > 0 || rail
         ? Space.floating
         : null;
     final avatar = ContactAvatar(contact: contact, size: inline ? 22 : 54);

@@ -58,7 +58,7 @@ const _duo = _Device(
 );
 
 const _heroSize = Size(1280, 720);
-const _heroRatio = 3.0;
+var _heroRatio = 3.0;
 
 final _device = ValueNotifier<_Device>(_pro);
 final _stage = ValueNotifier<Widget?>(null);
@@ -68,6 +68,8 @@ late final Directory _out;
 
 const _codec = StandardMethodCodec();
 const _chrome = 'liquid_prism/system_chrome';
+const _display = 'liquid_prism/display';
+final _hdr = Platform.environment['README_SHOTS_HDR'] == '1';
 
 class _Binding extends WidgetsFlutterBinding {
   @override
@@ -93,6 +95,18 @@ class _Messenger implements BinaryMessenger {
     }
     if (channel == _chrome) {
       scheduleMicrotask(_report);
+      return Future.value(_codec.encodeSuccessEnvelope(null));
+    }
+    if (channel == _display) {
+      if (_hdr) {
+        scheduleMicrotask(
+          () => ServicesBinding.instance.channelBuffers.push(
+            _display,
+            _codec.encodeSuccessEnvelope(1.3),
+            (_) {},
+          ),
+        );
+      }
       return Future.value(_codec.encodeSuccessEnvelope(null));
     }
     if (channel.startsWith('liquid_prism')) return Future.value();
@@ -125,7 +139,7 @@ Future<void> main() async {
   await Prism.initialize();
   _out = Directory(
     Platform.environment['README_SHOTS_OUT'] ??
-        '${Directory.systemTemp.path}/readme_shots',
+        '${Directory.systemTemp.parent.path}/Documents/readme_shots',
   )..createSync(recursive: true);
   stdout.writeln('SHOTS_OUT ${_out.path}');
   stdout.writeln('SHOTS_SHADERS ${Prism.isShaderSupported}');
@@ -460,10 +474,68 @@ Future<void> _shot(String name) async {
   final ratio = _stage.value == null ? _device.value.ratio : _heroRatio;
   final image = await boundary.toImage(pixelRatio: ratio);
   final png = await image.toByteData(format: ui.ImageByteFormat.png);
-  image.dispose();
   File('${_out.path}/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+  if (_hdr) {
+    final linear = await image.toByteData(
+      format: ui.ImageByteFormat.rawExtendedRgba128,
+    );
+    final floats = linear!.buffer.asFloat32List();
+    var peak = 0.0;
+    for (final value in floats) {
+      if (value > peak) peak = value;
+    }
+    File(
+      '${_out.path}/$name.f32',
+    ).writeAsBytesSync(linear.buffer.asUint8List());
+    stdout.writeln('SHOTS_HDR $name peak=$peak');
+  }
+  image.dispose();
   stdout.writeln('SHOTS_SHOT $name ${image.width}x${image.height}');
 }
+
+Future<void> _tick() async {
+  await Future<void>.delayed(const Duration(milliseconds: 1));
+  _clock += const Duration(microseconds: 16667);
+  SchedulerBinding.instance
+    ..handleBeginFrame(_clock)
+    ..handleDrawFrame();
+}
+
+/// Renders [frames] frames at 60 per second into one raw RGBA file.
+Future<void> _record(
+  String name,
+  int frames,
+  double ratio,
+  FutureOr<void> Function(int frame) onFrame,
+) async {
+  final file = File('${_out.path}/$name.rgba');
+  final sink = file.openSync(mode: FileMode.write);
+  final boundary =
+      _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  var size = Size.zero;
+  for (var frame = 0; frame < frames; frame++) {
+    await onFrame(frame);
+    await _tick();
+    final image = await boundary.toImage(pixelRatio: ratio);
+    final bytes = await image.toByteData();
+    size = Size(image.width.toDouble(), image.height.toDouble());
+    image.dispose();
+    sink.writeFromSync(bytes!.buffer.asUint8List());
+  }
+  sink.closeSync();
+  stdout.writeln(
+    'SHOTS_VIDEO $name $frames ${size.width.round()}x${size.height.round()} '
+    '${file.path}',
+  );
+}
+
+double _bounce(double seconds, double period, double range) {
+  final phase = seconds / (period / 2) % 2;
+  return range * (phase <= 1 ? phase : 2 - phase);
+}
+
+final _time = ValueNotifier<double>(0);
+Completer<void> _refreshed = Completer<void>();
 
 const _white = Color(0xFFFFFFFF);
 
@@ -504,9 +576,7 @@ class _Inbox extends StatelessWidget {
           onPressed: () {},
         ),
       ],
-      onRefresh: () async {
-        await Future<void>.delayed(const Duration(seconds: 30));
-      },
+      onRefresh: () => _refreshed.future,
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -581,13 +651,18 @@ class _Inbox extends StatelessWidget {
   }
 }
 
-Widget _wallpaper(ImageProvider image, Widget child) => Stack(
-  fit: StackFit.expand,
-  children: [
-    Image(image: image, fit: BoxFit.cover, filterQuality: FilterQuality.high),
-    Center(child: child),
-  ],
-);
+Widget _wallpaper(ImageProvider image, Widget child, {bool fill = false}) =>
+    Stack(
+      fit: StackFit.expand,
+      children: [
+        Image(
+          image: image,
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.high,
+        ),
+        if (fill) child else Center(child: child),
+      ],
+    );
 
 Widget _droplet() {
   const optics = PrismOptics(
@@ -607,16 +682,23 @@ Widget _droplet() {
     shape: PrismShape.circle,
     child: SizedBox.square(dimension: size),
   );
-  return SizedBox(
-    width: 760,
-    height: 520,
-    child: PrismGroup(
+  return ValueListenableBuilder<double>(
+    valueListenable: _time,
+    builder: (context, seconds, _) => PrismGroup(
       spacing: 46,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Positioned(left: 150, top: 60, child: drop(400)),
-          Positioned(left: 500, top: 300, child: drop(150)),
+          Positioned(
+            left: _bounce(seconds + 2.1, 6, _heroSize.width - 400),
+            top: _bounce(seconds + .9, 4, _heroSize.height - 400),
+            child: drop(400),
+          ),
+          Positioned(
+            left: _bounce(seconds + 7.3, 12, _heroSize.width - 150),
+            top: _bounce(seconds + 2.6, 4, _heroSize.height - 150),
+            child: drop(150),
+          ),
         ],
       ),
     ),
@@ -663,9 +745,25 @@ final Map<String, Future<void> Function()> _scenes = {
     _stage.value = _wallpaper(
       FileImage(File(Platform.environment['README_SHOTS_GOLDEN_GATE']!)),
       _droplet(),
+      fill: true,
     );
     await _wait(2500);
     await _shot('hero-lens');
+  },
+  'hero-lens-video': () async {
+    _heroRatio = 2;
+    _stage.value = _wallpaper(
+      FileImage(File(Platform.environment['README_SHOTS_GOLDEN_GATE']!)),
+      _droplet(),
+      fill: true,
+    );
+    await _wait(2500);
+    await _record(
+      'hero-lens-video',
+      720,
+      _heroRatio,
+      (frame) => _time.value = frame / 60,
+    );
   },
   'hero-morph': () async {
     _stage.value = _wallpaper(
@@ -678,8 +776,49 @@ final Map<String, Future<void> Function()> _scenes = {
   'pro-chat': () async {
     await _use(_pro);
     await _tab(AppTab.chats);
-    await _openChat('maya');
+    await _openChat('leo');
     await _shot('pro-chat');
+  },
+  'pro-chat-edge': () async {
+    await _use(_pro);
+    await _tab(AppTab.chats);
+    await _openChat('maya');
+    await _shot('pro-chat-edge');
+  },
+  'pro-refresh-video': () async {
+    await _use(_pro);
+    _refreshed = Completer<void>();
+    await _push((_) => const _Inbox());
+    const from = Offset(200, 420);
+    final id = _pointer++;
+    await _record('pro-refresh-video', 330, 3, (frame) {
+      if (frame == 30) {
+        GestureBinding.instance.handlePointerEvent(
+          PointerDownEvent(pointer: id, position: from, timeStamp: _clock),
+        );
+      } else if (frame > 30 && frame <= 100) {
+        final t = Curves.easeOutCubic.transform((frame - 30) / 70);
+        final before = Curves.easeOutCubic.transform((frame - 31) / 70);
+        GestureBinding.instance.handlePointerEvent(
+          PointerMoveEvent(
+            pointer: id,
+            position: from + Offset(0, 170 * t),
+            delta: Offset(0, 170 * (t - before)),
+            timeStamp: _clock,
+          ),
+        );
+      } else if (frame == 120) {
+        GestureBinding.instance.handlePointerEvent(
+          PointerUpEvent(
+            pointer: id,
+            position: from + const Offset(0, 170),
+            timeStamp: _clock,
+          ),
+        );
+      } else if (frame == 240) {
+        _refreshed.complete();
+      }
+    });
   },
   'pro-chats': () async {
     await _use(_pro);
