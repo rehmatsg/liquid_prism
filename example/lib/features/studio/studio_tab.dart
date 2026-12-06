@@ -16,7 +16,20 @@ import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 TabPage studioTab(BuildContext context) {
   final studio = AppScope.of(context).studio;
   return TabPage(
-    title: 'Studio',
+    title: PrismSegmentedControl<StudioMode>(
+      label: 'Studio playground',
+      selectedValue: studio.mode,
+      onValueChanged: (mode) => studio.mode = mode,
+      style: const PrismSegmentedStyle(
+        variant: PrismSegmentedVariant.glass,
+        sizing: PrismSegmentedSizing.fitLabels,
+      ),
+      children: const {
+        StudioMode.lens: Text('Lens'),
+        StudioMode.motion: Text('Motion'),
+        StudioMode.merge: Text('Merge'),
+      },
+    ),
     largeTitle: false,
     scrollEdge: false,
     toolbar: [
@@ -42,56 +55,20 @@ TabPage studioTab(BuildContext context) {
               ],
             ),
           ),
-          if (studio.mode == StudioMode.lens)
-            PrismToolbarItem.menu(
-              key: const ValueKey('studio-presets'),
-              icon: const Icon(CupertinoIcons.wand_stars),
-              label: 'Presets',
-              menu: PrismMenu(
-                title: 'Presets',
-                children: [
-                  for (final preset in lensPresets)
-                    PrismMenuAction<String>(
-                      id: 'preset-${preset.name}',
-                      title: preset.name,
-                      value: preset.name,
-                      state: studio.optics == preset.optics
-                          ? PrismMenuElementState.on
-                          : PrismMenuElementState.off,
-                      onSelected: () => studio.apply(preset),
-                    ),
-                ],
-              ),
-            ),
         ],
       ),
-      if (studio.mode == StudioMode.lens)
-        PrismToolbarGroup(
-          items: [
-            PrismToolbarItem(
-              key: const ValueKey('studio-reset-bar'),
-              icon: const Icon(CupertinoIcons.arrow_counterclockwise),
-              label: 'Reset lens',
-              onPressed: studio.reset,
-            ),
-          ],
-        ),
     ],
     body: StudioPage(studio: studio),
   );
 }
 
-/// The canvas filling the body, with the control panel floating over it:
-/// along the bottom on a phone, beside the canvas on a wide window.
+/// The full-bleed canvas and the controls anchored within its safe pane.
 class StudioPage extends StatelessWidget {
   /// Creates the page.
   const new({super.key, required this.studio});
 
   /// The lens and wallpaper state.
   final StudioModel studio;
-
-  /// Windows at least this wide put the panel at the side.
-  static const double sidePanelBreakpoint = 700;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -103,77 +80,47 @@ class StudioPage extends StatelessWidget {
           final size = constraints.biggest;
           final pane = showcasePane(context, size, insets, trailingOnTie: true);
           final fold = showcaseFold(context, Axis.horizontal);
-          final side = pane.width >= sidePanelBreakpoint;
           final bottomPane = fold != null && pane.bottom - fold.bottom >= 100;
           final dockTop = bottomPane && fold.bottom > pane.top
               ? fold.bottom
               : pane.top;
-          final available = pane.bottom - dockTop;
-          final dockWidth = side ? 340.0 : 520.0;
-          final selectorTop = pane.top + Space.s;
-          final stageTop = selectorTop + Space.tap + Space.l;
+          final stageTop = pane.top + Space.s;
           final stageBottom = bottomPane && fold.top > stageTop
               ? fold.top
               : pane.bottom;
+          final lensMode = studio.mode == StudioMode.lens;
 
           return Stack(
             children: [
               Positioned.fill(
-                child: studio.mode == StudioMode.lens
-                    ? LensCanvas(studio: studio)
+                child: lensMode
+                    ? LensCanvas(studio: studio, pane: pane)
                     : WallpaperView(wallpaper: wallpapers[studio.wallpaper]),
               ),
-              if (studio.mode == StudioMode.lens)
-                Positioned(
-                  left: pane.left + Space.s,
-                  right: size.width - pane.right + Space.s,
-                  bottom: size.height - pane.bottom + Space.s,
-                  child: Align(
-                    alignment: side
-                        ? AlignmentDirectional.centerEnd
-                        : Alignment.center,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: dockWidth),
-                      child: ControlPanel(
-                        studio: studio,
-                        maxHeight: side
-                            ? available - Space.l
-                            : available * (bottomPane ? .90 : .60),
-                      ),
-                    ),
-                  ),
-                )
-              else
-                Positioned(
-                  left: pane.left + Space.s,
-                  right: size.width - pane.right + Space.s,
-                  top: stageTop,
-                  bottom: size.height - pane.bottom + Space.s,
-                  child: StudioPlayground(
-                    key: ValueKey(studio.mode),
-                    mode: studio.mode,
-                    previewHeight: bottomPane ? stageBottom - stageTop : null,
-                    controlsTop: bottomPane ? dockTop - stageTop : null,
-                  ),
-                ),
               Positioned(
                 left: pane.left + Space.s,
                 right: size.width - pane.right + Space.s,
-                top: selectorTop,
-                child: Center(
-                  child: PrismSegmentedControl<StudioMode>(
-                    label: 'Studio playground',
-                    selectedValue: studio.mode,
-                    onValueChanged: (mode) => studio.mode = mode,
-                    style: const PrismSegmentedStyle(
-                      variant: PrismSegmentedVariant.glass,
-                      sizing: PrismSegmentedSizing.fitLabels,
-                    ),
-                    children: const {
-                      StudioMode.lens: Text('Lens'),
-                      StudioMode.motion: Text('Motion'),
-                      StudioMode.merge: Text('Merge'),
-                    },
+                top: lensMode ? null : stageTop,
+                bottom: size.height - pane.bottom + Space.s,
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 380),
+                    child: lensMode
+                        ? ControlPanel(
+                            studio: studio,
+                            maxHeight:
+                                (pane.bottom - dockTop) *
+                                (bottomPane ? .90 : .60),
+                          )
+                        : StudioPlayground(
+                            key: ValueKey(studio.mode),
+                            mode: studio.mode,
+                            previewHeight: bottomPane
+                                ? stageBottom - stageTop
+                                : null,
+                            controlsTop: bottomPane ? dockTop - stageTop : null,
+                          ),
                   ),
                 ),
               ),

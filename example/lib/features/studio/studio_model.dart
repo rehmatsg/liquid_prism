@@ -112,8 +112,7 @@ class StudioModel extends ChangeNotifier {
   /// The largest lens size.
   static const double maxSize = 360;
 
-  /// Changes whenever a choice shown in the bar's menus changes: the
-  /// wallpaper or a preset. Dragging and slider changes leave it alone.
+  /// Updates the mode switcher and wallpaper menu in the navigation bar.
   final ValueNotifier<int> choices = ValueNotifier(0);
 
   /// The selected experiment.
@@ -202,7 +201,6 @@ class StudioModel extends ChangeNotifier {
       _optics = preset.optics;
       _shape = preset.shape;
     });
-    choices.value++;
   }
 
   /// Restores the lens, optics and wallpaper to where the Studio started.

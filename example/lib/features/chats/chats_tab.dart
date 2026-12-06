@@ -20,7 +20,7 @@ void openConversation(BuildContext context, Conversation conversation) {
 TabPage chatsTab(BuildContext context, ScrollController controller) {
   final chats = AppScope.of(context).chats;
   return TabPage(
-    title: 'Chats',
+    title: const Text('Chats'),
     onRefresh: chats.refresh,
     toolbar: [
       PrismToolbarGroup(

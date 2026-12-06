@@ -80,7 +80,9 @@ void main() {
   });
 
   testWidgets('a wide window lists the tabs in a sidebar', (tester) async {
-    await pumpApp(tester, size: const Size(1180, 820));
+    final app = await pumpApp(tester, size: const Size(1180, 820));
+    app.settings.sidebar = true;
+    await settle(tester);
     expect(find.byType(ChatList), findsOneWidget);
     await openTab(tester, 'Components');
     expect(find.byType(CatalogueList), findsOneWidget);
@@ -91,6 +93,8 @@ void main() {
     tester,
   ) async {
     final app = await pumpApp(tester, size: const Size(1180, 820));
+    app.settings.sidebar = true;
+    await settle(tester);
     await openTab(tester, 'Settings');
     expect(find.byKey(Shell.tabBarKey), findsNothing);
     await tapVisible(
@@ -117,6 +121,24 @@ void main() {
     final search = tester.getRect(find.byType(PrismSearchField).first);
     expect(search.right, lessThanOrEqualTo(466 - 84));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('landscape Settings uses the pane beside the rail', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      size: const Size(951, 669),
+      padding: const EdgeInsets.only(right: 84, bottom: 34),
+    );
+    await openTab(tester, 'Settings');
+
+    expect(find.byKey(Shell.tabBarKey), findsOneWidget);
+    expect(find.bySemanticsLabel('Show sidebar'), findsNothing);
+    expect(find.bySemanticsLabel('Hide sidebar'), findsNothing);
+    final section = tester.getRect(find.byType(PrismFormSection).first);
+    expect(section.left, 0);
+    expect(section.right, 951 - 84);
   });
 
   testWidgets('a half-open fold keeps the page column off the hinge', (

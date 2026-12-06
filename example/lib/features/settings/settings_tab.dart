@@ -15,7 +15,7 @@ import 'package:liquid_prism_example/shared/symbol_tile.dart';
 /// The Settings tab.
 TabPage settingsTab(BuildContext context, ScrollController controller) =>
     TabPage(
-      title: 'Settings',
+      title: const Text('Settings'),
       body: SettingsPage(controller: controller),
     );
 

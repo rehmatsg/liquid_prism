@@ -47,7 +47,7 @@ class AppSettings extends ChangeNotifier {
   double? _glassTint;
   TabLabels _tabLabels = TabLabels.automatic;
   bool _reduceMotion = false;
-  bool _sidebar = true;
+  bool _sidebar = false;
   bool _verticalBars = true;
 
   /// Light, dark, or following the device.
@@ -124,7 +124,7 @@ class AppSettings extends ChangeNotifier {
     _glassTint = null;
     _tabLabels = TabLabels.automatic;
     _reduceMotion = false;
-    _sidebar = true;
+    _sidebar = false;
   });
 
   void _update(VoidCallback change) {

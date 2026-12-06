@@ -44,59 +44,53 @@ class _StudioPlaygroundState extends State<StudioPlayground> {
   Widget build(BuildContext context) {
     final preview = _merging ? _mergePreview() : _motionPreview();
     final colors = PrismColors.of(context);
-    final controls = Center(
-      heightFactor: 1,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: PrismSurface(
-          shape: const PrismShape.rect(cornerRadius: 26),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(vertical: Space.s),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Space.l,
-                    Space.xs,
-                    Space.l,
-                    Space.s,
-                  ),
-                  child: Text(
-                    _merging
-                        ? 'Drag the right lens or adjust the gap.'
-                        : 'Tap the glass control to show or hide the lenses.',
-                    style: AppText.subheadline.copyWith(color: colors.label),
-                  ),
-                ),
-                if (_merging) ...[
-                  SliderRow(
-                    label: 'Gap',
-                    value: _separation,
-                    format: (value) => '${(value * 100).round()}%',
-                    onChanged: (value) => setState(() => _separation = value),
-                  ),
-                  SliderRow(
-                    label: 'Merge Distance',
-                    value: _mergeSpacing,
-                    max: 64,
-                    format: (value) => '${value.round()} pt',
-                    onChanged: (value) => setState(() => _mergeSpacing = value),
-                  ),
-                ] else
-                  ChoiceRow<PrismTransition>(
-                    label: 'Transition',
-                    value: _transition,
-                    options: const {
-                      PrismTransition.matchedGeometry: 'Matched',
-                      PrismTransition.materialize: 'Materialize',
-                    },
-                    onChanged: (value) => setState(() => _transition = value),
-                  ),
-              ],
+    final controls = PrismSurface(
+      shape: const PrismShape.rect(cornerRadius: 26),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: Space.s),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.l,
+                Space.xs,
+                Space.l,
+                Space.s,
+              ),
+              child: Text(
+                _merging
+                    ? 'Drag the right lens or adjust the gap.'
+                    : 'Tap the glass control to show or hide the lenses.',
+                style: AppText.subheadline.copyWith(color: colors.label),
+              ),
             ),
-          ),
+            if (_merging) ...[
+              SliderRow(
+                label: 'Gap',
+                value: _separation,
+                format: (value) => '${(value * 100).round()}%',
+                onChanged: (value) => setState(() => _separation = value),
+              ),
+              SliderRow(
+                label: 'Merge Distance',
+                value: _mergeSpacing,
+                max: 64,
+                format: (value) => '${value.round()} pt',
+                onChanged: (value) => setState(() => _mergeSpacing = value),
+              ),
+            ] else
+              ChoiceRow<PrismTransition>(
+                label: 'Transition',
+                value: _transition,
+                options: const {
+                  PrismTransition.matchedGeometry: 'Matched',
+                  PrismTransition.materialize: 'Materialize',
+                },
+                onChanged: (value) => setState(() => _transition = value),
+              ),
+          ],
         ),
       ),
     );

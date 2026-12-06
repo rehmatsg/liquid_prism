@@ -13,7 +13,7 @@ import 'package:liquid_prism_example/shared/symbol_tile.dart';
 /// The Components tab: every public component, searchable.
 TabPage catalogueTab(BuildContext context, ScrollController controller) =>
     TabPage(
-      title: 'Components',
+      title: const Text('Components'),
       body: CatalogueList(controller: controller),
     );
 

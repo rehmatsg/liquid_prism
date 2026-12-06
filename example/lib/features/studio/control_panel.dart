@@ -114,7 +114,10 @@ class _ControlPanelState extends State<ControlPanel>
                         child: Align(
                           alignment: Alignment.topCenter,
                           heightFactor: hidden ? 0 : progress,
-                          child: SizedBox(height: settingsHeight, child: child),
+                          child: SizedBox(
+                            height: settingsHeight,
+                            child: Opacity(opacity: progress, child: child),
+                          ),
                         ),
                       ),
                     ),

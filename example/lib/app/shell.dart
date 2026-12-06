@@ -8,6 +8,7 @@ import 'package:liquid_prism_example/features/components/catalogue_tab.dart';
 import 'package:liquid_prism_example/features/settings/settings_tab.dart';
 import 'package:liquid_prism_example/features/studio/studio_tab.dart';
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/fold_layout.dart';
 
 /// The app's top-level destinations.
 enum AppTab {
@@ -114,16 +115,47 @@ class _ShellState extends State<Shell> {
       ]),
       builder: (context, _) {
         final page = _page(context);
+        final studio = _tab == AppTab.studio;
+        final fold = studio ? showcaseFold(context, Axis.vertical) : null;
+        final media = MediaQuery.of(context);
+        final pane = fold == null
+            ? null
+            : showcasePane(
+                context,
+                media.size,
+                media.padding,
+                trailingOnTie: true,
+              );
         return PrismScaffold(
           backgroundColor: _tab == AppTab.chats
               ? colors.background
               : colors.groupedBackground,
-          title: Text(page.title),
-          largeTitle: page.largeTitle ? Text(page.title) : null,
+          title: page.title,
+          largeTitle: page.largeTitle ? page.title : null,
+          navigationBarStyle: studio
+              ? PrismNavigationBarStyle(
+                  titleDisplayMode: PrismTitleDisplayMode.inline,
+                  titleAlignment: PrismTitleAlignment.center,
+                  minimizationBehavior: PrismMinimizationBehavior.never,
+                  contentPadding: pane == null
+                      ? null
+                      : EdgeInsets.only(
+                          left: pane.left - media.padding.left,
+                          right:
+                              media.size.width -
+                              media.padding.right -
+                              pane.right,
+                        ),
+                )
+              : const PrismNavigationBarStyle(
+                  titleAlignment: PrismTitleAlignment.leading,
+                  largeTitleAlignment: PrismTitleAlignment.leading,
+                  gutter: Space.page,
+                ),
           toolbar: page.toolbar,
           onRefresh: page.onRefresh,
           scrollEdge: page.scrollEdge,
-          scrollController: _tab == AppTab.studio ? null : _scroll[_tab],
+          scrollController: studio ? null : _scroll[_tab],
           tabBarPlacement: scope.settings.sidebar
               ? PrismTabBarPlacement.sidebar
               : PrismTabBarPlacement.automatic,

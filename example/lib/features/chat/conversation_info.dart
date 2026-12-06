@@ -26,6 +26,7 @@ class ConversationInfo extends StatelessWidget {
     return ListenableBuilder(
       listenable: chats,
       builder: (context, _) => PageScrollView(
+        maxWidth: Space.readable,
         slivers: [
           SliverToBoxAdapter(
             child: Padding(

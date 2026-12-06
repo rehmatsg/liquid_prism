@@ -15,7 +15,7 @@ class TabPage {
   });
 
   /// The title in the bar.
-  final String title;
+  final Widget title;
 
   /// The tab's content; a scroll view pads itself by `MediaQuery.padding`.
   final Widget body;

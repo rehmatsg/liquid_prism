@@ -94,6 +94,13 @@ void main() {
     expect(find.byKey(const ValueKey('studio-size')), findsOneWidget);
 
     await tester.tap(find.byKey(ControlPanel.toggleKey));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 75));
+    final fade = find.ancestor(
+      of: find.text('Lens Settings'),
+      matching: find.byType(Opacity),
+    );
+    expect(tester.widget<Opacity>(fade.first).opacity, inExclusiveRange(0, 1));
     await settle(tester);
     expect(tester.getSize(_panel).height, closeTo(collapsed, 1));
     expect(tester.getCenter(toggle), anchor);
@@ -214,22 +221,55 @@ void main() {
       await tester.tap(find.byKey(ControlPanel.toggleKey));
       await settle(tester);
       expect(tester.getRect(_panel).overlaps(fold), isFalse);
+      final selector = find.byType(PrismSegmentedControl<StudioMode>);
+      expect(tester.getRect(selector).overlaps(fold), isFalse);
       await tester.tap(find.byKey(ControlPanel.toggleKey));
       await settle(tester);
       expect(tester.takeException(), isNull);
     }
   });
 
-  testWidgets('a wide window puts the panel beside the canvas', (tester) async {
-    await pumpApp(tester, size: const Size(1180, 820));
+  testWidgets('the Studio switcher holds its place beside the rail', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      size: const Size(951, 669),
+      padding: const EdgeInsets.only(right: 84, bottom: 34),
+    );
     await openTab(tester, 'Studio');
     await tester.tap(find.byKey(ControlPanel.toggleKey));
     await settle(tester);
-    final canvas = tester.getRect(_canvas);
+    final selector = find.byType(PrismSegmentedControl<StudioMode>);
+    final titleFrame = tester.getRect(selector);
     final panel = tester.getRect(_panel);
-    expect(canvas.width, greaterThan(1000));
-    expect(panel.right, lessThanOrEqualTo(canvas.right));
-    expect(panel.width, lessThan(400));
+    expect(titleFrame.center.dx, (951 - 84) / 2);
+    expect(panel.center.dx, titleFrame.center.dx);
+    expect(tester.getCenter(_lens).dx, titleFrame.center.dx);
+
+    final settings = find.byKey(const PageStorageKey('studio-lens-settings'));
+    await tester.dragFrom(
+      tester.getTopLeft(settings) + const Offset(8, 150),
+      const Offset(0, -130),
+    );
+    await settle(tester);
+    final scroll = find.descendant(
+      of: settings,
+      matching: find.byType(Scrollable),
+    );
+    expect(
+      tester.state<ScrollableState>(scroll.first).position.pixels,
+      greaterThan(0),
+    );
+    expect(tester.getRect(selector), titleFrame);
+
+    for (final label in ['Motion', 'Merge', 'Lens']) {
+      await tester.tap(
+        find.descendant(of: selector, matching: find.text(label)),
+      );
+      await settle(tester);
+      expect(tester.getRect(selector), titleFrame);
+    }
     expect(tester.takeException(), isNull);
   });
 }
