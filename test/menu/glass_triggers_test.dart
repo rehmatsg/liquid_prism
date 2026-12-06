@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/menu/menu_engine.dart';
@@ -254,6 +255,7 @@ void main() {
             isEnabled: true,
             hasSelectedState: true,
             hasTapAction: true,
+            customActions: const [],
           ),
         );
         semantics.dispose();
@@ -301,6 +303,114 @@ void main() {
         expect(actionCalls, 0);
         expect(reported, 0);
         expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('primary action', () {
+    var primaryCalls = 0;
+    final triggers = <String, Widget Function({bool enabled})>{
+      'button': ({enabled = true}) => PrismButton.menu(
+        menu: menu,
+        label: 'Compose',
+        enabled: enabled,
+        primaryAction: () => primaryCalls++,
+        child: const Text('Compose'),
+      ),
+      'toolbar item': ({enabled = true}) => PrismToolbar.group(
+        items: [
+          PrismToolbarItem.menu(
+            icon: const Icon(CupertinoIcons.square_pencil),
+            label: 'Compose',
+            menu: menu,
+            enabled: enabled,
+            primaryAction: () => primaryCalls++,
+          ),
+        ],
+      ),
+    };
+    const showMenu = CustomSemanticsAction(label: 'Show menu');
+    setUp(() => primaryCalls = 0);
+
+    for (final MapEntry(key: name, value: build) in triggers.entries) {
+      testWidgets('$name runs it on tap and opens the menu on long press', (
+        tester,
+      ) async {
+        final events = <PrismHapticEvent>[];
+        await tester.pumpWidget(
+          app(
+            PrismTheme(
+              data: PrismThemeData(
+                haptics: PrismHaptics((_, event) => events.add(event)),
+              ),
+              child: build(),
+            ),
+          ),
+        );
+        await tester.tap(find.bySemanticsLabel('Compose'));
+        await tester.pump();
+        expect(primaryCalls, 1);
+        expect(platform.shows, isEmpty);
+
+        await tester.longPress(find.bySemanticsLabel('Compose'));
+        await tester.pump();
+        expect(primaryCalls, 1);
+        expect(platform.shows, hasLength(1));
+        expect(platform.shows.single.anchor['type'], 'rect');
+        expect(events.map((event) => event.kind), [PrismHapticKind.longPress]);
+      });
+
+      testWidgets('$name exposes the tap and a show-menu action', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        await tester.pumpWidget(app(build()));
+        final node = tester.getSemantics(find.bySemanticsLabel('Compose'));
+        expect(
+          node,
+          matchesSemantics(
+            label: 'Compose',
+            textDirection: TextDirection.ltr,
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: true,
+            hasSelectedState: true,
+            hasTapAction: true,
+            hasLongPressAction: true,
+            customActions: const [showMenu],
+          ),
+        );
+        node.owner!.performAction(
+          node.id,
+          SemanticsAction.customAction,
+          CustomSemanticsAction.getIdentifier(showMenu),
+        );
+        await tester.pump();
+        expect(platform.shows, hasLength(1));
+        expect(primaryCalls, 0);
+        semantics.dispose();
+      });
+
+      testWidgets('$name offers no show-menu action while disabled', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        await tester.pumpWidget(app(build(enabled: false)));
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Compose')),
+          matchesSemantics(
+            label: 'Compose',
+            textDirection: TextDirection.ltr,
+            isButton: true,
+            hasEnabledState: true,
+            hasSelectedState: true,
+          ),
+        );
+        await tester.longPress(find.bySemanticsLabel('Compose'));
+        await tester.pump();
+        expect(platform.shows, isEmpty);
+        expect(primaryCalls, 0);
+        semantics.dispose();
       });
     }
   });

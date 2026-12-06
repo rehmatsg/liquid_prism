@@ -55,8 +55,8 @@ PrismTheme(
 )
 ```
 
-On a prominent button, a local `PrismButtonStyle.tintColor` wins over
-`destructive`, and `destructive` wins over a tint set in the theme.
+On a prominent button, a local `PrismButtonStyle.tintColor` wins over the
+destructive role, and the destructive role wins over a tint set in the theme.
 
 ## Surfaces
 
@@ -163,7 +163,7 @@ PrismButton(
   label: 'Delete',
   style: const PrismButtonStyle(size: PrismControlSize.small),
   icon: const Icon(CupertinoIcons.trash),
-  destructive: true,
+  role: PrismButtonRole.destructive,
   autoLoading: true,
   onPressed: deleteDraft,
 )
@@ -172,22 +172,48 @@ PrismButton(
 The icon constructor defaults to a circle and a 48-point minimum extent.
 Style overrides include typography, icon size, material, optics, blur, shape,
 padding, foreground and motion belong in `PrismButtonStyle`. The retained
-`variant` and `size` widget shortcuts override their style fields. Prominent
-buttons default to white text and use a neutral material tint while disabled.
+`variant` and `size` widget shortcuts override their style fields. Regular
+glass buttons default to the label color (black in light, white in dark), as
+native glass buttons do; set `PrismButtonStyle.foregroundColor` for accent text.
+Prominent buttons default to white text and use a neutral material tint while
+disabled.
 Null callbacks and `enabled: false` disable every activation path.
 `isLoading`, or `autoLoading` while the future `onPressed` returns is pending,
 swaps the content for an activity indicator in the same space and ignores
 activation while keeping its colors, focus and enabled semantics;
 `PrismButtonStyle.loadingIndicator` replaces the built-in indicator. Without either, async callbacks can
-overlap. `destructive` draws the system red as a regular button's foreground
-and a prominent button's tint, over a component theme's foreground (the
-local style's `foregroundColor` still wins); style `tintColor` tints the glass directly. `icon`
+overlap. `role` says what the action does, as SwiftUI's `ButtonRole` does:
+`PrismButtonRole.confirm` takes the prominent look unless `variant` says
+otherwise, and stands alone in a tinted capsule on a `PrismToolbarItem`;
+`close` shows the system close glyph (the toolbar style's `closeIcon`, as on
+`PrismBackButton(close: true)`) when no icon is given, so
+`PrismButton.icon(role: PrismButtonRole.close)` needs no icon; `cancel` keeps
+the regular look; `destructive` draws the system red as a regular button's
+foreground and a prominent button's tint, over a component theme's foreground
+(the local style's `foregroundColor` still wins). Flutter's semantics have no
+role for these, so a role changes the look only, not what assistive
+technologies hear. The `destructive` flag is deprecated in favour of
+`role: PrismButtonRole.destructive`. Style `tintColor` tints the glass directly. `icon`
 sits beside the label at the style's `labelPlacement` and `trailingIcon`
 follows both. `onLongPress` plays the theme's long-press haptic
 (`PrismHapticComponent.button`) and wins over the tap once recognized.
 `semanticLabel` replaces the accessible name. Every button keeps a 44-point
 hit area, so `PrismControlSize.small` (28 points) suits text actions in a
 bar's `trailing` slot.
+
+`PrismButton.toggle` is an on/off button, like SwiftUI's `.toggleStyle(.button)`
+with `.buttonStyle(.glass)`: regular glass while `selected` is false and
+prominent while it is true. A tap proposes `!selected` to `onChanged`, and
+VoiceOver reports it as a toggled button rather than a selected one.
+
+```dart
+PrismButton.toggle(
+  label: 'Bold',
+  icon: const Icon(CupertinoIcons.bold),
+  selected: bold,
+  onChanged: (value) => setState(() => bold = value),
+)
+```
 
 ## Switches
 
@@ -199,6 +225,9 @@ PrismSwitch(
   style: const PrismSwitchStyle(scale: 1.2, haptics: false),
 )
 ```
+
+`label` is the accessible name of a switch shown without a visible one. For a
+visible label, put the switch in a `PrismFormRow` (see [Forms](#forms)).
 
 Scale adjusts visible geometry proportionally; the hit area stays at least
 44 points. For independent geometry use `width`, `trackHeight`, `inset`,
@@ -721,7 +750,11 @@ It takes `leading` (or implies a back or close button), `title`,
 `scrollEdge`, `scrollEdgeStyle` and `navigationBarStyle`, with the scaffold's
 measured geometry: 16-point edges, the 44-point control row under the status
 bar, a 52-point large title row that rides the scroll before the titles swap
-on a timer, and 16 points of clearance before the content. The bar's glass and
+on a timer, and 16 points of clearance before the content. It places its controls and
+titles with the scaffold's own row layout, so they stay inside the horizontal
+safe area and the navigation bar's `contentPadding`, beside a corner status bar
+and clear of a system rail, exactly as in a `PrismScaffold`. A sliver cannot
+reach into the rail, so on a rail layout its toolbar stays in the bar. The bar's glass and
 its edge effect share one glass group; the controls refract the blurred, faded
 content painted by that effect.
 
@@ -783,7 +816,8 @@ the nearest scaffold or system placement.
 
 When the rail is too short for both the actions and the tab bar, the actions
 collapse into one "More" item whose native menu lists them, as native bars do
-before compressing the tab bar.
+before compressing the tab bar. A menu item becomes a submenu whose choices
+still reach its `onSelected`, and a disabled item becomes a disabled row.
 
 Inside the scaffold, `PrismTabBar` and the actions group adopt the
 placement's axis. Set `axis` on either widget to choose it yourself. A vertical
@@ -800,8 +834,10 @@ width, such as the unfolded iPhone Duo. Apple suggests it for
 information-dense apps. The sidebar is a frosted glass panel over full-width
 content. Its toggle slides it away while the content reflows into the space,
 with the native spring; a toggle that materializes at the top leading corner
-brings it back. As natively, the tabs stay out of the tab bar and rail while the
-sidebar is hidden. Reduce Motion skips the slide. Regular width comes from
+brings it back. Both toggles sit at the top of the navigation bar, 20 points in
+from their edge, so the button keeps its height as the sidebar hides and shows.
+The rows scroll under the home indicator and the last one rests above it. As
+natively, the tabs stay out of the tab bar and rail while the sidebar is hidden. Reduce Motion skips the slide. Regular width comes from
 UIKit's size class on iOS 27.1, or a 700 pt window elsewhere.
 
 ### Content under glass
@@ -911,7 +947,29 @@ The floating tab bar keeps its own measured 21-point margin at the sides and
 bottom.
 
 Consecutive loose actions share one capsule. `PrismToolbarGroup(items: [...])`
-starts a separate capsule, with an optional local `style`. Fixed and flexible
+starts a separate capsule, with an optional local `style`. A
+`PrismToolbarItem(prominent: true)` action, such as Done or Add, always stands
+alone in a capsule of tinted glass, like a native `.glassProminent` bar button:
+`role: PrismButtonRole.confirm` does the same. It splits the loose run or
+group it is declared in, and the items before and
+after it form their own capsules, in every placement including the rail. It is
+tinted with the theme accent and draws a white glyph, as a prominent
+`PrismButton` does; the theme's `PrismButtonStyle.tintColor` and
+`foregroundColor`, then the toolbar style's `glass` tint and `foregroundColor`,
+then the item's `foregroundColor` override them. A prominent capsule never
+grows out of, merges with or morphs into glass of another tint, on the page or
+across a route transition; it materializes in place instead. An item with
+`role: PrismButtonRole.close` and no icon shows the close glyph, a
+`destructive` one draws the system red (white on a red capsule when
+prominent), and `cancel` keeps the regular look. A confirm item with a text
+label stays a text capsule, so on the iPhone Duo it stays in the top bar like
+other text items. `PrismToolbarItem(sharedBackground: false)` takes an item,
+such as an account avatar, off the glass, as SwiftUI's
+`sharedBackgroundVisibility(.hidden)` does: it splits the capsules around it
+like a prominent item and keeps a standalone item's slot, hit area, badge and
+semantics, but draws no glass. Its icon may be larger than a glyph, up to the
+slot's inner extent. It does not take part in route transitions, so a toolbar
+holding one slides with its page. Fixed and flexible
 `PrismToolbarSpacer`s separate capsules; flexible space uses a bounded main axis
 and collapses under unbounded constraints. A standalone toolbar respects list
 order and ignores placements. Long intrinsic toolbars scroll along their axis.
@@ -1214,7 +1272,22 @@ Form(
 `validator`, `onSaved`, `autovalidateMode` and `reset`, and shows its message
 inside the row. Outside a section it is a glass field with the message below.
 `PrismFormRow` takes a `leading` widget, a `label`, a `child`, a `trailing`
-control and an `onTap`.
+control and an `onTap`, and keeps 12 points between the parts it shows.
+
+A labelled switch is a row with the switch trailing, as a native
+`Toggle("Wi-Fi", isOn:)` in a list. A row without a `child` is one
+accessibility element: VoiceOver reads its label with the trailing control's
+state and activates that control, so the switch needs no `label` of its own.
+Tapping the label does nothing, as in native lists. Put several independent
+controls in `child`, where each keeps its own element. A `PrismFormRow` also
+works outside a section when a labelled switch stands alone.
+
+```dart
+PrismFormRow(
+  label: const Text('Wi-Fi'),
+  trailing: PrismSwitch(value: wifi, onChanged: setWifi),
+)
+```
 
 For a long list, put `PrismSliverFormSection` in a `CustomScrollView` or
 `PrismScaffold.slivers`. It looks the same as `PrismFormSection` and takes the
@@ -1231,7 +1304,6 @@ PrismScaffold(
       itemBuilder: (context, index) => PrismFormRow(
         label: Text(channels[index].name),
         trailing: PrismSwitch(
-          label: channels[index].name,
           value: channels[index].notify,
           onChanged: (value) => setNotify(index, value),
         ),
@@ -1318,9 +1390,10 @@ PrismButton.menu(
 ```
 
 Use `PrismToolbarItem.menu` inside a toolbar or `PrismMenuRegion` for custom
-triggers. UIKit owns the iOS popup; customize its model (symbols, sections,
-submenus, selected/disabled/destructive items and deferred actions), not its
-renderer. For typed imperative results use `prismMenus.show<T>`. See the
+triggers. Pass `primaryAction` to either menu constructor to run it on tap and
+open the menu on long press; VoiceOver then offers a "Show menu" action. UIKit owns the iOS popup; customize its model (symbols, subtitles,
+sections, submenus, selected/disabled/destructive items and deferred actions),
+not its renderer. For typed imperative results use `prismMenus.show<T>`. See the
 [menu guide](native_menus.md) for setup and callback/dismissal semantics.
 
 ## Tab actions, feedback, badges and navigation titles
@@ -1435,12 +1508,23 @@ when the widget builds, so a locale change updates them.
 `PrismNavigationBarStyle.titleAlignment` supports automatic, leading, center and
 trailing alignment. `controlRowHeight` sets the minimum row height (44 by default),
 `contentPadding` adds directional insets inside the safe area, and
-`largeTitleExtent` replaces the typography-measured expanded row height. These
-fields apply to both scaffold and sliver app bars.
+`largeTitleExtent` replaces the typography-measured expanded row height.
+`gutter` sets how far the inline and large titles stay from the bar's edges,
+for example to line them up with page content; controls keep the measured
+16-point edge, so move them with `contentPadding`. These fields apply to both
+scaffold and sliver app bars.
 
 Centered scaffold titles use the content area's center, shifting only as far as
 needed to fit between the visible controls. A window's corner status-bar region
 still bounds top-row controls, but does not move a sheet title below that region.
+
+Pass `titleMenu: PrismMenu(...)` and `onTitleMenuSelected` to `PrismScaffold`
+or `PrismSliverAppBar` for SwiftUI's `toolbarTitleMenu`. The inline title gains
+the native indicator, a chevron in a filled circle 8 points after the text, and
+opens the menu on tap. Title and indicator are centred, aligned and truncated
+as one unit, and VoiceOver reads the title as a heading button. As natively,
+the large title shows no indicator and does not open the menu. A `PrismTitle`
+or principal toolbar title keeps its own content and ignores `titleMenu`.
 
 `PrismScaffoldStyle`, through scaffold `style` or theme `scaffold`, controls
 `tabBarMargin`, `tabBarAlignment`, `tabBarMaxWidth`, `bottomBarMargin`,

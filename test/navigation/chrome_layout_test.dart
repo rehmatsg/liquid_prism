@@ -1333,6 +1333,77 @@ void main() {
       expect(padding.top, 24 + 44 + 16);
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+    testWidgets('a sliver bar keeps its toolbar clear of a corner status bar', (
+      tester,
+    ) async {
+      window(tester, (
+        size: const Size(669, 951),
+        padding: const FakeViewPadding(top: 82, bottom: 34),
+      ));
+      await report(tester, {
+        'verticalBarEdge': null,
+        'occlusions': [
+          [535.0, 0.0, 134.0, 82.0],
+        ],
+      });
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: CustomScrollView(
+            slivers: [
+              PrismSliverAppBar(
+                title: const Text('Inbox'),
+                toolbar: [
+                  PrismToolbarItem(
+                    icon: const Icon(CupertinoIcons.share),
+                    label: 'Share',
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 2000)),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+      final toolbar = tester.getRect(find.byType(PrismToolbar));
+      expect(toolbar.right, 535);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    for (final sliver in [false, true]) {
+      testWidgets('a trailing widget meets a corner status bar '
+          '(${sliver ? 'sliver bar' : 'scaffold'})', (tester) async {
+        window(tester, (
+          size: const Size(669, 951),
+          padding: const FakeViewPadding(top: 82, bottom: 34),
+        ));
+        await report(tester, {
+          'verticalBarEdge': null,
+          'occlusions': [
+            [535.0, 0.0, 134.0, 82.0],
+          ],
+        });
+        const trailing = SizedBox(key: ValueKey('pill'), width: 60, height: 30);
+        await tester.pumpWidget(
+          CupertinoApp(
+            home: sliver
+                ? const CustomScrollView(
+                    slivers: [
+                      PrismSliverAppBar(trailing: trailing),
+                      SliverToBoxAdapter(child: SizedBox(height: 2000)),
+                    ],
+                  )
+                : const PrismScaffold(
+                    trailing: trailing,
+                    body: SizedBox.expand(),
+                  ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.getRect(find.byKey(const ValueKey('pill'))).right, 535);
+      }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }
+
     testWidgets('rail toolbar start below the reported status bar region', (
       tester,
     ) async {
@@ -1578,6 +1649,133 @@ void main() {
       expect(selected, 2);
       expect(find.byType(PrismSidebar), findsNothing);
       expect(MediaQuery.paddingOf(tester.element(body)), padding);
+    });
+
+    testWidgets('the toggle keeps its place as the sidebar hides and shows', (
+      tester,
+    ) async {
+      window(tester, duoUnfolded);
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: PrismScaffold(
+            tabBarPlacement: PrismTabBarPlacement.sidebar,
+            title: const Text('Inbox'),
+            navigationBarStyle: const PrismNavigationBarStyle(
+              contentPadding: EdgeInsets.only(top: 6),
+            ),
+            tabBar: PrismTabBar(
+              selectedIndex: 0,
+              onSelected: (_) {},
+              tabs: _tabs,
+            ),
+            body: const SizedBox.expand(key: _body),
+          ),
+        ),
+      );
+      final hide = tester.getRect(find.bySemanticsLabel('Hide sidebar'));
+      expect(hide.topRight, const Offset(280 - 20, 24 + 6));
+
+      await tester.tap(find.bySemanticsLabel('Hide sidebar'));
+      await tester.pumpAndSettle();
+      final show = tester.getRect(find.bySemanticsLabel('Show sidebar'));
+      expect(show.topLeft, const Offset(20, 24 + 6));
+    });
+
+    testWidgets('sidebar rows scroll clear of the home indicator', (
+      tester,
+    ) async {
+      window(tester, duoUnfolded);
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: PrismScaffold(
+            tabBarPlacement: PrismTabBarPlacement.sidebar,
+            tabBar: PrismTabBar(
+              selectedIndex: 0,
+              onSelected: (_) {},
+              tabs: [
+                for (var i = 0; i < 16; i++)
+                  PrismTab(
+                    label: 'Tab $i',
+                    icon: const Icon(CupertinoIcons.star),
+                  ),
+              ],
+            ),
+            body: const SizedBox.expand(key: _body),
+          ),
+        ),
+      );
+      final list = find.descendant(
+        of: find.byType(PrismSidebar),
+        matching: find.byType(Scrollable),
+      );
+      expect(tester.getRect(list).bottom, 669);
+      await tester.drag(list, const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.text('Tab 15')).center.dy, 669 - 34 - 22);
+    });
+
+    testWidgets('a leading title starts 12 points after the toggle', (
+      tester,
+    ) async {
+      window(tester, duoUnfolded);
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: PrismScaffold(
+            tabBarPlacement: PrismTabBarPlacement.sidebar,
+            title: const Text('Inbox'),
+            navigationBarStyle: const PrismNavigationBarStyle(
+              titleAlignment: PrismTitleAlignment.leading,
+            ),
+            tabBar: PrismTabBar(
+              selectedIndex: 0,
+              onSelected: (_) {},
+              tabs: _tabs,
+            ),
+            body: const SizedBox.expand(key: _body),
+          ),
+        ),
+      );
+      await tester.tap(find.bySemanticsLabel('Hide sidebar'));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.text('Inbox')).left, 20 + 48 + 12);
+    });
+
+    testWidgets('a trailing toggle keeps the trailing widget beside it', (
+      tester,
+    ) async {
+      window(tester, (
+        size: const Size(951, 669),
+        padding: const FakeViewPadding(left: 84, bottom: 34),
+      ));
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: PrismScaffold(
+            tabBarPlacement: PrismTabBarPlacement.sidebar,
+            title: const Text('Inbox'),
+            trailing: const SizedBox(
+              key: ValueKey('pill'),
+              width: 60,
+              height: 30,
+            ),
+            tabBar: PrismTabBar(
+              selectedIndex: 0,
+              onSelected: (_) {},
+              tabs: _tabs,
+            ),
+            body: const SizedBox.expand(key: _body),
+          ),
+        ),
+      );
+      await tester.tap(find.bySemanticsLabel('Hide sidebar'));
+      await tester.pumpAndSettle();
+      final toggle = tester.getRect(find.bySemanticsLabel('Show sidebar'));
+      final pill = tester.getRect(find.byKey(const ValueKey('pill')));
+      expect(toggle.right, 951 - 20);
+      expect(pill.right, toggle.left - 8);
+      expect(
+        tester.getRect(find.text('Inbox')).right,
+        lessThanOrEqualTo(pill.left - 12),
+      );
     });
 
     testWidgets('keeps the tab bar at compact width', (tester) async {
