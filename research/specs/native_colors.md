@@ -26,6 +26,11 @@ probe, so these components share the extracted recipe. The separate pill matrix
 retains every float32 coefficient; only its additive offsets are multiplied by
 255 for `ColorFilter.matrix`. Its independent blur remains 2 logical pixels.
 
+The high-contrast blue tint matrices (`contrastTintMatrices` in
+`lib/src/rendering/recipe.dart`) are the exception: they are fitted from
+Increase Contrast screenshots over white and black, not decoded from layers
+(see [native accessibility display](native_accessibility_display.md)).
+
 `GlassColors` exposes the 12 extracted accent source colors, four label levels
 and four fill levels. Fill opacities use `Color.from` rather than quantizing to an
 8-bit alpha (for example, dark system fill is exactly 0.36 in the source record).

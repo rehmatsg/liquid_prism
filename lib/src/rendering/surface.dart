@@ -273,7 +273,6 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     final materialize =
         (presenceScope?.materialize ?? false) &&
         (geometry?.materializes ?? true);
-    final tint = _tint = GlassTint.resolve(theme.glassTint, _deviceTint.value);
     final recipe =
         PrismRecipe.resolve(
               material,
@@ -282,12 +281,14 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
               customOptics: optics != null,
               disabledProminent: widget.disabledProminent,
               reduceTransparency: colors.reduceTransparency,
+              highContrast: colors.highContrast,
             )
-            .withTint(tint)
+            .withTint(GlassTint.resolve(theme.glassTint, _deviceTint.value))
             .withPresence(presence)
             .withLensRim(widget.lensRim)
             .withUnderlay(widget.underlay * (materialize ? presence : 1))
             .withShadow(widget.shadow ?? theme.shadow ?? true);
+    _tint = recipe.tintAmount;
     var style = resolveSurfaceOptics(
       optics ?? recipe.optics(shape.radius),
       cornerRadius: shape.radius,
@@ -303,7 +304,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     var frost = resolveSurfaceFrost(
       recipe,
       style.frost,
-      tint: tint,
+      tint: recipe.tintAmount,
       followsTint: followsTint,
     );
 

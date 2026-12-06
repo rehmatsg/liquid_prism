@@ -21,7 +21,8 @@ free-standing surfaces), `chrome` (scaffold, tab bar, toolbar), `buttons8`,
 `split8` (the buttons with content painted between them), `cards3`, `bars4`,
 and `-light` variants. `GPU_BENCH_SHOTS=1` writes a PNG of
 each scenario instead of timing it. The `ax-<setting>-<appearance>-<backdrop>`
-scenarios (setting `base` or `rt` for Reduce Transparency) lay out bars and
+scenarios (setting `base`, `rt` for Reduce Transparency or `ic` for Increase
+Contrast) lay out bars and
 controls over the backdrops of the
 [native accessibility captures](../../specs/native_accessibility_display.md)
 and print each element's rectangle as an `AX_RECT` line; use them with

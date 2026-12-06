@@ -419,8 +419,10 @@ class PrismTheme extends StatelessWidget {
       of(context).materialBrightness ?? brightnessOf(context);
 
   /// Returns the active [PrismColors] palette for [context].
-  static PrismColors colorsOf(BuildContext context) =>
-      PrismColors(brightnessOf(context));
+  static PrismColors colorsOf(BuildContext context) => PrismColors(
+    brightnessOf(context),
+    highContrast: PrismColorResolver.of(context).highContrast,
+  );
 
   /// Returns the active accent tint color for [context].
   static Color tintOf(BuildContext context) =>
