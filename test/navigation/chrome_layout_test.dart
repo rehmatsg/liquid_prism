@@ -1455,7 +1455,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(PrismSidebar), findsNothing);
-      expect(find.byType(PrismTabBar), findsOneWidget);
+      expect(find.byType(PrismTabBar), findsNothing);
       expect(MediaQuery.paddingOf(tester.element(find.byKey(_body))).left, 0);
       expect(
         tester.getTopLeft(find.bySemanticsLabel('Show sidebar')),
@@ -1501,11 +1501,11 @@ void main() {
       final body = find.byKey(_body);
       final padding = MediaQuery.paddingOf(tester.element(body));
       final layout = tester.getRect(body);
-      expect(find.byType(PrismTabBar), findsOneWidget);
+      expect(find.byType(PrismTabBar), findsNothing);
       await tester.tap(find.bySemanticsLabel('Show sidebar'));
       await tester.pumpAndSettle();
       expect(find.byType(PrismSidebar), findsOneWidget);
-      expect(find.byType(PrismTabBar), findsOneWidget);
+      expect(find.byType(PrismTabBar), findsNothing);
       expect(tester.getRect(body), layout);
       expect(MediaQuery.paddingOf(tester.element(body)), padding);
 

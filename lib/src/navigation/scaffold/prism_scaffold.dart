@@ -557,10 +557,6 @@ class _PrismScaffoldState extends State<PrismScaffold>
         ? tabBar
         : null;
     final overlaySidebar = !rail && size.width < size.height;
-    final keepsTabs =
-        rail ||
-        system?.hasHinge == true ||
-        (system?.divisions.isNotEmpty ?? false);
     final sidebarHidden = _sidebarHidden ?? overlaySidebar;
     final sidebar =
         sidebarTabs != null &&
@@ -592,9 +588,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         : prismTopChromeCorner(size, occlusions);
     final showTabBar =
         tabBar != null &&
-        (sidebarTabs == null ||
-            overlaySidebar ||
-            (keepsTabs && sidebarHidden)) &&
+        sidebarTabs == null &&
         (verticalTabs ||
             explicitDock == PrismTabBarPlacement.top ||
             keyboard == 0);
