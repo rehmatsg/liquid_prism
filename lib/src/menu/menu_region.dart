@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/menu/menu.dart';
@@ -71,7 +69,6 @@ final class PrismMenuRegion extends StatefulWidget {
 
 class _PrismMenuRegionState extends State<PrismMenuRegion> {
   Offset? _lastPointer;
-  Future<Object?>? _session;
 
   void _recordPointer(PointerDownEvent event) {
     _lastPointer = event.position;
@@ -85,19 +82,17 @@ class _PrismMenuRegionState extends State<PrismMenuRegion> {
             : _rectAnchor(),
       .triggerRect => _rectAnchor(),
     };
-    final session = _session = PrismMenuEngine.instance.show(
+    final selected = await PrismMenuEngine.instance.show(
       context: context,
       menu: widget.menu,
       anchor: anchor,
     );
-    final selected = await session;
-    if (_session == session) _session = null;
     if (mounted) widget.onSelected?.call(selected);
   }
 
   @override
   void dispose() {
-    if (_session != null) unawaited(PrismMenuEngine.instance.dismiss());
+    PrismMenuEngine.instance.dismissFor(context);
     super.dispose();
   }
 
