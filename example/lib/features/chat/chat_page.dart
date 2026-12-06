@@ -146,6 +146,7 @@ class _ChatPageState extends State<ChatPage> {
             : EdgeInsets.only(bottom: bottomMargin),
       ),
       navigationBarStyle: PrismNavigationBarStyle(
+        minimizationBehavior: PrismMinimizationBehavior.never,
         titleAlignment: split
             ? PrismTitleAlignment.leading
             : PrismTitleAlignment.center,

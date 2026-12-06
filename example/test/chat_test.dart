@@ -182,6 +182,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the Duo rail keeps the Prism title reachable after scrolling', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      size: const Size(466, 678),
+      padding: const EdgeInsets.only(right: 84, bottom: 34),
+    );
+    await _openPinned(tester, 'prism');
+    await tester.drag(find.byKey(ChatThread.scrollKey), const Offset(0, 300));
+    await settle(tester);
+    await tester.drag(find.byKey(ChatThread.scrollKey), const Offset(0, -300));
+    await settle(tester);
+    final title = find.bySemanticsLabel('Prism, Conversation Info');
+    expect(title.hitTestable(), findsOneWidget);
+    await tester.tap(title);
+    await settle(tester);
+    expect(find.byType(ConversationInfo), findsOneWidget);
+  });
+
   testWidgets('the info pane shows the conversation settings', (tester) async {
     final app = await pumpApp(tester);
     await _openPinned(tester, 'leo');
