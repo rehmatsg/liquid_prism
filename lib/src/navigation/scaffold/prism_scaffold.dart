@@ -1151,7 +1151,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
         collapseExtent: extent,
         scrollOffset: _layoutOffset,
         overscroll: _overscroll,
-        titleGutter: navigation.gutter ?? NavigationBarRow.titleGutter,
+        titleGutter: NavigationBarRow.gutterOf(
+          navigation,
+          system,
+          sheet: widget.sheet,
+        ),
         titleGap: navigation.controlGap ?? NavigationBarRow.controlGap,
         actionsTop: actionsTop,
         railBottom: railBottom,

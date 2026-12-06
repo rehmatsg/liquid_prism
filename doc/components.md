@@ -988,7 +988,11 @@ CupertinoApp(
   `occlusions` (status bar, camera) and `divisions` (fold) as
   `PrismReservedRegion`s with a frame, interactive margins and an `active`
   flag. Use them to place custom bars or sheet controls on the same edge as the
-  system's vertical bar and below the status bar.
+  system's vertical bar and below the status bar. `layoutMargins` is the
+  window's minimum leading and trailing layout margin (UIKit's
+  `systemMinimumLayoutMargins`): 16 points on a 402-point iPhone, 20 on the
+  folded iPhone Duo, and 16 when the platform reports none. Page titles sit on
+  its leading side.
 - `PrismSystemChrome.listenable` gives the same report outside widgets.
 - `PrismSystemChrome.deviceGlassTintAmount` is the device's Liquid Glass
   setting (0–1, null where iOS has none). Glass follows it already; read it to
@@ -1597,7 +1601,10 @@ trailing alignment. `controlRowHeight` sets the minimum row height (44 by defaul
 `contentPadding` adds directional insets inside the safe area, and
 `largeTitleExtent` replaces the typography-measured expanded row height.
 `gutter` sets how far the inline and large titles stay from the bar's edges,
-for example to line them up with page content; controls keep the measured
+for example to line them up with page content. By default they sit on the
+window's leading layout margin (`PrismSystemChromeData.layoutMargins`), as
+native titles do: 16 points on iPhone, 20 on the folded iPhone Duo; sheets keep
+16. Controls keep the measured
 16-point edge, so move them with `contentPadding`. These fields apply to both
 scaffold and sliver app bars.
 

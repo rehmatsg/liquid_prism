@@ -817,7 +817,11 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
           largeTitleTop: _d.largeTitleTop,
           shrink: shrink,
           accessoryHeight: _d.accessoryHeight,
-          gutter: _d.navigation.gutter ?? NavigationBarRow.titleGutter,
+          gutter: NavigationBarRow.gutterOf(
+            _d.navigation,
+            system,
+            sheet: bar.sheet,
+          ),
           gap: _d.navigation.controlGap ?? NavigationBarRow.controlGap,
           edgeFrame:
               bar.accessory == null &&

@@ -88,7 +88,12 @@ class PrismSystemChromeData {
     this.divisions = const [],
     this.hasHinge = false,
     this.posture,
+    this.layoutMargins = _unreportedMargins,
   });
+
+  static const _unreportedMargins = EdgeInsetsDirectional.symmetric(
+    horizontal: 16,
+  );
 
   /// Decodes a system chrome event, or returns null when unsupported.
   static PrismSystemChromeData? fromMap(Map<Object?, Object?> map) {
@@ -141,6 +146,13 @@ class PrismSystemChromeData {
         'fullyOpen' => PrismFoldPosture.fullyOpen,
         _ => null,
       },
+      layoutMargins: switch (map['layoutMargins']) {
+        [final num start, final num end] => EdgeInsetsDirectional.only(
+          start: start.toDouble(),
+          end: end.toDouble(),
+        ),
+        _ => _unreportedMargins,
+      },
     );
   }
 
@@ -173,6 +185,9 @@ class PrismSystemChromeData {
   /// Hinge posture, or null when unknown or without a hinge.
   final PrismFoldPosture? posture;
 
+  /// Window's minimum leading and trailing layout margins; 16 when unreported.
+  final EdgeInsetsDirectional layoutMargins;
+
   /// Active [divisions] represented as Flutter [DisplayFeature] entries.
   List<DisplayFeature> get displayFeatures => [
     for (final division in divisions)
@@ -195,7 +210,8 @@ class PrismSystemChromeData {
           listEquals(other.occlusions, occlusions) &&
           listEquals(other.divisions, divisions) &&
           other.hasHinge == hasHinge &&
-          other.posture == posture;
+          other.posture == posture &&
+          other.layoutMargins == layoutMargins;
 
   @override
   int get hashCode => Object.hash(
@@ -207,12 +223,14 @@ class PrismSystemChromeData {
     Object.hashAll(divisions),
     hasHinge,
     posture,
+    layoutMargins,
   );
 
   @override
   String toString() =>
       'PrismSystemChromeData(edge: $verticalBarEdge, occlusions: $occlusions, '
-      'divisions: $divisions, posture: $posture)';
+      'divisions: $divisions, posture: $posture, '
+      'layoutMargins: $layoutMargins)';
 }
 
 /// Publishes system chrome metrics and active fold display features.
