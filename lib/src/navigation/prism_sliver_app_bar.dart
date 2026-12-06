@@ -619,6 +619,7 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
   Widget _header(Widget child, TextStyle style, {required bool large}) {
     final text = Semantics(
       header: true,
+      headingLevel: 1,
       child: DefaultTextStyle(
         style: style,
         maxLines: 1,

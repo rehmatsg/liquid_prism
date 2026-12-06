@@ -900,6 +900,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     Widget header(Widget child, TextStyle style, {required bool large}) {
       final Widget text = Semantics(
         header: true,
+        headingLevel: 1,
         child: DefaultTextStyle(
           style: style,
           maxLines: 1,
