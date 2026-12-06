@@ -136,43 +136,61 @@ class ControlTrack extends StatelessWidget {
   );
 }
 
-/// Applies disabled alpha while retaining backdrop sampling.
+/// Composites a disabled control's non-glass content at half opacity.
 @internal
 class ControlDisabled extends StatelessWidget {
-  /// Creates a disabled-alpha wrapper.
+  /// Creates a group that dims [child] while not [enabled].
   const new({super.key, required this.enabled, required this.child});
 
-  /// Whether to paint the child at full alpha.
+  /// Whether to paint the child at full opacity.
   final bool enabled;
 
-  /// Control content whose disabled alpha is resolved.
+  /// Control content without glass, dimmed as one group when disabled.
   final Widget child;
+
+  /// Whether [context] paints inside a dimmed group, which glass cannot sample.
+  static bool dims(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_DisabledGroup>()?.dims ??
+      false;
+
   @override
-  Widget build(BuildContext context) => enabled
-      ? child
-      : ColorFiltered(
-          colorFilter: const ui.ColorFilter.matrix([
-            1,
-            0,
-            0,
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            0,
-            0,
-            0,
-            .5,
-            0,
-          ]),
-          child: child,
-        );
+  Widget build(BuildContext context) => _DisabledGroup(
+    dims: !enabled,
+    child: enabled
+        ? child
+        : ColorFiltered(
+            colorFilter: const ui.ColorFilter.matrix([
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              .5,
+              0,
+            ]),
+            child: child,
+          ),
+  );
+}
+
+class _DisabledGroup extends InheritedWidget {
+  const new({required this.dims, required super.child});
+
+  final bool dims;
+
+  @override
+  bool updateShouldNotify(_DisabledGroup oldWidget) => dims != oldWidget.dims;
 }

@@ -362,6 +362,15 @@ rebuild on unchanged values).
   reload per thumb, every frame) bought nothing. Custom `optics`, frost, a
   `PrismVisibility.driven` ancestor or a tab glint (`rim`) keep the glass, since
   those are not neutral at rest. `test/resting_thumb_test.dart` covers it.
+- A disabled switch, slider or segmented control dims through `ControlDisabled`,
+  a colour filter that composites its content at half opacity as one group, as
+  native does. That filter is an isolating layer, so no glass may sit under
+  it: any `ControlLens` inside paints its resting fill (scaled by presence)
+  whatever its optics, and the glass segmented control keeps its glass track,
+  selection pill and lens outside the group, dimming only its labels, as a
+  native glass surface keeps its body and dims its content.
+  `test/controls/disabled_backdrop_test.dart` covers it; captures are in
+  `research/specs/native_control_states.md`.
 - Glass at presence 0 (an inline title under its large title) pushes no optical
   or frost layers and is skipped when a group hoists frost. It keeps its render
   object, clip layer and group membership, so batches, merges and the first
