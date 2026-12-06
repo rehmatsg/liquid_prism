@@ -209,6 +209,39 @@ class PrismButton extends StatefulWidget {
   }
 }
 
+@internal
+typedef PrismProminentLook = ({
+  PrismGlass glass,
+  Color foreground,
+  bool disabledProminent,
+});
+
+@internal
+PrismProminentLook prismProminentLook(
+  BuildContext context, {
+  required PrismGlass base,
+  required bool enabled,
+  Color? tintColor,
+  Color? foregroundColor,
+  bool destructive = false,
+}) {
+  final resolver = PrismColorResolver.of(context);
+  final colors = PrismTheme.colorsOf(context);
+  final tint = resolver.maybe(tintColor);
+  final native = tint == null && base.tintColor == null;
+  return (
+    glass: tint != null
+        ? base.tint(tint)
+        : native
+        ? base.tint(destructive ? colors.red : PrismTheme.tintOf(context))
+        : base,
+    foreground: !enabled
+        ? colors.disabledLabel
+        : resolver.maybe(foregroundColor) ?? const Color(0xFFFFFFFF),
+    disabledProminent: !enabled && native,
+  );
+}
+
 class _PrismButtonState extends State<PrismButton> {
   int _pending = 0;
 
@@ -235,7 +268,6 @@ class _PrismButtonState extends State<PrismButton> {
         .merge(widget.style)
         .resolve(resolver);
     final colors = PrismTheme.colorsOf(context);
-    final tint = PrismTheme.tintOf(context);
     final prominent =
         (widget.variant ?? appearance.variant ?? PrismButtonVariant.regular) ==
         PrismButtonVariant.prominent;
@@ -270,19 +302,26 @@ class _PrismButtonState extends State<PrismButton> {
     final base = appearance.glass ?? theme.glass ?? PrismGlass.regular;
     final themedTint = widget.destructive ? null : theme.button?.tintColor;
     final tintColor = resolver.maybe(local?.tintColor ?? themedTint);
-    final material = tintColor != null
-        ? base.tint(tintColor)
-        : prominent && base.tintColor == null
-        ? base.tint(widget.destructive ? colors.red : tint)
-        : base;
-    final foreground = !enabled
-        ? colors.disabledLabel
-        : directForeground ??
-              (prominent
-                  ? themedForeground ?? const Color(0xFFFFFFFF)
-                  : widget.destructive
-                  ? colors.red
-                  : themedForeground ?? colors.label);
+    final look = prominent
+        ? prismProminentLook(
+            context,
+            base: base,
+            enabled: enabled,
+            tintColor: tintColor,
+            foregroundColor: directForeground ?? themedForeground,
+            destructive: widget.destructive,
+          )
+        : (
+            glass: tintColor != null ? base.tint(tintColor) : base,
+            foreground: !enabled
+                ? colors.disabledLabel
+                : directForeground ??
+                      (widget.destructive
+                          ? colors.red
+                          : themedForeground ?? colors.label),
+            disabledProminent: false,
+          );
+    final foreground = look.foreground;
     final alignment = appearance.alignment ?? Alignment.center;
     final iconSize =
         appearance.iconSize ??
@@ -338,18 +377,14 @@ class _PrismButtonState extends State<PrismButton> {
                 ? bounds
                 : bounds.tighten(width: fillWidth),
             child: RawPrismSurface(
-              glass: material.interactive(false),
+              glass: look.glass.interactive(false),
               shape:
                   appearance.shape ??
                   (widget._iconOnly ? PrismShape.circle : null),
               optics: appearance.optics,
               blur: appearance.blur,
               role: PrismRole.button,
-              disabledProminent:
-                  !enabled &&
-                  prominent &&
-                  tintColor == null &&
-                  base.tintColor == null,
+              disabledProminent: look.disabledProminent,
               child: Padding(
                 padding:
                     appearance.padding ?? metrics.padding(widget._iconOnly),

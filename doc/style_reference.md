@@ -145,7 +145,14 @@ and glyph refraction are separate effects. Tab motion uses style/theme
 | `backIconShift`, `backIconMirrors` | .5 toward the tip / true, the shift mirrors in RTL |
 
 Each `PrismToolbarItem` owns its width (38 default, at least 36), selected state,
-label, callback/menu, key and optional foreground. Style `groupSpacing` defaults
+prominence, label, callback/menu, key and optional foreground. A prominent item
+takes the lone-capsule geometry and the group gap on both sides; its glass takes
+the toolbar `glass` tint, else the theme `PrismButtonStyle.tintColor`, else the
+accent, and its glyph the toolbar `foregroundColor`, else the button style's,
+else white. These match native `.glassProminent` and `role: .confirm` bar items
+on iOS 27.1: a 48-point circle on the rail, system blue fill, white glyph and
+the same gap as between two ordinary groups (`research/probes/native_state_probe`,
+scene `bars`). Style `groupSpacing` defaults
 to 8 between capsules. `itemTransition` defaults to `PrismTransition.materialize`;
 `itemTransitionStyle` overrides its springs and blur. Badge colors/typography
 are listed below.

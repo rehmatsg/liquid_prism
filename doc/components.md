@@ -916,7 +916,17 @@ corners. The margin follows the tab bar's measured margin; the bottom
 toolbar's own has not been measured separately.
 
 Consecutive loose actions share one capsule. `PrismToolbarGroup(items: [...])`
-starts a separate capsule, with an optional local `style`. Fixed and flexible
+starts a separate capsule, with an optional local `style`. A
+`PrismToolbarItem(prominent: true)` action, such as Done or Add, always stands
+alone in a capsule of tinted glass, like a native `.glassProminent` bar button:
+it splits the loose run or group it is declared in, and the items before and
+after it form their own capsules, in every placement including the rail. It is
+tinted with the theme accent and draws a white glyph, as a prominent
+`PrismButton` does; the theme's `PrismButtonStyle.tintColor` and
+`foregroundColor`, then the toolbar style's `glass` tint and `foregroundColor`,
+then the item's `foregroundColor` override them. A prominent capsule never
+grows out of, merges with or morphs into glass of another tint, on the page or
+across a route transition; it materializes in place instead. Fixed and flexible
 `PrismToolbarSpacer`s separate capsules; flexible space uses a bounded main axis
 and collapses under unbounded constraints. A standalone toolbar respects list
 order and ignores placements. Long intrinsic toolbars scroll along their axis.

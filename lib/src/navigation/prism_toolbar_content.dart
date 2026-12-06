@@ -46,6 +46,9 @@ enum PrismToolbarAxisBehavior {
   verticalPreferred,
 }
 
+@internal
+enum PrismToolbarSurface { shared, prominent }
+
 /// Typed content placed in a toolbar or scaffold region.
 @immutable
 sealed class PrismToolbarContent {
@@ -69,6 +72,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     super.key,
     super.placement,
     this.selected = false,
+    this.prominent = false,
     this.foregroundColor,
     this.badge,
     this.width,
@@ -89,6 +93,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     super.key,
     super.placement,
     this.selected = false,
+    this.prominent = false,
     this.foregroundColor,
     this.badge,
     this.width,
@@ -113,6 +118,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
        onMenuSelected = null,
        _menuEnabled = false,
        selected = false,
+       prominent = false,
        foregroundColor = null,
        badge = null,
        assert(width == null || width >= 0, 'width must be >= 0.');
@@ -132,6 +138,9 @@ final class PrismToolbarItem extends PrismToolbarContent {
   /// Whether this action reports selected semantics.
   final bool selected;
 
+  /// Whether this action stands alone in a capsule of tinted glass.
+  final bool prominent;
+
   /// Optional foreground color for this item.
   final Color? foregroundColor;
 
@@ -148,6 +157,15 @@ final class PrismToolbarItem extends PrismToolbarContent {
   /// Whether the action or native menu can be activated.
   @internal
   bool get isEnabled => menu == null ? onPressed != null : _menuEnabled;
+
+  /// The glass drawn by this item's capsule.
+  @internal
+  PrismToolbarSurface get surface =>
+      prominent ? PrismToolbarSurface.prominent : PrismToolbarSurface.shared;
+
+  /// Whether this item takes a capsule of its own.
+  @internal
+  bool get standsAlone => surface != PrismToolbarSurface.shared;
 
   /// The row this item becomes in an overflow menu.
   ///
@@ -189,6 +207,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
           other.label == label &&
           other.onPressed == onPressed &&
           other.selected == selected &&
+          other.prominent == prominent &&
           other.foregroundColor == foregroundColor &&
           other.badge == badge &&
           other.menu == menu &&
@@ -206,6 +225,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     label,
     onPressed,
     selected,
+    prominent,
     foregroundColor,
     badge,
     menu,
@@ -241,6 +261,11 @@ final class PrismToolbarGroup extends PrismToolbarContent {
 
   /// Local appearance overrides merged over the component theme.
   final PrismToolbarStyle? style;
+
+  /// The glass drawn by this group's capsule.
+  @internal
+  PrismToolbarSurface get surface =>
+      items.length == 1 ? items.single.surface : PrismToolbarSurface.shared;
 
   @override
   bool operator ==(Object other) =>
@@ -292,17 +317,41 @@ List<PrismToolbarContent> prismToolbarSegments(
   List<PrismToolbarContent> content,
 ) {
   final result = <PrismToolbarContent>[];
-  List<PrismToolbarItem>? loose;
+  List<PrismToolbarItem>? shared;
+  void place(PrismToolbarItem item, [PrismToolbarGroup? owner]) {
+    final key = owner != null && identical(item, owner.items.first)
+        ? owner.key
+        : null;
+    final capsule = item.standsAlone ? null : shared;
+    if (capsule != null) {
+      capsule.add(item);
+      return;
+    }
+    final items = [item];
+    shared = item.standsAlone ? null : items;
+    result.add(
+      PrismToolbarGroup(
+        key: key,
+        items: items,
+        style: owner?.style,
+        placement: owner?.placement ?? PrismToolbarPlacement.automatic,
+      ),
+    );
+  }
+
   for (final entry in content) {
-    if (entry is PrismToolbarItem && entry.child == null) {
-      if (loose == null) {
-        loose = [];
-        result.add(PrismToolbarGroup(items: loose));
-      }
-      loose.add(entry);
-    } else {
-      loose = null;
-      result.add(entry);
+    switch (entry) {
+      case PrismToolbarItem(child: null):
+        place(entry);
+      case PrismToolbarGroup(:final items) when items.isNotEmpty:
+        shared = null;
+        for (final item in items) {
+          place(item, entry);
+        }
+        shared = null;
+      default:
+        shared = null;
+        result.add(entry);
     }
   }
   return result;
