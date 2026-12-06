@@ -212,7 +212,8 @@ linear mask. Keep the blur the top-level filter: Impeller passes a coverage
 hint (the clip) only to the outermost filter, so a blur composed under a
 shader or colour filter is computed over the whole captured screen every
 frame. The haze is skipped in the texture frame. Under
-an isolating ancestor the effect filters its child's raster through a
+an isolating ancestor (`isolatingAncestor` in `layer_transform.dart`, which
+glass also uses for its debug report) the effect filters its child's raster through a
 composed `ImageFilter` on its content layer instead, and adds no backdrop
 pass.
 

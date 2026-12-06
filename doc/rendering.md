@@ -10,9 +10,23 @@ iOS plugin presents popup menus using UIKit. Web and desktop support is outside 
 
 Put glass over content already painted in the same scene. A flat background cannot
 show much refraction. Ordinary surface content stays sharp. The lifted tab pill separately refracts
-its selected icon/label near the rim. Avoid wrapping glass
-in an ancestor `Opacity` or `ImageFiltered` save layer: that can isolate its backdrop.
-Fade glass with `PrismVisibility` or `PrismVisibility.driven` instead.
+its selected icon/label near the rim.
+
+Keep layers that open their own render pass off the glass's ancestors. Inside
+one, Impeller gives a backdrop filter only that pass's contents and measures
+positions from the pass, so the glass refracts an empty or offset backdrop.
+These layers isolate the backdrop:
+
+- `Opacity` or `FadeTransition` below full opacity, including `showDialog`
+  fades and Material fade or zoom page transitions
+- `ShaderMask`, `ColorFiltered` and `ImageFiltered`
+- `BackdropFilter`
+- `ClipRect`, `ClipRRect`, `ClipRSuperellipse` or `ClipPath` with
+  `Clip.antiAliasWithSaveLayer`
+
+Debug builds report the first such ancestor once per surface. Glass inside
+another surface's content is not reported: that surface's own content fade is
+expected. Fade glass with `PrismVisibility` or `PrismVisibility.driven` instead.
 Both are exported by `package:liquid_prism/liquid_prism.dart`. Presence travels in the recipe:
 shader slot `u_state.z` carries absence (1 − presence, so the zero default stays
 fully present) and premultiplies the output, shadows scale with it, and frost
