@@ -200,7 +200,22 @@ void main() {
     expect(title.hitTestable(), findsOneWidget);
     await tester.tap(title);
     await settle(tester);
-    expect(find.byType(ConversationInfo), findsOneWidget);
+    final info = find.byType(ConversationInfo);
+    expect(info, findsOneWidget);
+    final scaffold = find.ancestor(
+      of: info,
+      matching: find.byType(PrismScaffold),
+    );
+    expect(tester.widget<PrismScaffold>(scaffold).backgroundColor?.a, 1);
+
+    await tester.dragFrom(const Offset(2, 300), const Offset(74, 0));
+    await settle(tester);
+    expect(info, findsOneWidget);
+
+    await tester.dragFrom(const Offset(2, 300), const Offset(325, 0));
+    await settle(tester);
+    expect(info, findsNothing);
+    expect(title.hitTestable(), findsOneWidget);
   });
 
   testWidgets('the info pane shows the conversation settings', (tester) async {
@@ -221,7 +236,7 @@ void main() {
       ),
     );
     expect(app.chats.byId('leo')!.muted, isTrue);
-    Navigator.of(tester.element(find.byType(ConversationInfo))).pop();
+    await tester.tap(find.bySemanticsLabel('Back'));
     await settle(tester);
     expect(find.byType(Composer), findsOneWidget);
     expect(tester.takeException(), isNull);

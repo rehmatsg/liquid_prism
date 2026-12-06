@@ -70,6 +70,7 @@ class _ChatPageState extends State<ChatPage> {
       showcaseRoute(
         context,
         builder: (context) => PrismScaffold(
+          backgroundColor: PrismColors.of(context).groupedBackground,
           title: const Text('Conversation Info'),
           navigationBarStyle: const PrismNavigationBarStyle(
             titleDisplayMode: PrismTitleDisplayMode.inline,
