@@ -87,7 +87,19 @@ void main() {
     final anchor = tester.getCenter(toggle);
     expect(find.byKey(const ValueKey('studio-size')), findsNothing);
 
-    await tester.tap(find.byKey(ControlPanel.toggleKey));
+    await tester.tap(toggle);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 75));
+    final reset = find.byKey(const ValueKey('studio-reset'));
+    final preset = find.byKey(const ValueKey('studio-preset-Frosted'));
+    for (final button in [reset, preset]) {
+      expect(PrismPresence.of(tester.element(button)), inExclusiveRange(0, 1));
+      final layers = find.ancestor(of: button, matching: find.byType(Opacity));
+      expect(
+        tester.widgetList<Opacity>(layers).where((layer) => layer.opacity < 1),
+        isEmpty,
+      );
+    }
     await settle(tester);
     expect(tester.getSize(_panel).height, greaterThan(collapsed * 3));
     expect(tester.getCenter(toggle), anchor);

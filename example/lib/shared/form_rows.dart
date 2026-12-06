@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/primitives.dart';
 
 import 'package:liquid_prism_example/shared/design.dart';
 
@@ -69,9 +70,14 @@ class ChoiceRow<T extends Object> extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ExcludeSemantics(
-          child: Text(
-            label,
-            style: AppText.body.copyWith(color: PrismColors.of(context).label),
+          child: Opacity(
+            opacity: PrismPresence.of(context),
+            child: Text(
+              label,
+              style: AppText.body.copyWith(
+                color: PrismColors.of(context).label,
+              ),
+            ),
           ),
         ),
         const SizedBox(height: Space.s),
@@ -83,10 +89,13 @@ class ChoiceRow<T extends Object> extends StatelessWidget {
             style: PrismSegmentedStyle(width: constraints.maxWidth),
             children: {
               for (final entry in options.entries)
-                entry.key: Text(
-                  entry.value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                entry.key: Opacity(
+                  opacity: PrismPresence.of(context),
+                  child: Text(
+                    entry.value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
             },
           ),
@@ -146,22 +155,25 @@ class SliderRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ExcludeSemantics(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: AppText.body.copyWith(color: colors.label),
+            child: Opacity(
+              opacity: PrismPresence.of(context),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: AppText.body.copyWith(color: colors.label),
+                    ),
                   ),
-                ),
-                Text(
-                  shown,
-                  style: AppText.body.copyWith(
-                    color: colors.secondaryLabel,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                  Text(
+                    shown,
+                    style: AppText.body.copyWith(
+                      color: colors.secondaryLabel,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           PrismSlider(

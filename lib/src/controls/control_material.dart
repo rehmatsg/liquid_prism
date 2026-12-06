@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/control_lens.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
+import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
@@ -128,7 +129,10 @@ class ControlTrack extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipPath(
     clipper: PrismShapeClipper(shape),
-    child: ColoredBox(color: color, child: child),
+    child: ColoredBox(
+      color: color.withValues(alpha: color.a * PrismPresence.of(context)),
+      child: child,
+    ),
   );
 }
 

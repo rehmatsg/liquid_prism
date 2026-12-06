@@ -116,7 +116,12 @@ class _ControlPanelState extends State<ControlPanel>
                           heightFactor: hidden ? 0 : progress,
                           child: SizedBox(
                             height: settingsHeight,
-                            child: Opacity(opacity: progress, child: child),
+                            child: PrismPresence(
+                              progress: _reveal,
+                              contentBlur: 0,
+                              materialize: false,
+                              child: child!,
+                            ),
                           ),
                         ),
                       ),
@@ -190,9 +195,12 @@ class _Expanded extends StatelessWidget {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: Text(
-                      'Lens Settings',
-                      style: AppText.title3.copyWith(color: colors.label),
+                    child: Opacity(
+                      opacity: PrismPresence.of(context),
+                      child: Text(
+                        'Lens Settings',
+                        style: AppText.title3.copyWith(color: colors.label),
+                      ),
                     ),
                   ),
                 ),
