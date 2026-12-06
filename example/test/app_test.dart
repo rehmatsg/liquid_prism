@@ -63,13 +63,7 @@ void main() {
     await tapVisible(tester, switchLabelled('Reduce Transparency'));
     expect(PrismTheme.of(tester.element(tabs)).reduceTransparency, isTrue);
 
-    await tapVisible(
-      tester,
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is PrismSwitch && widget.label == 'Increase Contrast',
-      ),
-    );
+    await tapVisible(tester, switchLabelled('Increase Contrast'));
     expect(MediaQuery.highContrastOf(tester.element(tabs)), isTrue);
     expect(PrismTheme.colorsOf(tester.element(tabs)).highContrast, isTrue);
 
