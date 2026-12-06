@@ -350,6 +350,66 @@ void main() {
     }
   });
 
+  testWidgets('the body view padding covers the bars, as SafeArea expects', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: PrismScaffold(
+          title: const Text('Title'),
+          tabBar: PrismTabBar(
+            selectedIndex: 0,
+            onSelected: (_) {},
+            tabs: const [
+              PrismTab(label: 'A', icon: Icon(CupertinoIcons.house)),
+              PrismTab(label: 'B', icon: Icon(CupertinoIcons.star)),
+            ],
+          ),
+          body: const SafeArea(
+            maintainBottomViewPadding: true,
+            child: SizedBox.expand(key: ValueKey('safe')),
+          ),
+        ),
+      ),
+    );
+    final media = MediaQuery.of(tester.element(find.byType(SafeArea)));
+    expect(media.padding.bottom, greaterThan(34));
+    expect(media.viewPadding, media.padding);
+    expect(
+      rectOf(tester, 'safe').bottom,
+      lessThanOrEqualTo(tester.getRect(find.byType(PrismTabBar)).top),
+    );
+  });
+
+  testWidgets('a nested scaffold places its chrome from physical insets', (
+    tester,
+  ) async {
+    phone(tester);
+    const page = PrismScaffold(
+      bottomBar: SizedBox(key: ValueKey('bar'), height: 40),
+      body: SizedBox.expand(),
+    );
+    await tester.pumpWidget(const CupertinoApp(home: page));
+    final alone = rectOf(tester, 'bar');
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: PrismScaffold(
+          tabBar: PrismTabBar(
+            selectedIndex: 0,
+            onSelected: (_) {},
+            tabs: const [
+              PrismTab(label: 'A', icon: Icon(CupertinoIcons.house)),
+              PrismTab(label: 'B', icon: Icon(CupertinoIcons.star)),
+            ],
+          ),
+          body: page,
+        ),
+      ),
+    );
+    expect(rectOf(tester, 'bar'), alone);
+  });
+
   testWidgets('a status bar tap scrolls to the top on iOS', (tester) async {
     phone(tester);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;

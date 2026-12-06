@@ -835,7 +835,7 @@ void main() {
           final overlay = tester.getRect(find.byKey(_overlayArea));
           final content = tester.getRect(find.byKey(_contentArea));
           final physical = MediaQuery.viewPaddingOf(
-            tester.element(find.byKey(_overlayHandle)),
+            tester.element(find.byType(PrismScaffold)),
           );
           expect(overlay.top, physical.top);
           expect(overlay.bottom, device.size.height - physical.bottom);

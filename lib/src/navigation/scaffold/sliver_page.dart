@@ -37,19 +37,22 @@ class _InsetBody extends StatelessWidget {
       final scrollTop = constraints is _BodyConstraints
           ? math.max(media.padding.top, constraints.scrollTop)
           : media.padding.top;
+      final padding = EdgeInsets.fromLTRB(
+        math.max(media.padding.left, covered.left),
+        ownsScrollView ? math.max(media.padding.top, covered.top) : scrollTop,
+        math.max(media.padding.right, covered.right),
+        math.max(media.padding.bottom, covered.bottom),
+      );
       return MediaQuery(
         data: media.copyWith(
           viewInsets: consumeKeyboard
               ? media.viewInsets.copyWith(bottom: 0)
               : media.viewInsets,
-          padding: EdgeInsets.fromLTRB(
-            math.max(media.padding.left, covered.left),
-            ownsScrollView
-                ? math.max(media.padding.top, covered.top)
-                : scrollTop,
-            math.max(media.padding.right, covered.right),
-            math.max(media.padding.bottom, covered.bottom),
-          ),
+          padding: padding,
+          viewPadding: padding.clamp(
+            media.viewPadding,
+            EdgeInsetsGeometry.infinity,
+          ) as EdgeInsets,
         ),
         child: ownsScrollView
             ? _ScaffoldScrollInset(extent: scrollTop, child: child)
