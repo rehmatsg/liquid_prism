@@ -135,7 +135,7 @@ export 'src/navigation/scaffold/chrome_placement.dart'
 export 'src/navigation/scaffold/prism_scaffold.dart' show PrismScaffold;
 export 'src/rendering/edge_fade.dart' show PrismEdge;
 export 'src/rendering/glass_group.dart' show PrismGroup;
-export 'src/rendering/prism.dart' show Prism;
+export 'src/rendering/prism.dart' show Prism, PrismRenderMode;
 export 'src/rendering/prism_transition.dart'
     show PrismTransition, PrismTransitionStyle, PrismVisibility;
 export 'src/rendering/surface.dart' show PrismSurface;

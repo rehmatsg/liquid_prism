@@ -398,6 +398,14 @@ rebuild on unchanged values).
   same resolver through `ResolvedColorsBuilder`, which rebuilds them when the
   device setting changes. `test/rendering/reduce_transparency_test.dart`
   covers it.
+- `PrismRenderMode.frosted` (theme `renderMode`, else `PrismSurface.renderMode`)
+  makes `RawPrismSurface` skip creating its shader and take the fallback it
+  takes when shader filters are unsupported: `BackdropFilter` blur, tinted
+  `ShapeDecoration` face, exterior shadow, no group membership.
+  `ContentLensWindow` drops its foreground shader under a frosted theme. Null
+  and `auto` change nothing that reaches the shader; an opaque recipe still
+  wins. `test/rendering/render_mode_test.dart` installs the glass program
+  through `PrismShaderCache.debugInstall` and compares the packets.
 
 `test/frame_budget_test.dart` covers these contracts.
 

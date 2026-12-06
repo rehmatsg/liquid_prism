@@ -223,6 +223,12 @@ The optional batch shader targets Impeller. Builds and headless tests may print
 an SkSL compatibility warning for that shader; the Skia backend uses the frosted
 fallback instead of loading it.
 
+`PrismThemeData(renderMode: PrismRenderMode.frosted)` selects the frosted
+fallback on renderers that support the optical shader too. It trades the
+optical pass's arithmetic for one plain blur per surface, without group
+sharing; `reduceTransparency: true` removes the backdrop pass altogether. See
+[customization](customization.md#rendering-mode).
+
 Profile a release/profile build on your target phones with realistic moving
 content. Simulator frame timings do not establish battery consumption or heat.
 The example and regression tests are not a physical-device energy certification.
