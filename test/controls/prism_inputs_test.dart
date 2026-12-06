@@ -335,6 +335,46 @@ void main() {
     expect(on, isFalse);
   });
 
+  for (final mode in NavigationMode.values) {
+    testWidgets('slider Up and Down keys under ${mode.name} navigation', (
+      tester,
+    ) async {
+      var value = 5.0;
+      await tester.pumpWidget(
+        host(
+          MediaQuery(
+            data: MediaQueryData(navigationMode: mode),
+            child: StatefulBuilder(
+              builder: (context, setState) => PrismSlider(
+                value: value,
+                max: 10,
+                divisions: 10,
+                onChanged: (next) => setState(() => value = next),
+              ),
+            ),
+          ),
+          rtl: true,
+        ),
+      );
+      Focus.of(tester.element(find.byType(ControlThumb))).requestFocus();
+      final values = <double>[];
+      for (final key in [
+        LogicalKeyboardKey.arrowUp,
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.arrowDown,
+      ]) {
+        await tester.pump();
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+        values.add(value);
+      }
+      expect(
+        values,
+        mode == NavigationMode.directional ? [5, 5, 5] : [6, 5, 4],
+      );
+    });
+  }
+
   testWidgets('slider updates a real range, snaps, cancels and clamps RTL', (
     tester,
   ) async {
