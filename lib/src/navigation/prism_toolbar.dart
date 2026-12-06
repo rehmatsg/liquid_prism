@@ -19,7 +19,6 @@ import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
-import 'package:liquid_prism/src/theme/foreground.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 @internal
@@ -648,7 +647,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     final foreground =
         appearance.foregroundColor ??
         resolver.maybe(theme.foregroundColor) ??
-        prismAccent(PrismTheme.tintOf(context), colors.brightness);
+        colors.label;
     final present = [
       for (final entry in _entries)
         if (!entry.leaving) entry,
