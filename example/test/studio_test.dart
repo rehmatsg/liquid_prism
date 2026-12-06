@@ -1,3 +1,5 @@
+import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
@@ -18,6 +20,17 @@ PrismOptics _optics(WidgetTester tester) =>
     tester.widget<PrismSurface>(_lens).optics!;
 
 void main() {
+  test('a large capsule still moves in a narrow window', () {
+    final studio = StudioModel()
+      ..shape = LensShape.capsule
+      ..size = StudioModel.maxSize;
+    addTearDown(studio.dispose);
+    const window = Size(320, 640);
+    expect(studio.lensSizeIn(window), const Size(320, 160));
+    studio.moveTo(const Offset(280, 480), window);
+    expect(studio.center, const Offset(.5, .75));
+  });
+
   testWidgets('the canvas fills the body and the collapsed panel is small', (
     tester,
   ) async {
@@ -70,16 +83,20 @@ void main() {
     await pumpApp(tester);
     await openTab(tester, 'Studio');
     final collapsed = tester.getSize(_panel).height;
+    final toggle = find.byKey(ControlPanel.toggleKey);
+    final anchor = tester.getCenter(toggle);
     expect(find.byKey(const ValueKey('studio-size')), findsNothing);
 
     await tester.tap(find.byKey(ControlPanel.toggleKey));
     await settle(tester);
     expect(tester.getSize(_panel).height, greaterThan(collapsed * 3));
+    expect(tester.getCenter(toggle), anchor);
     expect(find.byKey(const ValueKey('studio-size')), findsOneWidget);
 
     await tester.tap(find.byKey(ControlPanel.toggleKey));
     await settle(tester);
     expect(tester.getSize(_panel).height, closeTo(collapsed, 1));
+    expect(tester.getCenter(toggle), anchor);
     expect(tester.takeException(), isNull);
   });
 
@@ -152,6 +169,55 @@ void main() {
     await settle(tester);
     expect(tester.getSize(_lens).width, greaterThan(start));
     expect(tester.getSize(_lens).width, lessThanOrEqualTo(StudioModel.maxSize));
+  });
+
+  testWidgets('motion replays and merge follows a drag', (tester) async {
+    await pumpApp(tester);
+    await openTab(tester, 'Studio');
+    await tester.tap(find.text('Motion'));
+    await settle(tester);
+    final trigger = find.byKey(const ValueKey('studio-motion-toggle'));
+    expect(find.bySemanticsLabel('Droplet'), findsNothing);
+    await tester.tap(trigger);
+    await settle(tester);
+    expect(find.bySemanticsLabel('Droplet'), findsOneWidget);
+    await tester.tap(trigger);
+    await settle(tester);
+    expect(find.bySemanticsLabel('Droplet'), findsNothing);
+
+    await tester.tap(find.text('Merge'));
+    await settle(tester);
+    final lens = find.byKey(const ValueKey('studio-merge-lens'));
+    final start = tester.getCenter(lens);
+    await tester.drag(lens, const Offset(-90, 0));
+    await settle(tester);
+    expect(tester.getCenter(lens).dx, lessThan(start.dx - 50));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the expanded Studio dock stays off either fold axis', (
+    tester,
+  ) async {
+    await pumpApp(tester, size: const Size(951, 669));
+    for (final fold in [
+      const Rect.fromLTWH(455.5, 0, 40, 669),
+      const Rect.fromLTWH(0, 314.5, 951, 40),
+    ]) {
+      tester.view.displayFeatures = [
+        DisplayFeature(
+          bounds: fold,
+          type: DisplayFeatureType.fold,
+          state: DisplayFeatureState.postureHalfOpened,
+        ),
+      ];
+      await openTab(tester, 'Studio');
+      await tester.tap(find.byKey(ControlPanel.toggleKey));
+      await settle(tester);
+      expect(tester.getRect(_panel).overlaps(fold), isFalse);
+      await tester.tap(find.byKey(ControlPanel.toggleKey));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('a wide window puts the panel beside the canvas', (tester) async {

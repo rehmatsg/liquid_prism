@@ -1,6 +1,20 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:liquid_prism/primitives.dart';
+
+/// The experiment displayed in the Studio.
+enum StudioMode {
+  /// Move and tune a single lens.
+  lens,
+
+  /// Show and hide grouped glass.
+  motion,
+
+  /// Drag lenses together to see them merge.
+  merge,
+}
 
 /// The outline of the Studio lens.
 enum LensShape {
@@ -83,6 +97,7 @@ const _lens = PrismOptics(
 
 /// Everything the Studio remembers between visits.
 class StudioModel extends ChangeNotifier {
+  StudioMode _mode = StudioMode.lens;
   int _wallpaper = 0;
   double _size = 180;
   LensShape _shape = LensShape.circle;
@@ -100,6 +115,14 @@ class StudioModel extends ChangeNotifier {
   /// Changes whenever a choice shown in the bar's menus changes: the
   /// wallpaper or a preset. Dragging and slider changes leave it alone.
   final ValueNotifier<int> choices = ValueNotifier(0);
+
+  /// The selected experiment.
+  StudioMode get mode => _mode;
+  set mode(StudioMode value) {
+    if (_mode == value) return;
+    _update(() => _mode = value);
+    choices.value++;
+  }
 
   /// The index of the wallpaper under the lens.
   int get wallpaper => _wallpaper;
@@ -137,11 +160,21 @@ class StudioModel extends ChangeNotifier {
     LensShape.circle || LensShape.squircle => Size.square(_size),
   };
 
+  /// Fits the lens to a resized canvas while preserving its aspect ratio.
+  Size lensSizeIn(Size canvas) {
+    final lens = lensSize;
+    final scale = math.min(
+      1.0,
+      math.min(canvas.width / lens.width, canvas.height / lens.height),
+    );
+    return lens * scale;
+  }
+
   /// Moves the lens by [delta] points on a [canvas] of that size, keeping it
   /// inside the canvas.
   void move(Offset delta, Size canvas) => _update(() {
     _moved = true;
-    final half = lensSize / 2;
+    final half = lensSizeIn(canvas) / 2;
     final x = (_center.dx * canvas.width + delta.dx).clamp(
       half.width,
       canvas.width - half.width,

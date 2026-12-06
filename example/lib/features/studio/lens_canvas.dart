@@ -6,6 +6,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/data/wallpapers.dart';
 import 'package:liquid_prism_example/features/studio/studio_model.dart';
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/fold_layout.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// The Studio's play area: a wallpaper filling the whole body and a lens
@@ -28,7 +29,7 @@ class LensCanvas extends StatelessWidget {
     key: canvasKey,
     builder: (context, constraints) {
       final canvas = constraints.biggest;
-      final lens = studio.lensSize;
+      final lens = studio.lensSizeIn(canvas);
       final center = Offset(
         studio.center.dx * canvas.width,
         studio.center.dy * canvas.height,
@@ -118,15 +119,23 @@ class _Hint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final insets = MediaQuery.paddingOf(context);
+    final media = MediaQuery.of(context);
+    final pane = showcasePane(
+      context,
+      media.size,
+      media.padding,
+      trailingOnTie: true,
+    );
     return Positioned(
-      left: insets.left + Space.page,
-      right: insets.right + Space.page,
-      top: insets.top + Space.s,
+      left: pane.left + Space.page,
+      right: media.size.width - pane.right + Space.page,
+      top: pane.top + Space.tap + Space.l,
       child: IgnorePointer(
         child: AnimatedOpacity(
           opacity: visible ? 1 : 0,
-          duration: const Duration(milliseconds: 400),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 180),
           child: Text(
             'Drag anywhere to move the lens. Pinch to resize.',
             textAlign: TextAlign.center,
