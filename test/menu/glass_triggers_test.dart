@@ -203,4 +203,105 @@ void main() {
       await pending;
     }
   });
+
+  group('owned menus close when their trigger is removed', () {
+    var actionCalls = 0;
+    var reported = 0;
+    final owned = PrismMenu(
+      children: [
+        PrismMenuAction<String>(
+          id: 'owned',
+          title: 'Owned',
+          value: 'owned-value',
+          onSelected: () => actionCalls++,
+        ),
+      ],
+    );
+    final triggers = <String, Widget Function()>{
+      'button': () => PrismButton.menu(
+        menu: owned,
+        label: 'Options',
+        onSelected: (_) => reported++,
+        child: const Text('Options'),
+      ),
+      'toolbar item': () => PrismToolbar.group(
+        items: [
+          PrismToolbarItem.menu(
+            icon: const Icon(CupertinoIcons.ellipsis),
+            label: 'Options',
+            menu: owned,
+            onSelected: (_) => reported++,
+          ),
+        ],
+      ),
+    };
+    setUp(() {
+      actionCalls = 0;
+      reported = 0;
+    });
+
+    for (final MapEntry(key: name, value: build) in triggers.entries) {
+      testWidgets('$name exposes one button node', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await tester.pumpWidget(app(build()));
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Options')),
+          matchesSemantics(
+            label: 'Options',
+            textDirection: TextDirection.ltr,
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: true,
+            hasSelectedState: true,
+            hasTapAction: true,
+          ),
+        );
+        semantics.dispose();
+      });
+
+      testWidgets('$name removed with its native menu open dismisses it', (
+        tester,
+      ) async {
+        await tester.pumpWidget(app(build()));
+        await tester.tap(find.bySemanticsLabel('Options'));
+        await tester.pump();
+        final id = platform.shows.single.menuId;
+        await tester.pumpWidget(app(const SizedBox()));
+        expect(platform.dismissCalls, 1);
+        expect(PrismMenuEngine.instance.isPresented, isFalse);
+        platform
+          ..emit(PrismMenuActionEvent(menuId: id, actionId: 'owned'))
+          ..emit(PrismMenuDismissed(menuId: id));
+        await tester.pump();
+        expect(actionCalls, 0);
+        expect(reported, 0);
+      });
+
+      testWidgets('$name removed with its fallback popup open closes it', (
+        tester,
+      ) async {
+        platform.nativeMenu = false;
+        PrismMenuEngine.debugTargetPlatformOverride = TargetPlatform.android;
+        final visible = ValueNotifier(true);
+        addTearDown(visible.dispose);
+        await tester.pumpWidget(
+          app(
+            ValueListenableBuilder(
+              valueListenable: visible,
+              builder: (_, shown, _) => shown ? build() : const SizedBox(),
+            ),
+          ),
+        );
+        await tester.tap(find.bySemanticsLabel('Options'));
+        await tester.pumpAndSettle();
+        expect(find.text('Owned'), findsOneWidget);
+        visible.value = false;
+        await tester.pumpAndSettle();
+        expect(find.text('Owned'), findsNothing);
+        expect(actionCalls, 0);
+        expect(reported, 0);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
 }
