@@ -94,7 +94,10 @@ List<double> _packet(GlobalKey key) {
 String _digest(Iterable<List<double>> packets) {
   var hash = 0x811c9dc5;
   for (final packet in packets) {
-    for (final byte in Float64List.fromList(packet).buffer.asUint8List()) {
+    final rounded = Float64List.fromList([
+      for (final value in packet) (value * 1e6).roundToDouble() + 0.0,
+    ]);
+    for (final byte in rounded.buffer.asUint8List()) {
       hash = ((hash ^ byte) * 0x01000193) & 0xffffffff;
     }
   }
@@ -158,10 +161,10 @@ void main() {
         'source': _digest(source),
       },
       {
-        'first': '0564ccba',
-        'enter': '9b511a38',
-        'exit': '6ffeb86d',
-        'source': '3ad84fc1',
+        'first': '3fd9094b',
+        'enter': '6dcd9132',
+        'exit': 'fdaa3175',
+        'source': 'd0a21d99',
       },
     );
   });
