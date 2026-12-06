@@ -15,8 +15,37 @@ final class FallbackMenu {
     BuildContext context,
     PrismMenu menu,
     PrismMenuAnchor anchor,
-  ) {
-    return _present(context, menu, _position(context, anchor));
+  ) async {
+    final position = _position(context, anchor);
+    final material = Localizations.of<MaterialLocalizations>(
+      context,
+      MaterialLocalizations,
+    );
+    if (material != null) return await _present(context, menu, position);
+    final host = Completer<BuildContext>();
+    final scope = Localizations.override(
+      context: context,
+      locale: const Locale('en'),
+      delegates: const [DefaultMaterialLocalizations.delegate],
+      child: InheritedTheme.captureAll(
+        context,
+        Builder(
+          builder: (context) {
+            if (!host.isCompleted) host.complete(context);
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    final entry = OverlayEntry(builder: (_) => scope);
+    Overlay.of(context).insert(entry);
+    try {
+      return await _present(await host.future, menu, position);
+    } finally {
+      entry
+        ..remove()
+        ..dispose();
+    }
   }
 
   static RelativeRect _position(BuildContext context, PrismMenuAnchor anchor) {

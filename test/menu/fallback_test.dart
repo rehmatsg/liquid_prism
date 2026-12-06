@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoApp;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
@@ -76,6 +77,38 @@ void main() {
     expect(eventSubscriptions, 0);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets(
+    'fallback opens in a CupertinoApp without Material localizations',
+    (t) async {
+      Object? selected;
+      await t.pumpWidget(
+        CupertinoApp(
+          home: Builder(
+            builder: (context) => GestureDetector(
+              onTap: () async {
+                selected = await prismMenus.show<Object?>(
+                  context: context,
+                  menu: const PrismMenu(
+                    children: [
+                      PrismMenuAction<String>(title: 'Cupertino', value: 'ok'),
+                    ],
+                  ),
+                );
+              },
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Cupertino'));
+      await t.pumpAndSettle();
+      expect(selected, 'ok');
+      expect(t.takeException(), isNull);
+    },
+  );
 
   testWidgets('fallback renders actions; tapping returns the value', (t) async {
     Object? selected;
