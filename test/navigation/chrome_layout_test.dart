@@ -195,6 +195,37 @@ void main() {
       expect(share.left, greaterThanOrEqualTo(24));
     });
 
+    testWidgets(
+      'iPhone: bottom toolbar capsules sit 28 points from the edges',
+      (tester) async {
+        window(tester, phone);
+        await tester.pumpWidget(
+          app([
+            PrismToolbarItem(
+              icon: icon,
+              label: 'Delete',
+              onPressed: () {},
+              placement: PrismToolbarPlacement.bottomTrailing,
+            ),
+            PrismToolbarItem(
+              icon: icon,
+              label: 'Share',
+              onPressed: () {},
+              placement: PrismToolbarPlacement.bottomLeading,
+            ),
+          ]),
+        );
+        Rect capsule(String label) => tester.getRect(
+          find.ancestor(
+            of: find.bySemanticsLabel(label),
+            matching: find.byType(PrismToolbar),
+          ),
+        );
+        expect(capsule('Share').left, 28);
+        expect(capsule('Delete').right, 402 - 28);
+      },
+    );
+
     testWidgets('an axis behavior overrides the inference', (tester) async {
       window(tester, duo);
       await tester.pumpWidget(
@@ -487,9 +518,10 @@ void main() {
   });
 
   testWidgets(
-    'on iOS a bottom bar sits on the tab bar line, not above the inset',
+    'on iOS a bottom bar keeps the native 28-point gap, 10 above the keyboard',
     (tester) async {
       window(tester, phone);
+      addTearDown(tester.view.resetViewInsets);
       const bar = Key('bar');
       await tester.pumpWidget(
         const CupertinoApp(
@@ -499,8 +531,11 @@ void main() {
           ),
         ),
       );
+      expect(tester.getRect(find.byKey(bar)).bottom, 874 - 28);
 
-      expect(tester.getRect(find.byKey(bar)).bottom, 874 - 21);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 335);
+      await tester.pump();
+      expect(tester.getRect(find.byKey(bar)).bottom, 874 - 335 - 10);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
@@ -1452,6 +1487,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Saved'), findsWidgets);
   });
+
+  testWidgets('iPhone: a full tab bar keeps the native 21-point margins', (
+    tester,
+  ) async {
+    window(tester, phone);
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: PrismScaffold(
+          tabBar: PrismTabBar(
+            selectedIndex: 0,
+            onSelected: (_) {},
+            tabs: const [
+              ..._tabs,
+              PrismTab(label: 'More', icon: Icon(CupertinoIcons.ellipsis)),
+            ],
+          ),
+          body: const SizedBox.expand(key: _body),
+        ),
+      ),
+    );
+    final bar = tester.getRect(find.byType(PrismTabBar));
+    expect(bar.left, 21);
+    expect(bar.right, 402 - 21);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   group('sidebar placement', () {
     Widget app({

@@ -416,7 +416,8 @@ large title; and dismisses the keyboard on drag. `scrollController` hands the
 page its controller. Pinned `SliverPersistentHeader`s pin below the bar, and
 `SliverFillRemaining` fills the space between the insets, for empty and error
 states. `bottomBar` pins a bar above the home indicator, tab bar or keyboard;
-content under it takes a bottom scroll edge effect in the same glass group as
+on iOS it rests 28 points above the window's bottom edge and 10 above the
+keyboard, as native bottom toolbars and search fields do. Content under it takes a bottom scroll edge effect in the same glass group as
 the top one. That edge follows the bar's laid-out height, so a bar that
 collapses to nothing (a presence animation kept mounted) fades its edge out
 over its last `revealExtent` points (16 by default) and draws none at zero height. Like a Material `bottomNavigationBar`, it is offered the screen's
@@ -940,10 +941,10 @@ ungrouped custom content may size intrinsically.
 title remains independent. Bottom regions form a window footer in a scaffold;
 in a sliver app bar they form a pinned row below the accessory. In a
 scaffold's footer, `bottom` content sits on the window's center whatever the
-leading and trailing groups beside it take, and those groups keep the
-floating tab bar's 24-point side margin, clear of the display's rounded
-corners. The margin follows the tab bar's measured margin; the bottom
-toolbar's own has not been measured separately.
+leading and trailing groups beside it take, and those groups keep the native
+bottom toolbar's 28-point side margin, clear of the display's rounded corners.
+The floating tab bar keeps its own measured 21-point margin at the sides and
+bottom.
 
 Consecutive loose actions share one capsule. `PrismToolbarGroup(items: [...])`
 starts a separate capsule, with an optional local `style`. A
