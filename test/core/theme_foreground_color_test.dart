@@ -103,9 +103,10 @@ void main() {
         }
       });
 
-      testWidgets('button: regular label uses the accent, prominent does not', (
+      testWidgets('button: glass labels ignore the theme foreground', (
         tester,
       ) async {
+        final red = dark ? const Color(0xFFFF4245) : const Color(0xFFFF383C);
         Widget buttons() => Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -120,22 +121,31 @@ void main() {
               onPressed: () {},
               child: const Icon(CupertinoIcons.heart),
             ),
+            PrismButton(
+              label: 'Delete',
+              destructive: true,
+              onPressed: () {},
+              child: const Icon(CupertinoIcons.trash),
+            ),
           ],
         );
-        await _pump(tester, brightness, null, buttons());
-        expect(_iconColors(tester, CupertinoIcons.star), {tint});
-        expect(_iconColors(tester, CupertinoIcons.heart), {
-          const Color(0xFFFFFFFF),
-        });
-        for (final MapEntry(key: name, value: (given, resolved))
-            in literals.entries) {
-          await _pump(tester, brightness, given, buttons());
+        void expectNative(String reason) {
           expect(_iconColors(tester, CupertinoIcons.star), {
-            resolved,
-          }, reason: '$name replaces the accent');
+            label,
+          }, reason: reason);
           expect(_iconColors(tester, CupertinoIcons.heart), {
             const Color(0xFFFFFFFF),
-          });
+          }, reason: reason);
+          expect(_iconColors(tester, CupertinoIcons.trash), {
+            red,
+          }, reason: reason);
+        }
+
+        await _pump(tester, brightness, null, buttons());
+        expectNative('native defaults');
+        for (final MapEntry(key: name, value: (given, _)) in literals.entries) {
+          await _pump(tester, brightness, given, buttons());
+          expectNative('$name is not an accent foreground on a glass button');
         }
       });
 

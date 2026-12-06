@@ -47,7 +47,7 @@ with lens height like shadow metrics and are ignored when `optics` is supplied.
 | `minimumSize` | Standard/menu: no added minimum; icon: 48×48 |
 | `textStyle` | 17-point regular in the app font, merged over `PrismThemeData.textStyle` |
 | `iconSize` | Ambient icon size |
-| `foregroundColor` | Theme `foregroundColor`, else semantic tint; prominent defaults white |
+| `foregroundColor` | Label color; destructive red; prominent white |
 | `tintColor` | Material tint override; prominent uses the theme accent by default |
 | `loadingIndicator` | Built-in activity indicator; optional replacement widget |
 

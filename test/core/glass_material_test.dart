@@ -332,8 +332,12 @@ void main() {
 
       const purple = Color(0xFFAA00CC);
       final plain = await render(PrismButtonVariant.regular, purple);
-      expect(plain.last[0], greaterThan(plain.last[1]));
-      expect(plain.last[2], greaterThan(plain.last[1]));
+      expect(plain.last, [
+        255,
+        255,
+        255,
+        255,
+      ], reason: 'A regular glass label is the label color, not the tint');
       final prominent = await render(PrismButtonVariant.prominent, purple);
       expect(prominent.first, [170, 0, 204, 255]);
       expect(prominent.first, isNot(plain.first));
