@@ -9,7 +9,6 @@ import 'package:liquid_prism/src/rendering/layer_transform.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
 import 'package:liquid_prism/src/rendering/prism_display.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
-import 'package:liquid_prism/src/rendering/superellipse.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 /// Shares compatible backdrop captures and merges nearby glass surfaces.
@@ -245,7 +244,9 @@ class PrismBatch {
   final BackdropKey key = BackdropKey();
   final ui.FragmentShader shader;
   late ui.ImageFilter filter;
-  final _filterCache = PrismFilterCache();
+  final _filterCache = PrismFilterCache(
+    _batchHeaderUniformCount + batchMaxLenses * batchLensStride,
+  );
 }
 
 double _boundsGap(Rect a, Rect b) {
@@ -270,7 +271,9 @@ class PrismMergeCluster {
   }
 
   final ui.FragmentShader shader;
-  final _filterCache = PrismFilterCache();
+  final _filterCache = PrismFilterCache(
+    mergeHeaderUniformCount + mergeMaxMembers * mergeMemberStride,
+  );
   final BackdropKey frostKey = BackdropKey();
   final _glassLayer = LayerHandle<BackdropFilterLayer>();
   final _frostLayer = LayerHandle<PrismFrostLayer>();
@@ -558,6 +561,7 @@ class PrismGroupData {
 
   final frostKey = BackdropKey();
   final _batches = <PrismBatch>[];
+  final _scalar = Float64List(glassUniformCount);
   final _mergeClusters = <PrismMergeCluster>[];
   bool _disposed = false;
 
@@ -855,21 +859,20 @@ class PrismGroupData {
           final mergeSpacing =
               spacing * _smoothUnit((reach - gap) / (reach * .5));
           final dpr = chunk.first.pixelRatio;
-          final values = <double>[
-            0,
-            0,
-            chunk.length.toDouble(),
-            mergeSpacing,
-            dpr,
-            PrismDisplay.headroom.value,
-            union.left * dpr,
-            union.top * dpr,
-            union.width,
-            union.height,
-          ];
+          final values = cluster._filterCache.packet.values
+            ..[2] = chunk.length.toDouble()
+            ..[3] = mergeSpacing
+            ..[4] = dpr
+            ..[5] = PrismDisplay.headroom.value
+            ..[6] = union.left * dpr
+            ..[7] = union.top * dpr
+            ..[8] = union.width
+            ..[9] = union.height;
+          var length = mergeHeaderUniformCount;
           for (final member in chunk) {
-            final scalar = member.uniforms(geometry[member]!.transform);
-            values.addAll(mergeMemberUniforms(scalar));
+            member.writeUniforms(_scalar, geometry[member]!.transform);
+            writeMergeMemberUniforms(values, length, _scalar);
+            length += mergeMemberStride;
             merged[member] = cluster;
           }
           FrostPass? clusterBlur;
@@ -889,8 +892,8 @@ class PrismGroupData {
             ..rendered = false
             ..filter = cluster._filterCache.resolve(
               cluster.shader,
-              values,
               inlineFrost,
+              length,
             );
         }
       }
@@ -911,23 +914,27 @@ class PrismGroupData {
         if (chunk.length < 2) continue;
         if (used == _batches.length) _batches.add(PrismBatch());
         final batch = _batches[used++];
-        final values = <double>[
-          0,
-          0,
-          chunk.length.toDouble(),
-          PrismDisplay.headroom.value,
-        ];
+        final values = batch._filterCache.packet.values
+          ..[2] = chunk.length.toDouble()
+          ..[3] = PrismDisplay.headroom.value;
+        var length = _batchHeaderUniformCount;
         for (final member in chunk) {
-          final rect = geometry[member]!.bounds;
-          final dpr = member.pixelRatio;
-          final uniforms = member.uniforms(geometry[member]!.transform);
-          values.addAll(batchLensUniforms(rect, dpr, uniforms));
+          final lens = geometry[member]!;
+          member.writeUniforms(_scalar, lens.transform);
+          writeBatchLensUniforms(
+            values,
+            length,
+            lens.bounds,
+            member.pixelRatio,
+            _scalar,
+          );
+          length += batchLensStride;
           prepared[member] = batch;
         }
         batch.filter = batch._filterCache.resolve(
           batch.shader,
-          values,
           chunk.first.style.frost,
+          length,
         );
       }
     }
@@ -967,76 +974,51 @@ bool _pixelAlignedRect(Rect rect, double pixelRatio) {
   return true;
 }
 
-/// Packs bounds and surface values for one batched lens.
-@visibleForTesting
-List<double> batchLensUniforms(Rect bounds, double dpr, List<double> scalar) =>
-    [
-      bounds.left * dpr,
-      bounds.top * dpr,
-      bounds.right * dpr,
-      bounds.bottom * dpr,
-      ...scalar.skip(2).take(44),
-      ...scalar.skip(46 + superellipseUniformCount).take(20),
-    ];
+const int _batchHeaderUniformCount = 4;
 
-/// Packs one surface's optical and geometry uniforms for a merged cluster.
+/// Writes one batched lens's bounds and surface values into [out] at [at].
 @visibleForTesting
-List<double> mergeMemberUniforms(List<double> scalar) {
-  const derivedStart = 46 + superellipseUniformCount;
-  return [
-    scalar[2],
-    scalar[3],
-    scalar[4],
-    scalar[5],
-    scalar[6],
-    scalar[7],
-    scalar[8],
-    scalar[9],
-    scalar[22],
-    scalar[43],
-    scalar[10],
-    scalar[11],
-    scalar[14],
-    scalar[15],
-    scalar[16],
-    scalar[17],
-    scalar[18],
-    scalar[19],
-    scalar[20],
-    scalar[21],
-    scalar[26],
-    scalar[27],
-    scalar[28],
-    scalar[29],
-    scalar[30],
-    scalar[31],
-    scalar[32],
-    scalar[33],
-    scalar[34],
-    scalar[35],
-    scalar[36],
-    scalar[37],
-    scalar[38],
-    scalar[39],
-    scalar[40],
-    scalar[41],
-    scalar[42],
-    scalar[13],
-    scalar[24],
-    scalar[25],
-    scalar[derivedStart + 16],
-    scalar[derivedStart + 17],
-    scalar[derivedStart + 18],
-    scalar[derivedStart + 19],
-    scalar[derivedStart + 20],
-    scalar[derivedStart + 21],
-    scalar[derivedStart + 22],
-    scalar[derivedStart + 23],
-    1 - scalar[44],
-    scalar[derivedStart + 9],
-    scalar[12],
-    0,
-  ];
+void writeBatchLensUniforms(
+  List<double> out,
+  int at,
+  Rect bounds,
+  double dpr,
+  List<double> scalar,
+) {
+  out
+    ..[at] = bounds.left * dpr
+    ..[at + 1] = bounds.top * dpr
+    ..[at + 2] = bounds.right * dpr
+    ..[at + 3] = bounds.bottom * dpr
+    ..setRange(at + 4, at + 48, scalar, 2)
+    ..setRange(at + 48, at + batchLensStride, scalar, glassDerivedSlot);
+}
+
+final List<int> _mergeMemberSlots = [
+  for (var i = 2; i < 10; i++) i,
+  22,
+  43,
+  10,
+  11,
+  for (var i = 14; i < 22; i++) i,
+  for (var i = 26; i < 43; i++) i,
+  13,
+  24,
+  25,
+  for (var i = 16; i < 24; i++) glassDerivedSlot + i,
+];
+
+/// Writes one merged member's uniforms into [out] at [at].
+@visibleForTesting
+void writeMergeMemberUniforms(List<double> out, int at, List<double> scalar) {
+  for (var i = 0; i < _mergeMemberSlots.length; i++) {
+    out[at + i] = scalar[_mergeMemberSlots[i]];
+  }
+  out
+    ..[at + 48] = 1 - scalar[44]
+    ..[at + 49] = scalar[glassDerivedSlot + 9]
+    ..[at + 50] = scalar[12]
+    ..[at + 51] = 0;
 }
 
 /// Number of scalar uniforms reserved for each batched lens.

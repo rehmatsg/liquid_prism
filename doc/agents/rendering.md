@@ -5,6 +5,13 @@ it maps coordinates and displacement, then calls `sampleGlass`, `gradeInput`,
 `reflectGlass`, `gradeFace`, `lightGlass`, `gradePressed` and `hdrRim` in paint order.
 `glass.frag` declares the scalar packet; `glass_batch.frag` unpacks a member
 before entering the same routine. Dart packet assembly is in `RenderPrismSurface`.
+`writeUniforms` writes every slot in place into a buffer its layer keeps
+(`PrismFilterCache.packet`, a `PrismUniformPacket`); batches and merges pack
+each member from a reused scratch packet. A composite of unchanged glass
+allocates no packet: the packet sends the shader only the slots whose bits
+changed and the filter is rebuilt only then. `uniforms()` returns a fresh copy
+for tests, so nothing keeps a reference to a buffer that is rewritten next
+frame. `test/rendering/uniform_packet_test.dart` pins the values.
 
 For grouping, `PrismGroupData.prepare` selects shared and batched members.
 `_PrismGroupGeometry.measure` computes each member's bounds and sampling reach;
