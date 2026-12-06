@@ -157,7 +157,7 @@ class PrismSliverAppBar extends StatelessWidget {
       context,
       large: false,
       rail: rail,
-      hasSubtitle: subtitle != null,
+      hasSubtitle: subtitle != null && inlineTitle is! PrismTitle,
       color: colors.label,
       override: titles.compactStyle,
     );
@@ -236,7 +236,9 @@ class PrismSliverAppBar extends StatelessWidget {
                   PrismToolbarSize.navigation,
                 ).height ??
                 44,
-            subtitleHeight: subtitle == null ? 0 : subtitleLine + 2,
+            subtitleHeight: subtitle == null
+                ? 0
+                : PrismTitleLayout.subtitleExtent(rowSubtitleStyle, scaler),
           )
         : 0.0;
     final controlRow = inlineTitle == null

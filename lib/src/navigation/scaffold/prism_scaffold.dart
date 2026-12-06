@@ -839,7 +839,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       context,
       large: false,
       rail: rail,
-      hasSubtitle: hasSubtitle,
+      hasSubtitle: hasSubtitle && inlineTitle is! PrismTitle,
       color: colors.label,
       override: titles.compactStyle,
     );
@@ -908,11 +908,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
           ),
           titleLine,
           controlHeight: titleControlHeight,
-          subtitleHeight: widget.subtitle == null
-              ? 0
-              : scaler.scale(subtitleStyle.fontSize ?? 12) *
-                        (subtitleStyle.height ?? 1.2) +
-                    2,
+          subtitleHeight: hasSubtitle
+              ? PrismTitleLayout.subtitleExtent(rowSubtitleStyle, scaler)
+              : 0,
         ),
       ),
       _ => controlRowHeight,
