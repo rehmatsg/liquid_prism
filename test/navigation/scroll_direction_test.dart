@@ -339,6 +339,34 @@ void main() {
       );
       expect(edge(tester, PrismEdge.top), 0);
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('$name list settles when its estimated end shrinks', (
+      tester,
+    ) async {
+      phone(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: PrismScaffold(
+            title: const Text('Inline'),
+            largeTitle: const Text('Large'),
+            scrollController: controller,
+            body: ListView.builder(
+              controller: controller,
+              reverse: reverse,
+              itemCount: 200,
+              itemBuilder: (context, i) =>
+                  SizedBox(height: i < 20 ? 200 : 44, child: Text('Row $i')),
+            ),
+          ),
+        ),
+      );
+      controller.jumpTo(controller.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(controller.offset, controller.position.maxScrollExtent);
+    });
   }
 
   testWidgets('a status bar tap reaches content before offset zero', (

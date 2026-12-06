@@ -3,6 +3,7 @@ import 'dart:ui' show DisplayFeature;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
@@ -363,7 +364,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
   double _layoutCap = double.infinity;
 
   bool _onScroll(ScrollMetrics metrics, {bool dimensionsChanged = false}) {
-    if (metrics.axis == Axis.vertical) {
+    if (metrics.axis == Axis.vertical &&
+        SchedulerBinding.instance.schedulerPhase !=
+            SchedulerPhase.persistentCallbacks) {
       _minimization.update(metrics, dimensionsChanged: dimensionsChanged);
       _scrollOffset.value = math.max<double>(0, metrics.beyondTop);
       _overscroll.value = math.max<double>(0, -metrics.beyondTop);
