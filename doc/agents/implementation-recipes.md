@@ -7,8 +7,13 @@
    editor behavior on the widget.
 2. Add a nullable field, constructor validation and Dartdoc with units/defaults.
    Update `copyWith`, `merge`, `operator ==` and `hashCode`. Nested styles merge
-   field by field, respecting explicit false and zero.
-3. Resolve local style > component theme > native fallback. Keep visual, optical,
+   field by field, respecting explicit false and zero. Add a `Color` or
+   `TextStyle` field to the style's `resolve` in `lib/src/theme/dynamic_colors.dart`
+   and to its case in `test/core/dynamic_colors_test.dart`, so
+   `CupertinoDynamicColor` values pick their variant.
+3. Resolve local style > component theme > native fallback, then call
+   `.resolve(PrismColorResolver.of(context))` on the merged style once in `build`;
+   glass and optics tints resolve in `RawPrismSurface`. Keep visual, optical,
    geometry, motion and haptic fields in the style; callbacks and semantic inputs
    stay on widgets. Preserve existing semantic shortcuts without adding visual
    duplicates to constructors.
