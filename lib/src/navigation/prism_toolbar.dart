@@ -444,7 +444,7 @@ class _PrismToolbarState extends State<PrismToolbar>
         : PrismToolbarAnchor.trailingOf(context)
         ? AlignmentDirectional.centerEnd
         : AlignmentDirectional.centerStart;
-    final spacing = _appearance.groupSpacing ?? 8.0;
+    final spacing = _appearance.groupSpacing ?? prismToolbarGroupSpacing;
     return AnimatedBuilder(
       animation: Listenable.merge([
         for (final segment in _segments) segment.spring,
