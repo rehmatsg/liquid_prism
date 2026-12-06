@@ -30,7 +30,12 @@ Shapes: `PrismShape.rect`/`roundedRect` (one radius, continuous or circular),
 bottomTrailing:, smooth:)` (leading/trailing follow the text direction),
 `ellipse`, and `custom(ShapeBorder)` for any outline (optics follow it through
 at most 128 points; content clips to the exact path). Only the one-radius
-shapes liquid-merge inside a `PrismGroup`.
+shapes liquid-merge inside a `PrismGroup`. For nested glass use
+`PrismShape.concentric(minimum:)` instead of hand-tuned radii: it takes the
+enclosing surface's corner radius minus the gap to it. Glass surfaces publish
+their shape automatically; wrap non-glass containers in
+`PrismContainerShape(shape:, child:)`. With no container it uses `fallback` or
+the minimum.
 
 Paint meaningful content behind glass. Stacked glass surfaces, opaque ancestors
 and clipping can change the result without a shader defect. Keep room for lifted
