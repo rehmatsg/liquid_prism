@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
-
 /// An embedded demo of navigation, badges, and tab actions.
 class InboxPreview extends StatefulWidget {
   /// Creates a [InboxPreview].
