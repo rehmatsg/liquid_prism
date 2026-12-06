@@ -18,6 +18,7 @@ public class LiquidPrismPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
 
   private var systemChrome: SystemChromeStreamHandler?
   private var display: GlassDisplayStreamHandler?
+  private var colorPicker: ColorPickerChannel?
 
   private var currentMenuId: String?
 
@@ -43,6 +44,17 @@ public class LiquidPrismPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
           chrome.handle(call, result: result)
         }
       }
+    let colorPicker = ColorPickerChannel()
+    instance.colorPicker = colorPicker
+    FlutterEventChannel(name: "liquid_prism/color_picker/events", binaryMessenger: registrar.messenger())
+      .setStreamHandler(colorPicker)
+    FlutterMethodChannel(name: "liquid_prism/color_picker", binaryMessenger: registrar.messenger())
+      .setMethodCallHandler { [weak colorPicker] call, result in
+        MainActor.assumeIsolated {
+          guard let colorPicker else { return result(FlutterMethodNotImplemented) }
+          colorPicker.handle(call, result: result)
+        }
+      }
     MainActor.assumeIsolated {
       let host = MenuOverlayHost.shared
       host.preferredWindow = { [weak registrar] in registrar?.viewController?.view.window }
@@ -63,6 +75,7 @@ public class LiquidPrismPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
       eventSink = nil
       methods = nil
       display?.detach()
+      colorPicker?.detach()
     }
   }
 
