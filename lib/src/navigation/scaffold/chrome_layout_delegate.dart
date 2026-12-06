@@ -232,31 +232,13 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     ];
     if (inRail.isNotEmpty) return inRail.reduce(math.max);
     if (reported || viewPadding.top > 0) {
-      return math.max(viewPadding.top, _minimumTop);
+      return math.max(viewPadding.top, NavigationBarRow.minimumTop);
     }
     return size.width > size.height
         ? _railActionsTopLandscape
         : _railActionsTopPortrait;
   }
 
-  static double barTop({
-    required bool sheet,
-    required Rect? corner,
-    required EdgeInsets viewPadding,
-    required EdgeInsets contentPadding,
-  }) =>
-      (sheet
-          ? _sheetTop
-          : corner == null
-          ? math.max(viewPadding.top, _minimumTop)
-          : _minimumTop) +
-      contentPadding.top;
-
-  static const _edge = 16.0;
-
-  static const _trailingGap = 8.0;
-  static const _minimumTop = 24.0;
-  static const _sheetTop = 16.0;
   static const _bottomBarGap = 21.0;
   static const _railGap = 12.0;
   static const _railEdge = 24.0;
@@ -268,7 +250,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   void performLayout(Size size) {
     final rail = placement.isRail;
     final right = placement == PrismChromePlacement.rightRail;
-    var top = barTop(
+    var top = NavigationBarRow.topOf(
       sheet: sheet,
       corner: corner,
       viewPadding: viewPadding,
@@ -395,16 +377,6 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         ),
       );
     }
-    final barLeft =
-        contentPadding.left +
-        (corner != null && corner!.left <= 1
-            ? math.max(contentLeft, corner!.right)
-            : contentLeft);
-    final barRight =
-        (corner != null && corner!.left > 1
-            ? math.min(contentRight, corner!.left)
-            : contentRight) -
-        contentPadding.right;
 
     if (hasChild(_Slot.scrollEdge)) {
       final barBottom = top + barRow + largeHeight;
@@ -483,38 +455,36 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       );
     }
 
-    final controlRow = topBar ? controlRowHeight : 0.0;
-    double centred(Size child) => top + (controlRow - child.height) / 2;
-    var leadingOffset = _edge;
-    var leadingEnd = barLeft;
-    var actionsInBar = false;
-    var trailingStart = barRight;
-    if (hasChild(_Slot.sidebarToggle)) {
-      final toggle = layoutChild(
-        _Slot.sidebarToggle,
-        BoxConstraints.loose(size),
-      );
-      const inset = NativeSidebar.toggleInset;
-      final sidebarOnRight =
-          sidebar == AxisDirection.right ||
-          (sidebar == null &&
-              (placement == PrismChromePlacement.leftRail || rtl));
-      positionChild(
-        _Slot.sidebarToggle,
-        Offset(
-          sidebarOnRight ? barRight - inset - toggle.width : barLeft + inset,
-          top,
-        ),
-      );
-      if (!toggle.isEmpty) leadingOffset = inset + toggle.width + 8;
-      if (!toggle.isEmpty) {
-        if (sidebarOnRight) {
-          trailingStart = barRight - leadingOffset;
-        } else {
-          leadingEnd = barLeft + leadingOffset;
-        }
-        if (sidebarOnRight != rtl) leadingOffset = _edge;
+    final row = NavigationBarRow(
+      this,
+      size: size,
+      textDirection: textDirection,
+      placement: placement,
+      contentLeft: contentLeft,
+      contentRight: contentRight,
+      padding: contentPadding,
+      corner: corner,
+      top: top,
+      controlHeight: topBar ? controlRowHeight : 0.0,
+      gutter: titleGutter,
+      gap: titleGap,
+    );
+    void track(Rect? frame) {
+      if (frame != null) {
+        refreshHeaderBottom = math.max(refreshHeaderBottom, frame.bottom);
       }
+    }
+
+    if (hasChild(_Slot.sidebarToggle)) {
+      row.edgeControl(
+        _Slot.sidebarToggle,
+        onRight:
+            sidebar == AxisDirection.right ||
+            (sidebar == null &&
+                (placement == PrismChromePlacement.leftRail || rtl)),
+        inset: NativeSidebar.toggleInset,
+        top: top,
+      );
     }
     double railX(double width) => right
         ? railRight + _railGap + (48 - width) / 2
@@ -531,209 +501,28 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     }
 
     if (hasChild(_Slot.actions)) {
-      final actions = layoutChild(_Slot.actions, BoxConstraints.loose(size));
       if (rail) {
+        final actions = layoutChild(_Slot.actions, BoxConstraints.loose(size));
         positionChild(_Slot.actions, Offset(railX(actions.width), railTop));
       } else {
-        final x = rtl
-            ? barLeft + (corner != null && barLeft > contentLeft ? 0 : _edge)
-            : barRight -
-                  (corner != null && barRight < contentRight ? 0 : _edge) -
-                  actions.width;
-        if (!actions.isEmpty) {
-          if (rtl) {
-            leadingEnd = x + actions.width;
-          } else {
-            trailingStart = x;
-          }
-          refreshHeaderBottom = math.max(
-            refreshHeaderBottom,
-            top +
-                math.max<double>(0, (controlRow - actions.height) / 2) +
-                actions.height,
-          );
-          actionsInBar = true;
-        }
-        positionChild(
-          _Slot.actions,
-          Offset(
-            x,
-            top + math.max<double>(0, (controlRow - actions.height) / 2),
-          ),
-        );
+        track(row.trailing(_Slot.actions));
       }
     }
-
-    if (hasChild(_Slot.barActions)) {
-      final child = layoutChild(_Slot.barActions, BoxConstraints.loose(size));
-      final edge = rail && right != rtl ? 0.0 : _edge;
-      final x = rtl
-          ? (actionsInBar ? leadingEnd + _trailingGap : barLeft + edge)
-          : (actionsInBar ? trailingStart - _trailingGap : barRight - edge) -
-                child.width;
-      if (rtl) {
-        leadingEnd = x + child.width;
-      } else {
-        trailingStart = x;
-      }
-      actionsInBar = true;
-      refreshHeaderBottom = math.max(
-        refreshHeaderBottom,
-        centred(child) + child.height,
-      );
-      positionChild(_Slot.barActions, Offset(x, centred(child)));
-    }
-
-    if (hasChild(_Slot.trailing)) {
-      final child = layoutChild(_Slot.trailing, BoxConstraints.loose(size));
-      final edge = rail && right != rtl ? 0.0 : _edge;
-      final x = rtl
-          ? (actionsInBar ? leadingEnd + _trailingGap : barLeft + edge)
-          : (actionsInBar ? trailingStart - _trailingGap : barRight - edge) -
-                child.width;
-      if (rtl) {
-        leadingEnd = x + child.width;
-      } else {
-        trailingStart = x;
-      }
-      actionsInBar = true;
-      refreshHeaderBottom = math.max(
-        refreshHeaderBottom,
-        centred(child) + child.height,
-      );
-      positionChild(_Slot.trailing, Offset(x, centred(child)));
-    }
-
-    if (!rail && hasChild(_Slot.leading)) {
-      final room = rtl
-          ? barRight -
-                leadingOffset -
-                (actionsInBar ? leadingEnd + titleGap : barLeft + _edge)
-          : (actionsInBar ? trailingStart - titleGap : barRight - _edge) -
-                barLeft -
-                leadingOffset;
-      final child = layoutChild(
-        _Slot.leading,
-        BoxConstraints.loose(Size(math.max<double>(0, room), size.height)),
-      );
-      if (rtl) {
-        trailingStart = barRight - leadingOffset - child.width;
-      } else {
-        leadingEnd = barLeft + leadingOffset + child.width;
-      }
-      refreshHeaderBottom = math.max(
-        refreshHeaderBottom,
-        centred(child) + child.height,
-      );
-      positionChild(
-        _Slot.leading,
-        Offset(
-          rtl
-              ? barRight - leadingOffset - child.width
-              : barLeft + leadingOffset,
-          centred(child),
-        ),
-      );
-    }
-
-    if (hasChild(_Slot.barLeading)) {
-      final offset = rail && right == rtl ? 0.0 : leadingOffset;
-      final room = rtl
-          ? barRight -
-                offset -
-                (actionsInBar ? leadingEnd + titleGap : barLeft + _edge)
-          : (actionsInBar ? trailingStart - titleGap : barRight - _edge) -
-                barLeft -
-                offset;
-      final child = layoutChild(
-        _Slot.barLeading,
-        BoxConstraints.loose(Size(math.max<double>(0, room), size.height)),
-      );
-      if (rtl) {
-        trailingStart = barRight - offset - child.width;
-      } else {
-        leadingEnd = barLeft + offset + child.width;
-      }
-      refreshHeaderBottom = math.max(
-        refreshHeaderBottom,
-        centred(child) + child.height,
-      );
-      positionChild(
-        _Slot.barLeading,
-        Offset(
-          rtl ? barRight - offset - child.width : barLeft + offset,
-          centred(child),
-        ),
-      );
-    }
-
+    if (hasChild(_Slot.barActions)) track(row.trailing(_Slot.barActions));
+    if (hasChild(_Slot.trailing)) track(row.trailing(_Slot.trailing));
+    if (!rail && hasChild(_Slot.leading)) track(row.leading(_Slot.leading));
+    if (hasChild(_Slot.barLeading)) track(row.leading(_Slot.barLeading));
     if (hasChild(_Slot.title)) {
-      final centre =
-          (contentLeft +
-              contentPadding.left +
-              contentRight -
-              contentPadding.right) /
-          2;
-      final left = math.max(
-        barLeft + titleGutter,
-        leadingEnd + (leadingEnd > barLeft ? titleGap : 0),
-      );
-      final right = math.min(
-        barRight - titleGutter,
-        trailingStart - (trailingStart < barRight ? titleGap : 0),
-      );
-      final centeredWidth = math.max<double>(
-        0,
-        2.0 * math.min(centre - left, right - centre),
-      );
-      final availableWidth = math.max<double>(0, right - left);
-
-      final title = layoutChild(
-        _Slot.title,
-        BoxConstraints.loose(
-          Size(
-            titleAlignment == PrismTitleAlignment.center && centeredWidth >= 44
-                ? centeredWidth
-                : availableWidth,
-            barRow,
-          ),
-        ),
-      );
-      final alignment = prismResolvedTitleAlignment(
-        titleAlignment,
-        title.width,
-        centeredWidth,
-      );
-      final x = alignment == PrismTitleAlignment.center
-          ? (centre - title.width / 2)
-                .clamp(left, math.max(left, right - title.width))
-                .toDouble()
-          : (alignment == PrismTitleAlignment.trailing) != rtl
-          ? right - title.width
-          : left;
-      refreshHeaderBottom = math.max(
-        refreshHeaderBottom,
-        top + (barRow + title.height) / 2,
-      );
-      positionChild(_Slot.title, Offset(x, top + (barRow - title.height) / 2));
+      track(row.title(_Slot.title, alignment: titleAlignment, height: barRow));
     }
     if (hasChild(_Slot.largeTitle)) {
-      layoutChild(
+      row.largeTitle(
         _Slot.largeTitle,
-        BoxConstraints.tightFor(
-          width: math.max<double>(0, barRight - barLeft - 2 * titleGutter),
-        ),
-      );
-      positionChild(
-        _Slot.largeTitle,
-        Offset(
-          barLeft + titleGutter,
-          top +
-              barRow +
-              lead +
-              largeTitleTop -
-              math.min(scrollOffset.value, expandedHeight + lead),
-        ),
+        top +
+            barRow +
+            lead +
+            largeTitleTop -
+            math.min(scrollOffset.value, expandedHeight + lead),
       );
     }
 

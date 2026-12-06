@@ -749,7 +749,11 @@ It takes `leading` (or implies a back or close button), `title`,
 `scrollEdge`, `scrollEdgeStyle` and `navigationBarStyle`, with the scaffold's
 measured geometry: 16-point edges, the 44-point control row under the status
 bar, a 52-point large title row that rides the scroll before the titles swap
-on a timer, and 16 points of clearance before the content. The bar's glass and
+on a timer, and 16 points of clearance before the content. It places its controls and
+titles with the scaffold's own row layout, so they stay inside the horizontal
+safe area and the navigation bar's `contentPadding`, beside a corner status bar
+and clear of a system rail, exactly as in a `PrismScaffold`. A sliver cannot
+reach into the rail, so on a rail layout its toolbar stays in the bar. The bar's glass and
 its edge effect share one glass group; the controls refract the blurred, faded
 content painted by that effect.
 
@@ -1503,8 +1507,11 @@ when the widget builds, so a locale change updates them.
 `PrismNavigationBarStyle.titleAlignment` supports automatic, leading, center and
 trailing alignment. `controlRowHeight` sets the minimum row height (44 by default),
 `contentPadding` adds directional insets inside the safe area, and
-`largeTitleExtent` replaces the typography-measured expanded row height. These
-fields apply to both scaffold and sliver app bars.
+`largeTitleExtent` replaces the typography-measured expanded row height.
+`gutter` sets how far the inline and large titles stay from the bar's edges,
+for example to line them up with page content; controls keep the measured
+16-point edge, so move them with `contentPadding`. These fields apply to both
+scaffold and sliver app bars.
 
 Centered scaffold titles use the content area's center, shifting only as far as
 needed to fit between the visible controls. A window's corner status-bar region

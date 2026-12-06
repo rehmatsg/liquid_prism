@@ -10,6 +10,7 @@ import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
+import 'package:liquid_prism/src/navigation/navigation_bar_row.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
 import 'package:liquid_prism/src/navigation/navigation_title_motion.dart';
 import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
@@ -791,7 +792,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     );
     final contentPadding = (navigation.contentPadding ?? EdgeInsets.zero)
         .resolve(Directionality.of(context));
-    final top = _ChromeLayout.barTop(
+    final top = NavigationBarRow.topOf(
       sheet: widget.sheet,
       corner: corner,
       viewPadding: padding,
@@ -1110,8 +1111,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
         collapseExtent: extent,
         scrollOffset: _layoutOffset,
         overscroll: _overscroll,
-        titleGutter: navigation.gutter ?? 16,
-        titleGap: navigation.controlGap ?? 12,
+        titleGutter: navigation.gutter ?? NavigationBarRow.titleGutter,
+        titleGap: navigation.controlGap ?? NavigationBarRow.controlGap,
         actionsTop: actionsTop,
         railBottom: railBottom,
         sheet: widget.sheet,
