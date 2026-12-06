@@ -435,10 +435,14 @@ class PrismTheme extends StatelessWidget {
   }
 }
 
-class _PrismThemeScope extends InheritedWidget {
+class _PrismThemeScope extends InheritedTheme {
   const new({required this.data, required super.child});
 
   final PrismThemeData data;
+
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      _PrismThemeScope(data: data, child: child);
 
   @override
   bool updateShouldNotify(_PrismThemeScope oldWidget) => data != oldWidget.data;
