@@ -63,6 +63,30 @@ pass. Switches, sliders and resting thumbs are unchanged.
 `PrismThemeData(reduceTransparency: true)` forces it for an app or subtree and
 `false` keeps glass; null follows the device, which reports it only on iOS.
 
+### Rendering mode
+
+`PrismThemeData(renderMode: PrismRenderMode.frosted)` draws glass in the
+subtree with the frosted path that renderers without shader filters already
+use, instead of the optical shader. `PrismSurface(renderMode: ...)` overrides
+the theme for one surface, and a nested `PrismTheme` does it for a component;
+null and `PrismRenderMode.auto` keep the optical shader wherever
+`Prism.isShaderSupported`.
+
+A frosted surface is its material's tint (or a 60% white or black face) over a
+backdrop blur whose sigma is its frost's plus 4, with a faint white hairline
+rim and its exterior shadow. It has no refraction, dispersion, rim lighting,
+reflections, inner shadow, HDR rim or native face grading, so it reads as flat
+frosted glass rather than Liquid Glass; the selected tab and segment labels no
+longer refract inside the lifted pill either. Use it where the optical pass is
+the bottleneck: GPUs with little fragment throughput, such as low-end Android
+devices, or screens that keep glass over constantly moving content. Each
+frosted surface is its own blur pass and does not share a `PrismGroup`'s
+captures, so a screen with many controls can end up with more backdrop passes
+than grouped optical glass; profile both on the target device. Glass with no
+backdrop pass at all, for example over a platform view or for the lowest
+power, is `reduceTransparency: true`, which also wins over `frosted`. Edge
+effects keep their own blur in either mode.
+
 Increase Contrast (`MediaQueryData.highContrast`) makes glass more opaque, as
 the most tinted Liquid Glass setting does in light appearance and with a dark,
 nearly opaque body in dark, and switches `PrismTheme.colorsOf` to the
@@ -78,7 +102,8 @@ inscribed in the available rectangle without changing layout dimensions.
 ## Defaults and precedence
 
 `PrismThemeData` accepts `brightness`, `glass`, `tint`, `foregroundColor`,
-`optics`, `blur`, `refraction`, `glassTint`, `reduceTransparency`, `shape`,
+`optics`, `blur`, `refraction`, `glassTint`, `reduceTransparency`,
+`renderMode`, `shape`,
 `motion`, and component
 styles: `button`, `switchStyle`,
 `slider`, `segmentedControl`, `tabBar`, `toolbar`, `search`, shared `lens` and

@@ -83,6 +83,12 @@ shadows while retaining rim lighting, or set `PrismThemeData(shadow: false)`
 for a subtree. Widget values override the theme. Lifted control lens shadows
 have their separate `PrismLensStyle.shadow` setting.
 
+Set `PrismSurface(renderMode: PrismRenderMode.frosted)` to draw one surface as
+a tinted backdrop blur without the optical shader, or set
+`PrismThemeData(renderMode: PrismRenderMode.frosted)` for a subtree; an explicit
+`PrismRenderMode.auto` on the surface keeps it optical under a frosted theme.
+See [customization](customization.md#rendering-mode) for what changes.
+
 ### Enter and exit
 
 ```dart
