@@ -1,19 +1,48 @@
 name: Feature request
 description: Propose a new component, customization option, or improvement.
-labels: [enhancement]
+title: "[Feature]: "
+labels: [enhancement, needs triage]
 body:
-  - type: textarea
-    id: problem
+  - type: markdown
     attributes:
-      label: Problem or use case
-      description: What are you building that the current public API does not cover?
+      value: |
+        Liquid Prism tracks native iOS behavior closely. Requests that point to a UIKit or SwiftUI equivalent are the easiest to evaluate.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight checklist
+      options:
+        - label: I searched [existing issues](https://github.com/rehmatsg/liquid_prism/issues?q=is%3Aissue) and this has not been requested.
+          required: true
+        - label: This is not a sheet, wheel picker, or date picker, which are out of scope for Liquid Prism.
+          required: true
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: What are you building that the current public API does not cover? Describe the problem, not the solution.
     validations:
       required: true
+  - type: textarea
+    id: native
+    attributes:
+      label: Native reference
+      description: The UIKit or SwiftUI API, system app, or Human Interface Guidelines page that shows this behavior. Screenshots or recordings help.
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed API
-      description: Sketch the smallest additive API that would solve it.
+      label: Proposal
+      description: Sketch the smallest additive API that would solve it. Visual overrides belong in a `Prism*Style` class, not on the widget constructor.
       render: dart
     validations:
       required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds you tried or other designs you rejected, and why.
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Anything else that helps, such as accessibility, RTL, or performance considerations.

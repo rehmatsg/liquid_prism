@@ -27,6 +27,22 @@ flutter build apk --debug
 
 Renderer or shader changes should also be exercised on a real Impeller simulator or device; headless widget tests exercise the frosted fallback and cannot certify shader output.
 
+## Issues & Labels
+
+Open issues with one of the templates: **Bug report**, **Feature request**, or **Tracked task** for planned work that fits in one pull request. Larger work gets a tracking issue whose sub-issues are tracked tasks.
+
+Every triaged issue carries one type label, one priority label, and at least one area label.
+
+| Group | Labels |
+|---|---|
+| Type | `bug`, `enhancement`, `accessibility`, `performance`, `documentation`, `task`, `tracking` |
+| Priority | `P1` user-visible bug or accessibility barrier · `P2` robustness, performance, or accessibility improvement · `P3` nice to have |
+| Area | `area: rendering`, `area: shaders`, `area: controls`, `area: navigation`, `area: menus`, `area: theme`, `area: testing`, `area: ci`, `area: example` |
+| Platform | `platform: ios`, `platform: android` |
+| Status | `needs triage`, `needs investigation` (needs a device run first), `needs design`, `needs decision`, `good first issue`, `help wanted` |
+
+Work on an issue starts once it has a priority label. Comment on it before you start so nobody duplicates the work.
+
 ## Public API & Stability Policy
 
 Starting with `1.0.0`, Liquid Prism follows [Semantic Versioning](https://semver.org):
