@@ -1028,10 +1028,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
           )
         : null;
     final foreground =
-        look?.foreground ??
-        appearance.foregroundColor ??
-        resolver.maybe(theme.foregroundColor) ??
-        colors.label;
+        look?.foreground ?? appearance.foregroundColor ?? colors.label;
     final present = [
       for (final entry in _entries)
         if (!entry.leaving) entry,

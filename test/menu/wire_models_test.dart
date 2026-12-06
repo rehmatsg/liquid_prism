@@ -254,6 +254,76 @@ void main() {
     );
   });
 
+  test('mapValues rewrites values at every depth and keeps every field', () {
+    void tap() {}
+    const icon = PrismMenuSfSymbol('star');
+    final mapped = PrismMenuSection(
+      title: 'Group',
+      icon: icon,
+      singleSelection: true,
+      palette: true,
+      preferredElementSize: .small,
+      children: [
+        PrismMenuAction<int>(
+          id: 'a',
+          title: 'A',
+          value: 1,
+          icon: icon,
+          state: .mixed,
+          destructive: true,
+          enabled: false,
+          hidden: true,
+          keepsMenuPresented: true,
+          discoverabilityTitle: 'Tap A',
+          onSelected: tap,
+        ),
+        const PrismMenuDivider(),
+        const PrismSubmenu(
+          title: 'More',
+          icon: icon,
+          destructive: true,
+          singleSelection: true,
+          preferredElementSize: .large,
+          children: [PrismMenuAction<int>(title: 'B', value: 2)],
+        ),
+      ],
+    ).mapValues((value) => 'v$value');
+    expect(
+      mapped,
+      PrismMenuSection(
+        title: 'Group',
+        icon: icon,
+        singleSelection: true,
+        palette: true,
+        preferredElementSize: .small,
+        children: [
+          PrismMenuAction<Object?>(
+            id: 'a',
+            title: 'A',
+            value: 'v1',
+            icon: icon,
+            state: .mixed,
+            destructive: true,
+            enabled: false,
+            hidden: true,
+            keepsMenuPresented: true,
+            discoverabilityTitle: 'Tap A',
+            onSelected: tap,
+          ),
+          const PrismMenuDivider(),
+          const PrismSubmenu(
+            title: 'More',
+            icon: icon,
+            destructive: true,
+            singleSelection: true,
+            preferredElementSize: .large,
+            children: [PrismMenuAction<Object?>(title: 'B', value: 'v2')],
+          ),
+        ],
+      ),
+    );
+  });
+
   group('session lifecycle', () {
     testWidgets('show completes with the selected action value on dismiss', (
       t,

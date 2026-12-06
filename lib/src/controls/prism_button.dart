@@ -268,7 +268,6 @@ class _PrismButtonState extends State<PrismButton> {
         .merge(widget.style)
         .resolve(resolver);
     final colors = PrismTheme.colorsOf(context);
-    final tint = PrismTheme.tintOf(context);
     final prominent =
         (widget.variant ?? appearance.variant ?? PrismButtonVariant.regular) ==
         PrismButtonVariant.prominent;
@@ -319,9 +318,7 @@ class _PrismButtonState extends State<PrismButton> {
                 : directForeground ??
                       (widget.destructive
                           ? colors.red
-                          : themedForeground ??
-                                resolver.maybe(theme.foregroundColor) ??
-                                tint),
+                          : themedForeground ?? colors.label),
             disabledProminent: false,
           );
     final foreground = look.foreground;
