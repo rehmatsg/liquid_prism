@@ -208,7 +208,7 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
         : 0;
   }
 
-  bool get _immediate => MediaQuery.disableAnimationsOf(context);
+  bool get _immediate => prismReducedMotionOf(context);
 
   _DropGeometry _geometryFor(double width) => _DropGeometry(
     _anchor,

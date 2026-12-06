@@ -155,7 +155,7 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _avatar ??= widget.avatar ?? widget.leading;
-    final immediate = MediaQuery.disableAnimationsOf(context);
+    final immediate = prismReducedMotionOf(context);
     if (_immediate != immediate) {
       _immediate = immediate;
       _sync();

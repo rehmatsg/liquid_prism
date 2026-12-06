@@ -453,6 +453,11 @@ SpringSimulation _prismSimulation(
 );
 
 @internal
+bool prismReducedMotionOf(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context) ||
+    MediaQuery.reduceMotionOf(context);
+
+@internal
 void springPrism(
   AnimationController controller,
   double target,

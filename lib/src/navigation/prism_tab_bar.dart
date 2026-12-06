@@ -298,7 +298,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     super.didChangeDependencies();
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final vertical = _resolveVertical();
-    final reduced = MediaQuery.disableAnimationsOf(context);
+    final reduced = prismReducedMotionOf(context);
     _pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
     if (!_initialized || rtl != _rtl || vertical != _vertical) {
       _rtl = rtl;

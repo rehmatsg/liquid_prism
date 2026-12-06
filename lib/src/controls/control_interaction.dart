@@ -229,9 +229,10 @@ class _ControlInteractionState extends State<ControlInteraction>
   void didChangeDependencies() {
     super.didChangeDependencies();
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final reduced = _reduceMotion;
+    _reduceMotion = prismReducedMotionOf(context);
     _pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
-    if (_rtl != rtl || _reduceMotion) {
+    if (_rtl != rtl || _reduceMotion != reduced) {
       _cancel();
       _position.value = widget.value;
       _lift.value = 0;

@@ -164,7 +164,7 @@ class _PrismPressableState extends State<PrismPressable>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    _reduceMotion = prismReducedMotionOf(context);
     _pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
     if (_reduceMotion) {
       _press.value = _pointer == null || _suppressTap ? 0 : 1;
