@@ -172,23 +172,29 @@ Future<void> _verifyForeground(WidgetTester tester) async {
       expect(pixels[0][channel], closeTo(rgba[channel], 1));
       expect(pixels[1][channel], closeTo(rgba[channel], 1));
     }
-    final buttonBlue = brightness == Brightness.dark ? 145 : 136;
+    final label = brightness == Brightness.dark
+        ? [255, 255, 255, 255]
+        : [0, 0, 0, 255];
     expect(restingButton, [
-      [0, buttonBlue, 255, 255],
-      [0, buttonBlue, 255, 255],
-    ], reason: 'Ordinary buttons retain the native semantic tint');
+      label,
+      label,
+    ], reason: 'Regular glass buttons use the native label color');
     const appForeground = Color(0xFFCC4400);
     final foregroundPoints = [...points.take(2), ...buttonPoints];
     await render(appForeground: appForeground);
     expect(await pixelsAt(tester, imageKey, foregroundPoints), [
-      for (var i = 0; i < 4; i++) [204, 68, 0, 255],
+      [204, 68, 0, 255],
+      [204, 68, 0, 255],
+      ...restingButton,
     ], reason: 'A partial nested theme inherits the literal app foreground');
     await render(
       appForeground: appForeground,
       nestedForeground: const Color(0xFF00AA66),
     );
     expect(await pixelsAt(tester, imageKey, foregroundPoints), [
-      for (var i = 0; i < 4; i++) [0, 170, 102, 255],
+      [0, 170, 102, 255],
+      [0, 170, 102, 255],
+      ...restingButton,
     ]);
     await render(
       appForeground: appForeground,
@@ -268,8 +274,8 @@ Future<void> _verifyForeground(WidgetTester tester) async {
     final customPixels = await pixelsAt(tester, imageKey, foregroundPoints);
     expect(
       customPixels.skip(2),
-      everyElement([128, 64, 32, 255]),
-      reason: 'Ordinary buttons preserve a custom semantic tint',
+      restingButton,
+      reason: 'Regular glass button labels do not follow the tint',
     );
     for (var channel = 0; channel < 3; channel++) {
       expect(
@@ -282,15 +288,12 @@ Future<void> _verifyForeground(WidgetTester tester) async {
       );
     }
     const translucentTint = Color(0x806622AA);
+    final tabPoints = points.take(2).toList();
     await render(tint: translucentTint);
-    final translucent = await pixelsAt(tester, imageKey, foregroundPoints);
-    await render(
-      tint: translucentTint,
-      selectedColor: translucentTint,
-      buttonColor: translucentTint,
-    );
+    final translucent = await pixelsAt(tester, imageKey, tabPoints);
+    await render(tint: translucentTint, selectedColor: translucentTint);
     expect(
-      await pixelsAt(tester, imageKey, foregroundPoints),
+      await pixelsAt(tester, imageKey, tabPoints),
       translucent,
       reason:
           'Translucent tint retains the same pixels as '

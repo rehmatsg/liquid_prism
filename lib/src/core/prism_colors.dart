@@ -58,6 +58,14 @@ final class PrismColors {
   /// Semantic yellow accent.
   Color get yellow => _dark ? const Color(0xFFFFD600) : const Color(0xFFFFCC00);
 
+  /// Background of a plain page: white in light, black in dark.
+  Color get systemBackground =>
+      _dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+
+  /// Background behind grouped sections.
+  Color get systemGroupedBackground =>
+      _dark ? const Color(0xFF000000) : const Color(0xFFF2F2F7);
+
   /// Primary label color.
   Color get label => _dark ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
 

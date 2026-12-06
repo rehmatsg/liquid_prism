@@ -67,7 +67,7 @@ class _ChatPageState extends State<ChatPage> {
     final deleted = await navigator.push<bool>(
       CupertinoPageRoute(
         builder: (context) => PrismScaffold(
-          backgroundColor: PrismColors.of(context).groupedBackground,
+          backgroundColor: PrismColors.of(context).systemGroupedBackground,
           title: const Text('Conversation Info'),
           navigationBarStyle: const PrismNavigationBarStyle(
             titleDisplayMode: PrismTitleDisplayMode.inline,
@@ -149,7 +149,7 @@ class _ChatPageState extends State<ChatPage> {
         : null;
     final avatar = ContactAvatar(contact: contact, size: inline ? 22 : 36);
     return PrismScaffold(
-      backgroundColor: colors.background,
+      backgroundColor: colors.systemBackground,
       style: PrismScaffoldStyle(
         bottomBarAlignment: split
             ? (pane.left > media.viewPadding.left

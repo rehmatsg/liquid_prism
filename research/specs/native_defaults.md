@@ -102,7 +102,12 @@ The native selected-tab blur remains 2 points and is unchanged. Native grouped
 page/cell backgrounds match the existing palette on both checked OS versions.
 The showcase separator now uses the measured source alpha: .12 in light and .5
 in dark. Text buttons use the native large-button regular label and 15-point
-vertical padding. Ordinary-button text uses the semantic tint directly; selected
+vertical padding. A regular glass button's label is the label color (black in
+light, white in dark), not the accent, in both UIKit
+`UIButton.Configuration.glass()` and SwiftUI `.buttonStyle(.glass)` (iOS 27.1
+simulator, `research/probes/native_state_probe`, scene kitbuttons, lossless
+screenshots). Only non-glass buttons (plain, bordered) draw their label in the
+accent; prominent glass is white on the accent. Selected
 tab accents match the native grouped background at rest and while held. Native tab vibrancy still
 adapts to other backgrounds, which the fixed foreground palette approximates.
 Explicit appearance overrides retain precedence.

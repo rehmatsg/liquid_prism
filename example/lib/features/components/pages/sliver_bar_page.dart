@@ -1,8 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
-import 'package:liquid_prism_example/shared/design.dart';
-
 /// A demo of a navigation bar inside a custom scroll view.
 class SliverBarPage extends StatefulWidget {
   /// Creates a [SliverBarPage].
@@ -22,14 +20,14 @@ class _SliverBarPageState extends State<SliverBarPage> {
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
     return ColoredBox(
-      color: colors.groupedBackground,
+      color: colors.systemGroupedBackground,
       child: CustomScrollView(
         key: const ValueKey('sliver-bar-scroll'),
         slivers: [
           PrismSliverAppBar(
             title: const Text('Library'),
             largeTitle: const Text('Library'),
-            backgroundColor: colors.groupedBackground,
+            backgroundColor: colors.systemGroupedBackground,
             scrollEdge: widget.scrollEdge,
             toolbar: [
               PrismToolbarGroup(

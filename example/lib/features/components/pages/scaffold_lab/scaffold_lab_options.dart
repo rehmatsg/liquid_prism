@@ -238,7 +238,7 @@ class ScaffoldLabOptions {
     extension: n('extension'),
     floor: n('floor'),
     fadeColor: switch (fadeColor) {
-      1 => colors.groupedBackground,
+      1 => colors.systemGroupedBackground,
       2 => colors.blue,
       3 => colors.label,
       _ => null,

@@ -265,6 +265,38 @@ void main() {
     expect(callbackValue, 'cb');
   });
 
+  testWidgets('fallback draws subtitles in the secondary label color', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => prismMenus.show<Object?>(
+              context: context,
+              menu: const PrismMenu(
+                children: [
+                  PrismMenuAction<Object?>(title: 'Copy', subtitle: 'As text'),
+                  PrismSubmenu(title: 'Share', subtitle: 'Three apps'),
+                ],
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    final secondary = PrismColors.of(t.element(find.text('Copy')))
+        .secondaryLabel;
+    for (final subtitle in ['As text', 'Three apps']) {
+      expect(find.text(subtitle), findsOneWidget);
+      expect(t.widget<Text>(find.text(subtitle)).style?.color, secondary);
+    }
+  });
+
   testWidgets('fallback renders sections with headers and a divider', (
     t,
   ) async {
