@@ -45,13 +45,8 @@ deprecated `PrismButton(destructive: true)`), and `cancel` keeps the regular
 look, on both `PrismButton` and `PrismToolbarItem`. Set
 `PrismToolbarItem(sharedBackground: false)` for an item such as an avatar that
 should stand alone without glass, instead of custom content. Each button requires
-`label`, including icon, menu and custom-child buttons.
-
-and `PrismToolbarGroup(items: ...)` as typed toolbar content. Each button requires
 `label`, including icon, menu and custom-child buttons. Use
 `PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.
-
-Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups.
 
 Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups. Add
 `primaryAction` to run an action on tap and open the menu on long press.
