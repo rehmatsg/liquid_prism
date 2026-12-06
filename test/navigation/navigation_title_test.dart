@@ -50,6 +50,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.semantics.byLabel('Large'), findsOne);
         expect(find.semantics.byLabel('Inline'), findsNothing);
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Large')).headingLevel,
+          1,
+        );
         final expanded = tester
             .getTopLeft(find.byKey(const Key('accessory')))
             .dy;
@@ -70,6 +74,10 @@ void main() {
         expect(
           tester.getSemantics(find.bySemanticsLabel('Inline')),
           matchesSemantics(label: 'Inline', isHeader: true),
+        );
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Inline')).headingLevel,
+          1,
         );
         expect(tester.takeException(), isNull);
         semantics.dispose();

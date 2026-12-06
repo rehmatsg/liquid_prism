@@ -7,6 +7,7 @@
 - `PrismTheme` is now an inherited theme, so `showDialog` and routes built with `InheritedTheme.capture` keep the brightness, tint and styles of the subtree that opened them.
 - `CupertinoDynamicColor` values such as `CupertinoColors.systemBlue` now resolve wherever Prism takes a color: theme `tint`, `foregroundColor` and `textStyle`, every color and text style color in the component styles, glass and optics tints, scroll edge and scaffold background colors, toolbar item foregrounds and `PrismSelection.color`. They follow `PrismTheme.brightnessOf`, so a `PrismTheme(brightness:)` override picks the matching variant, and use the high-contrast and elevated variants when Increase Contrast is on or inside a `CupertinoUserInterfaceLevel`. Before, they always showed their light variant.
 - Honor the iOS Reduce Motion setting. Motion checked only `MediaQueryData.disableAnimations`, which iOS never sets, so lens, lift, title, toolbar, scroll-edge and stretch motion kept playing; it now also follows `MediaQueryData.reduceMotion`. A slider or switch drag is no longer cancelled by an unrelated `MediaQuery` change while reduced motion is on.
+- Expose `PrismScaffold` and `PrismSliverAppBar` titles as level-one headings, so the VoiceOver headings rotor finds them. Only one of the inline and large titles is in the semantics tree at a time, as before.
 
 ## 1.3.0
 
