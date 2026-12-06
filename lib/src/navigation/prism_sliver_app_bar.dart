@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
+import 'package:liquid_prism/src/navigation/navigation_bar_row.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
 import 'package:liquid_prism/src/navigation/navigation_title_motion.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
@@ -19,6 +21,7 @@ import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/scaffold/prism_scaffold.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Scroll-aware navigation chrome for a custom sliver scroll view.
@@ -27,6 +30,8 @@ class PrismSliverAppBar extends StatelessWidget {
   const new({
     super.key,
     this.title,
+    this.titleMenu,
+    this.onTitleMenuSelected,
     this.largeTitle,
     this.subtitle,
     this.sheet = false,
@@ -43,6 +48,15 @@ class PrismSliverAppBar extends StatelessWidget {
 
   /// Compact navigation title.
   final Widget? title;
+
+  /// Menu the inline title opens on tap, marked with the native chevron.
+  ///
+  /// Ignored when the title is a [PrismTitle] or principal toolbar items.
+  /// The large title stays a plain heading.
+  final PrismMenu? titleMenu;
+
+  /// Called after the title menu closes with the selected value, or null.
+  final ValueChanged<Object?>? onTitleMenuSelected;
 
   /// Expanded navigation title.
   final Widget? largeTitle;
@@ -92,16 +106,17 @@ class PrismSliverAppBar extends StatelessWidget {
   }
 
   Widget _build(BuildContext context, PrismSystemChromeData? system) {
-    final media = MediaQuery.of(context);
     final systemPlacement = prismSystemChromePlacement(
-      media.viewPadding,
+      PrismChrome.viewPaddingOf(context),
       system,
     );
-    final rail = (PrismScaffold.placementOf(context) ?? systemPlacement).isRail;
+    final placement = PrismScaffold.placementOf(context) ?? systemPlacement;
+    final rail = placement.isRail;
     final merged =
         (PrismTheme.of(context).navigationBar ??
                 const PrismNavigationBarStyle())
-            .merge(navigationBarStyle);
+            .merge(navigationBarStyle)
+            .resolve(PrismColorResolver.of(context));
     final principal = prismToolbarAt(toolbar, PrismToolbarPlacement.principal);
     final suppliedTitle = principal.isEmpty
         ? title
@@ -109,7 +124,7 @@ class PrismSliverAppBar extends StatelessWidget {
             content: principal,
             style: prismToolbarStyleFor(context, PrismToolbarSize.navigation),
           );
-    final corner = prismTopChromeCorner(media.size, [
+    final corner = prismTopChromeCorner(MediaQuery.sizeOf(context), [
       for (final region in system?.occlusions ?? const <PrismReservedRegion>[])
         if (region.active) region.frame,
     ]);
@@ -121,6 +136,7 @@ class PrismSliverAppBar extends StatelessWidget {
       rail: rail,
       horizontalDuo: horizontalDuo,
       customTitle: suppliedTitle is PrismTitle || principal.isNotEmpty,
+      menu: titleMenu,
     );
     final inlineTitle = titles.inRow;
     final expandedTitle = titles.expanded;
@@ -151,17 +167,17 @@ class PrismSliverAppBar extends StatelessWidget {
         (rail || horizontalDuo) &&
         inlineTitle != null &&
         inlineTitle is! PrismTitle;
-    final scaler = media.textScaler;
+    final scaler = MediaQuery.textScalerOf(context);
     final insets = (navigation.contentPadding ?? EdgeInsets.zero).resolve(
       Directionality.of(context),
     );
-    final top =
-        (sheet
-            ? 16.0
-            : corner == null || rail
-            ? math.max(media.padding.top, 24)
-            : 24.0) +
-        insets.top;
+    final barCorner = rail || sheet ? null : corner;
+    final top = NavigationBarRow.topOf(
+      sheet: sheet,
+      corner: barCorner,
+      viewPadding: MediaQuery.paddingOf(context),
+      contentPadding: insets,
+    );
     final bottom = prismBottomToolbarContent(toolbar);
     final accessoryHeight =
         (accessory?.preferredSize.height ?? 0) + (bottom.isEmpty ? 0 : 48);
@@ -217,14 +233,13 @@ class PrismSliverAppBar extends StatelessWidget {
             subtitleHeight: subtitle == null ? 0 : subtitleLine + 2,
           )
         : 0.0;
-    final barRow =
-        (inlineTitle == null
-            ? rowHeight
-            : math.max(
-                math.max(rowHeight, capsuleHeight),
-                titleLine + 8 + (nativeDuoRow ? subtitleLine : 0),
-              )) +
-        insets.bottom;
+    final controlRow = inlineTitle == null
+        ? rowHeight
+        : math.max(
+            rowHeight,
+            titleLine + 8 + (nativeDuoRow ? subtitleLine : 0),
+          );
+    final barRow = math.max(controlRow, capsuleHeight) + insets.bottom;
     final largeRow = expandedTitle == null
         ? 0.0
         : navigation.largeTitleExtent ??
@@ -311,8 +326,10 @@ class PrismSliverAppBar extends StatelessWidget {
             inlineTitle: inlineTitle,
             expandedTitle: expandedTitle,
             compactTitle: titles.compact,
+            titleMenu: titles.menu,
             largeInRow: largeInRow,
-            rail: rail,
+            placement: placement,
+            corner: barCorner,
             accessory: barAccessory,
             insets: insets,
             titleStyle: titleStyle,
@@ -321,6 +338,7 @@ class PrismSliverAppBar extends StatelessWidget {
             largeSubtitleStyle: largeSubtitleStyle,
             navigation: navigation,
             top: top,
+            controlRow: controlRow,
             barRow: barRow,
             clearance: clearance,
             largeRow: largeRow,
@@ -417,8 +435,10 @@ class _SliverBarDelegate extends SliverPersistentHeaderDelegate {
     required this.inlineTitle,
     required this.expandedTitle,
     required this.compactTitle,
+    required this.titleMenu,
     required this.largeInRow,
-    required this.rail,
+    required this.placement,
+    required this.corner,
     required this.accessory,
     required this.insets,
     required this.titleStyle,
@@ -427,6 +447,7 @@ class _SliverBarDelegate extends SliverPersistentHeaderDelegate {
     required this.largeSubtitleStyle,
     required this.navigation,
     required this.top,
+    required this.controlRow,
     required this.barRow,
     required this.clearance,
     required this.largeRow,
@@ -445,9 +466,11 @@ class _SliverBarDelegate extends SliverPersistentHeaderDelegate {
   final Widget? inlineTitle;
   final Widget? expandedTitle;
   final Widget? compactTitle;
+  final PrismMenu? titleMenu;
   final Widget? accessory;
   final bool largeInRow;
-  final bool rail;
+  final PrismChromePlacement placement;
+  final Rect? corner;
   final double clearance;
   final EdgeInsets insets;
   final TextStyle titleStyle;
@@ -456,6 +479,7 @@ class _SliverBarDelegate extends SliverPersistentHeaderDelegate {
   final TextStyle largeSubtitleStyle;
   final PrismNavigationBarStyle navigation;
   final double top;
+  final double controlRow;
   final double barRow;
   final double largeRow;
   final double lead;
@@ -486,8 +510,10 @@ class _SliverBarDelegate extends SliverPersistentHeaderDelegate {
       old.inlineTitle != inlineTitle ||
       old.expandedTitle != expandedTitle ||
       old.compactTitle != compactTitle ||
+      old.titleMenu != titleMenu ||
       old.largeInRow != largeInRow ||
-      old.rail != rail ||
+      old.placement != placement ||
+      old.corner != corner ||
       old.clearance != clearance ||
       old.accessory != accessory ||
       old.insets != insets ||
@@ -495,6 +521,7 @@ class _SliverBarDelegate extends SliverPersistentHeaderDelegate {
       old.largeTitleStyle != largeTitleStyle ||
       old.navigation != navigation ||
       old.top != top ||
+      old.controlRow != controlRow ||
       old.barRow != barRow ||
       old.largeRow != largeRow ||
       old.lead != lead ||
@@ -570,7 +597,7 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
     super.didUpdateWidget(old);
     final edge = _d.bar.scrollEdge;
     if (old.delegate.bar.scrollEdge != edge) {
-      if (MediaQuery.disableAnimationsOf(context)) {
+      if (prismReducedMotionOf(context)) {
         _edgePresence.value = edge ? 1 : 0;
       } else if (edge) {
         _edgePresence.forward();
@@ -586,7 +613,7 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
       inline: _inlineFade,
       style: _d.navigation,
       collapsed: collapsed,
-      immediate: MediaQuery.disableAnimationsOf(context),
+      immediate: prismReducedMotionOf(context),
       isMounted: () => mounted,
     );
   }
@@ -594,13 +621,10 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
   void _track() {
     final position = _position;
     if (position == null || !position.hasPixels) return;
-    final start = position.hasContentDimensions
-        ? position.minScrollExtent
-        : 0.0;
-    _scrolled.value = math.max<double>(
-      0,
-      position.pixels - start - _d.titleCollapseExtent,
-    );
+    final scrolled = position.hasContentDimensions
+        ? position.extentBefore
+        : position.pixels;
+    _scrolled.value = math.max<double>(0, scrolled - _d.titleCollapseExtent);
   }
 
   @override
@@ -615,14 +639,11 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
   }
 
   Widget _header(Widget child, TextStyle style, {required bool large}) {
-    final text = Semantics(
-      header: true,
-      child: DefaultTextStyle(
-        style: style,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        child: child,
-      ),
+    final text = prismNavigationHeading(
+      child,
+      style,
+      menu: large ? null : _d.titleMenu,
+      onMenuSelected: _d.bar.onTitleMenuSelected,
     );
     final swaps = _d.expandedTitle != null;
     final minimizes = switch (_d.navigation.minimizationBehavior) {
@@ -661,7 +682,7 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
             ? PrismPresence(
                 progress: AlwaysStoppedAnimation(opacity),
                 contentBlur: _titleBlur,
-                materialize: !MediaQuery.disableAnimationsOf(context),
+                materialize: !prismReducedMotionOf(context),
                 child: moved,
               )
             : PrismContentPresence(
@@ -710,7 +731,7 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
           : _d.navigation.titleAlignment,
       glassTitle: _d.inlineTitle is PrismTitle,
       actions: prismToolbarItemCount(content) + (bar.trailing != null ? 1 : 0),
-      foldedRail: _d.rail && !regular,
+      foldedRail: _d.placement.isRail && !regular,
       sheet: bar.sheet,
     );
     final edgeStyle = PrismScrollEdgeStyle.resolve(
@@ -733,8 +754,9 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
       child: CustomMultiChildLayout(
         delegate: _SliverBarLayout(
           textDirection: Directionality.of(context),
-          largeTitleAlignment:
-              _d.navigation.largeTitleAlignment ?? PrismTitleAlignment.leading,
+          placement: _d.placement,
+          corner: _d.corner,
+          sidePadding: MediaQuery.paddingOf(context),
           titleAlignment: titleAlignment,
           insets: _d.insets,
           top:
@@ -744,14 +766,15 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
                       (hidesOnScrollDown ? _d.top : 0)) *
                   _d.minimization.value,
           safeTop: _d.top,
+          controlRow: _d.controlRow,
           barRow: _d.barRow,
           largeRow: _d.largeRow,
           lead: _d.lead,
           largeTitleTop: _d.largeTitleTop,
           shrink: shrink,
           accessoryHeight: _d.accessoryHeight,
-          gutter: _d.navigation.gutter ?? 16,
-          gap: _d.navigation.controlGap ?? 12,
+          gutter: _d.navigation.gutter ?? NavigationBarRow.titleGutter,
+          gap: _d.navigation.controlGap ?? NavigationBarRow.controlGap,
           edgeFrame:
               bar.accessory == null &&
                   edgeStyle.variant == PrismScrollEdgeVariant.hard
@@ -800,23 +823,29 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
                   when !sharedTitle || !_collapsed)
                 LayoutId(
                   id: _Slot.largeTitle,
-                  child: _header(
-                    prismTitled(
-                      titleContent(large),
-                      bar.subtitle,
-                      _d.largeSubtitleStyle,
-                      large: true,
-                      alignment:
-                          _d.navigation.largeTitleAlignment ??
+                  child: Align(
+                    alignment: prismTitleBoxAlignment(
+                      _d.navigation.largeTitleAlignment ??
                           PrismTitleAlignment.leading,
-                      subtitleOffset:
-                          MediaQuery.textScalerOf(context)
-                              .scale(_d.largeTitleStyle.fontSize ?? 34) *
-                          38.33 /
-                          34,
                     ),
-                    _d.largeTitleStyle,
-                    large: true,
+                    child: _header(
+                      prismTitled(
+                        titleContent(large),
+                        bar.subtitle,
+                        _d.largeSubtitleStyle,
+                        large: true,
+                        alignment:
+                            _d.navigation.largeTitleAlignment ??
+                            PrismTitleAlignment.leading,
+                        subtitleOffset:
+                            MediaQuery.textScalerOf(context)
+                                .scale(_d.largeTitleStyle.fontSize ?? 34) *
+                            38.33 /
+                            34,
+                      ),
+                      _d.largeTitleStyle,
+                      large: true,
+                    ),
                   ),
                 ),
               if (_d.accessory case final accessory?)
@@ -850,11 +879,15 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
                                 controlHeight: titleControlHeight,
                                 decorate: (child, style) =>
                                     _header(child, style, large: false),
+                                menu: _d.titleMenu != null,
                               ),
                         )
                       : _header(
                           prismTitled(
-                            titleContent(title),
+                            prismNavigationMenuTitle(
+                              titleContent(title),
+                              menu: _d.titleMenu != null,
+                            ),
                             bar.subtitle,
                             _d.largeInRow
                                 ? _d.largeSubtitleStyle
@@ -909,11 +942,14 @@ enum _Slot { edge, leading, actions, trailing, title, largeTitle, accessory }
 class _SliverBarLayout extends MultiChildLayoutDelegate {
   new({
     required this.textDirection,
+    required this.placement,
+    required this.corner,
+    required this.sidePadding,
     required this.titleAlignment,
-    required this.largeTitleAlignment,
     required this.insets,
     required this.top,
     required this.safeTop,
+    required this.controlRow,
     required this.barRow,
     required this.largeRow,
     required this.lead,
@@ -926,10 +962,13 @@ class _SliverBarLayout extends MultiChildLayoutDelegate {
     required this.edgeInset,
   });
   final TextDirection textDirection;
+  final PrismChromePlacement placement;
+  final Rect? corner;
+  final EdgeInsets sidePadding;
   final PrismTitleAlignment titleAlignment;
-  final PrismTitleAlignment largeTitleAlignment;
   final EdgeInsets insets;
   final double top;
+  final double controlRow;
   final double barRow;
   final double largeRow;
   final double shrink;
@@ -946,19 +985,23 @@ class _SliverBarLayout extends MultiChildLayoutDelegate {
 
   final double edgeInset;
 
-  static const _edge = 16.0;
-
-  static const _trailingGap = 8.0;
-
   @override
   void performLayout(Size size) {
-    final rtl = textDirection == TextDirection.rtl;
     final largeHeight = math.max<double>(0, lead + largeRow - shrink);
-    double centred(Size child) => top + (barRow - child.height) / 2;
-    final leftInset = insets.left;
-    final rightInset = insets.right;
-    var leadingEnd = leftInset;
-    var trailingStart = size.width - rightInset;
+    final row = NavigationBarRow(
+      this,
+      size: size,
+      textDirection: textDirection,
+      placement: placement,
+      contentLeft: sidePadding.left,
+      contentRight: size.width - sidePadding.right,
+      padding: insets,
+      corner: corner,
+      top: top,
+      controlHeight: controlRow,
+      gutter: gutter,
+      gap: gap,
+    );
 
     if (hasChild(_Slot.edge)) {
       layoutChild(
@@ -981,117 +1024,16 @@ class _SliverBarLayout extends MultiChildLayoutDelegate {
       );
       positionChild(_Slot.edge, Offset.zero);
     }
-    if (hasChild(_Slot.actions)) {
-      final child = layoutChild(_Slot.actions, BoxConstraints.loose(size));
-      final x = rtl
-          ? leftInset + _edge
-          : size.width - rightInset - _edge - child.width;
-      if (rtl) {
-        leadingEnd = x + child.width;
-      } else {
-        trailingStart = x;
-      }
-      positionChild(_Slot.actions, Offset(x, centred(child)));
-    }
-    if (hasChild(_Slot.trailing)) {
-      final actions = hasChild(_Slot.actions);
-      final child = layoutChild(_Slot.trailing, BoxConstraints.loose(size));
-      final x = rtl
-          ? (actions ? leadingEnd + _trailingGap : leftInset + _edge)
-          : (actions
-                    ? trailingStart - _trailingGap
-                    : size.width - rightInset - _edge) -
-                child.width;
-      if (rtl) {
-        leadingEnd = x + child.width;
-      } else {
-        trailingStart = x;
-      }
-      positionChild(_Slot.trailing, Offset(x, centred(child)));
-    }
-    if (hasChild(_Slot.leading)) {
-      final bounded = hasChild(_Slot.actions) || hasChild(_Slot.trailing);
-      final room = rtl
-          ? size.width -
-                _edge -
-                (bounded ? leadingEnd + gap : leftInset + _edge)
-          : (bounded ? trailingStart - gap : size.width - rightInset - _edge) -
-                _edge;
-      final child = layoutChild(
-        _Slot.leading,
-        BoxConstraints.loose(Size(math.max<double>(0, room), size.height)),
-      );
-      final x = rtl
-          ? size.width - rightInset - _edge - child.width
-          : leftInset + _edge;
-      if (rtl) {
-        trailingStart = x;
-      } else {
-        leadingEnd = x + child.width;
-      }
-      positionChild(_Slot.leading, Offset(x, centred(child)));
-    }
+    if (hasChild(_Slot.actions)) row.trailing(_Slot.actions);
+    if (hasChild(_Slot.trailing)) row.trailing(_Slot.trailing);
+    if (hasChild(_Slot.leading)) row.leading(_Slot.leading);
     if (hasChild(_Slot.title)) {
-      final centre = (leftInset + size.width - rightInset) / 2;
-      final left = math.max(
-        leftInset + gutter,
-        leadingEnd + (leadingEnd > 0 ? gap : 0),
-      );
-      final right = math.min(
-        size.width - rightInset - gutter,
-        trailingStart - (trailingStart < size.width ? gap : 0),
-      );
-      final centeredWidth = math.max<double>(
-        0,
-        2.0 * math.min(centre - left, right - centre),
-      );
-      final title = layoutChild(
-        _Slot.title,
-        BoxConstraints.loose(
-          Size(
-            titleAlignment == PrismTitleAlignment.center
-                ? centeredWidth
-                : math.max<double>(0, right - left),
-            barRow,
-          ),
-        ),
-      );
-      final alignment = prismResolvedTitleAlignment(
-        titleAlignment,
-        title.width,
-        centeredWidth,
-      );
-      final x = alignment == PrismTitleAlignment.center
-          ? centre - title.width / 2
-          : (alignment == PrismTitleAlignment.trailing) != rtl
-          ? right - title.width
-          : left;
-      positionChild(_Slot.title, Offset(x, centred(title)));
+      row.title(_Slot.title, alignment: titleAlignment, height: barRow);
     }
     if (hasChild(_Slot.largeTitle)) {
-      final child = layoutChild(
+      row.largeTitle(
         _Slot.largeTitle,
-        BoxConstraints(
-          maxWidth: math.max<double>(
-            0,
-            size.width - leftInset - rightInset - 2 * gutter,
-          ),
-        ),
-      );
-      positionChild(
-        _Slot.largeTitle,
-        Offset(switch (largeTitleAlignment) {
-          PrismTitleAlignment.center =>
-            (leftInset + size.width - rightInset - child.width) / 2,
-          PrismTitleAlignment.trailing =>
-            rtl
-                ? leftInset + gutter
-                : size.width - rightInset - gutter - child.width,
-          _ =>
-            rtl
-                ? size.width - rightInset - gutter - child.width
-                : leftInset + gutter,
-        }, top + barRow + lead + largeTitleTop - shrink),
+        top + barRow + lead + largeTitleTop - shrink,
       );
     }
     if (hasChild(_Slot.accessory)) {
@@ -1109,11 +1051,14 @@ class _SliverBarLayout extends MultiChildLayoutDelegate {
   @override
   bool shouldRelayout(_SliverBarLayout old) =>
       old.textDirection != textDirection ||
+      old.placement != placement ||
+      old.corner != corner ||
+      old.sidePadding != sidePadding ||
       old.titleAlignment != titleAlignment ||
-      old.largeTitleAlignment != largeTitleAlignment ||
       old.insets != insets ||
       old.top != top ||
       old.safeTop != safeTop ||
+      old.controlRow != controlRow ||
       old.barRow != barRow ||
       old.largeRow != largeRow ||
       old.lead != lead ||

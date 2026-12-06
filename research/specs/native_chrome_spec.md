@@ -30,9 +30,10 @@ appearances, including focused and filled search states.
 | Glass blur / inner refraction | 5 / −half the capsule height |
 | Inner refraction band | Quarter of the capsule height |
 
-44-point and 48-point capsules use continuous corners. Toolbar source tint uses
-systemBlueColor; text uses labelColor. The implementation resolves these from
-GlassColors and uses the existing calibrated accent foreground. Placeholder and
+44-point and 48-point capsules use continuous corners. Toolbar icons and text
+use labelColor: untinted UIKit bar buttons measure black in light appearance and
+white in dark (see [native adaptive glass](native_adaptive_glass.md)). The
+implementation resolves these from the shared palette. Placeholder and
 disabled colors also come from the shared palette. Native backdrop-aware
 vibrancy differs from painting a literal foreground color; that compositor and
 CupertinoIcons glyphs remain approximations.
@@ -83,3 +84,44 @@ the reference simulator. Copy app Documents/extracted and Documents/specs into
 a raw directory as layers and specs. Run python3 research/probes/extract_chrome_spec.py
 RAW_DIRECTORY from the repository root to regenerate the compact JSON. Raw
 captures stay local; private introspection is confined to this development tool.
+
+## Toolbar regrouping on iPhone Duo
+
+Sampled UIKit navigation chrome presentation frames on the iPhone Duo cover
+display (466 × 678 points at 3×, iOS 27.1 build 24A94232, dark appearance).
+The SwiftUI probe inserted and removed a fixed `ToolbarSpacer` between two
+persistent symbol actions, with and without `withAnimation`. A UIKit control
+run used the same two `UIBarButtonItem` instances and `fixedSpace()` with
+`setRightBarButtonItems(_:animated:)`.
+
+- On the rail, animated splits contract the first 48 × 100 capsule to 48 × 48.
+  The second grows from roughly 10 × 10 in the previous action's area and
+  settles into a 48 × 48 capsule 60 points from the first. The trace showed
+  at most one ellipsis glyph. On rejoin, the second capsule disappears and
+  the first grows along the rail as the action returns. Without explicit
+  animation, both layouts update in a single step.
+- With SwiftUI horizontal bars forced on the same cover display, the same
+  split and rejoin reached their final frames on the first visible update,
+  even with `withAnimation`. Inserting a new action with its own capsule
+  still animated in both axes.
+
+## Navigation title menu
+
+Captured with `research/probes/native_state_probe`, scene `bars --titlemenu`:
+SwiftUI `toolbarTitleMenu` on the iOS 27.1 simulator (iPhone 17 Pro), lossless
+3× screenshots in light and dark appearance.
+
+- Inline title: a filled circle with a chevron pointing down follows the title.
+  Circle diameter 17⅓ pt; 8 pt from the title text's trailing edge to the
+  circle; the circle is vertically centred on the title text (text ink rows
+  125–163 px, circle rows 119–170 px at 3×).
+- Circle fill (233, 233, 234) over white and (38, 38, 41) over black, which is
+  `secondarySystemFill` composited. Chevron (130, 130, 134) light and
+  (156, 156, 163) dark, which is `secondaryLabel` composited over the circle.
+  Chevron ink about 9 × 5 pt with a 2 pt rounded stroke.
+- The title keeps its usual position (leading at x = 21⅓ pt on that screen);
+  the circle is extra trailing content, so title, gap and circle are measured
+  as one unit for alignment and truncation.
+- Large title: no indicator while the large title shows. Whether a tap on the
+  large title opens the menu was not tested; Prism makes only the inline title
+  the trigger.

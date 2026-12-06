@@ -78,6 +78,7 @@ extension MenuAction {
     self.init(
       id: id,
       title: title,
+      subtitle: map["subtitle"] as? String,
       image: MenuIcon(wire: map["icon"]),
       state: map.enumValue("state", default: .off),
       isDestructive: map.bool("destructive", default: false),
@@ -110,7 +111,11 @@ extension MenuElement {
     case "divider":
       return .divider
     case "deferred":
-      return (map["id"] as? String).map { .deferred(makeDeferred($0)) }
+      return (map["id"] as? String).map {
+        var deferred = makeDeferred($0)
+        deferred.subtitle = map["subtitle"] as? String
+        return .deferred(deferred)
+      }
     default:
       return nil
     }
@@ -122,6 +127,7 @@ extension MenuSpec {
     guard let map = value as? [String: Any] else { return nil }
     self.init(
       title: map["title"] as? String ?? "",
+      subtitle: map["subtitle"] as? String,
       image: MenuIcon(wire: map["image"]),
       identifier: map["identifier"] as? String,
       options: MenuOptions(wire: (map["options"] as? [String: Any]) ?? [:]),

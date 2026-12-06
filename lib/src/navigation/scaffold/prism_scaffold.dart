@@ -3,14 +3,18 @@ import 'dart:ui' show DisplayFeature;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
+import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
-import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
+import 'package:liquid_prism/src/navigation/navigation_bar_row.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
 import 'package:liquid_prism/src/navigation/navigation_title_motion.dart';
+import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_refresh.dart';
 import 'package:liquid_prism/src/navigation/prism_scaffold_style.dart';
@@ -27,10 +31,12 @@ import 'package:liquid_prism/src/navigation/prism_toolbar.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
+import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/edge_fade.dart' show PrismEdge;
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 part 'chrome_layout_delegate.dart';
@@ -46,9 +52,12 @@ class PrismScaffold extends StatefulWidget {
     this.scrollController,
     this.onRefresh,
     this.refreshController,
+    this.refreshingAnnouncement,
     this.bottomBar,
     this.scrollDepth = 0,
     this.title,
+    this.titleMenu,
+    this.onTitleMenuSelected,
     this.largeTitle,
     this.header,
     this.subtitle,
@@ -58,12 +67,15 @@ class PrismScaffold extends StatefulWidget {
     this.leading,
     this.automaticallyImplyLeading = true,
     this.toolbar = const [],
+    this.overflowLabel,
     this.trailing,
     this.accessory,
     this.tabBar,
     this.placement,
     this.backgroundColor,
     this.tabBarPlacement = PrismTabBarPlacement.automatic,
+    this.showSidebarLabel,
+    this.hideSidebarLabel,
     this.resizeToAvoidBottomInset = true,
     this.scrollEdge = true,
     this.scrollEdgeStyle,
@@ -96,6 +108,9 @@ class PrismScaffold extends StatefulWidget {
   /// Borrowed controller for programmatic refresh.
   final PrismRefreshController? refreshController;
 
+  /// Announced while refreshing; null uses [PrismLocalizations].
+  final String? refreshingAnnouncement;
+
   /// Additional floating bottom chrome.
   final Widget? bottomBar;
 
@@ -104,6 +119,15 @@ class PrismScaffold extends StatefulWidget {
 
   /// Compact navigation title.
   final Widget? title;
+
+  /// Menu the inline title opens on tap, marked with the native chevron.
+  ///
+  /// Ignored when the title is a [PrismTitle], principal toolbar items or a
+  /// [header]. The large title stays a plain heading.
+  final PrismMenu? titleMenu;
+
+  /// Called after the title menu closes with the selected value, or null.
+  final ValueChanged<Object?>? onTitleMenuSelected;
 
   /// Expanded navigation title.
   final Widget? largeTitle;
@@ -135,6 +159,9 @@ class PrismScaffold extends StatefulWidget {
   /// Toolbar content assigned to scaffold regions.
   final List<PrismToolbarContent> toolbar;
 
+  /// Name of the rail's overflow menu; null uses [PrismLocalizations].
+  final String? overflowLabel;
+
   /// Additional trailing navigation content.
   final Widget? trailing;
 
@@ -150,11 +177,18 @@ class PrismScaffold extends StatefulWidget {
   /// Scaffold region that receives this content.
   final PrismChromePlacement? placement;
 
-  /// Page background and scroll-edge fade color.
+  /// Page fill and scroll-edge fade color; null uses the style, then the
+  /// system background. Fully transparent paints nothing.
   final Color? backgroundColor;
 
   /// Preferred tab dock or sidebar placement.
   final PrismTabBarPlacement tabBarPlacement;
+
+  /// Name of the show-sidebar toggle; null uses [PrismLocalizations].
+  final String? showSidebarLabel;
+
+  /// Name of the hide-sidebar toggle; null uses [PrismLocalizations].
+  final String? hideSidebarLabel;
 
   /// Whether navigation scroll-edge effects are enabled.
   final bool scrollEdge;
@@ -177,7 +211,7 @@ class PrismScaffold extends StatefulWidget {
     BuildContext context, {
     PrismChromePlacement? placement,
   }) {
-    final padding = MediaQuery.viewPaddingOf(context);
+    final padding = PrismChrome.viewPaddingOf(context);
     return _ChromeLayout.withRail(
       padding,
       placement ??
@@ -195,29 +229,22 @@ class PrismScaffold extends StatefulWidget {
   @override
   State<PrismScaffold> createState() => _PrismScaffoldState();
 
-  static PrismToolbarItem _overflow(List<PrismToolbarItem> actions) =>
-      PrismToolbarItem.menu(
-        icon: const _Ellipsis(),
-        label: 'More',
-        menu: PrismMenu(
-          children: [
-            for (final item in actions)
-              if (item.menu case final menu?)
-                PrismSubmenu(title: item.label, children: menu.children)
-              else
-                PrismMenuAction<void>(
-                  title: item.label,
-                  enabled: item.onPressed != null,
-                  onSelected: () => item.onPressed?.call(),
-                ),
-          ],
-        ),
-      );
+  static PrismToolbarItem _overflow(
+    List<PrismToolbarItem> actions,
+    String label,
+  ) => PrismToolbarItem.menu(
+    icon: const _Ellipsis(),
+    label: label,
+    menu: PrismMenu(
+      children: [for (final item in actions) item.overflowElement],
+    ),
+    onSelected: prismToolbarOverflowSelected,
+  );
 }
 
 class _PrismScaffoldState extends State<PrismScaffold>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  bool _sidebarHidden = false;
+  bool? _sidebarHidden;
   late final _titleHeight = RetargetablePrismSpring(vsync: this)
     ..addListener(() {
       if (mounted && !_configuringTitleHeight) setState(() {});
@@ -248,6 +275,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   final GlobalKey<State<StatefulWidget>> _statusBarKey = GlobalKey();
   final _refreshKey = GlobalKey<PrismRefreshLayerState>();
+  final GlobalKey _railLeadingKey = GlobalKey();
   final _refreshBoundary = ValueNotifier<Rect>(Rect.zero);
   final _refreshDisplacement = ValueNotifier<double>(0);
   final _appPointers = <int>{};
@@ -289,7 +317,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   ({double target, double height, PrismScrollEdgeStyle style}) _compactEdge(
     BuildContext context,
-    MediaQueryData media, {
+    EdgeInsets viewPadding, {
     required bool statusBarAboveContent,
   }) {
     final island = SystemChromeListener.instance.island.value;
@@ -297,7 +325,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         ? 0.0
         : island != null
         ? island.bottom + math.max(0.0, island.top)
-        : media.viewPadding.top;
+        : viewPadding.top;
     final extension = math.min(
       PrismScrollEdgeStyle.resolve(context, widget.scrollEdgeStyle).extension ??
           PrismScrollEdgeStyle.defaultExtension,
@@ -317,7 +345,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
   void didUpdateWidget(PrismScaffold old) {
     super.didUpdateWidget(old);
     if (old.scrollEdge == widget.scrollEdge) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (prismReducedMotionOf(context)) {
       _edgePresence.value = widget.scrollEdge ? 1 : 0;
     } else if (widget.scrollEdge) {
       _edgePresence.forward();
@@ -340,11 +368,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
       View.of(context).viewId,
     );
     if (!result.path.any((entry) => entry.target == box)) return;
-    controller.animateTo(
-      0,
-      duration: const Duration(milliseconds: 1000),
-      curve: Curves.easeOutCirc,
-    );
+    for (final position in controller.positions) {
+      position.animateTo(
+        position.topPixels,
+        duration: const Duration(milliseconds: 1000),
+        curve: Curves.easeOutCirc,
+      );
+    }
   }
 
   final _scrollOffset = ValueNotifier<double>(0);
@@ -359,21 +389,14 @@ class _PrismScaffoldState extends State<PrismScaffold>
   double _layoutCap = double.infinity;
 
   bool _onScroll(ScrollMetrics metrics, {bool dimensionsChanged = false}) {
-    if (metrics.axis == Axis.vertical) {
+    if (metrics.axis == Axis.vertical &&
+        SchedulerBinding.instance.schedulerPhase !=
+            SchedulerPhase.persistentCallbacks) {
       _minimization.update(metrics, dimensionsChanged: dimensionsChanged);
-      _scrollOffset.value = math.max<double>(
-        0,
-        metrics.pixels - metrics.minScrollExtent,
-      );
-      _overscroll.value = math.max<double>(
-        0,
-        metrics.minScrollExtent - metrics.pixels,
-      );
+      _scrollOffset.value = math.max<double>(0, metrics.beyondTop);
+      _overscroll.value = math.max<double>(0, -metrics.beyondTop);
       _layoutOffset.value = math.min(_scrollOffset.value, _layoutCap);
-      _scrollRemaining.value = math.max<double>(
-        0,
-        metrics.maxScrollExtent - metrics.pixels,
-      );
+      _scrollRemaining.value = math.max<double>(0, metrics.beyondBottom);
       _syncTitle();
     }
     return false;
@@ -385,6 +408,44 @@ class _PrismScaffoldState extends State<PrismScaffold>
   late final _inlineFade = RetargetablePrismSpring(vsync: this);
   bool _collapsed = false;
   double _collapseAt = double.infinity;
+  bool _dragged = false;
+
+  void _snapLargeTitle(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return;
+    switch (notification) {
+      case ScrollStartNotification(dragDetails: _?):
+        _dragged = true;
+      case ScrollEndNotification(:final context?) when _dragged:
+        _dragged = false;
+        SchedulerBinding.instance
+          ..addPostFrameCallback((_) {
+            if (!context.mounted) return;
+            final position = context
+                .findAncestorStateOfType<ScrollableState>()
+                ?.position;
+            if (position != null) _settleLargeTitle(position);
+          })
+          ..scheduleFrame();
+      default:
+    }
+  }
+
+  void _settleLargeTitle(ScrollPosition position) {
+    if (!mounted ||
+        widget.header != null ||
+        !_collapseAt.isFinite ||
+        position.isScrollingNotifier.value ||
+        prismReducedMotionOf(context)) {
+      return;
+    }
+    if (largeTitleSnapTarget(position, _collapseAt) case final target?) {
+      position.animateTo(
+        target,
+        duration: largeTitleSnapDuration,
+        curve: largeTitleSnapCurve,
+      );
+    }
+  }
 
   void _syncTitle() {
     final collapsed =
@@ -400,7 +461,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       inline: _inlineFade,
       style: navigation,
       collapsed: collapsed,
-      immediate: MediaQuery.disableAnimationsOf(context),
+      immediate: prismReducedMotionOf(context),
       isMounted: () => mounted,
     );
   }
@@ -412,12 +473,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
     });
 
   void _setSidebarHidden(bool hidden) {
+    if (_sidebarHidden == null && !hidden) _reveal.value = 0;
     setState(() => _sidebarHidden = hidden);
     springPrism(
       _reveal,
       hidden ? 0 : 1,
       NativeSidebar.spring,
-      immediate: MediaQuery.disableAnimationsOf(context),
+      immediate: prismReducedMotionOf(context),
     );
   }
 
@@ -463,24 +525,22 @@ class _PrismScaffoldState extends State<PrismScaffold>
     if (!widget.sheet || widget.placement != null) {
       return _build(context, system, addFeatures: addFeatures);
     }
-    final media = MediaQuery.of(context);
+    final viewPadding = PrismChrome.viewPaddingOf(context);
     // A sheet builds the same tree with or without a rail, so a fold that
     // adds or removes the rail keeps the page's state.
     return LayoutBuilder(
       builder: (context, constraints) {
         final clear =
-            prismSystemChromePlacement(media.viewPadding, system).isRail &&
+            prismSystemChromePlacement(viewPadding, system).isRail &&
             prismSheetClearsRail(
               sheetWidth: constraints.maxWidth,
-              windowWidth: media.size.width,
-              viewPadding: media.viewPadding,
+              windowWidth: MediaQuery.widthOf(context),
+              viewPadding: viewPadding,
             );
-        return MediaQuery(
-          data: clear
-              ? media
-                    .removePadding(removeLeft: true, removeRight: true)
-                    .removeViewPadding(removeLeft: true, removeRight: true)
-              : media,
+        return MediaQuery.removeViewPadding(
+          context: context,
+          removeLeft: clear,
+          removeRight: clear,
           child: Builder(
             builder: (context) => _build(
               context,
@@ -500,12 +560,16 @@ class _PrismScaffoldState extends State<PrismScaffold>
     required bool addFeatures,
     bool clearOfRail = false,
   }) {
-    final media = MediaQuery.of(context);
+    final size = MediaQuery.sizeOf(context);
+    final inherited = PrismChrome.viewPaddingOf(context);
+    final viewPadding = clearOfRail
+        ? inherited.copyWith(left: 0, right: 0)
+        : inherited;
     final resolved =
         widget.placement ??
         (clearOfRail
             ? PrismChromePlacement.bottom
-            : prismSystemChromePlacement(media.viewPadding, system));
+            : prismSystemChromePlacement(viewPadding, system));
     final rail = resolved.isRail;
     final explicitDock = switch (widget.tabBarPlacement) {
       PrismTabBarPlacement.bottom ||
@@ -522,12 +586,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
         (PrismTheme.of(context).scaffold ?? const PrismScaffoldStyle()).merge(
           widget.style,
         );
-    final keyboard = media.viewInsets.bottom > 0;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
 
     final regular = switch (system?.horizontalSizeClass) {
       PrismSizeClass.regular => true,
       PrismSizeClass.compact => false,
-      null => media.size.width >= 700,
+      null => size.width >= 700,
     };
     final tabBar = widget.tabBar;
     final sidebarTabs =
@@ -536,9 +600,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
             tabBar is PrismTabBar
         ? tabBar
         : null;
+    final overlaySidebar = !rail && size.width < size.height;
+    final sidebarHidden = _sidebarHidden ?? overlaySidebar;
     final sidebar =
-        sidebarTabs != null && (!_sidebarHidden || _reveal.value > 0);
-    final sidebarToggle = sidebarTabs != null && _sidebarHidden;
+        sidebarTabs != null &&
+        (!sidebarHidden || (_sidebarHidden != null && _reveal.value > 0));
+    final sidebarToggle = sidebarTabs != null && sidebarHidden;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final sidebarLeft = !(resolved == PrismChromePlacement.leftRail) && !rtl;
 
@@ -546,27 +613,29 @@ class _PrismScaffoldState extends State<PrismScaffold>
       for (final region in system?.occlusions ?? const <PrismReservedRegion>[])
         if (region.active) region.frame,
     ];
-    final padding = _ChromeLayout.withRail(media.viewPadding, resolved);
+    final padding = _ChromeLayout.withRail(viewPadding, resolved);
     final actionsTop = _ChromeLayout.railActionsTop(
-      media.size,
+      size,
       padding,
       resolved,
       occlusions,
       reported: system != null,
     );
     final railBottom = _ChromeLayout.railBottomOf(
-      media.size,
+      size,
       padding,
       resolved,
       occlusions,
     );
     final corner = rail || widget.sheet
         ? null
-        : prismTopChromeCorner(media.size, occlusions);
+        : prismTopChromeCorner(size, occlusions);
     final showTabBar =
         tabBar != null &&
         sidebarTabs == null &&
-        (verticalTabs || explicitDock == PrismTabBarPlacement.top || !keyboard);
+        (verticalTabs ||
+            explicitDock == PrismTabBarPlacement.top ||
+            keyboard == 0);
 
     final leadingSplit = _byAxis(
       prismToolbarAt(widget.toolbar, PrismToolbarPlacement.topLeading),
@@ -674,21 +743,71 @@ class _PrismScaffoldState extends State<PrismScaffold>
             )
         ? _overflowRailContent(trailingSplit.vertical)
         : trailingSplit.vertical;
+    final route = ModalRoute.of(context);
+    final outermost =
+        this.context.findAncestorStateOfType<_PrismScaffoldState>() == null;
+    final routeToolbarMotion =
+        route is PageRoute &&
+        route.maintainState &&
+        !route.fullscreenDialog &&
+        !widget.sheet &&
+        !prismReducedMotionOf(context) &&
+        outermost;
+    final animateActions = routeToolbarMotion && _canFlyToolbar(content);
+    final animateRail =
+        rail &&
+        animateActions &&
+        widget.leading == null &&
+        _canFlyToolbar(leadingContent);
+    final actions = PrismToolbar(
+      key: const ValueKey('top-actions'),
+      content: content,
+      style: prismToolbarStyleFor(
+        context,
+        rail || corner != null
+            ? PrismToolbarSize.bottom
+            : PrismToolbarSize.navigation,
+      ),
+      axis: rail ? Axis.vertical : Axis.horizontal,
+    );
+    final routeActions = switch ((rail, animateRail, animateActions)) {
+      (true, true, _) => prismToolbarRouteFlight(
+        slot: PrismToolbarFlightSlot.rail,
+        spacing: prismToolbarMergeSpacing,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (leading != null)
+              ConstrainedBox(
+                key: _railLeadingKey,
+                constraints: const BoxConstraints(maxWidth: 48),
+                child: leading,
+              ),
+            if (leading != null) const SizedBox(height: _ChromeLayout._railGap),
+            PrismToolbarAnchor(control: _railLeadingKey, child: actions),
+          ],
+        ),
+      ),
+      (false, _, true) => prismToolbarRouteFlight(
+        slot: PrismToolbarFlightSlot.trailing,
+        spacing: prismToolbarMergeSpacing,
+        child: PrismToolbarAnchor(trailing: true, child: actions),
+      ),
+      _ => content.isEmpty ? null : actions,
+    };
     final features = addFeatures
         ? system?.displayFeatures ?? const []
         : const <DisplayFeature>[];
-    final top = widget.sheet
-        ? _ChromeLayout._sheetTop
-        : math.max(media.viewPadding.top, _ChromeLayout._minimumTop);
     final merged =
         (PrismTheme.of(context).navigationBar ??
                 const PrismNavigationBarStyle())
-            .merge(widget.navigationBarStyle);
+            .merge(widget.navigationBarStyle)
+            .resolve(PrismColorResolver.of(context));
     final horizontalDuo =
         !rail &&
         (clearOfRail ||
             corner != null ||
-            prismSystemChromePlacement(media.viewPadding, system).isRail);
+            prismSystemChromePlacement(viewPadding, system).isRail);
     final titles = PrismNavigationTitles(
       title: suppliedTitle,
       largeTitle: rail && principal.isNotEmpty ? null : widget.largeTitle,
@@ -696,6 +815,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       rail: rail,
       horizontalDuo: horizontalDuo,
       sheet: widget.sheet,
+      menu: widget.titleMenu,
       customTitle:
           suppliedTitle is PrismTitle ||
           principal.isNotEmpty ||
@@ -712,7 +832,24 @@ class _PrismScaffoldState extends State<PrismScaffold>
           widget.header == null &&
           (inlineTitle != null || expandedTitle != null),
     );
+    final contentPadding = (navigation.contentPadding ?? EdgeInsets.zero)
+        .resolve(Directionality.of(context));
+    final top = NavigationBarRow.topOf(
+      sheet: widget.sheet,
+      corner: corner,
+      viewPadding: padding,
+      contentPadding: contentPadding,
+    );
     final colors = PrismColors.of(context);
+    final resolver = PrismColorResolver.of(context);
+    final background = resolver(
+      widget.backgroundColor ??
+          scaffoldStyle.backgroundColor ??
+          (resolver.dark && resolver.elevated
+              ? _elevatedDarkSystemBackground
+              : colors.systemBackground),
+    );
+    final fill = background.a == 0 ? null : background;
     final hasSubtitle = widget.subtitle != null;
     final titleStyle = prismNavigationTitleTypography(
       context,
@@ -748,7 +885,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         (rail || horizontalDuo) &&
         inlineTitle != null &&
         inlineTitle is! PrismTitle;
-    final scaler = media.textScaler;
+    final scaler = MediaQuery.textScalerOf(context);
     final titleLine =
         scaler.scale(rowTitleStyle.fontSize!) * (rowTitleStyle.height ?? 1.2);
     final barHeight =
@@ -800,7 +937,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       controlRowHeight,
       _animateTitleHeight(
         targetTitleRowHeight,
-        immediate: media.disableAnimations || inlineTitle is! PrismTitle,
+        immediate: prismReducedMotionOf(context) || inlineTitle is! PrismTitle,
       ),
     );
     final expandedHeight = expandedTitle == null
@@ -844,11 +981,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
         expandedTitle != null;
     final compactEdge = _compactEdge(
       context,
-      media,
+      viewPadding,
       statusBarAboveContent:
           !widget.sheet &&
           corner == null &&
-          !(system?.hasVerticalBar ?? (rail && media.viewPadding.top == 0)),
+          !(system?.hasVerticalBar ?? (rail && viewPadding.top == 0)),
     );
 
     final compactWhenHidden =
@@ -896,14 +1033,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
         sharedTitle ? KeyedSubtree(key: _sharedTitleKey, child: child) : child;
     final titleBlur = PrismTheme.of(context).transition?.contentBlur ?? 4;
     Widget header(Widget child, TextStyle style, {required bool large}) {
-      final Widget text = Semantics(
-        header: true,
-        child: DefaultTextStyle(
-          style: style,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          child: child,
-        ),
+      final text = prismNavigationHeading(
+        child,
+        style,
+        menu: large ? null : titles.menu,
+        onMenuSelected: widget.onTitleMenuSelected,
       );
       if (!swaps && !minimizes) return text;
       return AnimatedBuilder(
@@ -937,7 +1071,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               ? PrismPresence(
                   progress: AlwaysStoppedAnimation(opacity),
                   contentBlur: titleBlur,
-                  materialize: !media.disableAnimations,
+                  materialize: !prismReducedMotionOf(context),
                   child: moved,
                 )
               : PrismContentPresence(
@@ -1006,7 +1140,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         tabDock: explicitDock,
         style: scaffoldStyle,
         viewPadding: padding,
-        keyboard: widget.resizeToAvoidBottomInset ? media.viewInsets.bottom : 0,
+        keyboard: widget.resizeToAvoidBottomInset ? keyboard : 0,
         textDirection: Directionality.of(context),
         iOS: defaultTargetPlatform == TargetPlatform.iOS,
         topBar: topBar,
@@ -1017,21 +1151,19 @@ class _PrismScaffoldState extends State<PrismScaffold>
             navigation.contentSpacing ??
             (nativeDuoRow && widget.accessory == null
                 ? 0
-                : rail || sidebar || corner != null
+                : rail || sidebarTabs != null || corner != null
                 ? 16
                 : PrismScaffold.topBarClearance),
         titleAlignment: titleAlignment,
-        contentPadding: (navigation.contentPadding ?? EdgeInsets.zero).resolve(
-          Directionality.of(context),
-        ),
+        contentPadding: contentPadding,
         expandedHeight: expandedHeight,
         expandedLead: expandedLead,
         largeTitleTop: widget.subtitle == null ? 3.67 : 6.67,
         collapseExtent: extent,
         scrollOffset: _layoutOffset,
         overscroll: _overscroll,
-        titleGutter: navigation.gutter ?? 16,
-        titleGap: navigation.controlGap ?? 12,
+        titleGutter: navigation.gutter ?? NavigationBarRow.titleGutter,
+        titleGap: navigation.controlGap ?? NavigationBarRow.controlGap,
         actionsTop: actionsTop,
         railBottom: railBottom,
         sheet: widget.sheet,
@@ -1057,6 +1189,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         sidebar: sidebar
             ? (sidebarLeft ? AxisDirection.left : AxisDirection.right)
             : null,
+        overlaySidebar: overlaySidebar,
         reveal: _reveal,
       ),
       children:
@@ -1065,17 +1198,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
               id: _Slot.body,
               child: PrismChrome(
                 placement: resolved,
+                viewPadding: viewPadding,
                 child: _InsetBody(
                   consumeKeyboard: widget.resizeToAvoidBottomInset,
                   ownsScrollView: widget.slivers != null,
-                  media: features.isEmpty
-                      ? media
-                      : media.copyWith(
-                          displayFeatures: [
-                            ...media.displayFeatures,
-                            ...features,
-                          ],
-                        ),
+                  features: features,
 
                   child: NotificationListener<ScrollMetricsNotification>(
                     onNotification: (n) =>
@@ -1085,6 +1212,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       onNotification: (n) {
                         if (n.depth != widget.scrollDepth) return false;
                         _refreshKey.currentState?.handleScroll(n);
+                        _snapLargeTitle(n);
                         return _onScroll(n.metrics);
                       },
                       child: ValueListenableBuilder<double>(
@@ -1125,7 +1253,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                               ),
                           builder: (context, progress) => PrismScrollEdge(
                             progress: progress,
-                            color: widget.backgroundColor,
+                            color: fill,
                             style: !fullEdge || (compactWhenHidden && !revealed)
                                 ? compactEdge.style
                                 : navigationScrollEdgeStyle(
@@ -1163,7 +1291,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       builder: (context, progress) => PrismScrollEdge(
                         edge: PrismEdge.bottom,
                         progress: progress,
-                        color: widget.backgroundColor,
+                        color: fill,
                         style:
                             (widget.scrollEdgeStyle ??
                                     const PrismScrollEdgeStyle())
@@ -1200,12 +1328,16 @@ class _PrismScaffoldState extends State<PrismScaffold>
                               controlHeight: titleControlHeight,
                               decorate: (child, style) =>
                                   header(child, style, large: false),
+                              menu: titles.menu != null,
                             ),
                       )
                     : titleSlot(
                         header(
                           prismTitled(
-                            titleContent(title),
+                            prismNavigationMenuTitle(
+                              titleContent(title),
+                              menu: titles.menu != null,
+                            ),
                             widget.subtitle,
                             rowSubtitleStyle,
                             large: false,
@@ -1268,7 +1400,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               LayoutId(
                 id: _Slot.sidebarToggle,
                 child: PrismVisibility(
-                  visible: sidebarToggle,
+                  visible: sidebarToggle || overlaySidebar,
                   transition: sidebarToggle
                       ? PrismTransition.materialize
                       : PrismTransition.identity,
@@ -1276,47 +1408,30 @@ class _PrismScaffoldState extends State<PrismScaffold>
                     enterSpring: PrismSpring.physical(NativeSidebar.spring),
                     materializeScale: NativeSidebar.toggleEntryScale,
                   ),
-                  child: SidebarToggle(
-                    label: 'Show sidebar',
-                    onPressed: () => _setSidebarHidden(false),
-                  ),
-                ),
-              ),
-            if (sidebar)
-              LayoutId(
-                id: _Slot.sidebar,
-                child: IgnorePointer(
-                  ignoring: _sidebarHidden,
                   child: ExcludeSemantics(
-                    excluding: _sidebarHidden,
-                    child: PrismSidebar(
-                      tabBar: sidebarTabs,
-                      top: top,
-                      onHide: () => _setSidebarHidden(true),
+                    excluding: !sidebarToggle,
+                    child: ExcludeFocus(
+                      excluding: !sidebarToggle,
+                      child: SidebarToggle(
+                        label:
+                            widget.showSidebarLabel ??
+                            PrismLocalizations.of(context)
+                                .showSidebarButtonLabel,
+                        onPressed: () => _setSidebarHidden(false),
+                      ),
                     ),
                   ),
                 ),
               ),
-            if (leading case final leading?)
+            if (!animateRail && leading != null)
               LayoutId(
                 id: _Slot.leading,
                 child: PrismGroupMembers(child: leading),
               ),
-            if (content.isNotEmpty)
+            if (routeActions != null)
               LayoutId(
                 id: _Slot.actions,
-                child: PrismGroupMembers(
-                  child: PrismToolbar(
-                    content: content,
-                    style: prismToolbarStyleFor(
-                      context,
-                      rail || corner != null
-                          ? PrismToolbarSize.bottom
-                          : PrismToolbarSize.navigation,
-                    ),
-                    axis: rail ? Axis.vertical : Axis.horizontal,
-                  ),
-                ),
+                child: PrismGroupMembers(child: routeActions),
               ),
             if (prismToolbarHasContent(barLeading))
               LayoutId(
@@ -1371,8 +1486,52 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 child: PrismGroupMembers(
                   child: PrismChrome(
                     placement: resolved,
+                    viewPadding: viewPadding,
                     axis: verticalTabs ? Axis.vertical : Axis.horizontal,
+                    systemTabRail: rail && explicitDock == null,
                     child: tabBar,
+                  ),
+                ),
+              ),
+            if (overlaySidebar && sidebar)
+              LayoutId(
+                id: _Slot.sidebarScrim,
+                child: IgnorePointer(
+                  ignoring: sidebarHidden,
+                  child: AnimatedBuilder(
+                    animation: _reveal,
+                    builder: (context, _) => ModalBarrier(
+                      color: Color.from(
+                        alpha: .25 * _reveal.value.clamp(0.0, 1.0),
+                        red: 0,
+                        green: 0,
+                        blue: 0,
+                      ),
+                      onDismiss: () => _setSidebarHidden(true),
+                      barrierSemanticsDismissible: false,
+                    ),
+                  ),
+                ),
+              ),
+            if (sidebar)
+              LayoutId(
+                id: _Slot.sidebar,
+                child: IgnorePointer(
+                  ignoring: sidebarHidden,
+                  child: ExcludeFocus(
+                    excluding: sidebarHidden,
+                    child: ExcludeSemantics(
+                      excluding: sidebarHidden,
+                      child: PrismSidebar(
+                        tabBar: sidebarTabs,
+                        top: top,
+                        hideLabel: widget.hideSidebarLabel,
+                        onHide: () => _setSidebarHidden(true),
+                        onSelect: overlaySidebar
+                            ? () => _setSidebarHidden(true)
+                            : null,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1388,16 +1547,26 @@ class _PrismScaffoldState extends State<PrismScaffold>
               _Slot.tabBar => explicitDock == PrismTabBarPlacement.top,
               _ => false,
             };
-            return moves
-                ? LayoutId(
-                    id: child.id,
-                    child: NavigationBarPresence(
-                      progress: _minimization.progress,
-                      fades: !hidesOnScrollDown,
-                      child: child.child,
-                    ),
-                  )
-                : child;
+            final protectsOverlay =
+                child.id != _Slot.sidebar && child.id != _Slot.sidebarScrim;
+            final obscured =
+                protectsOverlay && overlaySidebar && sidebar && !sidebarHidden;
+            if (!moves && !protectsOverlay) return child;
+            var content = child.child;
+            if (moves) {
+              content = NavigationBarPresence(
+                progress: _minimization.progress,
+                fades: !hidesOnScrollDown,
+                child: content,
+              );
+            }
+            if (protectsOverlay) {
+              content = ExcludeFocus(
+                excluding: obscured,
+                child: ExcludeSemantics(excluding: obscured, child: content),
+              );
+            }
+            return LayoutId(id: child.id, child: content);
           }).toList(),
     );
     Widget hosted = Listener(
@@ -1414,7 +1583,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               top: 0,
               left: 0,
               right: 0,
-              height: math.max<double>(1, media.viewPadding.top),
+              height: math.max<double>(1, viewPadding.top),
               child: MetaData(
                 key: _statusBarKey,
                 behavior: HitTestBehavior.translucent,
@@ -1434,6 +1603,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
             key: _refreshKey,
             onRefresh: widget.onRefresh,
             controller: widget.refreshController,
+            announcement: widget.refreshingAnnouncement,
             belowHeader:
                 !swaps && (inlineTitle != null || widget.accessory != null),
             headerBoundary: _refreshBoundary,
@@ -1451,17 +1621,36 @@ class _PrismScaffoldState extends State<PrismScaffold>
         ),
       ],
     );
-    if (widget.tabBar != null) {
-      hosted = PrismTabReselection.scope(
-        reselection: _reselection,
+    final page = CustomPaint(
+      painter: fill == null ? null : _Background(fill),
+      child: PrismTabReselection.scope(
+        reselection: widget.tabBar == null
+            ? PrismTabReselection.maybeOf(context) ?? _reselection
+            : _reselection,
         child: hosted,
-      );
+      ),
+    );
+    if (!outermost || scaffoldStyle.setsSystemOverlayStyle == false) {
+      return page;
     }
-    return switch (widget.backgroundColor) {
-      final color? => ColoredBox(color: color, child: hosted),
-      null => hosted,
-    };
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value:
+          scaffoldStyle.systemOverlayStyle ??
+          _statusBarStyle(PrismTheme.brightnessOf(context)),
+      child: page,
+    );
   }
+
+  static const _elevatedDarkSystemBackground = Color(0xFF1C1C1E);
+
+  static SystemUiOverlayStyle _statusBarStyle(Brightness page) =>
+      SystemUiOverlayStyle(
+        statusBarColor: const Color(0x00000000),
+        statusBarBrightness: page,
+        statusBarIconBrightness: page == Brightness.dark
+            ? Brightness.light
+            : Brightness.dark,
+      );
 
   Widget? _impliedLeading(BuildContext context) {
     final route = ModalRoute.of(context);
@@ -1480,6 +1669,21 @@ class _PrismScaffoldState extends State<PrismScaffold>
         if (extent == _headerExtent || !mounted) return;
         setState(() => _headerExtent = extent);
         _syncTitle();
+      },
+    );
+  }
+
+  bool _canFlyToolbar(List<PrismToolbarContent> content) {
+    bool supported(PrismToolbarItem item) =>
+        item.child == null &&
+        item.badge == null &&
+        item.surface != PrismToolbarSurface.none &&
+        (item.icon == null || item.icon is Icon);
+    return content.every(
+      (entry) => switch (entry) {
+        PrismToolbarItem() => supported(entry),
+        PrismToolbarGroup(:final items) => items.every(supported),
+        PrismToolbarSpacer() => true,
       },
     );
   }
@@ -1510,7 +1714,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
         continue;
       }
       if (!inserted && entry.items.any((item) => item.child == null)) {
-        result.add(PrismScaffold._overflow(actions));
+        result.add(
+          PrismScaffold._overflow(
+            actions,
+            widget.overflowLabel ??
+                PrismLocalizations.of(context).moreButtonLabel,
+          ),
+        );
         inserted = true;
       }
       final custom = entry.items.where((item) => item.child != null).toList();
@@ -1570,6 +1780,18 @@ class _PrismScaffoldState extends State<PrismScaffold>
   }
 }
 
+class _Background extends CustomPainter {
+  new(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      canvas.drawRect(Offset.zero & size, Paint()..color = color);
+
+  @override
+  bool shouldRepaint(_Background old) => color != old.color;
+}
+
 enum _Slot {
   body,
   bottomScrollEdge,
@@ -1579,6 +1801,7 @@ enum _Slot {
   scrollEdge,
   accessory,
   sidebar,
+  sidebarScrim,
   sidebarToggle,
   leading,
   actions,

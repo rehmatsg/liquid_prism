@@ -129,8 +129,8 @@ A second navigation/sliver component would duplicate those owners. Body padding,
 accessory position and soft/hard scroll-edge extent contract with the large row.
 Inline title has symmetric room around screen center after excluding actual
 leading/actions bounds. Large title aligns to the reading direction. Text scaling
-grows both rows. Only one visible header contributes semantics; Reduce Motion has
-no autonomous transition to disable because collapse is scroll-scrubbed.
+grows both rows. Only one visible header contributes semantics; collapse itself
+is scroll-scrubbed, and Reduce Motion skips the release snap below.
 
 **Measured:** inline title 17-point semibold, centred on the 44-point control
 row; large title 34-point bold, 16 points from the edge, its 40.67-point line
@@ -141,9 +141,12 @@ one with the scroll. When the scroll reaches the row's height (52) the titles
 swap on a timer, not with the scroll: the large title fades out in about
 0.18 s and the inline title fades in over about 0.53 s while rising 15 points,
 decelerating; scrolling back reverses it (large in 0.18 s, inline out over
-about 0.8 s). Fitted: the easeOutCubic curve and its flip. Not reproduced:
-native snaps a half-scrolled title on release (released at 30 of 52 points it
-collapsed; at 22 it expanded). The minimum gap between the inline title and
+about 0.8 s). Fitted: the easeOutCubic curve and its flip. Native snaps a
+half-scrolled title on release (released at 30 of 52 points it collapsed; at 22
+it expanded), so Liquid Prism snaps a user scroll that comes to rest inside the
+row to the nearer end, with the row's middle as the threshold. The snap's
+duration and curve were not measured; `largeTitleSnapDuration` (300 ms) and
+`largeTitleSnapCurve` (easeOutCubic, the fitted title curve) stand in for them. The minimum gap between the inline title and
 the capsules was not measured (12 is a fitted default).
 
 Hunks: new `navigation_bar_style.dart`; theme navigationBar wiring; scaffold

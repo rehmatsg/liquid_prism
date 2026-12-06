@@ -47,7 +47,7 @@ with lens height like shadow metrics and are ignored when `optics` is supplied.
 | `minimumSize` | Standard/menu: no added minimum; icon: 48×48 |
 | `textStyle` | 17-point regular in the app font, merged over `PrismThemeData.textStyle` |
 | `iconSize` | Ambient icon size |
-| `foregroundColor` | Semantic tint; prominent defaults white |
+| `foregroundColor` | Label color; destructive red; prominent white |
 | `tintColor` | Material tint override; prominent uses the theme accent by default |
 | `loadingIndicator` | Built-in activity indicator; optional replacement widget |
 
@@ -77,6 +77,7 @@ plus both insets. Parent layout constraints still apply; leave room for the lens
 | `width`, `scale`, `hitHeight`, `trackHeight` | 300 / 1 / 44 / 6, before scale |
 | `thumbSize`, `heldScale` | 37×24 / 1.55; hold scale multiplies both thumb axes |
 | `activeColor`, `inactiveColor`, `thumbColor` | Theme accent / semantic slider track / white |
+| `showTicks`, `tickColor` | False / `PrismColors.opaqueSeparator`; one 3-point dot per `divisions` value, 4 points under the track |
 | `trackShape`, `lens` | Capsule / partial shared-lens override |
 | `motion` | Partial `PrismControlMotion` override; native timing otherwise |
 | `haptics` | True: iOS light impact when user input reaches the minimum or maximum |
@@ -119,7 +120,7 @@ and artwork can override ambient styling themselves.
 | `sizing` | `PrismTabBarSizing.compact`; `.fill` fills a bounded main axis |
 | `minimumTabWidth`, `labelPadding` | 86 / 32; spacing uses the widest measured label |
 | `labelBehavior` | Always; selected/never hide visual labels, not semantic names |
-| `selectedColor`, `unselectedColor` | Calibrated accent / semantic label |
+| `selectedColor`, `unselectedColor` | Theme `foregroundColor`, else calibrated accent / semantic label |
 | `selectionColor`, `selectionBlur` | Native resting pill recipe / the native pill's 2-point extra blur (2.32 for the engine), 0–12 |
 | `shape`, `selectionShape`, `lens` | Capsule housing / capsule pill / shared-lens override |
 | `haptics` | True for user selection feedback |
@@ -138,14 +139,23 @@ and glyph refraction are separate effects. Tab motion uses style/theme
 | `size` | Bottom unless explicitly navigation |
 | `height`, `inset`, `spacing` | 44 / 4 / 16; bottom: 48 / 5 / 14 |
 | `iconSize` | 25.5 |
-| `foregroundColor`, `pressedColor` | Calibrated accent / no press fill (explicit color opts in) |
+| `foregroundColor`, `pressedColor` | Label color, not theme `foregroundColor` / no press fill (explicit color opts in) |
 | `shape`, `itemShape` | Capsule / capsule |
 | `glass`, `optics`, `blur`, `motion` | Component overrides of material/theme settings |
 | `backIcon`, `closeIcon` | Back chevron / close mark of `PrismBackButton` |
 | `backIconShift`, `backIconMirrors` | .5 toward the tip / true, the shift mirrors in RTL |
 
 Each `PrismToolbarItem` owns its width (38 default, at least 36), selected state,
-label, callback/menu, key and optional foreground. Style `groupSpacing` defaults
+prominence, shared background, label, callback/menu, key and optional
+foreground. An item off the shared background keeps the lone-capsule slot and
+gaps but draws no glass. A prominent item
+takes the lone-capsule geometry and the group gap on both sides; its glass takes
+the toolbar `glass` tint, else the theme `PrismButtonStyle.tintColor`, else the
+accent, and its glyph the toolbar `foregroundColor`, else the button style's,
+else white. These match native `.glassProminent` and `role: .confirm` bar items
+on iOS 27.1: a 48-point circle on the rail, system blue fill, white glyph and
+the same gap as between two ordinary groups (`research/probes/native_state_probe`,
+scene `bars`). Style `groupSpacing` defaults
 to 8 between capsules. `itemTransition` defaults to `PrismTransition.materialize`;
 `itemTransitionStyle` overrides its springs and blur. Badge colors/typography
 are listed below.
@@ -201,7 +211,8 @@ stays on the widget.
 | `labelStyle`, `errorStyle` | 17-point label / 13-point red |
 | `sectionSpacing` | 35 above a section that has no header |
 
-Apply through `PrismFormSection.style`, `PrismFormRow.style` or theme `form`.
+Apply through `PrismFormSection.style`, `PrismSliverFormSection.style`,
+`PrismFormRow.style` or theme `form`.
 Defaults come from the SwiftUI `Form` capture in
 [native defaults](../research/specs/native_defaults.md).
 
@@ -251,7 +262,7 @@ separate scopes, native timings and input guarantees.
 | `PrismNavigationBarStyle.titleStyle` | Compact 17-point semibold, or 15 with a subtitle. A single title promoted on the Duo rail uses 28-point bold, or 22 with a subtitle. |
 | `PrismNavigationBarStyle.largeTitleStyle` | 34-point bold horizontally. 28 on the Duo rail, or 22 with a subtitle. |
 | `titleAlignment` / `largeTitleAlignment` | Centered inline / leading expanded; automatic follows those defaults |
-| `gutter` / `controlGap` | 16 / 12 |
+| `gutter` / `controlGap` | 16 (measured large-title inset) / 12; `gutter` insets the titles only, controls keep the measured 16-point edge |
 | `contentSpacing` | 12 below a standard bar, 0 below a bare Duo title row, 16 below a Duo accessory or in other rail/sidebar layouts |
 | `minimizationBehavior` | `automatic` reveals titled rail bars on reversal and pins horizontal bars. Also accepts `never`, `onScrollDown`, `onScrollUp`. |
 | `minimizationRestoration` | Automatic restores on reversal. Pair `atScrollEdge` with explicit `onScrollDown` for edge restoration. |
@@ -284,8 +295,13 @@ haptics flags. Scaffold titles resolve `navigationBarStyle` above theme
 | `PrismToolbarStyle.textStyle` | 17-point semibold text actions; labels measure their width |
 | `PrismNavigationBarStyle.titleAlignment` | Automatic centers the inline title; explicit leading/trailing remain available |
 | `controlRowHeight`, `contentPadding`, `largeTitleExtent` | 44 for standard bars or 58 for the Duo title row / zero / measured typography |
+| `PrismScaffoldStyle.tabBarMargin`, `tabBarMaxWidth`, `tabBarAlignment` | Bottom 21 at the sides and bottom (native); explicit top/side 12 all around / 440 / center |
+| `bottomBarMargin`, `bottomBarMaxWidth`, `bottomBarAlignment` | iOS: 28 from the bottom, 10 above the keyboard (native); 8 above tabs / unbounded / center |
+
 | `PrismScaffoldStyle.tabBarMargin`, `tabBarMaxWidth`, `tabBarAlignment` | Bottom horizontal 24, native bottom gap; explicit top/side 12 all around / 440 / center |
 | `bottomBarMargin`, `bottomBarMaxWidth`, `bottomBarAlignment` | Native bottom gap or 8 above tabs / unbounded / center |
+| `backgroundColor` | `PrismColors.systemBackground`, `#1C1C1E` in dark on an elevated surface such as a sheet; the widget's `backgroundColor` wins; fully transparent paints nothing |
+| `systemOverlayStyle`, `setsSystemOverlayStyle` | Status bar content follows `PrismTheme.brightnessOf` on the outermost scaffold / true |
 
 Alignment uses the dock's cross axis. Directional insets/alignment follow RTL.
 Explicit zero margins replace package gaps. Top/side docks and their body insets

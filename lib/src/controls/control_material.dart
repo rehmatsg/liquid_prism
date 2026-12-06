@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/control_lens.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
+import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
@@ -19,6 +20,15 @@ abstract final class NativeControl {
 
   /// Native slider thumb enlargement while held.
   static const thumbHeldScale = 1.55;
+
+  /// Whether a stepped slider draws ticks by default; native draws none.
+  static const sliderShowsTicks = false;
+
+  /// Native slider tick dot diameter.
+  static const sliderTickDiameter = 3.0;
+
+  /// Native gap between the slider track and its tick row.
+  static const sliderTickGap = 4.0;
 
   /// Creates a spring from native duration and damping inputs.
   static SpringDescription spring(int milliseconds, double ratio) =>
@@ -128,47 +138,68 @@ class ControlTrack extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipPath(
     clipper: PrismShapeClipper(shape),
-    child: ColoredBox(color: color, child: child),
+    child: ColoredBox(
+      color: color.withValues(alpha: color.a * PrismPresence.of(context)),
+      child: child,
+    ),
   );
 }
 
-/// Applies disabled alpha while retaining backdrop sampling.
+/// Composites a disabled control's non-glass content at half opacity.
 @internal
 class ControlDisabled extends StatelessWidget {
-  /// Creates a disabled-alpha wrapper.
+  /// Creates a group that dims [child] while not [enabled].
   const new({super.key, required this.enabled, required this.child});
 
-  /// Whether to paint the child at full alpha.
+  /// Whether to paint the child at full opacity.
   final bool enabled;
 
-  /// Control content whose disabled alpha is resolved.
+  /// Control content without glass, dimmed as one group when disabled.
   final Widget child;
+
+  /// Whether [context] paints inside a dimmed group, which glass cannot sample.
+  static bool dims(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_DisabledGroup>()?.dims ??
+      false;
+
   @override
-  Widget build(BuildContext context) => enabled
-      ? child
-      : ColorFiltered(
-          colorFilter: const ui.ColorFilter.matrix([
-            1,
-            0,
-            0,
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            0,
-            0,
-            0,
-            .5,
-            0,
-          ]),
-          child: child,
-        );
+  Widget build(BuildContext context) => _DisabledGroup(
+    dims: !enabled,
+    child: enabled
+        ? child
+        : ColorFiltered(
+            colorFilter: const ui.ColorFilter.matrix([
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              .5,
+              0,
+            ]),
+            child: child,
+          ),
+  );
+}
+
+class _DisabledGroup extends InheritedWidget {
+  const new({required this.dims, required super.child});
+
+  final bool dims;
+
+  @override
+  bool updateShouldNotify(_DisabledGroup oldWidget) => dims != oldWidget.dims;
 }

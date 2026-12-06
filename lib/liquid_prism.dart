@@ -4,13 +4,18 @@ library;
 export 'src/controls/prism_button.dart' show PrismButton;
 export 'src/controls/prism_button_style.dart'
     show
+        PrismButtonRole,
         PrismButtonSizing,
         PrismButtonStyle,
         PrismButtonVariant,
         PrismControlSize,
         PrismLabelPlacement;
 export 'src/controls/prism_form.dart'
-    show PrismFormRow, PrismFormSection, PrismTextFormField;
+    show
+        PrismFormRow,
+        PrismFormSection,
+        PrismSliverFormSection,
+        PrismTextFormField;
 export 'src/controls/prism_form_style.dart' show PrismFormStyle;
 export 'src/controls/prism_search_field.dart'
     show PrismSearchField, PrismSearchFieldBuilder, PrismSearchSuffixBuilder;
@@ -35,6 +40,8 @@ export 'src/core/prism_glass.dart'
     show PrismGlass, PrismGlassVariant, PrismShape;
 export 'src/core/prism_haptics.dart'
     show PrismHapticComponent, PrismHapticEvent, PrismHapticKind, PrismHaptics;
+export 'src/core/prism_localizations.dart'
+    show PrismDefaultLocalizations, PrismLocalizations;
 export 'src/core/prism_motion.dart'
     show PrismControlMotion, PrismMotion, PrismSpring;
 export 'src/core/prism_platform.dart' show PrismOSVersion, PrismPlatform;

@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/controls/prism_search_style.dart';
+import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
@@ -11,6 +12,7 @@ import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/rendering/chrome_material.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -33,7 +35,7 @@ class PrismSearchField extends StatefulWidget {
     super.key,
     this.controller,
     this.focusNode,
-    this.placeholder = 'Search',
+    this.placeholder,
     this.onChanged,
     this.onSubmitted,
     this.onCancel,
@@ -57,8 +59,8 @@ class PrismSearchField extends StatefulWidget {
     this.onFocusChange,
     this.onTapOutside,
     this.groupId = EditableText,
-    this.clearLabel = 'Clear search',
-    this.cancelLabel = 'Cancel search',
+    this.clearLabel,
+    this.cancelLabel,
     this.style,
   });
 
@@ -68,14 +70,14 @@ class PrismSearchField extends StatefulWidget {
   /// Borrowed focus node; null uses an owned node.
   final FocusNode? focusNode;
 
-  /// Placeholder displayed while the editor is empty.
-  final String placeholder;
+  /// Placeholder while empty; null uses [PrismLocalizations].
+  final String? placeholder;
 
-  /// Accessible name for the clear action.
-  final String clearLabel;
+  /// Accessible name for the clear action; null uses [PrismLocalizations].
+  final String? clearLabel;
 
-  /// Visible and accessible name for the cancel action.
-  final String cancelLabel;
+  /// Accessible name for the cancel action; null uses [PrismLocalizations].
+  final String? cancelLabel;
 
   /// Called when the user edits text.
   final ValueChanged<String>? onChanged;
@@ -221,7 +223,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
 
   void _focusChanged() {
     final focused = widget.enabled && _node.hasFocus;
-    final immediate = MediaQuery.disableAnimationsOf(context);
+    final immediate = prismReducedMotionOf(context);
     final focusSpring =
         _appearance.focusSpring?.description ??
         SpringDescription.withDurationAndBounce(
@@ -269,7 +271,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
   @override
   Widget build(BuildContext context) {
     final colors = PrismTheme.colorsOf(context);
-    final appearance = _appearance;
+    final appearance = _appearance.resolve(PrismColorResolver.of(context));
     final style = prismTextStyle(
       context,
       TextStyle(
@@ -286,7 +288,9 @@ class _PrismSearchFieldState extends State<PrismSearchField>
             appearance.showClearButton != false &&
             _controller.text.isNotEmpty
         ? PrismPressable(
-            label: widget.clearLabel,
+            label:
+                widget.clearLabel ??
+                PrismLocalizations.of(context).clearSearchButtonLabel,
             onPressed: _clear,
             child: SizedBox(
               width: appearance.clearWidth ?? 36,
@@ -306,6 +310,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
       context,
       GestureDetector(
         behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
         onTap: widget.enabled ? _node.requestFocus : null,
         child: ChromeMaterial(
           height: height,
@@ -314,50 +319,58 @@ class _PrismSearchFieldState extends State<PrismSearchField>
           optics: appearance.optics,
           blur: appearance.blur,
           shape: appearance.shape,
-          child: CupertinoTextField(
-            controller: _controller,
-            focusNode: _node,
-            enabled: widget.enabled,
-            autofocus: widget.autofocus,
-            keyboardType: widget.keyboardType,
-            inputFormatters: widget.inputFormatters,
-            textCapitalization: widget.textCapitalization,
-            autocorrect: widget.autocorrect,
-            enableSuggestions: widget.enableSuggestions,
-            readOnly: widget.readOnly,
-            textAlign: widget.textAlign,
-            onTap: widget.onTap,
-            onEditingComplete: widget.onEditingComplete,
-            onTapOutside: widget.onTapOutside,
-            groupId: widget.groupId,
-            placeholder: widget.placeholder,
-            placeholderStyle: style
-                .copyWith(color: colors.secondaryLabel)
-                .merge(appearance.placeholderStyle),
-            style: style,
-            cursorColor: appearance.cursorColor ?? PrismTheme.tintOf(context),
-            decoration: null,
-            padding: appearance.padding ?? EdgeInsets.zero,
-            textInputAction: widget.textInputAction,
-            onChanged: widget.onChanged,
-            onSubmitted: widget.onSubmitted,
-            prefix:
-                widget.prefix ??
-                Padding(
-                  padding:
-                      appearance.prefixPadding ??
-                      const EdgeInsetsDirectional.only(start: 12, end: 8),
-                  child: ExcludeSemantics(
-                    child: Icon(
-                      CupertinoIcons.search,
-                      size: appearance.iconSize ?? 20 + 1 / 3,
-                      color: appearance.iconColor ?? colors.label,
+          child: Semantics(
+            container: true,
+            child: CupertinoTextField(
+              controller: _controller,
+              focusNode: _node,
+              enabled: widget.enabled,
+              autofocus: widget.autofocus,
+              keyboardType: widget.keyboardType,
+              inputFormatters: widget.inputFormatters,
+              textCapitalization: widget.textCapitalization,
+              autocorrect: widget.autocorrect,
+              enableSuggestions: widget.enableSuggestions,
+              readOnly: widget.readOnly,
+              textAlign: widget.textAlign,
+              onTap: widget.onTap,
+              onEditingComplete: widget.onEditingComplete,
+              onTapOutside: widget.onTapOutside,
+              groupId: widget.groupId,
+              placeholder:
+                  widget.placeholder ??
+                  PrismLocalizations.of(context).searchFieldPlaceholder,
+              placeholderStyle: style
+                  .copyWith(color: colors.secondaryLabel)
+                  .merge(appearance.placeholderStyle),
+              style: style,
+              cursorColor: appearance.cursorColor ?? PrismTheme.tintOf(context),
+              decoration: null,
+              padding: appearance.padding ?? EdgeInsets.zero,
+              textInputAction: widget.textInputAction,
+              onChanged: widget.onChanged,
+              onSubmitted: widget.onSubmitted,
+              prefix:
+                  widget.prefix ??
+                  Padding(
+                    padding:
+                        appearance.prefixPadding ??
+                        const EdgeInsetsDirectional.only(start: 12, end: 8),
+                    child: ExcludeSemantics(
+                      child: Icon(
+                        CupertinoIcons.search,
+                        size: appearance.iconSize ?? 20 + 1 / 3,
+                        color: appearance.iconColor ?? colors.label,
+                      ),
                     ),
                   ),
-                ),
-            suffix:
-                widget.suffix ??
-                (widget.suffixBuilder ?? _defaultSuffix)(context, clearButton),
+              suffix:
+                  widget.suffix ??
+                  (widget.suffixBuilder ?? _defaultSuffix)(
+                    context,
+                    clearButton,
+                  ),
+            ),
           ),
         ),
       ),
@@ -433,7 +446,10 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                                 ),
                                 items: [
                                   PrismToolbarItem(
-                                    label: widget.cancelLabel,
+                                    label:
+                                        widget.cancelLabel ??
+                                        PrismLocalizations.of(context)
+                                            .cancelSearchButtonLabel,
                                     icon: const Icon(
                                       CupertinoIcons.xmark,
                                       size: 17,

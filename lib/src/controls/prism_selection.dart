@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_glass.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/native_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
@@ -39,7 +40,7 @@ class PrismSelection extends StatelessWidget {
     final dark = PrismTheme.materialBrightnessOf(context) == Brightness.dark;
     if (!selected) return child;
     final matrix = dark ? nativeDarkSelection : nativeLightSelection;
-    final fill = color;
+    final fill = PrismColorResolver.of(context).maybe(color);
     final content = fill != null
         ? BackdropFilter(
             enabled: blur > 0,

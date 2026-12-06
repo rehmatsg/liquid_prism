@@ -69,6 +69,11 @@ styles: `button`, `switchStyle`,
 2. Nested themes merge non-null fields, including nested styles and lenses.
 3. Native defaults apply to fields still unspecified.
 
+Glass, colors, selection pills and native menus share one brightness,
+`PrismTheme.brightnessOf(context)`: the nearest `PrismTheme` brightness, then the
+app theme's (`CupertinoThemeData.brightness`, or the `ThemeData` a `MaterialApp`
+picks for its `themeMode`), then the platform brightness.
+
 Keep visual, geometry, optical, motion and haptic overrides in the component
 style. Semantic and behavioral inputs remain on widgets. The retained button
 `variant`/`size` and toolbar `size` shortcuts take precedence over their style
@@ -145,22 +150,43 @@ on the widgets. The [component guide](components.md) lists these independently.
 | --- | --- |
 | `PrismGlass.tint(color)` | Surface material tint, including alpha |
 | Theme `tint` | Semantic accent; also tints prominent buttons |
-| Theme `foregroundColor` | Literal ordinary-button and selected-tab accent |
-| Button style `foregroundColor` | Per-button literal foreground override |
+| Theme `foregroundColor` | Literal color for accent-colored labels and icons |
+| Button style `foregroundColor` | Literal button label color; regular glass defaults to the label color |
 | Tab style `selectedColor` | Selected icon and label color |
 | Tab style `unselectedColor` | Unselected icon and label color |
 | Tab style `labelStyle.color` | Independent label color |
 | Tab style `selectionColor` | Selection pill fill |
 
-Ordinary buttons use the semantic tint directly, matching native SwiftUI glass
-buttons. Selected tabs use `#0697FF` in dark mode and `#0081F5` in light mode for
-the default blue tint, measured over the grouped page background. A held dark
+Theme `foregroundColor` has one meaning: wherever Prism would draw a label or
+icon in the accent, it draws this literal color instead, with no calibration.
+That covers the selected tab's icon and label and every sidebar icon. Fills,
+tracks, cursors and glass tints (prominent buttons, switch, slider, text field
+and search cursors) keep following `tint`. Regular glass buttons, toolbar icons
+and segmented control labels are label-colored, not accent-colored, so
+`foregroundColor` leaves them alone; color them with their own style's
+`foregroundColor` (`PrismButtonStyle`, `PrismToolbarStyle`, an item's
+`foregroundColor`) locally or in the theme.
+
+Regular glass buttons draw their label in the label color, as native glass
+buttons do; destructive ones use the system red. Sidebar icons use the semantic
+tint directly, as native sidebars do. Selected tabs use `#0697FF` in dark
+mode and `#0081F5` in light mode for the default blue tint, measured over the grouped page background. A held dark
 tab uses `#27B8FF`; a held light tab uses the semantic tint. Native tab
 vibrancy adapts to the backdrop; this fixed palette approximates other backgrounds.
 Custom opaque tab tints use an approximate brightness adjustment; translucent
 tints and explicit foreground overrides retain their literal values.
 Prominent buttons default to white; disabled controls use a muted semantic color.
 Explicitly colored icons, styled text, and custom artwork retain their colors.
+
+Any of these colors, and every other color in a Prism style or theme, may be a
+`CupertinoDynamicColor` such as `CupertinoColors.systemBlue`. Prism picks its
+variant when the widget builds: dark or light from
+`PrismTheme.brightnessOf(context)`, so a `PrismTheme(brightness:)` override
+wins over the platform, high contrast from Increase Contrast, and elevated
+inside a `CupertinoUserInterfaceLevel`. Text style colors, background colors
+and decoration colors resolve the same way. Plain colors pass through unchanged.
+The SF Symbol `palette` of a native menu icon is sent as fixed values and is
+not resolved.
 
 ## Lens dispersion
 

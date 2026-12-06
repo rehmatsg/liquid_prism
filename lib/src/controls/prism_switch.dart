@@ -8,6 +8,8 @@ import 'package:liquid_prism/src/controls/prism_switch_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/rendering/prism_transition.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// A parent-controlled switch with a lifted glass thumb.
@@ -44,9 +46,10 @@ class PrismSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = PrismTheme.of(context);
-    final appearance = (theme.switchStyle ?? const PrismSwitchStyle()).merge(
-      style,
-    );
+    final resolver = PrismColorResolver.of(context);
+    final appearance = (theme.switchStyle ?? const PrismSwitchStyle())
+        .merge(style)
+        .resolve(resolver);
     final timing = (theme.controlMotion ?? const PrismControlMotion()).merge(
       appearance.motion,
     );
@@ -76,6 +79,7 @@ class PrismSwitch extends StatelessWidget {
     final feedback = appearance.haptics ?? true;
     final colors = PrismTheme.colorsOf(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    final labels = MediaQuery.onOffSwitchLabelsOf(context);
     return SizedBox(
       width: hitWidth,
       height: hitHeight,
@@ -134,12 +138,25 @@ class PrismSwitch extends StatelessWidget {
                     color: Color.lerp(
                       appearance.inactiveColor ?? colors.tertiaryLabel,
                       appearance.activeColor ??
-                          PrismTheme.of(context).tint ??
+                          resolver.maybe(PrismTheme.of(context).tint) ??
                           colors.green,
                       p,
                     )!,
                   ),
                 ),
+                if (labels)
+                  Positioned(
+                    top: (hitHeight - trackHeight) / 2,
+                    left: offset,
+                    width: width,
+                    height: trackHeight,
+                    child: CustomPaint(
+                      painter: _SwitchLabels(
+                        rtl: rtl,
+                        presence: PrismPresence.of(context),
+                      ),
+                    ),
+                  ),
                 Positioned(
                   left: offset + start + travel * physical - thumbWidth / 2,
                   top: hitHeight / 2 - thumbHeight / 2,
@@ -166,4 +183,45 @@ class PrismSwitch extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SwitchLabels extends CustomPainter {
+  const new({required this.rtl, required this.presence});
+
+  static const _native = Size(63, 28);
+  static const _onColor = Color(0xFFFFFFFF);
+  static const _offColor = Color(0xFFB3B3B3);
+
+  final bool rtl;
+  final double presence;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final x = size.width / _native.width;
+    final y = size.height / _native.height;
+    final on = 14.5 * x;
+    final off = size.width - 15.2 * x;
+    final middle = size.height / 2;
+    canvas
+      ..drawRect(
+        Rect.fromCenter(
+          center: Offset(rtl ? size.width - on : on, middle),
+          width: y,
+          height: 10 * y,
+        ),
+        Paint()..color = _onColor.withValues(alpha: presence),
+      )
+      ..drawCircle(
+        Offset(rtl ? size.width - off : off, middle),
+        4.5 * y,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = y
+          ..color = _offColor.withValues(alpha: presence),
+      );
+  }
+
+  @override
+  bool shouldRepaint(_SwitchLabels old) =>
+      old.rtl != rtl || old.presence != presence;
 }

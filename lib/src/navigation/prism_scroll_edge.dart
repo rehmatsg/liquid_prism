@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
 import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/src/rendering/edge_blur.dart';
 import 'package:liquid_prism/src/rendering/edge_fade.dart';
@@ -304,8 +305,8 @@ class __PrismScrollFadeState extends State<_PrismScrollFade>
   bool _onMetrics(ScrollMetrics metrics) {
     if (!mounted || metrics.axis != widget.axis) return false;
     final range = metrics.maxScrollExtent - metrics.minScrollExtent;
-    final wantStart = range > 0 && metrics.pixels > metrics.minScrollExtent;
-    final wantEnd = range > 0 && metrics.pixels < metrics.maxScrollExtent;
+    final wantStart = range > 0 && metrics.beyondTop > 0;
+    final wantEnd = range > 0 && metrics.beyondBottom > 0;
     if (!_initialised) {
       if (range <= 0) return false;
       _initialised = true;
@@ -315,7 +316,7 @@ class __PrismScrollFadeState extends State<_PrismScrollFade>
       _end.value = wantEnd ? 1 : 0;
       return false;
     }
-    final immediate = MediaQuery.disableAnimationsOf(context);
+    final immediate = prismReducedMotionOf(context);
     if (wantStart != _wantStart) {
       _wantStart = wantStart;
       springPrism(_start, wantStart ? 1 : 0, _spring, immediate: immediate);

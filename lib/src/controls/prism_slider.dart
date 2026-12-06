@@ -8,6 +8,8 @@ import 'package:liquid_prism/src/controls/prism_slider_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/rendering/prism_transition.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// A parent-controlled slider with continuous endpoint fill blending.
@@ -68,7 +70,9 @@ class PrismSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = PrismTheme.of(context);
-    final appearance = (theme.slider ?? const PrismSliderStyle()).merge(style);
+    final appearance = (theme.slider ?? const PrismSliderStyle())
+        .merge(style)
+        .resolve(PrismColorResolver.of(context));
     final timing = (theme.controlMotion ?? const PrismControlMotion()).merge(
       appearance.motion,
     );
@@ -85,6 +89,11 @@ class PrismSlider extends StatelessWidget {
     );
     final heldScale = appearance.heldScale ?? 1.55;
     final colors = PrismTheme.colorsOf(context);
+    final ticks = (appearance.showTicks ?? NativeControl.sliderShowsTicks)
+        ? divisions
+        : null;
+    final tickDiameter = NativeControl.sliderTickDiameter * scale;
+    final tickColor = appearance.tickColor ?? colors.opaqueSeparator;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final enabled = onChanged != null && max > min;
     final feedback = appearance.haptics ?? true;
@@ -188,6 +197,24 @@ class PrismSlider extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (ticks != null)
+                      Positioned(
+                        left: 0,
+                        top:
+                            (hitHeight + trackHeight) / 2 +
+                            NativeControl.sliderTickGap * scale,
+                        width: width,
+                        height: tickDiameter,
+                        child: CustomPaint(
+                          painter: _SliderTicks(
+                            divisions: ticks,
+                            inset: center,
+                            color: tickColor.withValues(
+                              alpha: tickColor.a * PrismPresence.of(context),
+                            ),
+                          ),
+                        ),
+                      ),
                     Positioned(
                       left: x - thumbWidth / 2,
                       top: hitHeight / 2 - thumbHeight / 2,
@@ -218,4 +245,34 @@ class PrismSlider extends StatelessWidget {
       },
     );
   }
+}
+
+class _SliderTicks extends CustomPainter {
+  const new({
+    required this.divisions,
+    required this.inset,
+    required this.color,
+  });
+
+  final int divisions;
+  final double inset;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final radius = size.height / 2;
+    final span = size.width - 2 * inset;
+    for (var i = 0; i <= divisions; i++) {
+      canvas.drawCircle(
+        Offset(inset + span * i / divisions, radius),
+        radius,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SliderTicks old) =>
+      old.divisions != divisions || old.inset != inset || old.color != color;
 }

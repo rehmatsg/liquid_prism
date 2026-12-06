@@ -145,7 +145,6 @@ class _ControlInteractionState extends State<ControlInteraction>
     }
   }, settings: () => widget.motion);
 
-  final _focus = FocusNode();
   Timer? _release;
   int? _pointer;
   bool _dragging = false;
@@ -229,9 +228,10 @@ class _ControlInteractionState extends State<ControlInteraction>
   void didChangeDependencies() {
     super.didChangeDependencies();
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final reduced = _reduceMotion;
+    _reduceMotion = prismReducedMotionOf(context);
     _pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
-    if (_rtl != rtl || _reduceMotion) {
+    if (_rtl != rtl || _reduceMotion != reduced) {
       _cancel();
       _position.value = widget.value;
       _lift.value = 0;
@@ -298,7 +298,6 @@ class _ControlInteractionState extends State<ControlInteraction>
     _downValue = _position.value;
     _candidate = widget.value;
     _feedbackValue = widget.value;
-    _focus.requestFocus();
     _grabbed = _grabs(_downX);
     if (_grabbed) {
       _raise();
@@ -484,7 +483,6 @@ class _ControlInteractionState extends State<ControlInteraction>
   void dispose() {
     _flex.stop();
     _release?.cancel();
-    _focus.dispose();
     _position.dispose();
     _lift.dispose();
     _deformation.dispose();
@@ -496,6 +494,7 @@ class _ControlInteractionState extends State<ControlInteraction>
     final step = 1 / (widget.steps ?? 20);
     void advance(double delta) => _activate(widget.value + delta);
     return Semantics(
+      container: true,
       enabled: _enabled,
       label: widget.label,
       toggled: widget.toggle ? widget.value == 1 : null,
@@ -520,6 +519,14 @@ class _ControlInteractionState extends State<ControlInteraction>
               advance(_rtl ? -step : step),
           const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
               advance(_rtl ? step : -step),
+          if (widget.continuous &&
+              MediaQuery.navigationModeOf(context) !=
+                  NavigationMode.directional) ...{
+            const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                advance(step),
+            const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                advance(-step),
+          },
           const SingleActivator(LogicalKeyboardKey.home): () => _activate(0),
           const SingleActivator(LogicalKeyboardKey.end): () => _activate(1),
           const SingleActivator(LogicalKeyboardKey.space): () =>
@@ -528,7 +535,6 @@ class _ControlInteractionState extends State<ControlInteraction>
               _activate(widget.toggle ? 1 - widget.value : widget.value),
         },
         child: Focus(
-          focusNode: _focus,
           canRequestFocus: _enabled,
           child: Listener(
             behavior: HitTestBehavior.opaque,

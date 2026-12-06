@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
@@ -81,6 +82,41 @@ void main() {
     );
   });
 
+  testWidgets('single-line content stays centred in the full-height field', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PrismTextField(key: ValueKey('bare'), label: 'Bare'),
+            PrismTextField(
+              key: ValueKey('decorated'),
+              placeholder: 'Name',
+              prefix: Text('P'),
+              suffix: Text('S'),
+            ),
+          ],
+        ),
+      ),
+    );
+    for (final key in ['bare', 'decorated']) {
+      final field = find.byKey(ValueKey(key));
+      final editor = find.descendant(
+        of: field,
+        matching: find.byType(EditableText),
+      );
+      expect(tester.getCenter(editor).dy, tester.getCenter(field).dy);
+    }
+    for (final text in ['Name', 'P', 'S']) {
+      expect(
+        tester.getCenter(find.text(text)).dy,
+        tester.getCenter(find.byKey(const ValueKey('decorated'))).dy,
+      );
+    }
+  });
+
   testWidgets('obscured, multiline, themed and clearable fields', (
     tester,
   ) async {
@@ -121,11 +157,11 @@ void main() {
       tester.getSize(find.byKey(const ValueKey('notes'))).height,
       greaterThan(70),
     );
-    expect(find.bySemanticsLabel('Clear text'), findsNothing);
+    expect(find.bySemanticsLabel('Clear'), findsNothing);
     await tester.tap(secret);
     await tester.pump();
-    expect(find.bySemanticsLabel('Clear text'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Clear text'));
+    expect(find.bySemanticsLabel('Clear'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Clear'));
     await tester.pump();
     expect(controller.text, isEmpty);
   });
@@ -229,6 +265,36 @@ void main() {
       lessThanOrEqualTo(row.right),
     );
     expect(row.height, greaterThan(52));
+  });
+
+  testWidgets('row parts are 12 points apart with or without a child', (
+    tester,
+  ) async {
+    const fill = SizedBox(width: double.infinity, height: 20);
+    const part = SizedBox(width: 30, height: 20);
+    await tester.pumpWidget(
+      _app(
+        const PrismFormSection(
+          children: [
+            PrismFormRow(
+              leading: SizedBox(key: ValueKey('icon'), width: 30, height: 20),
+              label: SizedBox(key: ValueKey('label'), child: fill),
+              trailing: SizedBox(key: ValueKey('switch'), child: part),
+            ),
+            PrismFormRow(
+              label: SizedBox(key: ValueKey('name'), child: part),
+              trailing: SizedBox(key: ValueKey('chevron'), child: part),
+              child: SizedBox(key: ValueKey('value'), child: fill),
+            ),
+          ],
+        ),
+      ),
+    );
+    Rect rect(String key) => tester.getRect(find.byKey(ValueKey(key)));
+    expect(rect('label').left - rect('icon').right, 12);
+    expect(rect('switch').left - rect('label').right, 12);
+    expect(rect('value').left - rect('name').right, 12);
+    expect(rect('chevron').left - rect('value').right, 12);
   });
 
   testWidgets('a text form field validates, saves and resets', (tester) async {
@@ -363,5 +429,128 @@ void main() {
     key.currentState!.hide();
     await tester.pumpAndSettle();
     expect(find.text('Near the corner'), findsNothing);
+  });
+
+  testWidgets('the bubble clears the device safe area when padding is zeroed', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(top: 177, bottom: 102);
+    addTearDown(tester.view.reset);
+    final key = GlobalKey<PrismTooltipState>();
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Builder(
+          builder: (context) => MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            removeBottom: true,
+            child: Overlay.wrap(
+              child: SafeArea(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 60),
+                    child: PrismTooltip(
+                      key: key,
+                      message: 'Below the island',
+                      child: const SizedBox(width: 40, height: 40),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    key.currentState!.show(temporary: false);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text('Below the island')).top, greaterThan(100));
+  });
+
+  testWidgets('useRootOverlay lifts the bubble out of a nested overlay', (
+    tester,
+  ) async {
+    for (final root in [false, true]) {
+      final key = GlobalKey<PrismTooltipState>();
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: Stack(
+            children: [
+              Positioned(
+                left: 100,
+                top: 200,
+                width: 300,
+                height: 300,
+                child: Overlay.wrap(
+                  key: ValueKey(root),
+                  child: Center(
+                    child: PrismTooltip(
+                      key: key,
+                      message: 'Lifted',
+                      useRootOverlay: root,
+                      child: const SizedBox(width: 40, height: 40),
+                    ),
+                  ),
+                ),
+              ),
+              const Positioned.fill(
+                child: ColoredBox(color: Color(0x80000000)),
+              ),
+            ],
+          ),
+        ),
+      );
+      key.currentState!.show(temporary: false);
+      await tester.pumpAndSettle();
+      final nested = tester.renderObject(find.byType(Overlay).last);
+      var inNested = false;
+      for (
+        RenderObject? node = tester.renderObject(find.text('Lifted'));
+        node != null;
+        node = node.parent
+      ) {
+        inNested |= node == nested;
+      }
+      expect(inNested, !root);
+      final bubble = tester.getRect(find.text('Lifted'));
+      final target = tester.getRect(find.byType(SizedBox).last);
+      expect((bubble.center.dx - target.center.dx).abs(), lessThan(1));
+      expect(bubble.bottom, lessThan(target.top));
+    }
+  });
+
+  testWidgets('the bubble leaves the glass group of its trigger', (
+    tester,
+  ) async {
+    final key = GlobalKey<PrismTooltipState>();
+    PrismGroupData? trigger;
+    PrismGroupData? bubble;
+    await tester.pumpWidget(
+      _app(
+        PrismGroup(
+          child: PrismTooltip.rich(
+            key: key,
+            richMessage: Builder(
+              builder: (context) {
+                bubble = PrismGroupScope.of(context);
+                return const Text('Grouped');
+              },
+            ),
+            child: Builder(
+              builder: (context) {
+                trigger = PrismGroupScope.of(context);
+                return const SizedBox(width: 40, height: 40);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    key.currentState!.show(temporary: false);
+    await tester.pumpAndSettle();
+    expect(find.text('Grouped'), findsOneWidget);
+    expect(trigger, isNotNull);
+    expect(bubble, isNull);
   });
 }

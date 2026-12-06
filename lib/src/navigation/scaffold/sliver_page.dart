@@ -18,38 +18,45 @@ class _BodyConstraints extends BoxConstraints {
 
 class _InsetBody extends StatelessWidget {
   const new({
-    required this.media,
+    required this.features,
     required this.child,
     required this.consumeKeyboard,
     required this.ownsScrollView,
   });
   final bool consumeKeyboard;
   final bool ownsScrollView;
-  final MediaQueryData media;
+  final List<DisplayFeature> features;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      final media = MediaQuery.of(context);
       final covered = constraints is _BodyConstraints
           ? constraints.covered
           : EdgeInsets.zero;
       final scrollTop = constraints is _BodyConstraints
           ? math.max(media.padding.top, constraints.scrollTop)
           : media.padding.top;
+      final padding = EdgeInsets.fromLTRB(
+        math.max(media.padding.left, covered.left),
+        ownsScrollView ? math.max(media.padding.top, covered.top) : scrollTop,
+        math.max(media.padding.right, covered.right),
+        math.max(media.padding.bottom, covered.bottom),
+      );
       return MediaQuery(
         data: media.copyWith(
           viewInsets: consumeKeyboard
               ? media.viewInsets.copyWith(bottom: 0)
               : media.viewInsets,
-          padding: EdgeInsets.fromLTRB(
-            math.max(media.padding.left, covered.left),
-            ownsScrollView
-                ? math.max(media.padding.top, covered.top)
-                : scrollTop,
-            math.max(media.padding.right, covered.right),
-            math.max(media.padding.bottom, covered.bottom),
-          ),
+          padding: padding,
+          displayFeatures: features.isEmpty
+              ? null
+              : [...media.displayFeatures, ...features],
+          viewPadding: padding.clamp(
+            media.viewPadding,
+            EdgeInsetsGeometry.infinity,
+          ) as EdgeInsets,
         ),
         child: ownsScrollView
             ? _ScaffoldScrollInset(extent: scrollTop, child: child)
@@ -112,7 +119,7 @@ class _SliverPageState extends State<_SliverPage> {
     final controller =
         widget.controller ?? PrimaryScrollController.maybeOf(context);
     if (controller == null || !controller.hasClients) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (prismReducedMotionOf(context)) {
       controller.jumpTo(0);
     } else {
       controller.animateTo(
@@ -123,14 +130,15 @@ class _SliverPageState extends State<_SliverPage> {
     }
   }
 
-  static List<Widget> _inset(List<Widget> slivers, EdgeInsets padding) {
+  static List<Widget> _inset(List<Widget> slivers) {
     final result = <Widget>[];
     var run = <Widget>[];
     void flush() {
       if (run.isEmpty && result.isNotEmpty) return;
       result.add(
-        SliverPadding(
-          padding: padding,
+        SliverSafeArea(
+          top: false,
+          bottom: false,
           sliver: SliverMainAxisGroup(slivers: run),
         ),
       );
@@ -151,7 +159,6 @@ class _SliverPageState extends State<_SliverPage> {
 
   @override
   Widget build(BuildContext context) {
-    final padding = MediaQuery.paddingOf(context);
     final header = widget.header;
     return CustomScrollView(
       controller: widget.controller,
@@ -161,19 +168,32 @@ class _SliverPageState extends State<_SliverPage> {
       slivers: [
         SliverPersistentHeader(
           pinned: true,
-          delegate: _TopInset(padding.top, _ScaffoldScrollInset.of(context)),
+          delegate: _TopInset(
+            MediaQuery.paddingOf(context).top,
+            _ScaffoldScrollInset.of(context),
+          ),
         ),
-        ..._inset([
-          if (header != null)
-            SliverToBoxAdapter(
-              child: _SizeReporter(
-                onHeight: widget.onHeaderExtent,
-                child: header,
-              ),
+        MediaQuery.removePadding(
+          context: context,
+          removeTop: true,
+          child: SliverSafeArea(
+            top: false,
+            left: false,
+            right: false,
+            sliver: SliverMainAxisGroup(
+              slivers: _inset([
+                if (header != null)
+                  SliverToBoxAdapter(
+                    child: _SizeReporter(
+                      onHeight: widget.onHeaderExtent,
+                      child: header,
+                    ),
+                  ),
+                ...widget.slivers,
+              ]),
             ),
-          ...widget.slivers,
-        ], EdgeInsets.only(left: padding.left, right: padding.right)),
-        SliverToBoxAdapter(child: SizedBox(height: padding.bottom)),
+          ),
+        ),
       ],
     );
   }

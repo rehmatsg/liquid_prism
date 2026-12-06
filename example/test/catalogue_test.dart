@@ -1,0 +1,124 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_prism/liquid_prism.dart';
+
+import 'package:liquid_prism_example/app/app_settings.dart';
+import 'package:liquid_prism_example/features/components/catalogue.dart';
+import 'package:liquid_prism_example/features/components/catalogue_tab.dart';
+import 'package:liquid_prism_example/features/components/demo_page.dart';
+
+import 'support.dart';
+
+Future<void> _visit(WidgetTester tester, ComponentEntry entry) async {
+  final row = find.byKey(ValueKey('catalogue-${entry.id}'));
+  await tester.scrollUntilVisible(
+    row,
+    300,
+    scrollable: find
+        .descendant(
+          of: find.byType(CatalogueList),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await Scrollable.ensureVisible(tester.element(row), alignment: .5);
+  await settle(tester);
+  await tester.tap(row);
+  await settle(tester);
+  expect(find.byKey(DemoPage.previewKey), findsOneWidget, reason: entry.id);
+  final page = find
+      .descendant(of: find.byType(DemoPage), matching: find.byType(Scrollable))
+      .first;
+  for (var i = 0; i < 12; i++) {
+    await tester.drag(page, const Offset(0, -500));
+    await settle(tester);
+  }
+  final error = tester.takeException();
+  if (error is FlutterError) debugPrint(error.toStringDeep());
+  expect(error, isNull, reason: entry.id);
+  await tester.tap(find.byType(PrismBackButton).last);
+  await settle(tester);
+}
+
+void main() {
+  test('every catalogue entry is unique and searchable', () {
+    expect(
+      catalogue.map((entry) => entry.id).toSet(),
+      hasLength(catalogue.length),
+    );
+    for (final entry in catalogue) {
+      expect(searchCatalogue(entry.title).first, entry);
+      expect(searchCatalogue(entry.symbols.first), contains(entry));
+    }
+  });
+
+  for (final appearance in [Appearance.light, Appearance.dark]) {
+    testWidgets('every component page builds in ${appearance.name}', (
+      tester,
+    ) async {
+      await pumpApp(tester, appearance: appearance);
+      await openTab(tester, 'Components');
+      for (final entry in catalogue) {
+        await _visit(tester, entry);
+      }
+    });
+  }
+
+  testWidgets('every component page fits a small phone with large text', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpApp(tester, size: const Size(320, 640));
+    await openTab(tester, 'Components');
+    for (final entry in catalogue) {
+      await _visit(tester, entry);
+    }
+  });
+
+  testWidgets('the catalogue filters by name and API', (tester) async {
+    await pumpApp(tester);
+    await openTab(tester, 'Components');
+    final field = find.descendant(
+      of: find.byKey(CatalogueList.searchKey),
+      matching: find.byType(EditableText),
+    );
+    await tester.enterText(field, 'PrismGroup');
+    await settle(tester);
+    expect(find.byKey(const ValueKey('catalogue-groups')), findsOneWidget);
+    expect(find.byKey(const ValueKey('catalogue-buttons')), findsNothing);
+    await tester.enterText(field, 'no such thing');
+    await settle(tester);
+    expect(find.text('No Components'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('component controls change their previews', (tester) async {
+    await pumpApp(tester);
+    await openTab(tester, 'Components');
+    await tapVisible(tester, find.byKey(const ValueKey('catalogue-buttons')));
+    final button = find.byKey(const ValueKey('buttons-preview'));
+    expect(
+      tester.widget<PrismButton>(button).variant,
+      PrismButtonVariant.prominent,
+    );
+    await tapVisible(tester, switchLabelled('Prominent'));
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(DemoPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+      const Offset(0, 3000),
+    );
+    await settle(tester);
+    expect(
+      tester.widget<PrismButton>(button).variant,
+      PrismButtonVariant.regular,
+    );
+    await tester.tap(button);
+    await settle(tester);
+    expect(find.text('1 tap'), findsOneWidget);
+  });
+}

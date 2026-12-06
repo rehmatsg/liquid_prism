@@ -313,13 +313,17 @@ A visibility composes its geometry with an enclosing visibility's (scales
 multiply, drifts add), and one using `PrismTransition.identity` passes the
 enclosing geometry through unchanged.
 
-Materialize scales in place from `materializeScale` (1.2). Matched geometry
-picks its neighbour once, when `visible` changes, from
-`PrismGroupData.members`: the nearest attached surface that is not a lens, is
-fully present, is not itself stretched and is not under the visibility. A
-reversal mid-flight keeps the neighbour it had. It measures from the
-visibility's own box, which on entry is the empty placeholder. The neighbour's
-centre is refreshed while the spring runs and kept if the neighbour detaches.
+Materialize scales in place from `materializeScale` (1.2). When `visible`
+changes, matched geometry decides only whether `PrismGroupData.members` holds
+a neighbour: an attached surface that is not a lens, is fully present, is not
+itself stretched and is not under the visibility. That decision, which reads
+no geometry, picks the spring, the pulse and the presence rate. Which
+neighbour, the one nearest the visibility's own box, and its centre are read
+at the visibility's first paint after the change, when layout is complete, so
+a route transition that reparents the page that frame cannot make the read
+throw and the choice uses the frame's own layout. A reversal mid-flight keeps
+the neighbour it had. The neighbour's centre is refreshed while the spring
+runs and kept if the neighbour detaches.
 Glass presence runs at four times the spring so the small shape is opaque
 while it is still inside the neighbour, which also means `PrismPresence.of`
 under a matched visibility reads that faster value. The neighbour's swell is
@@ -359,6 +363,19 @@ rebuild on unchanged values).
   reload per thumb, every frame) bought nothing. Custom `optics`, frost, a
   `PrismVisibility.driven` ancestor or a tab glint (`rim`) keep the glass, since
   those are not neutral at rest. `test/resting_thumb_test.dart` covers it.
+- A disabled switch, slider or segmented control dims through `ControlDisabled`,
+  a colour filter that composites its content at half opacity as one group, as
+  native does. That filter is an isolating layer, so no glass may sit under
+  it: any `ControlLens` inside paints its resting fill (scaled by presence)
+  whatever its optics, and the glass segmented control keeps its glass track,
+  selection pill and lens outside the group, dimming only its labels, as a
+  native glass surface keeps its body and dims its content.
+  `test/controls/disabled_backdrop_test.dart` covers it; captures are in
+  `research/specs/native_control_states.md`.
+- Glass at presence 0 (an inline title under its large title) pushes no optical
+  or frost layers and is skipped when a group hoists frost. It keeps its render
+  object, clip layer and group membership, so batches, merges and the first
+  frame back above 0 are unchanged.
 
 `test/frame_budget_test.dart` covers these contracts.
 

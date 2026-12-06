@@ -1,9 +1,18 @@
-# Liquid Prism 1.0.0 examples
+# Prism: the Liquid Prism showcase
 
-`lib/main.dart` runs the interactive showcase: Explore, Studio, and Library pages
-cover glass surfaces, controls, adaptive navigation, scroll effects, and native
-iOS popup menus. Studio changes appearance, materials, accents, and optics.
-Artwork is drawn in Dart; no external assets or network services are required.
+`lib/main.dart` runs Prism, a small messaging app built only from the package's
+public API, with four tabs:
+
+- **Chats**: conversations with search, pinned contacts, native context menus,
+  pull to refresh, and a chat screen with a floating glass composer and a
+  simulated assistant whose replies stream in. No network or AI service is used.
+- **Components**: a searchable catalogue with one page per public component.
+  Each page shows a live preview over a wallpaper, its variants and states, and
+  its key options as live controls.
+- **Studio**: a full-screen lens playground. Drag anywhere to move the lens,
+  pinch to resize, and shape every optical setting from the collapsible panel.
+- **Settings**: appearance, accent, glass material and tint, tab labels and a
+  Reduce Motion preview, applied app-wide at once.
 
 `lib/api_main.dart` runs a smaller customization example with shared
 `PrismThemeData`, local `Prism*Style` overrides, lens styling, controlled values,
@@ -20,10 +29,23 @@ flutter run -t lib/api_main.dart -d <device-id>
 Use `flutter devices` to find a device or simulator. Dart changes support hot
 reload; shader changes require a rebuild. Native popup menus require iOS.
 
-Both entry points call `Prism.initialize()` before `runApp`. Import the consumer
-API from `package:liquid_prism/liquid_prism.dart`; import
-`package:liquid_prism/primitives.dart` for low-level optics, lenses, pressables,
-and system chrome. Keep visual overrides in immutable `Prism*Style` objects.
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `lib/app/` | The app, its settings, scope and tab shell |
+| `lib/data/` | Contacts, seed conversations, canned replies, wallpapers |
+| `lib/features/chats/` | The conversation list |
+| `lib/features/chat/` | The chat screen, composer and streaming |
+| `lib/features/components/` | The catalogue, its page template, demos and full pages |
+| `lib/features/studio/` | The lens playground |
+| `lib/features/settings/` | Settings and image credits |
+| `lib/shared/` | The design scale and shared widgets |
+| `assets/` | Wallpapers and avatars; see `assets/ATTRIBUTION.md` |
+
+The photographs are from Unsplash, used under the Unsplash License and credited
+in [`assets/ATTRIBUTION.md`](assets/ATTRIBUTION.md). They are not part of the
+published package.
 
 See the [migration guide](../doc/migration-1.0.md),
 [components](../doc/components.md), and [customization](../doc/customization.md).

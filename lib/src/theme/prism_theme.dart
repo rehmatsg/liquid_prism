@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTheme;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -21,6 +22,7 @@ import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// App-wide glass, motion, and component style defaults.
 @immutable
@@ -82,7 +84,7 @@ class PrismThemeData {
   /// Primary accent tint color.
   final Color? tint;
 
-  /// Literal accent foreground color for controls and selected tabs.
+  /// Literal color for accent icons and labels: selected tabs, sidebar icons.
   final Color? foregroundColor;
 
   /// Base typography merged under every Prism label and title style.
@@ -399,9 +401,9 @@ class PrismTheme extends StatelessWidget {
       context.dependOnInheritedWidgetOfExactType<_PrismThemeScope>()?.data ??
       const PrismThemeData();
 
-  /// Returns the active appearance brightness for [context].
+  /// Returns the Prism brightness, else the app theme's, else the platform's.
   static Brightness brightnessOf(BuildContext context) =>
-      of(context).brightness ?? MediaQuery.platformBrightnessOf(context);
+      of(context).brightness ?? CupertinoTheme.brightnessOf(context);
 
   /// Returns the active glass material brightness for [context].
   static Brightness materialBrightnessOf(BuildContext context) =>
@@ -413,7 +415,8 @@ class PrismTheme extends StatelessWidget {
 
   /// Returns the active accent tint color for [context].
   static Color tintOf(BuildContext context) =>
-      of(context).tint ?? colorsOf(context).blue;
+      PrismColorResolver.of(context).maybe(of(context).tint) ??
+      colorsOf(context).blue;
 
   @override
   Widget build(BuildContext context) => _PrismThemeScope(
@@ -434,10 +437,14 @@ class PrismTheme extends StatelessWidget {
   }
 }
 
-class _PrismThemeScope extends InheritedWidget {
+class _PrismThemeScope extends InheritedTheme {
   const new({required this.data, required super.child});
 
   final PrismThemeData data;
+
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      _PrismThemeScope(data: data, child: child);
 
   @override
   bool updateShouldNotify(_PrismThemeScope oldWidget) => data != oldWidget.data;

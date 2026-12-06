@@ -114,6 +114,27 @@ void main() {
     expect(opacityOf(tester, 'Inline'), 0);
   });
 
+  testWidgets('exposes one level-one heading title at a time', (tester) async {
+    phone(tester);
+    final semantics = tester.ensureSemantics();
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(page(controller: controller));
+    await tester.pumpAndSettle();
+    for (final (offset, shown, hidden) in [
+      (0.0, 'Large', 'Inline'),
+      (200.0, 'Inline', 'Large'),
+    ]) {
+      controller.jumpTo(offset);
+      await tester.pumpAndSettle();
+      expect(find.semantics.byLabel(hidden), findsNothing);
+      final node = tester.getSemantics(find.bySemanticsLabel(shown));
+      expect(node.flagsCollection.isHeader, isTrue);
+      expect(node.headingLevel, 1);
+    }
+    semantics.dispose();
+  });
+
   testWidgets('the glass and the edge effect share one group', (tester) async {
     phone(tester);
     final controller = ScrollController();
@@ -212,5 +233,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getRect(find.byKey(const ValueKey('leading'))).top, 16);
     expect(find.text('Details'), findsOneWidget);
+  });
+
+  testWidgets('the bar does not rebuild when only the keyboard inset changes', (
+    tester,
+  ) async {
+    phone(tester);
+    var builds = 0;
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (element.widget is PrismSliverAppBar ||
+          element.widget is ValueListenableBuilder<PrismSystemChromeData?>) {
+        builds++;
+      }
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: CustomScrollView(
+          slivers: [PrismSliverAppBar(title: Text('Title'))],
+        ),
+      ),
+    );
+    builds = 0;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pump();
+    expect(builds, 0);
+    tester.view.padding = const FakeViewPadding(top: 40, bottom: 34);
+    await tester.pump();
+    expect(builds, greaterThan(0));
   });
 }

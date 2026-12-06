@@ -12,6 +12,7 @@ import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 import 'package:liquid_prism/src/rendering/tab_content_lens.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -54,7 +55,8 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = PrismTheme.of(context);
     final appearance = (theme.segmentedControl ?? const PrismSegmentedStyle())
-        .merge(style);
+        .merge(style)
+        .resolve(PrismColorResolver.of(context));
     final timing = (theme.controlMotion ?? const PrismControlMotion()).merge(
       appearance.motion,
     );
@@ -229,155 +231,161 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
                 pillWidth,
                 pillHeight,
               );
-              return ControlDisabled(
-                enabled: onValueChanged != null,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned(
-                      left: 0,
-                      top: (hitHeight - trackHeight) / 2,
-                      width: width,
-                      height: trackHeight,
-                      child: glass
-                          ? RawPrismSurface(
-                              glass: appearance.glass,
-                              shape:
-                                  appearance.trackShape ?? PrismShape.capsule,
-                              role: PrismRole.toolbar,
-                              child: const SizedBox.expand(),
-                            )
-                          : ControlTrack(
-                              shape:
-                                  appearance.trackShape ?? PrismShape.capsule,
-                              color:
-                                  appearance.backgroundColor ??
-                                  colors.tertiarySystemFill,
-                            ),
+              final body = <Widget>[
+                Positioned(
+                  left: 0,
+                  top: (hitHeight - trackHeight) / 2,
+                  width: width,
+                  height: trackHeight,
+                  child: glass
+                      ? RawPrismSurface(
+                          glass: appearance.glass,
+                          shape: appearance.trackShape ?? PrismShape.capsule,
+                          role: PrismRole.toolbar,
+                          child: const SizedBox.expand(),
+                        )
+                      : ControlTrack(
+                          shape: appearance.trackShape ?? PrismShape.capsule,
+                          color:
+                              appearance.backgroundColor ??
+                              colors.tertiarySystemFill,
+                        ),
+                ),
+                if (glass)
+                  Positioned.fromRect(
+                    rect: pill,
+                    child: IgnorePointer(
+                      child: Opacity(
+                        opacity: 1 - lift.clamp(0.0, 1.0),
+                        child: PrismSelection(
+                          selected: true,
+                          shape: selectionShape,
+                          color: appearance.thumbColor,
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
                     ),
-                    if (glass)
-                      Positioned.fromRect(
-                        rect: pill,
-                        child: IgnorePointer(
-                          child: Opacity(
-                            opacity: 1 - lift.clamp(0.0, 1.0),
-                            child: PrismSelection(
-                              selected: true,
-                              shape: selectionShape,
-                              color: appearance.thumbColor,
-                              child: const SizedBox.expand(),
+                  ),
+                Positioned.fromRect(
+                  rect: pill,
+                  child: Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.diagonal3Values(
+                      1 + stretch,
+                      1 - stretch,
+                      1,
+                    ),
+                    child: glass
+                        ? ControlLens(
+                            lift: lift,
+                            shape: selectionShape,
+                            role: PrismRole.tabLens,
+                            rim: 1,
+                            style: appearance.lens,
+                          )
+                        : ControlThumb(
+                            lift: lift,
+                            small: false,
+                            color: appearance.thumbColor,
+                            style: appearance.lens,
+                          ),
+                  ),
+                ),
+              ];
+              final labels = ContentLensWindow(
+                lens: Rect.fromCenter(
+                  center: pill.center,
+                  width: pill.width * (1 + stretch),
+                  height: pill.height * (1 - stretch),
+                ),
+                lift: lift,
+                shape: appearance.lens?.shape ?? PrismShape.capsule,
+                refraction: appearance.refractContent == false
+                    ? 0
+                    : appearance.contentRefraction ?? 14,
+                depth: appearance.contentDepth ?? 11.2,
+                dispersion: appearance.refractContent == false
+                    ? 0
+                    : lensStyle.dispersion ?? 1,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < count; i++)
+                      Expanded(
+                        child: Semantics(
+                          button: true,
+                          selected: i == selected,
+                          inMutuallyExclusiveGroup: true,
+                          enabled: onValueChanged != null,
+                          onTap: onValueChanged == null
+                              ? null
+                              : () => activate(i / (count - 1)),
+                          child: AnimatedOpacity(
+                            opacity: i == pressed && i != selected ? .4 : 1,
+                            duration: i == pressed
+                                ? const Duration(milliseconds: 450)
+                                : const Duration(milliseconds: 200),
+                            curve: Curves.easeOutQuad,
+                            child: Center(
+                              child: DefaultTextStyle.merge(
+                                style:
+                                    prismTextStyle(
+                                          context,
+                                          TextStyle(
+                                            fontSize: fontSize,
+                                            fontWeight:
+                                                i == visualSelection && !glass
+                                                ? FontWeight.w500
+                                                : FontWeight.w400,
+                                            letterSpacing: tracking,
+                                          ),
+                                        )
+                                        .merge(appearance.labelStyle)
+                                        .copyWith(
+                                          color:
+                                              appearance.foregroundColor ??
+                                              (i == selected && lift < .5
+                                                  ? selectedForeground
+                                                  : null) ??
+                                              appearance.labelStyle?.color ??
+                                              (onValueChanged == null
+                                                  ? colors.label
+                                                  : i == selected && lift < .5
+                                                  ? selectedLabel
+                                                  : colors.label),
+                                        ),
+                                child: children[keys[i]]!,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    Positioned.fromRect(
-                      rect: pill,
-                      child: Transform(
-                        alignment: Alignment.center,
-                        transform: Matrix4.diagonal3Values(
-                          1 + stretch,
-                          1 - stretch,
-                          1,
-                        ),
-                        child: glass
-                            ? ControlLens(
-                                lift: lift,
-                                shape: selectionShape,
-                                role: PrismRole.tabLens,
-                                rim: 1,
-                                style: appearance.lens,
-                              )
-                            : ControlThumb(
-                                lift: lift,
-                                small: false,
-                                color: appearance.thumbColor,
-                                style: appearance.lens,
-                              ),
-                      ),
-                    ),
-                    Positioned.fill(
-                      child: ContentLensWindow(
-                        lens: Rect.fromCenter(
-                          center: pill.center,
-                          width: pill.width * (1 + stretch),
-                          height: pill.height * (1 - stretch),
-                        ),
-                        lift: lift,
-                        shape: appearance.lens?.shape ?? PrismShape.capsule,
-                        refraction: appearance.refractContent == false
-                            ? 0
-                            : appearance.contentRefraction ?? 14,
-                        depth: appearance.contentDepth ?? 11.2,
-                        dispersion: appearance.refractContent == false
-                            ? 0
-                            : lensStyle.dispersion ?? 1,
-                        child: Row(
-                          children: [
-                            for (var i = 0; i < count; i++)
-                              Expanded(
-                                child: Semantics(
-                                  button: true,
-                                  selected: i == selected,
-                                  inMutuallyExclusiveGroup: true,
-                                  enabled: onValueChanged != null,
-                                  onTap: onValueChanged == null
-                                      ? null
-                                      : () => activate(i / (count - 1)),
-                                  child: AnimatedOpacity(
-                                    opacity: i == pressed && i != selected
-                                        ? .4
-                                        : 1,
-                                    duration: i == pressed
-                                        ? const Duration(milliseconds: 450)
-                                        : const Duration(milliseconds: 200),
-                                    curve: Curves.easeOutQuad,
-                                    child: Center(
-                                      child: DefaultTextStyle.merge(
-                                        style:
-                                            prismTextStyle(
-                                                  context,
-                                                  TextStyle(
-                                                    fontSize: fontSize,
-                                                    fontWeight:
-                                                        i == visualSelection &&
-                                                            !glass
-                                                        ? FontWeight.w500
-                                                        : FontWeight.w400,
-                                                    letterSpacing: tracking,
-                                                  ),
-                                                )
-                                                .merge(appearance.labelStyle)
-                                                .copyWith(
-                                                  color:
-                                                      appearance
-                                                          .foregroundColor ??
-                                                      (i == selected &&
-                                                              lift < .5
-                                                          ? selectedForeground
-                                                          : null) ??
-                                                      appearance
-                                                          .labelStyle
-                                                          ?.color ??
-                                                      (onValueChanged == null
-                                                          ? colors.label
-                                                          : i == selected &&
-                                                                lift < .5
-                                                          ? selectedLabel
-                                                          : colors.label),
-                                                ),
-                                        child: children[keys[i]]!,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               );
+              final enabled = onValueChanged != null;
+              return glass
+                  ? Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        ...body,
+                        Positioned.fill(
+                          child: ControlDisabled(
+                            enabled: enabled,
+                            child: labels,
+                          ),
+                        ),
+                      ],
+                    )
+                  : ControlDisabled(
+                      enabled: enabled,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          ...body,
+                          Positioned.fill(child: labels),
+                        ],
+                      ),
+                    );
             },
           ),
         );

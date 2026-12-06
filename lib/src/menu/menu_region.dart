@@ -1,5 +1,7 @@
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_anchor.dart';
 import 'package:liquid_prism/src/menu/menu_engine.dart';
@@ -24,7 +26,7 @@ enum PrismMenuAnchorMode {
 
 /// Opens a menu using a region gesture or an existing child handler.
 final class PrismMenuRegion extends StatefulWidget {
-  /// Creates a PrismMenuRegion.
+  /// Makes a non-interactive [child] the trigger and one accessible element.
   const new({
     super.key,
     required this.menu,
@@ -34,15 +36,15 @@ final class PrismMenuRegion extends StatefulWidget {
     this.onSelected,
   }) : builder = null;
 
-  /// Creates a region using the child’s existing activation handler.
+  /// Lets a control that owns its gesture, such as a button, call `show`.
   const new builder({
     super.key,
     required this.menu,
     required this.builder,
+    this.trigger,
     this.anchor = .tapPoint,
     this.onSelected,
-  }) : trigger = null,
-       child = null;
+  }) : child = null;
 
   /// The menu presented by this region.
   final PrismMenu menu;
@@ -53,7 +55,10 @@ final class PrismMenuRegion extends StatefulWidget {
   /// Builds a child that calls the supplied show callback itself.
   final Widget Function(BuildContext context, VoidCallback show)? builder;
 
-  /// The opening gesture, or null when the builder owns activation.
+  /// The gesture that opens the menu; a long press adds a show-menu action.
+  ///
+  /// With [builder], the control owns the gesture and this only describes it
+  /// to assistive technology; leave it null while the control is disabled.
   final PrismMenuTrigger? trigger;
 
   /// The attachment mode for the presented menu.
@@ -90,6 +95,12 @@ class _PrismMenuRegionState extends State<PrismMenuRegion> {
     if (mounted) widget.onSelected?.call(selected);
   }
 
+  @override
+  void dispose() {
+    PrismMenuEngine.instance.dismissFor(context);
+    super.dispose();
+  }
+
   PrismMenuAnchor _rectAnchor() {
     final box = context.findRenderObject();
     if (box is RenderBox && box.hasSize) {
@@ -105,18 +116,35 @@ class _PrismMenuRegionState extends State<PrismMenuRegion> {
 
   @override
   Widget build(BuildContext context) {
-    final child = widget.child ?? widget.builder!(context, _show);
     final trigger = widget.trigger;
-    return Listener(
-      onPointerDown: _recordPointer,
-      child: trigger == null
-          ? child
-          : GestureDetector(
+    final child = widget.child;
+    final longPress = trigger == .longPress;
+    var result = child == null
+        ? widget.builder!(context, _show)
+        : Semantics(
+            button: trigger == .tap,
+            child: GestureDetector(
               behavior: .translucent,
               onTap: trigger == .tap ? _show : null,
-              onLongPress: trigger == .longPress ? _show : null,
+              onLongPress: longPress ? _show : null,
               child: child,
             ),
+          );
+    if (longPress) {
+      result = Semantics(
+        customSemanticsActions: {
+          CustomSemanticsAction(
+            label: PrismLocalizations.of(context).showMenuActionLabel,
+          ): _show,
+        },
+        child: result,
+      );
+    }
+    return Listener(
+      onPointerDown: _recordPointer,
+      child: child != null || longPress
+          ? MergeSemantics(child: result)
+          : result,
     );
   }
 }

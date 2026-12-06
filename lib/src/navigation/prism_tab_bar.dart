@@ -25,6 +25,7 @@ import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 import 'package:liquid_prism/src/rendering/tab_content_lens.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/foreground.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
@@ -297,7 +298,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     super.didChangeDependencies();
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final vertical = _resolveVertical();
-    final reduced = MediaQuery.disableAnimationsOf(context);
+    final reduced = prismReducedMotionOf(context);
     _pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
     if (!_initialized || rtl != _rtl || vertical != _vertical) {
       _rtl = rtl;
@@ -701,18 +702,10 @@ class _PrismTabBarState extends State<PrismTabBar>
   @override
   Widget build(BuildContext context) {
     final colors = PrismTheme.colorsOf(context);
-    final style = _style;
-    final accent =
-        style.selectedColor ??
-        PrismTheme.of(context).foregroundColor ??
-        PrismTheme.tintOf(context);
-    final calibrated =
-        widget.onSelected != null &&
-        style.selectedColor == null &&
-        PrismTheme.of(context).foregroundColor == null;
-    final selectedAccent = calibrated
-        ? prismAccent(accent, colors.brightness)
-        : accent;
+    final resolver = PrismColorResolver.of(context);
+    final style = _style.resolve(resolver);
+    final selectedAccent =
+        style.selectedColor ?? prismAccentForeground(context, calibrated: true);
     final vertical = _vertical;
     final padding =
         (style.padding ??
@@ -720,9 +713,14 @@ class _PrismTabBarState extends State<PrismTabBar>
                     ? const EdgeInsets.symmetric(horizontal: 2, vertical: 6)
                     : const EdgeInsets.symmetric(horizontal: 8, vertical: 4)))
             .resolve(Directionality.of(context));
-    final labels =
-        style.labelBehavior ??
-        (vertical ? PrismTabLabelBehavior.never : PrismTabLabelBehavior.always);
+    final systemRail =
+        vertical && (PrismChrome.maybeOf(context)?.systemTabRail ?? false);
+    final labels = systemRail
+        ? PrismTabLabelBehavior.never
+        : style.labelBehavior ??
+              (vertical
+                  ? PrismTabLabelBehavior.never
+                  : PrismTabLabelBehavior.always);
     final iconSize = style.iconSize ?? 25;
     final textStyle = prismTextStyle(
       context,
@@ -822,9 +820,9 @@ class _PrismTabBarState extends State<PrismTabBar>
             ],
           ),
         );
-        final heldAccent = calibrated
-            ? prismAccent(accent, colors.brightness, held: true)
-            : selectedAccent;
+        final heldAccent =
+            style.selectedColor ??
+            prismAccentForeground(context, calibrated: true, held: true);
         Widget selectedContent(double lift) => Flex(
           direction: vertical ? Axis.vertical : Axis.horizontal,
           children: [
@@ -1229,7 +1227,7 @@ class _PrismTabBarState extends State<PrismTabBar>
       selected: committed,
       enabled: enabled,
       label: tab.label,
-      value: tab.badge?.semanticLabel,
+      value: tab.badge?.semanticLabelOf(context),
       excludeSemantics: true,
       onTap: enabled ? () => _commit(index) : null,
       onLongPress: enabled && widget.onLongPressed != null

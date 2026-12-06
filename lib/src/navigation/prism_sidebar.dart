@@ -8,7 +8,10 @@ import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
+import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
+import 'package:liquid_prism/src/theme/foreground.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -93,56 +96,75 @@ class PrismSidebar extends StatelessWidget {
     required this.tabBar,
     required this.top,
     required this.onHide,
+    this.onSelect,
+    this.hideLabel,
   });
 
   /// Tab bar displayed by the scaffold or sidebar.
   final PrismTabBar tabBar;
 
-  /// Top content inset above sidebar rows.
+  /// Top of the navigation bar, where the hide toggle sits.
   final double top;
 
   /// Callback that hides the sidebar.
   final VoidCallback onHide;
 
+  /// Called after a destination is selected.
+  final VoidCallback? onSelect;
+
+  /// Accessible name of the hide toggle; null uses [PrismLocalizations].
+  final String? hideLabel;
+
   @override
   Widget build(BuildContext context) {
     final colors = PrismTheme.colorsOf(context);
-    final accent = PrismTheme.tintOf(context);
+    final accent = prismAccentForeground(context);
     return ClipRect(
-      child: BackdropFilter(
-        filter: NativeSidebar.material(colors.brightness),
-        child: Padding(
-          padding: EdgeInsets.only(top: top),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    end: NativeSidebar.rowInset,
-                  ),
-                  child: SidebarToggle(
-                    label: 'Hide sidebar',
-                    onPressed: onHide,
-                  ),
-                ),
-              ),
-              const SizedBox(height: NativeSidebar.rowGap),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: NativeSidebar.rowInset,
-                  ),
-                  children: [
-                    for (var i = 0; i < tabBar.tabs.length; i++)
-                      _row(context, i, colors, accent),
-                  ],
-                ),
-              ),
-            ],
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          BackdropFilter(
+            filter: NativeSidebar.material(colors.brightness),
+            child: const SizedBox(),
           ),
-        ),
+          Padding(
+            padding: EdgeInsets.only(top: top),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      end: NativeSidebar.toggleInset,
+                    ),
+                    child: SidebarToggle(
+                      label:
+                          hideLabel ??
+                          PrismLocalizations.of(context).hideSidebarButtonLabel,
+                      onPressed: onHide,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: NativeSidebar.rowGap),
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.fromLTRB(
+                      NativeSidebar.rowInset,
+                      0,
+                      NativeSidebar.rowInset,
+                      MediaQuery.paddingOf(context).bottom,
+                    ),
+                    children: [
+                      for (var i = 0; i < tabBar.tabs.length; i++)
+                        _row(context, i, colors, accent),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -171,6 +193,7 @@ class PrismSidebar extends StatelessWidget {
         );
       }
       onSelected(index);
+      onSelect?.call();
     }
 
     void longPress() {
@@ -199,7 +222,7 @@ class PrismSidebar extends StatelessWidget {
       selected: selected,
       enabled: onSelected != null,
       label: tab.label,
-      value: tab.badge?.semanticLabel,
+      value: tab.badge?.semanticLabelOf(context),
       excludeSemantics: true,
       onTap: onSelected == null ? null : select,
       child: FocusableActionDetector(
@@ -241,16 +264,18 @@ class PrismSidebar extends StatelessWidget {
                         ),
                         child: PrismBadgedIcon(
                           badge: tab.badge,
-                          color:
-                              (PrismTheme.of(context).tabBar
-                                          ?.merge(tabBar.style) ??
-                                      tabBar.style)
-                                  ?.badgeColor,
-                          textStyle:
-                              (PrismTheme.of(context).tabBar
-                                          ?.merge(tabBar.style) ??
-                                      tabBar.style)
-                                  ?.badgeTextStyle,
+                          color: PrismColorResolver.of(context).maybe(
+                            (PrismTheme.of(context).tabBar
+                                        ?.merge(tabBar.style) ??
+                                    tabBar.style)
+                                ?.badgeColor,
+                          ),
+                          textStyle: PrismColorResolver.of(context).text(
+                            (PrismTheme.of(context).tabBar
+                                        ?.merge(tabBar.style) ??
+                                    tabBar.style)
+                                ?.badgeTextStyle,
+                          ),
                           child: selected
                               ? tab.selectedIcon ?? tab.icon
                               : tab.icon,

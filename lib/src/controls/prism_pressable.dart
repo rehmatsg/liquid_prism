@@ -18,6 +18,7 @@ class PrismPressable extends StatefulWidget {
     required this.label,
     this.onLongPress,
     this.selected = false,
+    this.toggled,
     this.motion,
     this.focusNode,
     this.autofocus = false,
@@ -34,6 +35,7 @@ class PrismPressable extends StatefulWidget {
     required this.label,
     this.onLongPress,
     this.selected = false,
+    this.toggled,
     this.motion,
     this.focusNode,
     this.autofocus = false,
@@ -48,6 +50,7 @@ class PrismPressable extends StatefulWidget {
       onLongPress = null,
       label = '',
       selected = false,
+      toggled = null,
       focusNode = null,
       autofocus = false,
       onFocusChange = null,
@@ -69,6 +72,9 @@ class PrismPressable extends StatefulWidget {
 
   /// Whether this control reports selected semantics.
   final bool selected;
+
+  /// Toggled state reported instead of [selected]; null for a plain button.
+  final bool? toggled;
 
   /// Optional press, stretch, and release spring motion override.
   final PrismMotion? motion;
@@ -97,6 +103,7 @@ class PrismPressable extends StatefulWidget {
     properties
       ..add(StringProperty('label', label))
       ..add(FlagProperty('selected', value: selected, ifTrue: 'selected'))
+      ..add(DiagnosticsProperty<bool>('toggled', toggled, defaultValue: null))
       ..add(
         ObjectFlagProperty<FutureOr<void> Function()>.has(
           'onPressed',
@@ -164,7 +171,7 @@ class _PrismPressableState extends State<PrismPressable>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    _reduceMotion = prismReducedMotionOf(context);
     _pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
     if (_reduceMotion) {
       _press.value = _pointer == null || _suppressTap ? 0 : 1;
@@ -423,9 +430,11 @@ class _PrismPressableState extends State<PrismPressable>
     );
     if (widget._feedbackOnly) return listener;
     return Semantics(
+      container: true,
       button: true,
       label: widget.label,
-      selected: widget.selected,
+      selected: widget.toggled == null ? widget.selected : null,
+      toggled: widget.toggled,
       enabled: _enabled,
       onTap: _enabled ? _invoke : null,
       onLongPress: _enabled && widget.onLongPress != null ? _longPress : null,

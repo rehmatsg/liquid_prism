@@ -6,8 +6,10 @@ import 'package:liquid_prism/src/controls/prism_form.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/controls/prism_text_field_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
+import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/rendering/chrome_material.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -43,7 +45,7 @@ class PrismTextField extends StatefulWidget {
     this.textAlign = TextAlign.start,
     this.prefix,
     this.suffix,
-    this.clearLabel = 'Clear text',
+    this.clearLabel,
     this.style,
   }) : assert(maxLines == null || maxLines > 0, 'maxLines must be positive.'),
        assert(minLines == null || minLines > 0, 'minLines must be positive.'),
@@ -141,8 +143,8 @@ class PrismTextField extends StatefulWidget {
   /// Widget after the editor, replacing the clear action.
   final Widget? suffix;
 
-  /// Accessible name for the clear action.
-  final String clearLabel;
+  /// Accessible name for the clear action; null uses [PrismLocalizations].
+  final String? clearLabel;
 
   /// Visual overrides merged over the text field theme.
   final PrismTextFieldStyle? style;
@@ -216,9 +218,9 @@ class _PrismTextFieldState extends State<PrismTextField> {
   Widget build(BuildContext context) {
     final colors = PrismTheme.colorsOf(context);
     final appearance =
-        (PrismTheme.of(context).textField ?? const PrismTextFieldStyle()).merge(
-          widget.style,
-        );
+        (PrismTheme.of(context).textField ?? const PrismTextFieldStyle())
+            .merge(widget.style)
+            .resolve(PrismColorResolver.of(context));
     final form = PrismFormScope.maybeOf(context);
     final plain = appearance.plain ?? form != null;
     final multiline = widget.maxLines != 1;
@@ -238,7 +240,9 @@ class _PrismTextFieldState extends State<PrismTextField> {
             _node.hasFocus &&
             _controller.text.isNotEmpty
         ? PrismPressable(
-            label: widget.clearLabel,
+            label:
+                widget.clearLabel ??
+                PrismLocalizations.of(context).clearTextButtonLabel,
             onPressed: _clear,
             child: Padding(
               padding: EdgeInsetsDirectional.only(
@@ -271,6 +275,7 @@ class _PrismTextFieldState extends State<PrismTextField> {
       enableSuggestions: widget.enableSuggestions,
       autofillHints: widget.autofillHints,
       textAlign: widget.textAlign,
+      textAlignVertical: multiline ? null : TextAlignVertical.center,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
       onEditingComplete: widget.onEditingComplete,
@@ -295,8 +300,10 @@ class _PrismTextFieldState extends State<PrismTextField> {
       suffix: widget.suffix ?? clear,
     );
     final field = Semantics(
-      label: widget.label ?? widget.placeholder,
-      textField: true,
+      container: true,
+      label:
+          widget.label ??
+          (_controller.text.isEmpty ? null : widget.placeholder),
       child: editor,
     );
     if (plain) {
@@ -304,6 +311,7 @@ class _PrismTextFieldState extends State<PrismTextField> {
     }
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
       onTap: widget.enabled ? _node.requestFocus : null,
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: height),
@@ -316,12 +324,7 @@ class _PrismTextFieldState extends State<PrismTextField> {
           shape:
               appearance.shape ??
               (multiline ? const PrismShape.rect() : PrismShape.capsule),
-          child: multiline
-              ? field
-              : SizedBox(
-                  height: height,
-                  child: Center(child: field),
-                ),
+          child: multiline ? field : SizedBox(height: height, child: field),
         ),
       ),
     );

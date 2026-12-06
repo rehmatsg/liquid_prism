@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/rendering/edge_fade.dart';
 import 'package:liquid_prism/src/rendering/layer_transform.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 @immutable
 /// Immutable progressive blur, haze, and fade settings for one edge.
@@ -242,8 +243,9 @@ class _PrismEdgeBlurState extends State<PrismEdgeBlur> {
   @override
   Widget build(BuildContext context) {
     assert(_debugValidateEdges(widget.edges), 'invalid PrismEdgeBlur');
+    final colors = PrismColorResolver.of(context);
     return _EdgeBlurRenderWidget(
-      specs: widget.edges,
+      specs: [for (final edge in widget.edges) edge.resolve(colors)],
       program: Prism.isShaderSupported ? PrismShaderCache.edgeProgram : null,
       pixelRatio: MediaQuery.devicePixelRatioOf(context),
       child: widget.child,

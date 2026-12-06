@@ -179,7 +179,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final large = tester.getTopLeft(find.text('Tracker').last).dy;
-    await tester.drag(find.text('T0 3'), const Offset(0, -30));
+    await tester.drag(find.text('T0 3'), const Offset(0, -100));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('Tracker').last).dy, lessThan(large));
   });
@@ -306,6 +306,108 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Home').last);
     await tester.pumpAndSettle();
     expect(controller.offset, 0);
+  });
+
+  testWidgets('the body stays mounted as the tab bar and background toggle', (
+    tester,
+  ) async {
+    phone(tester);
+    Future<void> mount({required bool tabs, required bool background}) =>
+        tester.pumpWidget(
+          CupertinoApp(
+            home: PrismScaffold(
+              backgroundColor: background ? const Color(0xFF102030) : null,
+              tabBar: tabs
+                  ? PrismTabBar(
+                      selectedIndex: 0,
+                      onSelected: (_) {},
+                      tabs: const [
+                        PrismTab(label: 'A', icon: Icon(CupertinoIcons.house)),
+                        PrismTab(label: 'B', icon: Icon(CupertinoIcons.star)),
+                      ],
+                    )
+                  : null,
+              body: ListView.builder(
+                itemCount: 60,
+                itemBuilder: (context, i) =>
+                    SizedBox(height: 50, child: Text('Row $i')),
+              ),
+            ),
+          ),
+        );
+    ScrollableState scrollable() => tester.state(find.byType(Scrollable));
+    await mount(tabs: false, background: false);
+    final state = scrollable()..position.jumpTo(600);
+    for (final (tabs, background) in const [
+      (true, false),
+      (true, true),
+      (false, true),
+      (false, false),
+    ]) {
+      await mount(tabs: tabs, background: background);
+      expect(scrollable(), same(state));
+      expect(state.position.pixels, 600);
+    }
+  });
+
+  testWidgets('the body view padding covers the bars, as SafeArea expects', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: PrismScaffold(
+          title: const Text('Title'),
+          tabBar: PrismTabBar(
+            selectedIndex: 0,
+            onSelected: (_) {},
+            tabs: const [
+              PrismTab(label: 'A', icon: Icon(CupertinoIcons.house)),
+              PrismTab(label: 'B', icon: Icon(CupertinoIcons.star)),
+            ],
+          ),
+          body: const SafeArea(
+            maintainBottomViewPadding: true,
+            child: SizedBox.expand(key: ValueKey('safe')),
+          ),
+        ),
+      ),
+    );
+    final media = MediaQuery.of(tester.element(find.byType(SafeArea)));
+    expect(media.padding.bottom, greaterThan(34));
+    expect(media.viewPadding, media.padding);
+    expect(
+      rectOf(tester, 'safe').bottom,
+      lessThanOrEqualTo(tester.getRect(find.byType(PrismTabBar)).top),
+    );
+  });
+
+  testWidgets('a nested scaffold places its chrome from physical insets', (
+    tester,
+  ) async {
+    phone(tester);
+    const page = PrismScaffold(
+      bottomBar: SizedBox(key: ValueKey('bar'), height: 40),
+      body: SizedBox.expand(),
+    );
+    await tester.pumpWidget(const CupertinoApp(home: page));
+    final alone = rectOf(tester, 'bar');
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: PrismScaffold(
+          tabBar: PrismTabBar(
+            selectedIndex: 0,
+            onSelected: (_) {},
+            tabs: const [
+              PrismTab(label: 'A', icon: Icon(CupertinoIcons.house)),
+              PrismTab(label: 'B', icon: Icon(CupertinoIcons.star)),
+            ],
+          ),
+          body: page,
+        ),
+      ),
+    );
+    expect(rectOf(tester, 'bar'), alone);
   });
 
   testWidgets('a status bar tap scrolls to the top on iOS', (tester) async {

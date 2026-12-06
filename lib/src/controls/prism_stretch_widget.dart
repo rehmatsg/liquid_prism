@@ -143,7 +143,7 @@ class _PrismStretchState extends State<PrismStretch>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    _reduceMotion = prismReducedMotionOf(context);
     _pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
     if (_reduceMotion || !widget.enabled) {
       _resetImmediate();

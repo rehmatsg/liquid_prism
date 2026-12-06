@@ -10,7 +10,6 @@ import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/menu/menu_event.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
-import 'package:material_ui/material_ui.dart' show Theme;
 
 /// Owns menu sessions, native events, and fallback presentation.
 final class PrismMenuEngine {
@@ -74,9 +73,7 @@ final class PrismMenuEngine {
     required PrismMenu menu,
     required PrismMenuAnchor anchor,
   }) async {
-    final appearance =
-        (PrismTheme.of(context).brightness ?? Theme.of(context).brightness)
-            .name;
+    final appearance = PrismTheme.brightnessOf(context).name;
     await ensureHandshaken();
     if (!context.mounted) return null;
     _finishCurrent(null);
@@ -84,7 +81,7 @@ final class PrismMenuEngine {
     final platformIsIOS =
         (debugTargetPlatformOverride ?? defaultTargetPlatform) == .iOS;
     if (_nativeSupported && platformIsIOS) {
-      final session = _prepare(menu);
+      final session = _prepare(menu, context);
       session.wireMenu['appearance'] = appearance;
       _current = session;
       var accepted = false;
@@ -112,6 +109,12 @@ final class PrismMenuEngine {
     try {
       await PrismMenuPlatform.instance.dismiss();
     } on Object catch (_) {}
+  }
+
+  /// Dismisses the menu opened for [owner], leaving other owners' menus open.
+  void dismissFor(BuildContext owner) {
+    if (_current?.owner == owner) unawaited(dismiss());
+    FallbackMenu.dismissFor(owner);
   }
 
   void _finishCurrent(Object? value) {
@@ -142,8 +145,8 @@ final class PrismMenuEngine {
     }
   }
 
-  _MenuSession _prepare(PrismMenu menu) {
-    final session = _MenuSession(menuId: MenuIds.mint());
+  _MenuSession _prepare(PrismMenu menu, BuildContext owner) {
+    final session = _MenuSession(menuId: MenuIds.mint(), owner: owner);
     final wireMenu = menu.toMap((e) => _serialize(e, session));
     session.wireMenu = wireMenu;
     return session;
@@ -173,7 +176,7 @@ final class PrismMenuEngine {
       case final PrismMenuDeferred deferred:
         final wireId = deferred.id ?? MenuIds.mint();
         session.deferred[wireId] = deferred.loader;
-        return {'type': 'deferred', 'id': wireId};
+        return {...deferred.toMap(), 'id': wireId};
     }
   }
 
@@ -195,9 +198,10 @@ final class PrismMenuEngine {
 }
 
 final class _MenuSession {
-  new({required this.menuId});
+  new({required this.menuId, required this.owner});
 
   final String menuId;
+  final BuildContext owner;
   final Completer<Object?> result = Completer<Object?>();
   final Map<String, PrismMenuAction<Object?>> actions = {};
   final Map<String, FutureOr<List<PrismMenuElement>> Function()> deferred = {};

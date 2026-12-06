@@ -11,8 +11,11 @@ optical packets replace as a whole. `copyWith(null)` retains an override rather
 than clearing it; construct a replacement style to remove that override.
 
 Use `PrismColors.of(context)` and inherited icon/text styling for appearance-aware
-colors. Set theme brightness only when the app intentionally differs from the
-system. Preserve clear/regular native material defaults before tuning optics.
+colors. Theme `tint` is the accent; theme `foregroundColor` only replaces it on
+accent-colored labels and icons (the selected tab and sidebar icons). Regular
+glass buttons, toolbar icons and segmented labels use the label color; color them
+with `PrismButtonStyle.foregroundColor` or `PrismToolbarStyle.foregroundColor`. Glass follows the app theme's brightness; set a Prism brightness only when
+glass should differ from it. Preserve clear/regular native material defaults before tuning optics.
 `glassTint: null` follows the device setting where supported; an explicit value
 fixes it for the subtree. An explicit blur or optical packet can override the
 material's adaptive frost, so inspect app themes before diagnosing the renderer.
@@ -28,10 +31,25 @@ focus, semantics and activation. Ordinary toolbar items receive glass treatment;
 raw `leading`/`trailing` widgets retain their own styling. Custom toolbar content
 does not automatically become an individual glass button; grouping can supply a
 shared capsule. Use `PrismToolbar.group(items: ...)` for a standalone capsule
-and `PrismToolbarGroup(items: ...)` as typed toolbar content. Each button requires
+and `PrismToolbarGroup(items: ...)` as typed toolbar content. Set
+`PrismToolbarItem(prominent: true)` for a primary action such as Done: it
+stands alone in a tinted capsule instead of hosting a prominent `PrismButton`
+in custom content. `role: PrismButtonRole.confirm` does the same; `close`
+supplies the close glyph, `destructive` the system red (prefer it over the
+deprecated `PrismButton(destructive: true)`), and `cancel` keeps the regular
+look, on both `PrismButton` and `PrismToolbarItem`. Set
+`PrismToolbarItem(sharedBackground: false)` for an item such as an avatar that
+should stand alone without glass, instead of custom content. Each button requires
 `label`, including icon, menu and custom-child buttons.
 
+and `PrismToolbarGroup(items: ...)` as typed toolbar content. Each button requires
+`label`, including icon, menu and custom-child buttons. Use
+`PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.
+
 Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups.
+
+Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups. Add
+`primaryAction` to run an action on tap and open the menu on long press.
 Do not recreate the native popup in Flutter or add another gesture detector
 around a menu trigger, button, tab bar or control.
 
@@ -41,11 +59,40 @@ disable actions. Buttons support `isLoading` and `autoLoading`; app-wide async
 exclusivity remains app-owned. Preserve borrowed
 controllers/focus nodes and dispose only those the app owns.
 
+Prism's own spoken strings (back, close, search placeholder, clear, cancel,
+overflow, sidebar toggles, refresh announcement, dot badge) come from
+`PrismLocalizations`. With no setup the back, search, clear and cancel strings
+follow Flutter's `CupertinoLocalizations` and the rest are English. Override one
+string with its widget parameter (`PrismBackButton.label`,
+`PrismSearchField.placeholder`/`clearLabel`/`cancelLabel`,
+`PrismTextField.clearLabel`, `PrismBadge.dot(semanticLabel:)`,
+`PrismScaffold.overflowLabel`/`showSidebarLabel`/`hideSidebarLabel`/
+`refreshingAnnouncement`), or register a
+`LocalizationsDelegate<PrismLocalizations>` that returns a
+`PrismDefaultLocalizations` subclass for app-wide translations. Construct the
+subclass with the locale's `CupertinoLocalizations` (for example from
+`GlobalCupertinoLocalizations.delegate.load(locale)`) so strings it does not
+override keep Flutter's translations.
+
 Tab bars are compact by default; opt into a bounded full width with
 `PrismTabBarStyle(sizing: PrismTabBarSizing.fill)`.
 Standalone tab bars do not add safe-area margins. Scaffold-owned tab bars receive
 adaptive placement. Avoid nested repaint boundaries in custom tab icons because
 foreground refraction currently has that renderer limitation.
+
+## Forms
+
+Use `PrismFormSection(children: ...)` for a short grouped section and
+`PrismSliverFormSection(itemCount: ..., itemBuilder: ...)` in a
+`CustomScrollView` or `PrismScaffold.slivers` for a long one. The sliver builds
+rows lazily and matches the section's margins, corners, separators, header and
+footer. Fill both with `PrismFormRow`, `PrismTextFormField` or a
+`PrismTextField`, which drops its glass inside a section, and style them through
+`PrismFormStyle` or the theme's `form`. `Form.validate` only reaches fields that
+are built, so keep fields to check in a `PrismFormSection`. Show a labelled
+switch as `PrismFormRow(label: Text(...), trailing: PrismSwitch(...))`; a row
+without `child` is one accessibility element, so leave the switch's `label`
+unset there.
 
 ## Titles and motion
 
@@ -60,6 +107,8 @@ switch, slider and segmented styles. Use `PrismLensStyle` from `primitives.dart`
 for lifted lens appearance. Keep slider growth independent from underlay
 minification, switch tap lift at its 220 ms default, continuous slider endpoint
 fill, velocity deformation and independent tab foreground refraction.
+A stepped `PrismSlider` draws no ticks, like native, until its style or the
+theme's `slider` style sets `showTicks: true`.
 
 Use `PrismVisibility` or `PrismVisibility.driven` for glass presence. Preserve interruption,
 Reduce Motion and input ownership. Do not transplant a button's press spring

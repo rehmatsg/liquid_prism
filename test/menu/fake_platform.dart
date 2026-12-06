@@ -10,6 +10,10 @@ final class FakePrismMenuPlatform extends PrismMenuPlatform {
 
   bool wasPresented = false;
 
+  Completer<void>? handshakeGate;
+
+  Completer<bool>? showGate;
+
   String? session;
   int handshakeCalls = 0;
   int dismissCalls = 0;
@@ -30,6 +34,7 @@ final class FakePrismMenuPlatform extends PrismMenuPlatform {
   Future<Map<String, Object?>> handshake(String session) async {
     this.session = session;
     handshakeCalls++;
+    await handshakeGate?.future;
     return {
       'capabilities': {'nativeMenu': nativeMenu},
     };
@@ -42,6 +47,8 @@ final class FakePrismMenuPlatform extends PrismMenuPlatform {
     Map<String, Object?> anchor,
   ) async {
     shows.add((menuId: menuId, menu: menu, anchor: anchor));
+    final gate = showGate;
+    if (gate != null) return await gate.future;
     wasPresented = acceptShow;
     return acceptShow;
   }
