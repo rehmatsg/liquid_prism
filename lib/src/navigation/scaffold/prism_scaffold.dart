@@ -408,6 +408,44 @@ class _PrismScaffoldState extends State<PrismScaffold>
   late final _inlineFade = RetargetablePrismSpring(vsync: this);
   bool _collapsed = false;
   double _collapseAt = double.infinity;
+  bool _dragged = false;
+
+  void _snapLargeTitle(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return;
+    switch (notification) {
+      case ScrollStartNotification(dragDetails: _?):
+        _dragged = true;
+      case ScrollEndNotification(:final context?) when _dragged:
+        _dragged = false;
+        SchedulerBinding.instance
+          ..addPostFrameCallback((_) {
+            if (!context.mounted) return;
+            final position = context
+                .findAncestorStateOfType<ScrollableState>()
+                ?.position;
+            if (position != null) _settleLargeTitle(position);
+          })
+          ..scheduleFrame();
+      default:
+    }
+  }
+
+  void _settleLargeTitle(ScrollPosition position) {
+    if (!mounted ||
+        widget.header != null ||
+        !_collapseAt.isFinite ||
+        position.isScrollingNotifier.value ||
+        prismReducedMotionOf(context)) {
+      return;
+    }
+    if (largeTitleSnapTarget(position, _collapseAt) case final target?) {
+      position.animateTo(
+        target,
+        duration: largeTitleSnapDuration,
+        curve: largeTitleSnapCurve,
+      );
+    }
+  }
 
   void _syncTitle() {
     final collapsed =
@@ -1174,6 +1212,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       onNotification: (n) {
                         if (n.depth != widget.scrollDepth) return false;
                         _refreshKey.currentState?.handleScroll(n);
+                        _snapLargeTitle(n);
                         return _onScroll(n.metrics);
                       },
                       child: ValueListenableBuilder<double>(
