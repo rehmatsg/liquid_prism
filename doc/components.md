@@ -201,6 +201,20 @@ follows both. `onLongPress` plays the theme's long-press haptic
 hit area, so `PrismControlSize.small` (28 points) suits text actions in a
 bar's `trailing` slot.
 
+`PrismButton.toggle` is an on/off button, like SwiftUI's `.toggleStyle(.button)`
+with `.buttonStyle(.glass)`: regular glass while `selected` is false and
+prominent while it is true. A tap proposes `!selected` to `onChanged`, and
+VoiceOver reports it as a toggled button rather than a selected one.
+
+```dart
+PrismButton.toggle(
+  label: 'Bold',
+  icon: const Icon(CupertinoIcons.bold),
+  selected: bold,
+  onChanged: (value) => setState(() => bold = value),
+)
+```
+
 ## Switches
 
 ```dart
@@ -211,6 +225,9 @@ PrismSwitch(
   style: const PrismSwitchStyle(scale: 1.2, haptics: false),
 )
 ```
+
+`label` is the accessible name of a switch shown without a visible one. For a
+visible label, put the switch in a `PrismFormRow` (see [Forms](#forms)).
 
 Scale adjusts visible geometry proportionally; the hit area stays at least
 44 points. For independent geometry use `width`, `trackHeight`, `inset`,
@@ -1252,6 +1269,21 @@ inside the row. Outside a section it is a glass field with the message below.
 `PrismFormRow` takes a `leading` widget, a `label`, a `child`, a `trailing`
 control and an `onTap`, and keeps 12 points between the parts it shows.
 
+A labelled switch is a row with the switch trailing, as a native
+`Toggle("Wi-Fi", isOn:)` in a list. A row without a `child` is one
+accessibility element: VoiceOver reads its label with the trailing control's
+state and activates that control, so the switch needs no `label` of its own.
+Tapping the label does nothing, as in native lists. Put several independent
+controls in `child`, where each keeps its own element. A `PrismFormRow` also
+works outside a section when a labelled switch stands alone.
+
+```dart
+PrismFormRow(
+  label: const Text('Wi-Fi'),
+  trailing: PrismSwitch(value: wifi, onChanged: setWifi),
+)
+```
+
 For a long list, put `PrismSliverFormSection` in a `CustomScrollView` or
 `PrismScaffold.slivers`. It looks the same as `PrismFormSection` and takes the
 same `header`, `footer` and `style`, but builds each row only as it nears the
@@ -1267,7 +1299,6 @@ PrismScaffold(
       itemBuilder: (context, index) => PrismFormRow(
         label: Text(channels[index].name),
         trailing: PrismSwitch(
-          label: channels[index].name,
           value: channels[index].notify,
           onChanged: (value) => setNotify(index, value),
         ),
