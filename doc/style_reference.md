@@ -77,7 +77,8 @@ plus both insets. Parent layout constraints still apply; leave room for the lens
 | `width`, `scale`, `hitHeight`, `trackHeight` | 300 / 1 / 44 / 6, before scale |
 | `thumbSize`, `heldScale` | 37×24 / 1.55; hold scale multiplies both thumb axes |
 | `activeColor`, `inactiveColor`, `thumbColor` | Theme accent / semantic slider track / white |
-| `showTicks`, `tickColor` | False / `PrismColors.opaqueSeparator`; one 3-point dot per `divisions` value, 4 points under the track |
+| `showTicks`, `tickColor` | Null: draws explicit `ticks` only, no division ticks / `PrismColors.opaqueSeparator`; 3-point dots 4 points under the track |
+| `valueLabelSpacing` | 12, before scale; gap between the track and each value label |
 | `trackShape`, `lens` | Capsule / partial shared-lens override |
 | `motion` | Partial `PrismControlMotion` override; native timing otherwise |
 | `haptics` | True: iOS light impact when user input reaches the minimum or maximum |

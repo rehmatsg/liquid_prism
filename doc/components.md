@@ -283,6 +283,46 @@ the theme's `slider` style to draw one dot per allowed value, as
 The thumb covers the dot under it, and the slider keeps its size and hit area.
 `tickColor` overrides the color.
 
+The iOS 26 track configuration options are constructor arguments, in the
+slider's own range:
+
+```dart
+PrismSlider(
+  label: 'Balance',
+  value: balance,
+  min: -1,
+  max: 1,
+  neutralValue: 0,
+  enabledMin: -.8,
+  enabledMax: .8,
+  ticks: const [PrismSliderTick(0)],
+  minimumValueLabel: const Icon(CupertinoIcons.speaker_1_fill),
+  maximumValueLabel: const Icon(CupertinoIcons.speaker_3_fill),
+  onChanged: (next) => setState(() => balance = next),
+)
+```
+
+- `neutralValue` starts the fill there instead of at `min`, so it grows toward
+  the thumb in either direction, as `UISlider.TrackConfiguration.neutralValue`
+  and SwiftUI's `neutralValue:` do. The fill still blends into the track's ends
+  across the first and last 2%.
+- `enabledMin` and `enabledMax` limit input to part of the range, as
+  `enabledRange` does: drags, taps, keys, accessibility increase and decrease
+  (and their previews) and the limit haptic all stop at the enabled bounds.
+  The rest of the track and its ticks stay visible at the disabled control's
+  half opacity. A parent value outside the enabled range is shown as is.
+- `ticks` draws a dot at each `PrismSliderTick` value, with the stepped
+  slider's tick geometry, instead of one per division. Explicit ticks show
+  unless the style sets `showTicks: false`. With `snapsToTicks: true`, as
+  `allowsTickValuesOnly`, input only proposes the ticks inside the enabled
+  range, and the arrow keys and accessibility steps go from tick to tick.
+- `minimumValueLabel` and `maximumValueLabel` sit before and after the track,
+  swapped in right-to-left layouts, as `minimumValueImage` and
+  `maximumValueImage` do. The slider keeps its width and shortens the track,
+  with `valueLabelSpacing` (12 points) on each side. Icons and text default to
+  the label color. They are decorative: accessibility reads only the slider,
+  and they dim with it when disabled.
+
 The grabbed thumb follows the finger directly. The fill blends smoothly to the
 endpoints across the first/last 2%. Default thumb lift is 1.55×; the track seen
 through it keeps its normal thickness. Both are preserved under customization.

@@ -113,7 +113,11 @@ for lifted lens appearance. Keep slider growth independent from underlay
 minification, switch tap lift at its 220 ms default, continuous slider endpoint
 fill, velocity deformation and independent tab foreground refraction.
 A stepped `PrismSlider` draws no ticks, like native, until its style or the
-theme's `slider` style sets `showTicks: true`.
+theme's `slider` style sets `showTicks: true`. For iOS 26 track configuration
+use the constructor: `neutralValue` (fill grows from that value),
+`enabledMin`/`enabledMax` (input clamps there; the rest of the track is dimmed
+and inert), `ticks: [PrismSliderTick(v)]` with `snapsToTicks`, and decorative
+`minimumValueLabel`/`maximumValueLabel` widgets that shorten the track.
 
 Use `PrismVisibility` or `PrismVisibility.driven` for glass presence. Preserve interruption,
 Reduce Motion and input ownership. Do not transplant a button's press spring
