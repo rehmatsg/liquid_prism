@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Use the measured native side margins for the bottom chrome on iPhone: the floating tab bar keeps 21 points from the window's sides, as it does from the bottom, and the bottom toolbar's edge groups keep 28 points. Both used an unmeasured 24. **Visible change:** a tab bar wide enough to reach its margins, such as four tabs on a 402-point iPhone, is 6 points wider (360 points, as natively), and bottom toolbar edge groups move 4 points inward. An explicit `PrismScaffoldStyle.tabBarMargin` is unchanged.
 - Stop the scroll-edge blur sampling a vertically mirrored backdrop on Android devices that use Impeller's OpenGL ES backend.
 - Glass and native menus now follow the app theme's brightness: `PrismTheme.brightnessOf` resolves the nearest `PrismTheme` brightness, then the `CupertinoTheme` or `MaterialApp` theme, then the platform. A `MaterialApp(themeMode: ThemeMode.light)` on a dark-mode phone gets light glass, and a `CupertinoApp` without a brightness no longer opens light menus over dark glass.
 - `PrismTheme` is now an inherited theme, so `showDialog` and routes built with `InheritedTheme.capture` keep the brightness, tint and styles of the subtree that opened them.

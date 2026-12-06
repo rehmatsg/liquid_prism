@@ -11,7 +11,7 @@ class _BottomToolbar extends StatelessWidget {
   final List<PrismToolbarContent> center;
   final List<PrismToolbarContent> trailing;
 
-  static const double sideMargin = 24;
+  static const double sideMargin = 28;
 
   @override
   Widget build(BuildContext context) {
@@ -244,7 +244,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   static const _trailingGap = 8.0;
   static const _minimumTop = 24.0;
   static const _sheetTop = 16.0;
-  static const _bottomBarGap = 21.0;
+  static const _tabBarMargin = 21.0;
   static const _railGap = 12.0;
   static const _railEdge = 24.0;
   static const double _railStrip = _railGap + 48 + _railEdge;
@@ -745,10 +745,10 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         final margin =
             dockMargin ??
             EdgeInsets.fromLTRB(
-              24,
+              _tabBarMargin,
               0,
-              24,
-              iOS ? _bottomBarGap : viewPadding.bottom + 10,
+              _tabBarMargin,
+              iOS ? _tabBarMargin : viewPadding.bottom + 10,
             );
         final width = math.max<double>(
           0,
@@ -795,7 +795,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
           ? keyboard + (margin?.bottom ?? 0)
           : covered.bottom > 0
           ? covered.bottom + (margin?.bottom ?? 8)
-          : margin?.bottom ?? (iOS ? _bottomBarGap : viewPadding.bottom);
+          : margin?.bottom ?? (iOS ? _tabBarMargin : viewPadding.bottom);
       final width = math.max<double>(
         0,
         contentRight - contentLeft - (margin?.horizontal ?? 0),
