@@ -989,10 +989,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     final height = appearance.height ?? (navigation ? 44.0 : 48.0);
     final inset = appearance.inset ?? (navigation ? 4.0 : 5.0);
     final gap = appearance.spacing ?? (navigation ? 16.0 : 14.0);
-    final foreground =
-        appearance.foregroundColor ??
-        resolver.maybe(theme.foregroundColor) ??
-        colors.label;
+    final foreground = appearance.foregroundColor ?? colors.label;
     final present = [
       for (final entry in _entries)
         if (!entry.leaving) entry,

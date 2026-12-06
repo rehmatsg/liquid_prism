@@ -172,8 +172,11 @@ PrismButton(
 The icon constructor defaults to a circle and a 48-point minimum extent.
 Style overrides include typography, icon size, material, optics, blur, shape,
 padding, foreground and motion belong in `PrismButtonStyle`. The retained
-`variant` and `size` widget shortcuts override their style fields. Prominent
-buttons default to white text and use a neutral material tint while disabled.
+`variant` and `size` widget shortcuts override their style fields. Regular
+glass buttons default to the label color (black in light, white in dark), as
+native glass buttons do; set `PrismButtonStyle.foregroundColor` for accent text.
+Prominent buttons default to white text and use a neutral material tint while
+disabled.
 Null callbacks and `enabled: false` disable every activation path.
 `isLoading`, or `autoLoading` while the future `onPressed` returns is pending,
 swaps the content for an activity indicator in the same space and ignores

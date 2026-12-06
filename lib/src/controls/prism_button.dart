@@ -282,9 +282,7 @@ class _PrismButtonState extends State<PrismButton> {
                   ? themedForeground ?? const Color(0xFFFFFFFF)
                   : widget.destructive
                   ? colors.red
-                  : themedForeground ??
-                        resolver.maybe(theme.foregroundColor) ??
-                        tint);
+                  : themedForeground ?? colors.label);
     final alignment = appearance.alignment ?? Alignment.center;
     final iconSize =
         appearance.iconSize ??
