@@ -234,4 +234,32 @@ void main() {
     expect(tester.getRect(find.byKey(const ValueKey('leading'))).top, 16);
     expect(find.text('Details'), findsOneWidget);
   });
+
+  testWidgets('the bar does not rebuild when only the keyboard inset changes', (
+    tester,
+  ) async {
+    phone(tester);
+    var builds = 0;
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (element.widget is PrismSliverAppBar ||
+          element.widget is ValueListenableBuilder<PrismSystemChromeData?>) {
+        builds++;
+      }
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: CustomScrollView(
+          slivers: [PrismSliverAppBar(title: Text('Title'))],
+        ),
+      ),
+    );
+    builds = 0;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pump();
+    expect(builds, 0);
+    tester.view.padding = const FakeViewPadding(top: 40, bottom: 34);
+    await tester.pump();
+    expect(builds, greaterThan(0));
+  });
 }

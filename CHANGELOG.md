@@ -16,6 +16,7 @@
 - A menu opened by `PrismButton.menu`, `PrismToolbarItem.menu` or `PrismMenuRegion`, native or the Flutter fallback, now closes when that widget is removed, for example when its route is popped while the menu is open, and its action callbacks no longer run afterwards. A menu opened by another widget stays open, even if the removed one was still waiting for its own menu to appear. Menus opened with `prismMenus.show` are unchanged.
 - Keep the `PrismScaffold` body mounted when `tabBar` or `backgroundColor` switches between null and a value, so scroll positions and state in the body survive.
 - Include the bars a `PrismScaffold` covers in its body's `MediaQuery.viewPadding`, not only `padding`, so `viewPadding` is never smaller than `padding` and `SafeArea(maintainBottomViewPadding: true)` clears the tab bar. `PrismScaffold.contentInsetsOf` and nested Prism chrome still use the physical safe insets.
+- `PrismSliverAppBar` and `PrismScaffold` depend only on the `MediaQuery` fields they use, so the app bar no longer rebuilds on every frame of a keyboard animation.
 
 ## 1.3.0
 
