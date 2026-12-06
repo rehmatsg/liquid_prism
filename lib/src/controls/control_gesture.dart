@@ -50,11 +50,11 @@ class ControlGestureRecognizer extends OneSequenceGestureRecognizer {
       axis == Axis.horizontal ? offset.dx : offset.dy;
 
   @override
-  bool isPointerAllowed(PointerDownEvent event) =>
-      _pointer == null && super.isPointerAllowed(event);
-
-  @override
   void addAllowedPointer(PointerDownEvent event) {
+    if (_pointer case final previous?) {
+      resolvePointer(previous, GestureDisposition.rejected);
+      rejectGesture(previous);
+    }
     super.addAllowedPointer(event);
     _pointer = event.pointer;
     _kind = event.kind;

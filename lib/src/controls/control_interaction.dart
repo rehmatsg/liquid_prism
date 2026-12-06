@@ -287,10 +287,6 @@ class _ControlInteractionState extends State<ControlInteraction>
 
   void _down(PointerDownEvent event) {
     if (!_enabled) return;
-    if (_pointer != null) {
-      _cancel();
-      return;
-    }
     _pointer = event.pointer;
     _flex.begin(event);
     _downX = event.localPosition.dx;

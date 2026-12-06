@@ -672,6 +672,33 @@ void main() {
       }
     }
   });
+  testWidgets('a control recovers on the next down when a contact never ends', (
+    tester,
+  ) async {
+    var value = false;
+    await tester.pumpWidget(
+      host(
+        StatefulBuilder(
+          builder: (context, setState) => PrismSwitch(
+            value: value,
+            onChanged: (next) => setState(() => value = next),
+          ),
+        ),
+      ),
+    );
+    final control = find.byType(PrismSwitch);
+    final lost = await tester.startGesture(
+      tester.getCenter(control),
+      pointer: 1,
+    );
+    await tester.pump();
+    await tester.tap(control, pointer: 2);
+    await tester.pumpAndSettle();
+    expect(value, isTrue);
+    await lost.up();
+    await tester.pumpAndSettle();
+    expect(value, isTrue);
+  });
   testWidgets('slider impacts once when accepted user input reaches an end', (
     tester,
   ) async {

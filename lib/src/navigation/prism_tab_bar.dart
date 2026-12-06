@@ -491,6 +491,7 @@ class _PrismTabBarState extends State<PrismTabBar>
   void _pointerDown(PointerDownEvent event) {
     _contacts.add(event.pointer);
     if (_contacts.length > 1) {
+      _contacts.retainWhere((pointer) => pointer == event.pointer);
       _cancelled = true;
       _dragging = false;
       _feedback(false);

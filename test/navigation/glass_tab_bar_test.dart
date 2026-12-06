@@ -1054,6 +1054,26 @@ void _motionTests() {
     expect(state.requests, isEmpty);
   });
 
+  testWidgets('a contact that never ends cancels one tap, not every tap', (
+    tester,
+  ) async {
+    final state = await _mountTabs(tester);
+    final lost = await tester.startGesture(
+      tester.getCenter(_tab('Gallery')),
+      pointer: 1,
+    );
+    await tester.pump();
+    await tester.tap(_tab('Favorites'), pointer: 2);
+    await tester.pumpAndSettle();
+    expect(state.requests, isEmpty);
+    await tester.tap(_tab('Settings'), pointer: 3);
+    await tester.pumpAndSettle();
+    expect(state.requests, [2]);
+    await lost.up();
+    await tester.pumpAndSettle();
+    expect(state.requests, [2]);
+  });
+
   testWidgets('unchanged custom icon state survives selection styling', (
     tester,
   ) async {

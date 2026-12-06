@@ -4,6 +4,7 @@
 
 - Step a focused `PrismSlider` with the Up and Down arrow keys, by the same step as Right and Left. Under `NavigationMode.directional` Up and Down still move focus.
 - Touching a `PrismSwitch`, `PrismSlider` or `PrismSegmentedControl` no longer takes focus, so a focused text field keeps its keyboard. Tab and the activation keys still reach the control.
+- Recover when a touch never reports its end. A new touch on a `PrismSwitch`, `PrismSlider` or `PrismSegmentedControl` now takes over from the earlier one instead of cancelling and being ignored, so a lost touch no longer leaves the control unresponsive. A `PrismTabBar` still cancels a tap that overlaps an earlier touch, but no longer treats every later tap as multi-touch.
 
 ## 1.3.0
 
