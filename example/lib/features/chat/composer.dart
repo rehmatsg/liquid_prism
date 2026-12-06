@@ -145,39 +145,44 @@ class _ComposerState extends State<Composer> {
                 child: Stack(
                   alignment: AlignmentDirectional.bottomStart,
                   children: [
-                    Padding(
-                      padding: multiline
-                          ? const EdgeInsets.fromLTRB(
-                              Space.s,
-                              0,
-                              Space.s,
-                              _control + Space.xs,
-                            )
-                          : const EdgeInsetsDirectional.only(
-                              start: _control + _gap,
-                              end: _control * 2 + _gap * 2,
+                    AnimatedSize(
+                      alignment: Alignment.bottomCenter,
+                      duration: motion,
+                      curve: Curves.easeOutCubic,
+                      child: Padding(
+                        padding: multiline
+                            ? const EdgeInsets.fromLTRB(
+                                Space.s,
+                                0,
+                                Space.s,
+                                _control + Space.xs,
+                              )
+                            : const EdgeInsetsDirectional.only(
+                                start: _control + _gap,
+                                end: _control * 2 + _gap * 2,
+                              ),
+                        child: PrismTextField(
+                          key: Composer.fieldKey,
+                          controller: widget.text,
+                          focusNode: widget.focus,
+                          placeholder: contact.assistant
+                              ? 'Ask Prism'
+                              : 'Message ${contact.firstName}',
+                          minLines: 1,
+                          maxLines: MediaQuery.sizeOf(context).height < 460
+                              ? 3
+                              : 6,
+                          textCapitalization: TextCapitalization.sentences,
+                          textInputAction: TextInputAction.newline,
+                          keyboardType: TextInputType.multiline,
+                          style: PrismTextFieldStyle(
+                            plain: true,
+                            textStyle: AppText.body,
+                            placeholderStyle: TextStyle(
+                              color: colors.secondaryLabel,
                             ),
-                      child: PrismTextField(
-                        key: Composer.fieldKey,
-                        controller: widget.text,
-                        focusNode: widget.focus,
-                        placeholder: contact.assistant
-                            ? 'Ask Prism'
-                            : 'Message ${contact.firstName}',
-                        minLines: 1,
-                        maxLines: MediaQuery.sizeOf(context).height < 460
-                            ? 3
-                            : 6,
-                        textCapitalization: TextCapitalization.sentences,
-                        textInputAction: TextInputAction.newline,
-                        keyboardType: TextInputType.multiline,
-                        style: PrismTextFieldStyle(
-                          plain: true,
-                          textStyle: AppText.body,
-                          placeholderStyle: TextStyle(
-                            color: colors.secondaryLabel,
+                            padding: const EdgeInsets.symmetric(vertical: 11),
                           ),
-                          padding: const EdgeInsets.symmetric(vertical: 11),
                         ),
                       ),
                     ),

@@ -77,11 +77,15 @@ class _ShellState extends State<Shell> {
     FocusManager.instance.primaryFocus?.unfocus();
     final controller = _scroll[tab]!;
     if (tab == _tab && controller.hasClients) {
-      controller.animateTo(
-        0,
-        duration: const Duration(milliseconds: 420),
-        curve: Curves.easeOutCubic,
-      );
+      if (MediaQuery.disableAnimationsOf(context)) {
+        controller.jumpTo(0);
+      } else {
+        controller.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+        );
+      }
       return;
     }
     setState(() => _tab = tab);

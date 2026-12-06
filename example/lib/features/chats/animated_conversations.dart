@@ -21,7 +21,7 @@ class _AnimatedConversationsState extends State<AnimatedConversations> {
 
   Duration get _duration => MediaQuery.disableAnimationsOf(context)
       ? Duration.zero
-      : const Duration(milliseconds: 320);
+      : const Duration(milliseconds: 240);
 
   @override
   void didUpdateWidget(AnimatedConversations oldWidget) {
@@ -37,7 +37,9 @@ class _AnimatedConversationsState extends State<AnimatedConversations> {
         final gone = _shown.removeAt(index);
         list.removeItem(
           index,
-          (context, animation) => _row(gone, animation),
+          (context, animation) => ExcludeSemantics(
+            child: IgnorePointer(child: _row(gone, animation)),
+          ),
           duration: _duration,
         );
       }
@@ -60,11 +62,7 @@ class _AnimatedConversationsState extends State<AnimatedConversations> {
   }
 
   Widget _row(Conversation conversation, Animation<double> animation) {
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
+    final curved = animation.drive(CurveTween(curve: Curves.easeOutCubic));
     return SizeTransition(
       sizeFactor: curved,
       child: FadeTransition(

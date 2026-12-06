@@ -170,13 +170,13 @@ class MessageEntrance extends StatelessWidget {
     if (!animate || MediaQuery.disableAnimationsOf(context)) return child;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 360),
+      duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       child: child,
       builder: (context, value, child) => Opacity(
         opacity: value,
         child: Transform.translate(
-          offset: Offset(0, 14 * (1 - value)),
+          offset: Offset(0, 6 * (1 - value)),
           child: child,
         ),
       ),
