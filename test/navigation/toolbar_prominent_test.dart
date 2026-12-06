@@ -147,8 +147,8 @@ void main() {
     final trailing = tester.getRect(_capsuleOf('C'));
     expect(tester.getRect(_capsuleOf('B')), shared);
     expect(done.size, const Size(48, 48), reason: 'a lone circle');
-    expect(done.left - shared.right, 8);
-    expect(trailing.left - done.right, 8);
+    expect(done.left - shared.right, 12);
+    expect(trailing.left - done.right, 12);
     expect(trailing.size, const Size(48, 48));
     expect(_tintOf(tester, 'A'), isNull);
     expect(_tintOf(tester, 'C'), isNull);
@@ -350,7 +350,7 @@ void main() {
         final gap = axis == Axis.horizontal
             ? (done.left - share.right, trash.left - done.right)
             : (done.top - share.bottom, trash.top - done.bottom);
-        expect(gap, (8, 8));
+        expect(gap, (12, 12));
       }
 
       testWidgets('top trailing', (tester) async {

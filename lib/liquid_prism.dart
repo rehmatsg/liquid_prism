@@ -103,7 +103,8 @@ export 'src/navigation/prism_system_chrome.dart'
         PrismFoldPosture,
         PrismReservedRegion,
         PrismSizeClass,
-        PrismSystemChromeData;
+        PrismSystemChromeData,
+        PrismSystemChromeScope;
 export 'src/navigation/prism_tab_bar.dart' show PrismTab, PrismTabBar;
 export 'src/navigation/prism_tab_bar_style.dart'
     show PrismTabBarSizing, PrismTabBarStyle, PrismTabLabelBehavior;

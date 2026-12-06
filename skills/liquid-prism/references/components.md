@@ -102,6 +102,8 @@ unset there.
 ## Titles and motion
 
 `PrismTitle` supports plain, inline-leading and above-avatar composition.
+The bar's `subtitle` becomes the capsule's second line: pass it to the scaffold
+or sliver bar, not inside the title's child.
 Retain the same title/avatar identity
 while changing properties so position and scale can animate together. Do not
 cross-fade separately keyed copies or add another size animation around the

@@ -53,9 +53,9 @@ void main() {
         final capsule = tester.getRect(find.byType(PrismToolbar));
         final trailing = rectOf(tester, 'pill');
         if (rtl) {
-          expect(trailing.left, capsule.right + 8);
+          expect(trailing.left, capsule.right + 12);
         } else {
-          expect(trailing.right, capsule.left - 8);
+          expect(trailing.right, capsule.left - 12);
         }
 
         expect(trailing.center.dy, closeTo(capsule.center.dy, .01));
