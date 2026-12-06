@@ -31,7 +31,10 @@ final class FallbackMenu {
   }
 
   static RelativeRect _position(BuildContext context, PrismMenuAnchor anchor) {
-    final overlay = Overlay.of(context).context.findRenderObject();
+    final overlay = Overlay.of(
+      context,
+      rootOverlay: true,
+    ).context.findRenderObject();
     final overlaySize = overlay is RenderBox
         ? overlay.size
         : MediaQuery.sizeOf(context);
@@ -59,6 +62,7 @@ final class FallbackMenu {
       context: host,
       position: position,
       items: items,
+      useRootNavigator: true,
     );
     switch (selected) {
       case _SubmenuJump(:final submenu):
@@ -66,7 +70,14 @@ final class FallbackMenu {
         return await _present(
           caller,
           host,
-          PrismMenu(children: submenu.children),
+          PrismMenu(
+            children: [
+              PrismMenuSection(
+                singleSelection: submenu.singleSelection,
+                children: submenu.children,
+              ),
+            ],
+          ),
           position,
         );
       case final PrismMenuAction<Object?> action:
@@ -86,14 +97,15 @@ final class FallbackMenu {
 
   static Future<List<PopupMenuEntry<Object?>>> _entriesWithTheme(
     ThemeData theme,
-    List<PrismMenuElement> children,
-  ) async {
+    List<PrismMenuElement> children, {
+    bool exclusive = false,
+  }) async {
     final entries = <PopupMenuEntry<Object?>>[];
     for (final element in children) {
       switch (element) {
         case final PrismMenuAction<Object?> action:
           if (action.hidden) break;
-          entries.add(_actionEntry(theme, action));
+          entries.add(_actionEntry(theme, action, exclusive));
         case PrismMenuDivider():
           if (entries.isNotEmpty) entries.add(const PopupMenuDivider());
         case final PrismMenuSection section:
@@ -101,13 +113,21 @@ final class FallbackMenu {
           if (section.title.isNotEmpty) {
             entries.add(_headerEntry(theme, section.title));
           }
-          entries.addAll(await _entriesWithTheme(theme, section.children));
+          entries.addAll(
+            await _entriesWithTheme(
+              theme,
+              section.children,
+              exclusive: section.singleSelection,
+            ),
+          );
         case final PrismSubmenu submenu:
           entries.add(_submenuEntry(theme, submenu));
         case final PrismMenuDeferred deferred:
           try {
             final resolved = await deferred.loader();
-            entries.addAll(await _entriesWithTheme(theme, resolved));
+            entries.addAll(
+              await _entriesWithTheme(theme, resolved, exclusive: exclusive),
+            );
           } on Object catch (_) {}
       }
     }
@@ -117,25 +137,32 @@ final class FallbackMenu {
   static PopupMenuEntry<Object?> _actionEntry(
     ThemeData theme,
     PrismMenuAction<Object?> action,
+    bool exclusive,
   ) {
     final color = action.destructive ? theme.colorScheme.error : null;
+    final checkable = exclusive || action.state != .off;
     return PopupMenuItem<Object?>(
       value: action,
       enabled: action.enabled,
-      child: Row(
-        children: [
-          if (action.icon != null) ...[
-            _FallbackIcon(icon: action.icon!, color: color),
-            const SizedBox(width: 12),
+      child: Semantics(
+        checked: checkable ? action.state == .on : null,
+        mixed: action.state == .mixed,
+        inMutuallyExclusiveGroup: exclusive,
+        child: Row(
+          children: [
+            if (action.icon != null) ...[
+              _FallbackIcon(icon: action.icon!, color: color),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Text(action.title, style: TextStyle(color: color)),
+            ),
+            if (action.state != .off) ...[
+              const SizedBox(width: 12),
+              Icon(Icons.check, size: 18, color: color),
+            ],
           ],
-          Expanded(
-            child: Text(action.title, style: TextStyle(color: color)),
-          ),
-          if (action.state != .off) ...[
-            const SizedBox(width: 12),
-            Icon(Icons.check, size: 18, color: color),
-          ],
-        ],
+        ),
       ),
     );
   }
@@ -191,7 +218,7 @@ final class _MaterialLocalizationsHost {
       ),
     );
     final entry = OverlayEntry(builder: (_) => scope);
-    Overlay.of(caller).insert(entry);
+    Overlay.of(caller, rootOverlay: true).insert(entry);
     try {
       await WidgetsBinding.instance.endOfFrame;
       final context = host;

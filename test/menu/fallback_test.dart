@@ -301,6 +301,121 @@ void main() {
     expect(find.byIcon(Icons.check), findsOneWidget);
   });
 
+  testWidgets('fallback rows report checked state to semantics', (t) async {
+    final semantics = t.ensureSemantics();
+    await t.pumpWidget(
+      app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => prismMenus.show<Object?>(
+              context: context,
+              menu: const PrismMenu(
+                children: [
+                  PrismMenuAction<Object?>(title: 'Plain'),
+                  PrismMenuAction<Object?>(title: 'Bold', state: .on),
+                  PrismMenuAction<Object?>(title: 'Some', state: .mixed),
+                  PrismMenuSection(
+                    singleSelection: true,
+                    children: [
+                      PrismMenuAction<Object?>(title: 'Small', state: .on),
+                      PrismMenuAction<Object?>(title: 'Large'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    expect(
+      t.getSemantics(find.text('Plain')),
+      isSemantics(hasCheckedState: false),
+    );
+    expect(
+      t.getSemantics(find.text('Bold')),
+      isSemantics(
+        hasCheckedState: true,
+        isChecked: true,
+        isInMutuallyExclusiveGroup: false,
+      ),
+    );
+    expect(
+      t.getSemantics(find.text('Some')),
+      isSemantics(hasCheckedState: true, isCheckStateMixed: true),
+    );
+    expect(
+      t.getSemantics(find.text('Small')),
+      isSemantics(
+        hasCheckedState: true,
+        isChecked: true,
+        isInMutuallyExclusiveGroup: true,
+      ),
+    );
+    expect(
+      t.getSemantics(find.text('Large')),
+      isSemantics(
+        hasCheckedState: true,
+        isChecked: false,
+        isInMutuallyExclusiveGroup: true,
+      ),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('fallback opens above a nested navigator at the anchor', (
+    t,
+  ) async {
+    final root = GlobalKey<NavigatorState>();
+    await t.pumpWidget(
+      MaterialApp(
+        navigatorKey: root,
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.only(left: 450, top: 200),
+            child: SizedBox(
+              width: 300,
+              height: 300,
+              child: Navigator(
+                onGenerateRoute: (_) => MaterialPageRoute<void>(
+                  builder: (_) => Align(
+                    alignment: .topLeft,
+                    child: Builder(
+                      builder: (context) => TextButton(
+                        onPressed: () => prismMenus.show<Object?>(
+                          context: context,
+                          menu: const PrismMenu(
+                            children: [PrismMenuAction<Object?>(title: 'Item')],
+                          ),
+                        ),
+                        child: const Text('open'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final trigger = t.getTopRight(find.byType(TextButton));
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    final item = find.text('Item');
+    expect(Navigator.of(t.element(item)), root.currentState);
+    final itemTopRight = t.getTopRight(
+      find.ancestor(of: item, matching: find.byType(PopupMenuItem<Object?>)),
+    );
+    expect(itemTopRight.dx, closeTo(trigger.dx, 1));
+    expect(itemTopRight.dy, closeTo(trigger.dy + 8, 1));
+  });
+
   testWidgets('fallback submenu opens a second popup', (t) async {
     Object? selected;
     await t.pumpWidget(

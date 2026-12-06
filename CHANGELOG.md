@@ -12,6 +12,7 @@
 - Step a focused `PrismSlider` with the Up and Down arrow keys, by the same step as Right and Left. Under `NavigationMode.directional` Up and Down still move focus.
 - Touching a `PrismSwitch`, `PrismSlider` or `PrismSegmentedControl` no longer takes focus, so a focused text field keeps its keyboard. Tab and the activation keys still reach the control.
 - The Flutter fallback menu (Android, and iOS before 17.4) now opens in a plain `CupertinoApp`. When the app supplies no Material localizations, the menu borrows English ones for its own labels only, so the `DefaultMaterialLocalizations.delegate` workaround is no longer needed; apps that register Material localizations keep using theirs.
+- Fallback menu rows with a checkmark now report their checked or mixed state to TalkBack and VoiceOver, and rows in a `singleSelection` section or submenu are announced as one exclusive group. The fallback menu now opens on the root navigator, positioned against the root overlay, so a menu opened inside a nested navigator is no longer clipped or misplaced.
 
 ## 1.3.0
 
