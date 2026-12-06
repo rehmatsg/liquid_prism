@@ -1298,6 +1298,77 @@ void main() {
       expect(padding.top, 24 + 44 + 16);
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+    testWidgets('a sliver bar keeps its toolbar clear of a corner status bar', (
+      tester,
+    ) async {
+      window(tester, (
+        size: const Size(669, 951),
+        padding: const FakeViewPadding(top: 82, bottom: 34),
+      ));
+      await report(tester, {
+        'verticalBarEdge': null,
+        'occlusions': [
+          [535.0, 0.0, 134.0, 82.0],
+        ],
+      });
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: CustomScrollView(
+            slivers: [
+              PrismSliverAppBar(
+                title: const Text('Inbox'),
+                toolbar: [
+                  PrismToolbarItem(
+                    icon: const Icon(CupertinoIcons.share),
+                    label: 'Share',
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 2000)),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+      final toolbar = tester.getRect(find.byType(PrismToolbar));
+      expect(toolbar.right, 535);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    for (final sliver in [false, true]) {
+      testWidgets('a trailing widget meets a corner status bar '
+          '(${sliver ? 'sliver bar' : 'scaffold'})', (tester) async {
+        window(tester, (
+          size: const Size(669, 951),
+          padding: const FakeViewPadding(top: 82, bottom: 34),
+        ));
+        await report(tester, {
+          'verticalBarEdge': null,
+          'occlusions': [
+            [535.0, 0.0, 134.0, 82.0],
+          ],
+        });
+        const trailing = SizedBox(key: ValueKey('pill'), width: 60, height: 30);
+        await tester.pumpWidget(
+          CupertinoApp(
+            home: sliver
+                ? const CustomScrollView(
+                    slivers: [
+                      PrismSliverAppBar(trailing: trailing),
+                      SliverToBoxAdapter(child: SizedBox(height: 2000)),
+                    ],
+                  )
+                : const PrismScaffold(
+                    trailing: trailing,
+                    body: SizedBox.expand(),
+                  ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.getRect(find.byKey(const ValueKey('pill'))).right, 535);
+      }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }
+
     testWidgets('rail toolbar start below the reported status bar region', (
       tester,
     ) async {
