@@ -54,6 +54,8 @@ class PrismScaffold extends StatefulWidget {
     this.bottomBar,
     this.scrollDepth = 0,
     this.title,
+    this.titleMenu,
+    this.onTitleMenuSelected,
     this.largeTitle,
     this.header,
     this.subtitle,
@@ -115,6 +117,15 @@ class PrismScaffold extends StatefulWidget {
 
   /// Compact navigation title.
   final Widget? title;
+
+  /// Menu the inline title opens on tap, marked with the native chevron.
+  ///
+  /// Ignored when the title is a [PrismTitle], principal toolbar items or a
+  /// [header]. The large title stays a plain heading.
+  final PrismMenu? titleMenu;
+
+  /// Called after the title menu closes with the selected value, or null.
+  final ValueChanged<Object?>? onTitleMenuSelected;
 
   /// Expanded navigation title.
   final Widget? largeTitle;
@@ -761,6 +772,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       rail: rail,
       horizontalDuo: horizontalDuo,
       sheet: widget.sheet,
+      menu: widget.titleMenu,
       customTitle:
           suppliedTitle is PrismTitle ||
           principal.isNotEmpty ||
@@ -969,15 +981,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
         sharedTitle ? KeyedSubtree(key: _sharedTitleKey, child: child) : child;
     final titleBlur = PrismTheme.of(context).transition?.contentBlur ?? 4;
     Widget header(Widget child, TextStyle style, {required bool large}) {
-      final Widget text = Semantics(
-        header: true,
-        headingLevel: 1,
-        child: DefaultTextStyle(
-          style: style,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          child: child,
-        ),
+      final text = prismNavigationHeading(
+        child,
+        style,
+        menu: large ? null : titles.menu,
+        onMenuSelected: widget.onTitleMenuSelected,
       );
       if (!swaps && !minimizes) return text;
       return AnimatedBuilder(
@@ -1267,12 +1275,16 @@ class _PrismScaffoldState extends State<PrismScaffold>
                               controlHeight: titleControlHeight,
                               decorate: (child, style) =>
                                   header(child, style, large: false),
+                              menu: titles.menu != null,
                             ),
                       )
                     : titleSlot(
                         header(
                           prismTitled(
-                            titleContent(title),
+                            prismNavigationMenuTitle(
+                              titleContent(title),
+                              menu: titles.menu != null,
+                            ),
                             widget.subtitle,
                             rowSubtitleStyle,
                             large: false,
