@@ -10,6 +10,7 @@ import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
+import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
@@ -122,9 +123,17 @@ class PrismSidebar extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          BackdropFilter(
-            filter: NativeSidebar.material(colors.brightness),
-            child: const SizedBox(),
+          ResolvedColorsBuilder(
+            builder: (context, resolved) => resolved.reduceTransparency
+                ? ColoredBox(
+                    color: NativeOpaqueGlass.bar(
+                      dark: colors.brightness == Brightness.dark,
+                    ),
+                  )
+                : BackdropFilter(
+                    filter: NativeSidebar.material(colors.brightness),
+                    child: const SizedBox(),
+                  ),
           ),
           Padding(
             padding: EdgeInsets.only(top: top),

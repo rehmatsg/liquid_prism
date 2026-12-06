@@ -243,12 +243,13 @@ class _PrismEdgeBlurState extends State<PrismEdgeBlur> {
   @override
   Widget build(BuildContext context) {
     assert(_debugValidateEdges(widget.edges), 'invalid PrismEdgeBlur');
-    final colors = PrismColorResolver.of(context);
-    return _EdgeBlurRenderWidget(
-      specs: [for (final edge in widget.edges) edge.resolve(colors)],
-      program: Prism.isShaderSupported ? PrismShaderCache.edgeProgram : null,
-      pixelRatio: MediaQuery.devicePixelRatioOf(context),
-      child: widget.child,
+    return ResolvedColorsBuilder(
+      builder: (context, colors) => _EdgeBlurRenderWidget(
+        specs: [for (final edge in widget.edges) edge.resolve(colors)],
+        program: Prism.isShaderSupported ? PrismShaderCache.edgeProgram : null,
+        pixelRatio: MediaQuery.devicePixelRatioOf(context),
+        child: widget.child,
+      ),
     );
   }
 }

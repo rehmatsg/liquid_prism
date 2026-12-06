@@ -189,6 +189,7 @@ final class PrismRecipe {
     this.faceGray = 1,
     this.tintAmount = GlassTint.standard,
     this.shadow = true,
+    this.opaque,
   });
 
   factory resolve(
@@ -197,6 +198,7 @@ final class PrismRecipe {
     PrismRole role, {
     required bool customOptics,
     bool disabledProminent = false,
+    bool reduceTransparency = false,
   }) {
     final dark = brightness == Brightness.dark;
     final tint = glass.tintColor;
@@ -249,6 +251,14 @@ final class PrismRecipe {
       disabledProminent
           ? (dark ? .3499999940395355 : .44999998807907104)
           : tint?.a ?? 0,
+      opaque: !reduceTransparency
+          ? null
+          : disabledProminent
+          ? NativeOpaqueGlass.disabledProminent(dark: dark)
+          : Color.alphaBlend(
+              tint ?? const Color(0x00000000),
+              NativeOpaqueGlass.fill(dark: dark),
+            ),
     );
   }
 
@@ -272,6 +282,8 @@ final class PrismRecipe {
   final double tintAmount;
   final bool shadow;
 
+  final Color? opaque;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -287,6 +299,7 @@ final class PrismRecipe {
           other.faceGray == faceGray &&
           other.tintAmount == tintAmount &&
           other.shadow == shadow &&
+          other.opaque == opaque &&
           listEquals(other.tintMatrix, tintMatrix);
 
   @override
@@ -302,6 +315,7 @@ final class PrismRecipe {
     faceGray,
     tintAmount,
     shadow,
+    opaque,
     Object.hashAll(tintMatrix),
   );
 
@@ -326,6 +340,7 @@ final class PrismRecipe {
     faceGray: faceGray ?? this.faceGray,
     tintAmount: tintAmount ?? this.tintAmount,
     shadow: shadow ?? this.shadow,
+    opaque: opaque,
   );
 
   PrismRecipe withTint(double tint) => _copyWith(
@@ -403,6 +418,26 @@ final class PrismRecipe {
       faceGray,
     ];
   }
+}
+
+@internal
+abstract final class NativeOpaqueGlass {
+  static Color fill({required bool dark}) =>
+      dark ? const Color(0xFF141414) : const Color(0xFFFFFFFF);
+
+  static Color disabledProminent({required bool dark}) =>
+      dark ? const Color(0xFF2D2D2D) : const Color(0xFFE2E2E2);
+
+  static Color selection({required bool dark}) =>
+      dark ? const Color(0xFF000000) : const Color(0xFFEDEDED);
+
+  static Color bar({required bool dark}) =>
+      dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+
+  static Color rim({required bool dark}) =>
+      dark ? const Color(0x29FFFFFF) : const Color(0x3B000000);
+
+  static const double rimWidth = 2 / 3;
 }
 
 @internal
