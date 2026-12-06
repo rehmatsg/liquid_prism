@@ -1595,6 +1595,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     bool supported(PrismToolbarItem item) =>
         item.child == null &&
         item.badge == null &&
+        item.surface != PrismToolbarSurface.none &&
         (item.icon == null || item.icon is Icon);
     return content.every(
       (entry) => switch (entry) {

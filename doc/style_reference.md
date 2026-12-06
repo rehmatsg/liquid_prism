@@ -145,7 +145,9 @@ and glyph refraction are separate effects. Tab motion uses style/theme
 | `backIconShift`, `backIconMirrors` | .5 toward the tip / true, the shift mirrors in RTL |
 
 Each `PrismToolbarItem` owns its width (38 default, at least 36), selected state,
-prominence, label, callback/menu, key and optional foreground. A prominent item
+prominence, shared background, label, callback/menu, key and optional
+foreground. An item off the shared background keeps the lone-capsule slot and
+gaps but draws no glass. A prominent item
 takes the lone-capsule geometry and the group gap on both sides; its glass takes
 the toolbar `glass` tint, else the theme `PrismButtonStyle.tintColor`, else the
 accent, and its glyph the toolbar `foregroundColor`, else the button style's,

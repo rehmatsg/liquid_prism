@@ -941,7 +941,13 @@ across a route transition; it materializes in place instead. An item with
 `destructive` one draws the system red (white on a red capsule when
 prominent), and `cancel` keeps the regular look. A confirm item with a text
 label stays a text capsule, so on the iPhone Duo it stays in the top bar like
-other text items. Fixed and flexible
+other text items. `PrismToolbarItem(sharedBackground: false)` takes an item,
+such as an account avatar, off the glass, as SwiftUI's
+`sharedBackgroundVisibility(.hidden)` does: it splits the capsules around it
+like a prominent item and keeps a standalone item's slot, hit area, badge and
+semantics, but draws no glass. Its icon may be larger than a glyph, up to the
+slot's inner extent. It does not take part in route transitions, so a toolbar
+holding one slides with its page. Fixed and flexible
 `PrismToolbarSpacer`s separate capsules; flexible space uses a bounded main axis
 and collapses under unbounded constraints. A standalone toolbar respects list
 order and ignores placements. Long intrinsic toolbars scroll along their axis.
