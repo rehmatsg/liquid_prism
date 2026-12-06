@@ -694,11 +694,6 @@ Widget _droplet() {
             top: _bounce(seconds + .9, 4, _heroSize.height - 400),
             child: drop(400),
           ),
-          Positioned(
-            left: _bounce(seconds + 7.3, 12, _heroSize.width - 150),
-            top: _bounce(seconds + 2.6, 4, _heroSize.height - 150),
-            child: drop(150),
-          ),
         ],
       ),
     ),

@@ -144,6 +144,7 @@ class _ChatPageState extends State<ChatPage> {
     final inline = media.size.height < 460;
     final horizontalFold = layout.horizontalHinge;
     final rail = PrismSystemChrome.of(context)?.hasVerticalBar ?? false;
+    final composerMargin = rail ? Space.floating : Space.page - 6;
     final keyboard = media.viewInsets.bottom;
     final floor = media.size.height - (keyboard > 0 ? keyboard : 21);
     final liftOverFold =
@@ -223,8 +224,8 @@ class _ChatPageState extends State<ChatPage> {
       ],
       bottomBar: Padding(
         padding: EdgeInsets.only(
-          left: layout.column.left - layout.bounds.left + Space.floating,
-          right: layout.bounds.right - layout.column.right + Space.floating,
+          left: layout.column.left - layout.bounds.left + composerMargin,
+          right: layout.bounds.right - layout.column.right + composerMargin,
         ),
         child: Composer(chat: _chat, text: _text, focus: _focus),
       ),
