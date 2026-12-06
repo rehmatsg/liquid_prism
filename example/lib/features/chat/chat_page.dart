@@ -113,6 +113,9 @@ class _ChatPageState extends State<ChatPage> {
     final assistant = widget.conversation.contact.assistant;
     return PrismScaffold(
       backgroundColor: colors.background,
+      navigationBarStyle: const PrismNavigationBarStyle(
+        titleAlignment: PrismTitleAlignment.center,
+      ),
       toolbar: [
         PrismToolbarItem.custom(
           placement: PrismToolbarPlacement.principal,

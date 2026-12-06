@@ -29,6 +29,8 @@ class AssistantReply extends StatelessWidget {
       FormattedText(message.text),
       AnimatedSwitcher(
         duration: const Duration(milliseconds: 240),
+        layoutBuilder: (current, previous) =>
+            Stack(children: [...previous, ?current]),
         child: message.streaming
             ? const SizedBox(width: double.infinity)
             : ReplyActions(message: message, controller: controller),

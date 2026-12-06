@@ -94,7 +94,6 @@ class _ComposerState extends State<Composer> {
                     children: [
                       const PrismButton.menu(
                         label: 'Attach',
-                        icon: Icon(CupertinoIcons.paperclip),
                         style: _round,
                         menu: PrismMenu(
                           title: 'Attachments are not part of this demo',
@@ -119,6 +118,7 @@ class _ComposerState extends State<Composer> {
                             ),
                           ],
                         ),
+                        child: Icon(CupertinoIcons.paperclip, size: 18),
                       ),
                       const SizedBox(width: Space.s),
                       Expanded(
