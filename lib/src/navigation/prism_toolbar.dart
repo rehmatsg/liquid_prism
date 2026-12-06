@@ -166,8 +166,11 @@ class _PrismToolbarState extends State<PrismToolbar>
   void didUpdateWidget(PrismToolbar oldWidget) {
     super.didUpdateWidget(oldWidget);
     _regrouping = _regroups(oldWidget.content);
-    _sync(animated: !_regrouping);
+    _sync(animated: !_regrouping || _axis == Axis.vertical);
   }
+
+  Axis get _axis =>
+      widget.axis ?? PrismChrome.maybeOf(context)?.axis ?? Axis.horizontal;
 
   List<PrismToolbarContent> get _content =>
       prismToolbarSegments(widget.content);
@@ -266,8 +269,7 @@ class _PrismToolbarState extends State<PrismToolbar>
         style: widget.style,
       );
     }
-    final vertical =
-        (widget.axis ?? PrismChrome.maybeOf(context)?.axis) == Axis.vertical;
+    final vertical = _axis == Axis.vertical;
     final spacing = _appearance.groupSpacing ?? 8.0;
     final content = _content;
     return AnimatedBuilder(
@@ -302,11 +304,12 @@ class _PrismToolbarState extends State<PrismToolbar>
               style: (widget.style ?? const PrismToolbarStyle())
                   .merge(style)
                   .copyWith(
-                    itemTransition: _regrouping
+                    itemTransition: _regrouping && !vertical
                         ? PrismTransition.identity
                         : null,
                   ),
               axis: widget.axis,
+              regrouping: _regrouping,
             ),
             PrismToolbarItem(:final child, :final width) => SizedBox(
               key: entry.key,
@@ -323,11 +326,18 @@ class _PrismToolbarState extends State<PrismToolbar>
               (PrismTheme.of(context).transition ??
                       const PrismTransitionStyle())
                   .merge(appearance.itemTransitionStyle);
+          if (entry is PrismToolbarGroup) {
+            final startScale = transition.materializeScale ?? .2;
+            group = Transform.scale(
+              scale: startScale + (1 - startScale) * presence,
+              child: _ToolbarGroupPresenceOwner(group: group, child: group),
+            );
+          }
           group = PrismPresence(
             progress: spring,
             contentBlur: transition.contentBlur ?? 4,
             materialize: !prismReducedMotionOf(context),
-            child: _ToolbarGroupPresenceOwner(group: group, child: group),
+            child: group,
           );
           group = Padding(
             padding: vertical
@@ -335,18 +345,19 @@ class _PrismToolbarState extends State<PrismToolbar>
                 : EdgeInsetsDirectional.only(start: gap),
             child: group,
           );
-          if (presence < 1) {
-            group = IgnorePointer(
+          children.add(
+            IgnorePointer(
+              key: entry.key ?? ValueKey<int>(i),
+              ignoring: presence < 1,
               child: Align(
-                alignment: AlignmentDirectional.centerStart,
+                alignment: vertical
+                    ? Alignment.topCenter
+                    : AlignmentDirectional.centerStart,
                 widthFactor: vertical ? 1 : presence,
                 heightFactor: vertical ? presence : 1,
                 child: group,
               ),
-            );
-          }
-          children.add(
-            KeyedSubtree(key: entry.key ?? ValueKey<int>(i), child: group),
+            ),
           );
         }
         return LayoutBuilder(
@@ -354,7 +365,8 @@ class _PrismToolbarState extends State<PrismToolbar>
             final bounded = vertical
                 ? constraints.hasBoundedHeight
                 : constraints.hasBoundedWidth;
-            if (children.length == 1 && children.single is! Spacer) {
+            if (children.length == 1 &&
+                content.singleOrNull is PrismToolbarItem) {
               return children.single;
             }
             final flexible = children.any((child) => child is Spacer);
@@ -397,25 +409,33 @@ class _PrismToolbarState extends State<PrismToolbar>
 }
 
 class _ToolbarCapsule extends StatefulWidget {
-  const new({super.key, required this.items, this.size, this.style, this.axis});
+  const new({
+    super.key,
+    required this.items,
+    this.size,
+    this.style,
+    this.axis,
+    this.regrouping = false,
+  });
   final List<PrismToolbarItem> items;
   final PrismToolbarSize? size;
   final PrismToolbarStyle? style;
-
   final Axis? axis;
+  final bool regrouping;
 
   @override
   State<_ToolbarCapsule> createState() => _PrismToolbarGroupState();
 }
 
 class _ToolbarEntry {
-  new(this.identity, this.item, this.presence) {
+  new(this.identity, this.item, this.presence, {required this.regrouping}) {
     key = item.key == identity ? identity : ObjectKey(this);
   }
   late final Key key;
   Key identity;
   PrismToolbarItem item;
   final RetargetablePrismSpring presence;
+  final bool regrouping;
   bool leaving = false;
 
   double width = 38;
@@ -503,7 +523,12 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
 
   _ToolbarEntry _entry(Key key, PrismToolbarItem item, double presence) {
     final spring = RetargetablePrismSpring(vsync: this)..value = presence;
-    final entry = _ToolbarEntry(key, item, spring);
+    final entry = _ToolbarEntry(
+      key,
+      item,
+      spring,
+      regrouping: widget.regrouping,
+    );
     spring.addStatusListener((status) {
       if (!mounted) return;
       if (entry.leaving && status.isDismissed) {
@@ -608,7 +633,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
     for (var index = 0; index < _entries.length; index++) {
       final entry = _entries[index];
       if (!identical(byKey[entry.identity], entry)) continue;
-      if (immediate) {
+      if (immediate || widget.regrouping) {
         entry.presence.dispose();
         continue;
       }
@@ -686,6 +711,9 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
         final badged = _entries.any((entry) => entry.item.badge != null);
         var position = 0;
         for (final entry in _entries) {
+          final itemAnchor = vertical && entry.regrouping && !entry.leaving
+              ? Alignment.bottomCenter
+              : anchor;
           final double left;
           final double right;
           if (entry.leaving) {
@@ -710,7 +738,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
                 appearance,
                 vertical,
                 contentBlur,
-                anchor,
+                itemAnchor,
                 inset,
               ),
             );
@@ -728,7 +756,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
               appearance,
               vertical,
               contentBlur,
-              anchor,
+              itemAnchor,
             ),
           );
         }

@@ -84,3 +84,23 @@ the reference simulator. Copy app Documents/extracted and Documents/specs into
 a raw directory as layers and specs. Run python3 research/probes/extract_chrome_spec.py
 RAW_DIRECTORY from the repository root to regenerate the compact JSON. Raw
 captures stay local; private introspection is confined to this development tool.
+
+## Toolbar regrouping on iPhone Duo
+
+Sampled UIKit navigation chrome presentation frames on the iPhone Duo cover
+display (466 × 678 points at 3×, iOS 27.1 build 24A94232, dark appearance).
+The SwiftUI probe inserted and removed a fixed `ToolbarSpacer` between two
+persistent symbol actions, with and without `withAnimation`. A UIKit control
+run used the same two `UIBarButtonItem` instances and `fixedSpace()` with
+`setRightBarButtonItems(_:animated:)`.
+
+- On the rail, animated splits contract the first 48 × 100 capsule to 48 × 48.
+  The second grows from roughly 10 × 10 in the previous action's area and
+  settles into a 48 × 48 capsule 60 points from the first. The trace showed
+  at most one ellipsis glyph. On rejoin, the second capsule disappears and
+  the first grows along the rail as the action returns. Without explicit
+  animation, both layouts update in a single step.
+- With SwiftUI horizontal bars forced on the same cover display, the same
+  split and rejoin reached their final frames on the first visible update,
+  even with `withAnimation`. Inserting a new action with its own capsule
+  still animated in both axes.

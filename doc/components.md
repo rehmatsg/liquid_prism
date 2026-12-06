@@ -946,11 +946,12 @@ Items may come and go: an item added to `items` materializes in while the
 capsule widens, and a removed one leaves the same way. Items are matched by
 `key`, else by `label`. An empty list materializes the whole capsule away and
 draws nothing, so a list whose items all depend on state is fine. In an action-only
-toolbar, regrouping the same ordered actions between capsules keeps them fully
-present and interactive;
-it does not replay item entry/exit transitions. Use keys or distinct labels to
-identify actions. Toolbars containing custom content or spacers retain their
-normal transition behavior.
+toolbar, regrouping the same ordered actions updates horizontal bars at once.
+On the vertical rail, a new capsule materializes around its action and a
+rejoining capsule grows as the action enters. Only one copy of each action is
+drawn. Use keys or distinct labels to identify actions. Toolbars containing
+spacers or unidentified custom content use the regular insertion and removal
+transitions.
 `PrismToolbarStyle.itemTransition: PrismTransition.identity` swaps at once, as
 Reduce Motion does; `itemTransitionStyle` sets the springs.
 
