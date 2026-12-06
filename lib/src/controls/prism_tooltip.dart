@@ -19,6 +19,7 @@ class PrismTooltip extends StatefulWidget {
     required String this.message,
     required this.child,
     this.enabled = true,
+    this.useRootOverlay = false,
     this.style,
   }) : richMessage = null;
 
@@ -29,6 +30,7 @@ class PrismTooltip extends StatefulWidget {
     required this.child,
     this.message,
     this.enabled = true,
+    this.useRootOverlay = false,
     this.style,
   });
 
@@ -43,6 +45,9 @@ class PrismTooltip extends StatefulWidget {
 
   /// Whether a hold or hover shows the bubble.
   final bool enabled;
+
+  /// Whether the bubble shows in the root overlay, above chrome in nested ones.
+  final bool useRootOverlay;
 
   /// Visual and timing overrides merged over the tooltip theme.
   final PrismTooltipStyle? style;
@@ -146,7 +151,10 @@ class PrismTooltipState extends State<PrismTooltip> {
     final appearance = _appearance.resolve(PrismColorResolver.of(context));
     final colors = PrismTheme.colorsOf(context);
     final target = context.findRenderObject();
-    final overlay = Overlay.of(overlayContext).context.findRenderObject();
+    final overlay = Overlay.of(
+      overlayContext,
+      rootOverlay: widget.useRootOverlay,
+    ).context.findRenderObject();
     if (target is! RenderBox || overlay is! RenderBox || !target.attached) {
       return const SizedBox.shrink();
     }
@@ -217,6 +225,9 @@ class PrismTooltipState extends State<PrismTooltip> {
     child: OverlayPortal(
       controller: _portal,
       overlayChildBuilder: _bubble,
+      overlayLocation: widget.useRootOverlay
+          ? OverlayChildLocation.rootOverlay
+          : OverlayChildLocation.nearestOverlay,
       child: MouseRegion(
         onEnter: (_) => _hover(true),
         onExit: (_) => _hover(false),

@@ -440,4 +440,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getRect(find.text('Below the island')).top, greaterThan(100));
   });
+
+  testWidgets('useRootOverlay lifts the bubble out of a nested overlay', (
+    tester,
+  ) async {
+    for (final root in [false, true]) {
+      final key = GlobalKey<PrismTooltipState>();
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: Stack(
+            children: [
+              Positioned(
+                left: 100,
+                top: 200,
+                width: 300,
+                height: 300,
+                child: Overlay(
+                  key: ValueKey(root),
+                  initialEntries: [
+                    OverlayEntry(
+                      builder: (_) => Center(
+                        child: PrismTooltip(
+                          key: key,
+                          message: 'Lifted',
+                          useRootOverlay: root,
+                          child: const SizedBox(width: 40, height: 40),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Positioned.fill(
+                child: ColoredBox(color: Color(0x80000000)),
+              ),
+            ],
+          ),
+        ),
+      );
+      key.currentState!.show(temporary: false);
+      await tester.pumpAndSettle();
+      final nested = tester.renderObject(find.byType(Overlay).last);
+      var inNested = false;
+      for (
+        RenderObject? node = tester.renderObject(find.text('Lifted'));
+        node != null;
+        node = node.parent
+      ) {
+        inNested |= node == nested;
+      }
+      expect(inNested, !root);
+      final bubble = tester.getRect(find.text('Lifted'));
+      final target = tester.getRect(find.byType(SizedBox).last);
+      expect((bubble.center.dx - target.center.dx).abs(), lessThan(1));
+      expect(bubble.bottom, lessThan(target.top));
+    }
+  });
 }

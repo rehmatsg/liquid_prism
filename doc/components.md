@@ -1178,6 +1178,9 @@ receives its own tap when the finger lifts. Use `PrismTooltip.rich` for custom
 content, and a `GlobalKey<PrismTooltipState>` to call `show` and `hide`
 yourself.
 
+Set `useRootOverlay` to show the bubble in the root overlay, above a tab bar
+or toolbar hosted in an outer one.
+
 ## Platform and fold state
 
 `PrismPlatform` reports what the host device says about itself. Values arrive
