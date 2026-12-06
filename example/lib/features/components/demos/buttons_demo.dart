@@ -17,6 +17,7 @@ class ButtonsDemo extends StatefulWidget {
 class _ButtonsDemoState extends State<ButtonsDemo> {
   var _taps = 0;
   var _favorite = false;
+  var _bold = false;
   var _prominent = true;
   PrismControlSize _size = PrismControlSize.regular;
   PrismLabelPlacement _placement = PrismLabelPlacement.leading;
@@ -105,6 +106,15 @@ class _ButtonsDemoState extends State<ButtonsDemo> {
               label: 'Compose',
               icon: const Icon(CupertinoIcons.square_pencil),
               onPressed: () {},
+            ),
+          ),
+          VariantRow(
+            label: 'Toggle',
+            child: PrismButton.toggle(
+              label: 'Bold',
+              icon: const Icon(CupertinoIcons.bold),
+              selected: _bold,
+              onChanged: (value) => setState(() => _bold = value),
             ),
           ),
           VariantRow(

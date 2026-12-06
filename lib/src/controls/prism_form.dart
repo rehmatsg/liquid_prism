@@ -264,7 +264,7 @@ class PrismSliverFormSection extends StatelessWidget {
   }
 }
 
-/// A form row with an optional leading widget, label and trailing content.
+/// A form row; without [child] it is one accessibility element.
 class PrismFormRow extends StatelessWidget {
   /// Creates a row; [child] fills the space after the label.
   const new({
@@ -381,15 +381,17 @@ class PrismFormRow extends StatelessWidget {
     );
     final scoped = PrismFormScope(style: appearance, inRow: true, child: row);
     final tap = onTap;
-    if (tap == null) return scoped;
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: tap,
-        child: scoped,
-      ),
-    );
+    final element = tap == null
+        ? scoped
+        : Semantics(
+            button: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: tap,
+              child: scoped,
+            ),
+          );
+    return child == null ? MergeSemantics(child: element) : element;
   }
 }
 

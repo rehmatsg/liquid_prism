@@ -50,6 +50,8 @@ class PrismButton extends StatefulWidget {
          'Child and trailingIcon are mutually exclusive.',
        ),
        _iconOnly = false,
+       _toggle = false,
+       onChanged = null,
        menu = null,
        onMenuSelected = null;
 
@@ -76,6 +78,8 @@ class PrismButton extends StatefulWidget {
   }) : child = null,
        trailingIcon = null,
        _iconOnly = true,
+       _toggle = false,
+       onChanged = null,
        menu = null,
        onMenuSelected = null;
 
@@ -109,10 +113,50 @@ class PrismButton extends StatefulWidget {
          'Child and trailingIcon are mutually exclusive.',
        ),
        _iconOnly = false,
+       _toggle = false,
+       onChanged = null,
        onPressed = null,
        onLongPress = null,
        autoLoading = false,
        onMenuSelected = onSelected;
+
+  /// Creates an on/off button: regular glass when off, prominent when on.
+  const new toggle({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+    required this.label,
+    this.child,
+    this.icon,
+    this.trailingIcon,
+    this.enabled = true,
+    this.onLongPress,
+    this.isLoading = false,
+    this.destructive = false,
+    this.semanticLabel,
+    this.size,
+    this.style,
+    this.focusNode,
+    this.autofocus = false,
+    this.onFocusChange,
+    this.mouseCursor,
+  }) : assert(
+         child == null || icon == null,
+         'Child and icon are mutually exclusive.',
+       ),
+       assert(
+         child == null || trailingIcon == null,
+         'Child and trailingIcon are mutually exclusive.',
+       ),
+       variant = selected
+           ? PrismButtonVariant.prominent
+           : PrismButtonVariant.regular,
+       _iconOnly = false,
+       _toggle = true,
+       onPressed = null,
+       autoLoading = false,
+       menu = null,
+       onMenuSelected = null;
 
   /// Action callback; null disables activation unless a menu is supplied.
   final FutureOr<void> Function()? onPressed;
@@ -156,8 +200,11 @@ class PrismButton extends StatefulWidget {
   /// Visual overrides merged over the component theme.
   final PrismButtonStyle? style;
 
-  /// Whether accessibility reports this button as selected.
+  /// Whether accessibility reports this button as selected, or a toggle is on.
   final bool selected;
+
+  /// Proposes the opposite of [selected] for a toggle button; null disables it.
+  final ValueChanged<bool>? onChanged;
 
   /// Borrowed focus node; the caller retains ownership.
   final FocusNode? focusNode;
@@ -177,6 +224,7 @@ class PrismButton extends StatefulWidget {
   /// Callback with the native menu result after dismissal.
   final ValueChanged<Object?>? onMenuSelected;
   final bool _iconOnly;
+  final bool _toggle;
 
   @override
   State<PrismButton> createState() => _PrismButtonState();
@@ -217,6 +265,7 @@ class _PrismButtonState extends State<PrismButton> {
   static void _ignore() {}
 
   void _activate() {
+    if (widget.onChanged case final toggle?) return toggle(!widget.selected);
     final result = widget.onPressed!();
     if (!widget.autoLoading || result is! Future<void>) return;
     setState(() => _pending++);
@@ -244,7 +293,8 @@ class _PrismButtonState extends State<PrismButton> {
     );
     final menu = widget.menu;
     final enabled =
-        widget.enabled && (menu != null || widget.onPressed != null);
+        widget.enabled &&
+        (menu != null || widget.onPressed != null || widget.onChanged != null);
     final loading = _loading;
     VoidCallback? action(VoidCallback activate) =>
         !enabled ? null : (loading ? _ignore : activate);
@@ -323,6 +373,7 @@ class _PrismButtonState extends State<PrismButton> {
       label: widget.semanticLabel ?? widget.label,
       motion: appearance.motion,
       selected: widget.selected,
+      toggled: widget._toggle ? widget.selected : null,
       onPressed: onPressed,
       onLongPress: longPress,
       focusNode: widget.focusNode,

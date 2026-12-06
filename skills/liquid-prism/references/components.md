@@ -29,7 +29,8 @@ raw `leading`/`trailing` widgets retain their own styling. Custom toolbar conten
 does not automatically become an individual glass button; grouping can supply a
 shared capsule. Use `PrismToolbar.group(items: ...)` for a standalone capsule
 and `PrismToolbarGroup(items: ...)` as typed toolbar content. Each button requires
-`label`, including icon, menu and custom-child buttons.
+`label`, including icon, menu and custom-child buttons. Use
+`PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.
 
 Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups.
 Do not recreate the native popup in Flutter or add another gesture detector
@@ -71,7 +72,10 @@ rows lazily and matches the section's margins, corners, separators, header and
 footer. Fill both with `PrismFormRow`, `PrismTextFormField` or a
 `PrismTextField`, which drops its glass inside a section, and style them through
 `PrismFormStyle` or the theme's `form`. `Form.validate` only reaches fields that
-are built, so keep fields to check in a `PrismFormSection`.
+are built, so keep fields to check in a `PrismFormSection`. Show a labelled
+switch as `PrismFormRow(label: Text(...), trailing: PrismSwitch(...))`; a row
+without `child` is one accessibility element, so leave the switch's `label`
+unset there.
 
 ## Titles and motion
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `PrismButton.toggle(selected:, onChanged:)`, an on/off glass button: regular glass while off and prominent while on, as a native glass toggle button. It reports a toggled state to accessibility, not selection. `PrismPressable` gains `toggled` for custom toggles.
+- A `PrismFormRow` without a `child` is now one accessibility element, as a native list row: VoiceOver reads the label together with the trailing control's state and action, for example "Wi-Fi, switch, on", where it used to read the label and an unnamed switch separately. **Behavior change:** if such a row's trailing `PrismSwitch` also sets `label` to the same text, remove it, or the name is read twice. A row with several controls should put them in `child`, which keeps one element per control.
 - Stop the scroll-edge blur sampling a vertically mirrored backdrop on Android devices that use Impeller's OpenGL ES backend.
 - Glass and native menus now follow the app theme's brightness: `PrismTheme.brightnessOf` resolves the nearest `PrismTheme` brightness, then the `CupertinoTheme` or `MaterialApp` theme, then the platform. A `MaterialApp(themeMode: ThemeMode.light)` on a dark-mode phone gets light glass, and a `CupertinoApp` without a brightness no longer opens light menus over dark glass.
 - `PrismTheme` is now an inherited theme, so `showDialog` and routes built with `InheritedTheme.capture` keep the brightness, tint and styles of the subtree that opened them.
