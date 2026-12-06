@@ -89,3 +89,8 @@ All `LiquidMenu*` types and unprefixed menu enums are now `Prism*`:
 - Menu elements, icons, anchors and events, and `PrismToolbarItem`, `PrismToolbarGroup` and `PrismToolbarSpacer`, now compare by value as well. All `PrismMenuDivider` instances are equal, and comparing a `PrismMenuImage` compares its bytes.
 - `PrismTheme` notifies dependents only when its merged data changes by value. In 0.x it notified on every rebuild of the theme widget.
 - `merge` keeps a nested style `null` when neither side sets it. In 0.x `LiquidPrismTheme.of(context).button`, `.tabBar`, `.lens` and the other component styles were always non-null after a merge; read them with `?.` or `??` now.
+
+## Later 1.x behaviour changes
+
+- **Opaque `PrismScaffold`** (Unreleased): a scaffold without a `backgroundColor` now paints `PrismColors.systemBackground` and its scroll edges fade toward it. To keep a page transparent, for example over a wallpaper, pass `backgroundColor: const Color(0x00000000)` or set `PrismScaffoldStyle(backgroundColor: Color(0x00000000))` in the theme's `scaffold`.
+- **Status bar style** (Unreleased): the outermost scaffold sets the status bar style from `PrismTheme.brightnessOf`. If the app sets it itself, add `PrismScaffoldStyle(setsSystemOverlayStyle: false)`, or pass the style it wants as `systemOverlayStyle`.

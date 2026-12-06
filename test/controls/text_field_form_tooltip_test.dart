@@ -267,6 +267,36 @@ void main() {
     expect(row.height, greaterThan(52));
   });
 
+  testWidgets('row parts are 12 points apart with or without a child', (
+    tester,
+  ) async {
+    const fill = SizedBox(width: double.infinity, height: 20);
+    const part = SizedBox(width: 30, height: 20);
+    await tester.pumpWidget(
+      _app(
+        const PrismFormSection(
+          children: [
+            PrismFormRow(
+              leading: SizedBox(key: ValueKey('icon'), width: 30, height: 20),
+              label: SizedBox(key: ValueKey('label'), child: fill),
+              trailing: SizedBox(key: ValueKey('switch'), child: part),
+            ),
+            PrismFormRow(
+              label: SizedBox(key: ValueKey('name'), child: part),
+              trailing: SizedBox(key: ValueKey('chevron'), child: part),
+              child: SizedBox(key: ValueKey('value'), child: fill),
+            ),
+          ],
+        ),
+      ),
+    );
+    Rect rect(String key) => tester.getRect(find.byKey(ValueKey(key)));
+    expect(rect('label').left - rect('icon').right, 12);
+    expect(rect('switch').left - rect('label').right, 12);
+    expect(rect('value').left - rect('name').right, 12);
+    expect(rect('chevron').left - rect('value').right, 12);
+  });
+
   testWidgets('a text form field validates, saves and resets', (tester) async {
     final form = GlobalKey<FormState>();
     String? saved;

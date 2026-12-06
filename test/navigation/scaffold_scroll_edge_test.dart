@@ -734,14 +734,14 @@ void main() {
     expect(find.byType(PrismScrollEdge), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('without a background the effect blurs only', (tester) async {
+  testWidgets('a transparent background blurs only', (tester) async {
     phone(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       app(
         controller: controller,
-        background: null,
+        background: const Color(0x00000000),
         leading: const SizedBox(width: 44, height: 44),
       ),
     );

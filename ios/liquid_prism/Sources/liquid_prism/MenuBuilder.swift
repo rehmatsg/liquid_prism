@@ -16,6 +16,7 @@ public enum MenuBuilder {
       children: elements(from: spec.children, onAction: onAction)
     )
     if #available(iOS 16.0, *) {
+      menu.subtitle = spec.subtitle
       menu.preferredElementSize = spec.preferredElementSize.uiKit
     }
     return menu
@@ -62,7 +63,7 @@ public enum MenuBuilder {
     if #available(iOS 16.0, *), spec.keepsMenuPresented {
       attributes.insert(.keepsMenuPresented)
     }
-    return UIAction(
+    let action = UIAction(
       title: spec.title,
       image: spec.image?.resolved,
       identifier: UIAction.Identifier(rawValue: spec.id),
@@ -72,6 +73,8 @@ public enum MenuBuilder {
     ) { _ in
       MainActor.assumeIsolated { onAction(spec.id) }
     }
+    if #available(iOS 16.0, *) { action.subtitle = spec.subtitle }
+    return action
   }
 
   static func submenu(
@@ -102,7 +105,7 @@ public enum MenuBuilder {
     _ spec: MenuDeferred,
     onAction: @escaping @MainActor (String) -> Void
   ) -> UIMenuElement {
-    UIDeferredMenuElement.uncached { completion in
+    let element = UIDeferredMenuElement.uncached { completion in
       Task { @MainActor in
         do {
           completion(elements(from: try await spec.provider(), onAction: onAction))
@@ -111,6 +114,8 @@ public enum MenuBuilder {
         }
       }
     }
+    if #available(iOS 16.0, *) { element.subtitle = spec.subtitle }
+    return element
   }
 }
 

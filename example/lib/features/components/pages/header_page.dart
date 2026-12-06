@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
-import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/symbol_tile.dart';
 
 /// A page demonstrating custom headers and sticky tabs.
@@ -20,7 +19,7 @@ class _HeaderPageState extends State<HeaderPage> {
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
     return PrismScaffold(
-      backgroundColor: colors.groupedBackground,
+      backgroundColor: colors.systemGroupedBackground,
       title: const Text('Glass Surfaces'),
       subtitle: const Text('Component'),
       toolbar: [
@@ -95,7 +94,7 @@ class _HeaderPageState extends State<HeaderPage> {
         SliverPersistentHeader(
           pinned: true,
           delegate: _StickyTabs(
-            background: colors.groupedBackground,
+            background: colors.systemGroupedBackground,
             child: PrismSegmentedControl<int>(
               key: const ValueKey('header-tabs'),
               selectedValue: _tab,

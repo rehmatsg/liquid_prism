@@ -65,13 +65,36 @@ This agrees with the regular-glass measurement in
 which found that the native filter inputs "did not change with backdrop
 content".
 
+## Lossless confirmation
+
+Repeated the same day from lossless `simctl io screenshot` captures (the probe
+in `step` mode holding one grey level per launch, 17 levels, both
+appearances), sampling a 6 px square in the flat interior of the two-item
+toolbar group and beside the single bar button's glyph.
+
+| Sample | Light body | Dark body |
+| --- | --- | --- |
+| Flat interior of a group | `134.1 + 0.472 B` (133 at 0, 253 at 255) | `31.6 + 1.001 B - 0.00157 B²` (32 at 0, 185 at 255) |
+| Beside a bar button glyph | `131.5 + 0.466 B` (130 at 0, 249 at 255) | `31.2 + 0.985 B - 0.00155 B²` (31 at 0, 182 at 255) |
+
+- The video table above was sampled beside a glyph and reads up to one level
+  low. Native glass is about 3 levels brighter in the flat interior of a group
+  than beside a glyph, in light appearance.
+- Liquid Prism's flat interior, fitted on macOS Impeller Metal as
+  `134.0 + 0.473 B` in light and `32.1 + 0.967 B - 0.00144 B²` in dark, is
+  within 1.6 levels of the lossless light interior at every level (mean 0.03)
+  and within 2.1 levels in dark (mean 1.0). The 4-level light gap reported
+  from the video comparison came from comparing Prism's interior with the
+  native beside-glyph sample; no calibration change is needed for uniform grey
+  backdrops.
+
 ## Not measured
 
 - A physical device with this probe (the build is unsigned).
 - Coloured backdrops, backdrops that are part light and part dark under one
   bar, and moving content.
 - Clear glass, and glass on iOS 26.
-- How closely Liquid Prism's regular glass follows the table above.
+- Liquid Prism against coloured, split or moving backdrops.
 
 ## Rerun
 

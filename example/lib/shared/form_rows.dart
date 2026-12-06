@@ -15,7 +15,7 @@ class SwitchRow extends StatelessWidget {
     this.leading,
   });
 
-  /// The row title, also the switch's accessible name.
+  /// The row title, read with the switch as one element.
   final String label;
 
   /// Whether the switch is on.
@@ -31,7 +31,7 @@ class SwitchRow extends StatelessWidget {
   Widget build(BuildContext context) => PrismFormRow(
     leading: leading,
     label: Text(label),
-    trailing: PrismSwitch(label: label, value: value, onChanged: onChanged),
+    trailing: PrismSwitch(value: value, onChanged: onChanged),
   );
 }
 
