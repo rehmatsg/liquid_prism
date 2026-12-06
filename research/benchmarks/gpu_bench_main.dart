@@ -64,6 +64,8 @@ final _scenarios = <_Scenario>[
     _Scenario('shapes-new${dark ? '' : '-light'}', dark, _newShapes),
   for (final dark in [true, false])
     _Scenario('concentric${dark ? '' : '-light'}', dark, _concentric),
+  for (final dark in [true, false])
+    _Scenario('union${dark ? '' : '-light'}', dark, _unions),
   _Scenario('buttons8', true, () => _grid(8, 104, 48)),
   // Content painted between surfaces: each needs its own fill capture.
   _Scenario('split8', true, () => _grid(8, 104, 48, split: true)),
@@ -537,6 +539,69 @@ Widget _concentric() => SafeArea(
                 ),
               ),
             ),
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+
+Widget _unionRow({required bool joined, double spacing = 8}) => PrismGroup(
+  spacing: spacing,
+  child: Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 40,
+    children: [
+      for (var i = 0; i < 2; i++)
+        joined
+            ? PrismUnion(id: 'pair', child: _shaped(PrismShape.capsule, 96, 48))
+            : _shaped(PrismShape.capsule, 96, 48),
+    ],
+  ),
+);
+
+/// Unions in a group: far-apart capsules, icon buttons, and a merging neighbour.
+Widget _unions() => SafeArea(
+  child: Padding(
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 20,
+      children: [
+        _unionRow(joined: false),
+        _unionRow(joined: true),
+        _unionRow(joined: true, spacing: 0),
+        PrismGroup(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 24,
+            children: [
+              for (final icon in [
+                CupertinoIcons.bold,
+                CupertinoIcons.italic,
+                CupertinoIcons.underline,
+              ])
+                PrismUnion(
+                  id: 'format',
+                  child: PrismButton.icon(
+                    label: 'Format',
+                    icon: Icon(icon),
+                    onPressed: () {},
+                  ),
+                ),
+            ],
+          ),
+        ),
+        PrismGroup(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              PrismUnion(id: 'a', child: _shaped(PrismShape.capsule, 72, 48)),
+              const SizedBox(width: 36),
+              PrismUnion(id: 'a', child: _shaped(PrismShape.capsule, 72, 48)),
+              _shaped(PrismShape.circle, 48, 48),
+            ],
           ),
         ),
       ],
