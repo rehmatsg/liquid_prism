@@ -252,7 +252,7 @@ separate scopes, native timings and input guarantees.
 | `PrismNavigationBarStyle.titleStyle` | Compact 17-point semibold, or 15 with a subtitle. A single title promoted on the Duo rail uses 28-point bold, or 22 with a subtitle. |
 | `PrismNavigationBarStyle.largeTitleStyle` | 34-point bold horizontally. 28 on the Duo rail, or 22 with a subtitle. |
 | `titleAlignment` / `largeTitleAlignment` | Centered inline / leading expanded; automatic follows those defaults |
-| `gutter` / `controlGap` | 16 / 12 |
+| `gutter` / `controlGap` | 16 (measured large-title inset) / 12; `gutter` insets the titles only, controls keep the measured 16-point edge |
 | `contentSpacing` | 12 below a standard bar, 0 below a bare Duo title row, 16 below a Duo accessory or in other rail/sidebar layouts |
 | `minimizationBehavior` | `automatic` reveals titled rail bars on reversal and pins horizontal bars. Also accepts `never`, `onScrollDown`, `onScrollUp`. |
 | `minimizationRestoration` | Automatic restores on reversal. Pair `atScrollEdge` with explicit `onScrollDown` for edge restoration. |

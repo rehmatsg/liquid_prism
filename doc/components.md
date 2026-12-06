@@ -1441,8 +1441,11 @@ when the widget builds, so a locale change updates them.
 `PrismNavigationBarStyle.titleAlignment` supports automatic, leading, center and
 trailing alignment. `controlRowHeight` sets the minimum row height (44 by default),
 `contentPadding` adds directional insets inside the safe area, and
-`largeTitleExtent` replaces the typography-measured expanded row height. These
-fields apply to both scaffold and sliver app bars.
+`largeTitleExtent` replaces the typography-measured expanded row height.
+`gutter` sets how far the inline and large titles stay from the bar's edges,
+for example to line them up with page content; controls keep the measured
+16-point edge, so move them with `contentPadding`. These fields apply to both
+scaffold and sliver app bars.
 
 Centered scaffold titles use the content area's center, shifting only as far as
 needed to fit between the visible controls. A window's corner status-bar region
