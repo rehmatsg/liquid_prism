@@ -1510,6 +1510,14 @@ Centered scaffold titles use the content area's center, shifting only as far as
 needed to fit between the visible controls. A window's corner status-bar region
 still bounds top-row controls, but does not move a sheet title below that region.
 
+Pass `titleMenu: PrismMenu(...)` and `onTitleMenuSelected` to `PrismScaffold`
+or `PrismSliverAppBar` for SwiftUI's `toolbarTitleMenu`. The inline title gains
+the native indicator, a chevron in a filled circle 8 points after the text, and
+opens the menu on tap. Title and indicator are centred, aligned and truncated
+as one unit, and VoiceOver reads the title as a heading button. As natively,
+the large title shows no indicator and does not open the menu. A `PrismTitle`
+or principal toolbar title keeps its own content and ignores `titleMenu`.
+
 `PrismScaffoldStyle`, through scaffold `style` or theme `scaffold`, controls
 `tabBarMargin`, `tabBarAlignment`, `tabBarMaxWidth`, `bottomBarMargin`,
 `bottomBarAlignment` and `bottomBarMaxWidth`. Margins replace the corresponding

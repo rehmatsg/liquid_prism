@@ -44,6 +44,7 @@
 - Add `primaryAction` to `PrismButton.menu` and `PrismToolbarItem.menu`: a tap runs it and a long press opens the menu, like SwiftUI's `Menu(primaryAction:)`. VoiceOver and TalkBack get the tap action plus a "Show menu" custom action. Without `primaryAction`, nothing changes.
 - Add `PrismLocalizations.showMenuActionLabel` ("Show menu") and `PrismMenuRegion.builder(trigger:)`. A builder region whose control opens the menu on long press can pass `trigger: PrismMenuTrigger.longPress` to add the "Show menu" custom action to that control.
 - A `PrismMenuRegion` with a long-press trigger now also offers a "Show menu" custom accessibility action, so VoiceOver users can find its menu in the actions rotor. Its long-press action is unchanged.
+- Add `titleMenu` and `onTitleMenuSelected` to `PrismScaffold` and `PrismSliverAppBar`, like SwiftUI's `toolbarTitleMenu`. The inline title shows the native indicator (a chevron in a filled circle) and opens the menu on tap; VoiceOver reads it as a heading button. The large title stays a plain heading without the indicator.
 
 ## 1.3.0
 
