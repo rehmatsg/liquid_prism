@@ -142,8 +142,10 @@ class SettingsPage extends StatelessWidget {
             PrismFormSection(
               header: const Text('Display'),
               footer: const Text(
-                'Previews the app with Reduce Transparency: glass turns into '
-                'opaque fills and bars get an opaque background.',
+                'Previews the app with Reduce Transparency, where glass turns '
+                'into opaque fills and bars get an opaque background, and '
+                'with Increase Contrast, where glass is more opaque and blue '
+                'and green darken in light appearance and lighten in dark.',
               ),
               children: [
                 SwitchRow(
@@ -154,6 +156,15 @@ class SettingsPage extends StatelessWidget {
                   label: 'Reduce Transparency',
                   value: settings.reduceTransparency,
                   onChanged: (value) => settings.reduceTransparency = value,
+                ),
+                SwitchRow(
+                  leading: SymbolTile(
+                    CupertinoIcons.circle_lefthalf_fill,
+                    color: colors.cyan,
+                  ),
+                  label: 'Increase Contrast',
+                  value: settings.increaseContrast,
+                  onChanged: (value) => settings.increaseContrast = value,
                 ),
               ],
             ),
