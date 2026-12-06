@@ -54,6 +54,7 @@ glyph. Each button requires
 `label`, including icon, menu and custom-child buttons. Use
 `PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.
 
+
 should stand alone without glass, instead of custom content. Each button requires
 `label`, including icon, menu and custom-child buttons. Use
 `PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.
@@ -68,11 +69,21 @@ Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups. Add
 Do not recreate the native popup in Flutter or add another gesture detector
 around a menu trigger, button, tab bar or control.
 
+`PrismColorWell(color:, onChanged:, onChangeEnd:)` presents the native iOS
+color picker; `onChanged` streams selections and `onChangeEnd` gets the final
+color on dismissal. Off iOS there is no picker: pass `fallback` to open the
+app's own, otherwise the tap does nothing. Do not build a Flutter picker for
+iOS.
+
 Values remain parent-owned. Handle proposals in callbacks and rebuild with the
 accepted value; external updates and rejected changes are valid. Null callbacks
 disable actions. Buttons support `isLoading` and `autoLoading`; app-wide async
 exclusivity remains app-owned. Preserve borrowed
 controllers/focus nodes and dispose only those the app owns.
+
+Prism's own spoken strings (back, close, search placeholder, clear, cancel,
+overflow, sidebar toggles, refresh announcement, dot badge, color well
+value) come from
 
 `PrismSearchField(scopes: PrismSearchScopes<T>(...))` shows a glass segmented
 scope bar under the field while search is active; give the type argument so the

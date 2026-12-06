@@ -22,7 +22,7 @@ choosing and using the package.
 | Verify behavior | [Testing](testing.md) |
 | Build, install or package | [Delivery](release.md) |
 | Diagnose an issue | [Troubleshooting](troubleshooting.md) |
-| Change popup behavior | [Native menus](../native_menus.md), `lib/src/menu/`, `ios/liquid_prism/Sources/liquid_prism/` |
+| Change popup behavior | [Native menus](../native_menus.md), `lib/src/menu/`, `lib/src/controls/color_picker_bridge.dart`, `ios/liquid_prism/Sources/liquid_prism/` |
 
 Use current source and tests as authority for API signatures. Specs distinguish
 captured native values from fitted rendering behavior. Historical research can

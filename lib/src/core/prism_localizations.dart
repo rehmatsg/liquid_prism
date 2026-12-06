@@ -1,3 +1,5 @@
+import 'dart:ui' show ColorSpace;
+
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoLocalizations;
 import 'package:flutter/widgets.dart';
 
@@ -57,6 +59,19 @@ abstract class PrismLocalizations {
 
   /// Accessible value of a dot badge.
   String get newActivityBadgeLabel;
+
+  /// Accessible value of a color well: its sRGB hex code and any opacity.
+  String colorWellValue(Color color) {
+    final srgb = color.withValues(colorSpace: ColorSpace.sRGB);
+    String hex(double channel) => (channel.clamp(0, 1) * 255)
+        .round()
+        .toRadixString(16)
+        .padLeft(2, '0')
+        .toUpperCase();
+    final code = '#${hex(srgb.r)}${hex(srgb.g)}${hex(srgb.b)}';
+    final opacity = (srgb.a.clamp(0, 1) * 100).round();
+    return opacity == 100 ? code : '$code, $opacity% opacity';
+  }
 }
 
 /// Prism strings from [cupertino] where Flutter has them, else US English.

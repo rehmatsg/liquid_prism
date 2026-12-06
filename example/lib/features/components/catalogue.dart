@@ -3,6 +3,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/features/components/demos/badges_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/buttons_demo.dart';
+import 'package:liquid_prism_example/features/components/demos/color_wells_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/custom_controls_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/forms_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/groups_demo.dart';
@@ -233,6 +234,15 @@ final catalogue = <ComponentEntry>[
       'PrismSegmentedSizing',
     ],
     builder: (context) => const SegmentedDemo(),
+  ),
+  ComponentEntry(
+    id: 'color-wells',
+    title: 'Color Wells',
+    summary: 'A swatch that opens the native color picker.',
+    icon: CupertinoIcons.paintbrush_fill,
+    group: ComponentGroup.controls,
+    symbols: ['PrismColorWell', 'PrismColorWellStyle'],
+    builder: (context) => const ColorWellsDemo(),
   ),
   ComponentEntry(
     id: 'haptics',

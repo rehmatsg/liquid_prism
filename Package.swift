@@ -21,7 +21,10 @@ let package = Package(
                 "SystemChromeObserver.swift",
                 "DeviceGlass.swift",
                 "SensorHousing.swift",
-                "GlassDisplayObserver.swift"
+                "GlassDisplayObserver.swift",
+                "WireDecoding.swift",
+                "ColorPickerRequest.swift",
+                "ColorPickerPresenter.swift"
             ],
             resources: [
                 .process("PrivacyInfo.xcprivacy")

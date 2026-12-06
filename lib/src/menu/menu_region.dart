@@ -102,16 +102,8 @@ class _PrismMenuRegionState extends State<PrismMenuRegion> {
   }
 
   PrismMenuAnchor _rectAnchor() {
-    final box = context.findRenderObject();
-    if (box is RenderBox && box.hasSize) {
-      return .rect(
-        Rect.fromPoints(
-          box.localToGlobal(.zero),
-          box.localToGlobal(box.size.bottomRight(.zero)),
-        ),
-      );
-    }
-    return .point(_lastPointer ?? .zero);
+    final bounds = globalBoundsOf(context);
+    return bounds == null ? .point(_lastPointer ?? .zero) : .rect(bounds);
   }
 
   @override

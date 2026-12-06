@@ -1592,6 +1592,39 @@ PrismScaffold(
 Rows scrolled out of view are disposed, so a `Form` only validates the fields
 on screen; keep long lists for settings and values, not for fields to check.
 
+## Color wells
+
+`PrismColorWell` shows a color inside a hue ring, as `UIColorWell` does, with a
+checkerboard under translucent colors. On iOS a tap presents the system
+`UIColorPickerViewController` through the plugin as a popover anchored to the
+well, which UIKit adapts in compact width. The picker is native UIKit; Prism
+does not draw one.
+
+```dart
+PrismColorWell(
+  color: accent,
+  title: 'Accent',
+  onChanged: (color) => setState(() => accent = color),
+  onChangeEnd: saveAccent,
+)
+```
+
+`onChanged` runs for every selection while the picker is up, including while
+the person drags; `onChangeEnd` runs once with the final color when the picker
+closes. Opening another well's picker ends the first one's session with its
+last color. Removing the well, or setting `onChanged` to null, closes its
+picker without further callbacks. `supportsAlpha: false` hides the opacity
+slider, and `title` heads the picker. The well is one button: its label is
+`label`, else `title`, and its value is the color's sRGB hex code with any
+opacity (`PrismLocalizations.colorWellValue`). Colors outside sRGB come back as
+`ColorSpace.extendedSRGB`.
+
+There is no native picker off iOS, so a tap there runs `fallback`, where an app
+can open a picker of its own and update `color`; with no `fallback` the tap does
+nothing. `fallback` also runs on iOS if the plugin cannot present, for example
+before the app has a window. Size the well, its ring and the gap inside it with
+`PrismColorWellStyle` through `style` or theme `colorWell`.
+
 ## Tooltips
 
 `PrismTooltip` shows a glass bubble after a hold, or a pointer hover, and
@@ -1709,6 +1742,9 @@ changes, native measurements and remaining gaps.
 ## Spoken labels and localization
 
 Prism speaks a few strings of its own: the back and close buttons, the search
+placeholder, the clear and cancel actions, the rail's overflow menu, the sidebar
+toggles, the refresh announcement, a dot badge and a color well's value. They come from
+
 placeholder, the clear and cancel actions, the search token Delete action, the
 rail's overflow menu, the sidebar
 

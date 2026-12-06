@@ -10,6 +10,8 @@ export 'src/controls/prism_button_style.dart'
         PrismButtonVariant,
         PrismControlSize,
         PrismLabelPlacement;
+export 'src/controls/prism_color_well.dart' show PrismColorWell;
+export 'src/controls/prism_color_well_style.dart' show PrismColorWellStyle;
 export 'src/controls/prism_form.dart'
     show
         PrismFormRow,
