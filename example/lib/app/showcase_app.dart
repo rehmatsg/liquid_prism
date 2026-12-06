@@ -77,6 +77,7 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
                 foregroundColor: colors.label,
                 glass: _settings.glass,
                 glassTint: _settings.glassTint,
+                reduceTransparency: _settings.reduceTransparency ? true : null,
                 tabBar: PrismTabBarStyle(
                   labelBehavior: _settings.labelBehavior,
                 ),

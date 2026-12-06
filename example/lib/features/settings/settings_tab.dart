@@ -140,6 +140,24 @@ class SettingsPage extends StatelessWidget {
               ],
             ),
             PrismFormSection(
+              header: const Text('Display'),
+              footer: const Text(
+                'Previews the app with Reduce Transparency: glass turns into '
+                'opaque fills and bars get an opaque background.',
+              ),
+              children: [
+                SwitchRow(
+                  leading: SymbolTile(
+                    CupertinoIcons.square_fill_on_square_fill,
+                    color: colors.indigo,
+                  ),
+                  label: 'Reduce Transparency',
+                  value: settings.reduceTransparency,
+                  onChanged: (value) => settings.reduceTransparency = value,
+                ),
+              ],
+            ),
+            PrismFormSection(
               header: const Text('About'),
               children: [
                 LinkRow(

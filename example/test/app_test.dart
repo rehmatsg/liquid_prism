@@ -70,12 +70,22 @@ void main() {
     );
     expect(MediaQuery.disableAnimationsOf(tester.element(tabs)), isTrue);
 
+    await tapVisible(
+      tester,
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is PrismSwitch && widget.label == 'Reduce Transparency',
+      ),
+    );
+    expect(PrismTheme.of(tester.element(tabs)).reduceTransparency, isTrue);
+
     await openTab(tester, 'Chats');
     expect(brightnessAt(tester, find.byType(ChatList)), Brightness.dark);
 
     app.settings.reset();
     await settle(tester);
     expect(app.settings.appearance, Appearance.system);
+    expect(app.settings.reduceTransparency, isFalse);
     expect(tester.takeException(), isNull);
   });
 
