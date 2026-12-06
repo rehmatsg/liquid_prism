@@ -216,7 +216,7 @@ class PrismSliverAppBar extends StatelessWidget {
     final rowSubtitleStyle = largeInRow ? largeSubtitleStyle : subtitleStyle;
     final rowHeight =
         navigation.controlRowHeight ??
-        (nativeDuoRow ? 58.0 : PrismScaffold.topBarHeight);
+        (nativeDuoRow ? 48.0 : PrismScaffold.topBarHeight);
     final titleLine =
         scaler.scale(rowTitleStyle.fontSize!) * (rowTitleStyle.height ?? 1.2);
     final subtitleLine = subtitle == null
@@ -245,7 +245,9 @@ class PrismSliverAppBar extends StatelessWidget {
         ? rowHeight
         : math.max(
             rowHeight,
-            titleLine + 8 + (nativeDuoRow ? subtitleLine : 0),
+            titleLine +
+                8 +
+                (nativeDuoRow ? subtitleLine - barFrameClearance : 0),
           );
     final barRow =
         math.max(
@@ -267,13 +269,13 @@ class PrismSliverAppBar extends StatelessWidget {
                       ? 0
                       : scaler.scale(largeSubtitleStyle.fontSize ?? 11) * 1.2 +
                             6.13);
-    final lead = expandedTitle == null || horizontalDuo ? 0.0 : largeTitleLead;
+    final lead = expandedTitle == null ? 0.0 : barFrameClearance;
     final clearance =
         navigation.contentSpacing ??
-        (nativeDuoRow
-            ? (accessoryHeight == 0 ? 0.0 : 16.0)
-            : lead > 0 && accessoryHeight == 0
-            ? lead
+        (accessoryHeight == 0 && (nativeDuoRow || lead > 0)
+            ? barFrameClearance
+            : nativeDuoRow
+            ? 16.0
             : PrismScaffold.topBarClearance);
     final minExtent = top + barRow + accessoryHeight + clearance;
     final maxExtent = expandedTitle == null
@@ -822,7 +824,7 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
           edgeFrame:
               bar.accessory == null &&
                   edgeStyle.variant == PrismScrollEdgeVariant.hard
-              ? 10
+              ? barFrameClearance
               : 0,
           edgeInset: topEdgeInset(
             _d.inlineTitle,
