@@ -77,6 +77,12 @@ class PrismUnion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PrismUnionScope(id: id, child: child);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<Object>('id', id));
+  }
 }
 
 @internal

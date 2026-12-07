@@ -108,6 +108,11 @@ PrismGroup(
   your own floating bar or control cluster in a `PrismGroup`.
 - An `Opacity`, filter or saveLayer clip between a member and its group takes
   the member out of it.
+- To draw separate glass as one shape whatever the gap between them (SwiftUI's
+  `glassEffectUnion`), wrap each in `PrismUnion(id: ...)` inside one
+  `PrismGroup`. The union spans the members' bounding box with the first
+  member's material and shape. It needs the group and one-radius regular or
+  clear glass.
 
 ## Enter and exit
 
