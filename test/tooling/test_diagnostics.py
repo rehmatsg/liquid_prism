@@ -16,6 +16,7 @@ NOT_DIAGNOSTICABLE = {
     'PrismMenus': 'stateless facade over the native menu channel',
     'PrismLocalizations': 'string table, not a value',
     'PrismDefaultLocalizations': 'string table, not a value',
+    'PrismLocalizationsDelegate': 'a LocalizationsDelegate, which prints its type',
     'PrismFadeCurve': 'a Curve, which describes itself by type',
     'PrismOSVersion': 'prints as its version number',
     'PrismSearchController': 'a TextEditingController, which has its own toString',
