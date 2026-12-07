@@ -408,6 +408,7 @@ final catalogue = <ComponentEntry>[
       'PrismMenuAction',
       'PrismSubmenu',
       'PrismMenuRegion',
+      'PrismBackButton',
       'prismMenus',
     ],
     builder: (context) => const MenusDemo(),

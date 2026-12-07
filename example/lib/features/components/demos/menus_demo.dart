@@ -124,7 +124,8 @@ class _MenusDemoState extends State<MenusDemo> {
         header: const Text('Triggers'),
         footer: const Text(
           'On iOS, UIKit presents the popup; elsewhere a Flutter menu '
-          'stands in. Customize the model, not the renderer.',
+          'stands in. Customize the model, not the renderer. Hold the back '
+          'button on an opened page to jump back through the pages.',
         ),
         children: [
           VariantRow(
@@ -152,6 +153,14 @@ class _MenusDemoState extends State<MenusDemo> {
                 _selected('New Idea');
               },
               onSelected: _selected,
+            ),
+          ),
+          VariantRow(
+            label: 'Back button',
+            child: PrismButton(
+              key: const ValueKey('menus-history'),
+              label: 'Open Pages',
+              onPressed: () => _HistoryPage.open(context, 1),
             ),
           ),
           VariantRow(
@@ -211,5 +220,40 @@ class _MenusDemoState extends State<MenusDemo> {
         ],
       ),
     ],
+  );
+}
+
+class _HistoryPage extends StatelessWidget {
+  const new({required this.depth});
+
+  final int depth;
+
+  static void open(BuildContext context, int depth) => Navigator.of(
+    context,
+  ).push<void>(CupertinoPageRoute(builder: (_) => _HistoryPage(depth: depth)));
+
+  @override
+  Widget build(BuildContext context) => PrismScaffold(
+    backgroundColor: PrismColors.of(context).systemGroupedBackground,
+    title: Text('Page $depth'),
+    historyTitle: 'Page $depth',
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PrismButton(
+            label: 'Go Deeper',
+            onPressed: () => open(context, depth + 1),
+          ),
+          const SizedBox(height: Space.l),
+          Text(
+            'Hold the back button to jump back.',
+            style: AppText.body.copyWith(
+              color: PrismColors.of(context).secondaryLabel,
+            ),
+          ),
+        ],
+      ),
+    ),
   );
 }

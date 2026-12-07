@@ -49,6 +49,7 @@ class DemoPage extends StatelessWidget {
     return PrismScaffold(
       backgroundColor: colors.systemGroupedBackground,
       title: Text(entry.title),
+      historyTitle: entry.title,
       toolbar: toolbar,
       body: PageScrollView(
         slivers: [
