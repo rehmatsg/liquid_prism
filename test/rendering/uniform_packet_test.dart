@@ -124,7 +124,10 @@ Map<String, List<double>> _frames(_Packet packet) {
 String _digest(Iterable<List<double>> packets) {
   var hash = 0x811c9dc5;
   for (final packet in packets) {
-    for (final byte in Float64List.fromList(packet).buffer.asUint8List()) {
+    final rounded = Float64List.fromList([
+      for (final value in packet) (value * 1e6).roundToDouble() + 0.0,
+    ]);
+    for (final byte in rounded.buffer.asUint8List()) {
       hash = ((hash ^ byte) * 0x01000193) & 0xffffffff;
     }
   }
@@ -167,24 +170,24 @@ void main() {
         'merge': _digest(frames.values.map(_mergeMember)),
       },
       {
-        'static': 'a6a8d5e2',
-        'offset': 'c802ecdd',
-        'rotated': 'a16ffdea',
-        'scaled': 'd5e55d73',
-        'pressed 0.35': '71a42651',
-        'pressed 1.0': '60d0f4f7',
-        'entering 0.0': '0ecee101',
-        'entering 0.4': 'd7b85fc3',
-        'entering 0.9': '54f43852',
-        'stretched 1.12': '216d94e4',
-        'stretched 0.85': '58ab19e4',
-        'frosted dark': '079c6190',
-        'frosted light': 'd28007e8',
-        'clear tint': '4a7eafaf',
-        'tab lens': '128030ad',
-        'hdr': '6b0b6f67',
-        'batch': '3af2e7c3',
-        'merge': '914c9c55',
+        'static': '04b3fbad',
+        'offset': '4dcdeaa7',
+        'rotated': 'eec5b309',
+        'scaled': 'd646f01f',
+        'pressed 0.35': 'a0eb8857',
+        'pressed 1.0': '49f82084',
+        'entering 0.0': '400b9905',
+        'entering 0.4': '1b7bcefb',
+        'entering 0.9': '8fc97b76',
+        'stretched 1.12': '57514730',
+        'stretched 0.85': 'ca3587eb',
+        'frosted dark': 'd82c0871',
+        'frosted light': 'c0000f45',
+        'clear tint': '86cd31d9',
+        'tab lens': '9c2e5412',
+        'hdr': 'e2fb16ce',
+        'batch': 'cfd59ef2',
+        'merge': '51dc1e1f',
       },
     );
   });

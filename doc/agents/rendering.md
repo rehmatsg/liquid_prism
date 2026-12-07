@@ -37,6 +37,67 @@ A running app may retain a compiled program with an old uniform count. Full stop
 and rebuild is mandatory after packet/asset edits. A hot-reload RangeError can be
 a stale shader, but verify the packet before assuming that explanation.
 
+## Shape contour
+
+`u_state.y` (float 43) is the contour code from `contourCode` in
+`lib/src/rendering/contour.dart`, and the 276-float block of `u_shapeA`–`u_shapeD`
+and `u_curve` (floats 46–321) holds that contour's data, written by
+`contourUniforms`. Codes 0 and 1 are the one-radius shapes and keep their
+original packets exactly (`test/rendering/shape_uniforms_test.dart` pins their
+digests): 0 is the circular rounded box from `u_derived[2].w`, 1 the continuous
+corner from the precomputed octant table. Codes 2 to 5 are dispatched by
+`contourField` in `shaders/contour.glsl`:
+
+- 2, circular per-corner radii: `u_shapeB` holds top-left, top-right,
+  bottom-right and bottom-left, already scaled so each side holds its two
+  corners. The field is the largest of the sharp box and each rounded corner.
+- 3, continuous per-corner radii: `u_shapeB` as for 2, and `u_curve[0..15]` four
+  quadrants in Impeller's split (`RoundSuperellipseParam::MakeBoundsRadii`):
+  centre and half size, top and right octant circles with their span cosines,
+  degrees and the quadrant's sign. The octants are solved in the shader
+  (`superellipseCurve`) instead of read from a table, so the clip path and the
+  optics are one contour. Interior points deeper than `u_derived[3].w` take the
+  circular depth, as code 1 does.
+- 4, ellipse: no data; the closest point comes from four steps of an evolute
+  (osculating circle) iteration.
+- 5, custom path: `u_curve[0].x` is the point count and `.y` 1 for even-odd
+  fill; points follow from `u_curve[1]`, two per vec4, at most
+  `contourMaxPoints` (128). Contours are simplified (Ramer–Douglas–Peucker, the
+  tolerance grows until they fit), closed, separated by a point at 1e9, and
+  oriented with the inside on each edge's left so a boundary pixel takes its
+  edge's outward normal. The shader loops over every edge per pixel, so a
+  custom surface costs about 128 segment tests per pixel more than a rounded
+  one.
+
+Batches (`glass_batch.frag`) and merge clusters (`glass_merge.frag`) carry no
+contour block, so only code 0 batches and only the one-radius kinds merge;
+other kinds stay standalone members that still share the group's captures.
+The tab foreground lens (`tab_content.frag`) reads only a uniform radius, so a
+per-corner or custom `selectionShape` refracts its glyphs within the largest
+corner's uniform contour. `PrismShape.resolve` places leading and trailing
+corners for the text direction and turns equal corners into the uniform shape,
+so a resolved uneven shape with four equal radii is code 0 or 1.
+
+## Concentric shapes
+
+`PrismShape.concentric` is resolved where it is drawn, at paint, never at
+build. `RawPrismSurface` wraps its output in `PrismContainerBox` with its own
+`PrismContainer`, which records the surface's box, its declared shape and the
+container around it (`PrismContainer.maybeOf`). The surface then binds a
+concentric shape to that container (`PrismShape.bind`), so every consumer
+inside it (`RenderPrismSurface`, `PrismShapeClip`, the exterior shadow, the
+fallback face `PrismFace` and the opaque rim) asks the same container for
+`live` geometry and draws one contour. `PrismContainer.contour` resolves
+recursively against the outer containers' contours, so nested concentric
+glass needs no paint order. `RenderPrismSurface` caches the resolved shape at
+the start of `paint` (`shape` returns it), and its packet takes the corner
+radius from that shape rather than from the optics, which the build fills
+with the declared radius. A resolved shape with four equal radii is a
+one-radius shape, so concentric members keep batching and merging.
+`PrismShapeClip` resolves an unbound concentric shape against the nearest
+container with its own box. A surface that moves relative to its container
+without repainting keeps its last radii until it repaints.
+
 ## Tab foreground pass
 
 The housing lens captures backdrop/bar before icons and labels. Its broad sampling

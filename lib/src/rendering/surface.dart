@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
+import 'package:liquid_prism/src/core/prism_container_shape.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
@@ -130,6 +131,7 @@ class RawPrismSurface extends StatefulWidget {
 }
 
 class _RawPrismSurfaceState extends State<RawPrismSurface> {
+  final _container = PrismContainer();
   PrismGlass get _material =>
       widget.glass ?? _theme.glass ?? PrismGlass.regular;
   PrismThemeData _theme = const PrismThemeData();
@@ -260,19 +262,27 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     final colors = PrismColorResolver.of(context);
     final material = _material.resolve(colors);
     final optics = (widget.optics ?? theme.optics)?.resolve(colors);
-    final shape =
-        widget.shape ??
-        (widget.optics == null
-            ? null
-            : PrismShape.rect(cornerRadius: widget.optics!.cornerRadius)) ??
-        theme.shape ??
-        (optics == null
-            ? PrismShape.capsule
-            : PrismShape.rect(cornerRadius: optics.cornerRadius));
+    final declared =
+        (widget.shape ??
+                (widget.optics == null
+                    ? null
+                    : PrismShape.rect(
+                        cornerRadius: widget.optics!.cornerRadius,
+                      )) ??
+                theme.shape ??
+                (optics == null
+                    ? PrismShape.capsule
+                    : PrismShape.rect(cornerRadius: optics.cornerRadius)))
+            .resolve(Directionality.maybeOf(context) ?? TextDirection.ltr);
+    final shape = declared.bind(_container);
     if (widget.resting) {
-      return ClipPath(
-        clipper: PrismShapeClipper(shape),
-        child: widget.child ?? const SizedBox.shrink(),
+      return PrismContainerBox(
+        container: _container,
+        shape: declared,
+        child: PrismShapeClip(
+          shape: shape,
+          child: widget.child ?? const SizedBox.shrink(),
+        ),
       );
     }
     final presenceScope = PrismPresence.maybeData(context);
@@ -357,23 +367,15 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     final side = opaque == null
         ? const BorderSide(color: Color(0x55FFFFFF))
         : BorderSide.none;
-    final face = DecoratedBox(
-      decoration: ShapeDecoration(
+    final face = CustomPaint(
+      painter: PrismFace(
+        shape,
         color: Color.alphaBlend(
           Color.from(alpha: 0.08 * press, red: 1, green: 1, blue: 1),
           opaque ?? fallbackTint,
         ),
-        shape: shape.isSmooth
-            ? RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(shape.radius),
-                side: side,
-              )
-            : shape.isCircle
-            ? CircleBorder(side: side)
-            : RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(shape.radius),
-                side: side,
-              ),
+        side: side,
+        textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
       ),
       child: content,
     );
@@ -408,13 +410,10 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
               presence: motion,
               group: PrismGroupScope.of(context),
               pixelRatio: MediaQuery.devicePixelRatioOf(context),
-              child: ClipPath(
-                clipper: PrismShapeClipper(shape),
-                child: content,
-              ),
+              child: PrismShapeClip(shape: shape, child: content),
             )
-          : ClipPath(
-              clipper: PrismShapeClipper(shape),
+          : PrismShapeClip(
+              shape: shape,
               child: opaque != null
                   ? face
                   : BackdropFilter(
@@ -427,13 +426,17 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
             ),
     );
 
-    return shader == null
-        ? PrismStretchBox(
-            held: held,
-            geometry: geometry,
-            presence: motion,
-            child: Opacity(opacity: recipe.presence, child: glass),
-          )
-        : glass;
+    return PrismContainerBox(
+      container: _container,
+      shape: declared,
+      child: shader == null
+          ? PrismStretchBox(
+              held: held,
+              geometry: geometry,
+              presence: motion,
+              child: Opacity(opacity: recipe.presence, child: glass),
+            )
+          : glass,
+    );
   }
 }

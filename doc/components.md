@@ -75,6 +75,10 @@ removes tint; `.interactive(false)` removes the surface's own press feedback.
 modifying refraction, edge width, dispersion, light, reflection, saturation and
 blur. An explicit `blur` overrides its frost. `PrismShape.rect` has continuous
 corners; `roundedRect` uses circular arcs. `circle` is inscribed in its bounds.
+`uneven` sets a radius per corner (mirrored in right-to-left text), `ellipse`
+fills its bounds and `custom` follows any `ShapeBorder`'s outline.
+`concentric` follows the corners of the enclosing glass or
+`PrismContainerShape`; see [customization](customization.md).
 `PrismGroup` shares backdrop captures among its members; see
 [rendering](rendering.md). `PrismScaffold` groups its own chrome.
 

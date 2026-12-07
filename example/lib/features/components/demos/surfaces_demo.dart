@@ -8,7 +8,7 @@ import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 enum _Material { regular, clear, tinted, identity }
 
-enum _Shape { rect, capsule, circle }
+enum _Shape { rect, uneven, capsule, ellipse, circle }
 
 /// Surfaces: materials, shapes, blur and shadow, on a draggable card.
 class SurfacesDemo extends StatefulWidget {
@@ -38,8 +38,9 @@ class _SurfacesDemoState extends State<SurfacesDemo> {
   Widget build(BuildContext context) {
     final tint = PrismTheme.tintOf(context);
     final size = switch (_shape) {
-      _Shape.rect => const Size(200, 130),
+      _Shape.rect || _Shape.uneven => const Size(200, 130),
       _Shape.capsule => const Size(220, 76),
+      _Shape.ellipse => const Size(220, 120),
       _Shape.circle => const Size.square(140),
     };
     return DemoPage(
@@ -79,7 +80,14 @@ class _SurfacesDemoState extends State<SurfacesDemo> {
                           _Shape.rect => const PrismShape.rect(
                             cornerRadius: 30,
                           ),
+                          _Shape.uneven => const PrismShape.uneven(
+                            topLeading: 40,
+                            topTrailing: 40,
+                            bottomLeading: 12,
+                            bottomTrailing: 12,
+                          ),
                           _Shape.capsule => PrismShape.capsule,
+                          _Shape.ellipse => PrismShape.ellipse,
                           _Shape.circle => PrismShape.circle,
                         },
                         child: const Center(
@@ -127,7 +135,9 @@ class _SurfacesDemoState extends State<SurfacesDemo> {
               value: _shape,
               options: const {
                 _Shape.rect: 'Rounded',
+                _Shape.uneven: 'Uneven',
                 _Shape.capsule: 'Capsule',
+                _Shape.ellipse: 'Ellipse',
                 _Shape.circle: 'Circle',
               },
               onChanged: (value) => setState(() => _shape = value),
@@ -176,6 +186,71 @@ class _SurfacesDemoState extends State<SurfacesDemo> {
                       ),
                     ),
                 ],
+              ),
+            ),
+            VariantBlock(
+              label: 'Per-corner radii, ellipse and a custom border',
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  for (final (shape, width) in const [
+                    (
+                      PrismShape.uneven(
+                        topLeading: 24,
+                        topTrailing: 24,
+                        bottomTrailing: 6,
+                      ),
+                      80.0,
+                    ),
+                    (PrismShape.ellipse, 80.0),
+                    (
+                      PrismShape.custom(
+                        StarBorder(points: 5, innerRadiusRatio: .5),
+                      ),
+                      64.0,
+                    ),
+                  ])
+                    SizedBox(
+                      width: width,
+                      height: 64,
+                      child: PrismSurface(
+                        glass: PrismGlass.regular.tint(
+                          tint.withValues(alpha: .2),
+                        ),
+                        shape: shape,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            VariantBlock(
+              label: 'Concentric corners inside a card',
+              child: Center(
+                child: SizedBox(
+                  width: 240,
+                  height: 120,
+                  child: PrismSurface(
+                    shape: const PrismShape.rect(cornerRadius: 32),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 8,
+                        children: [
+                          for (var i = 0; i < 2; i++)
+                            Expanded(
+                              child: PrismSurface(
+                                glass: PrismGlass.regular.tint(
+                                  tint.withValues(alpha: .2),
+                                ),
+                                shape: const PrismShape.concentric(minimum: 8),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ],

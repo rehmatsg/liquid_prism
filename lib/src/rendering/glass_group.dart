@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/rendering/layer_transform.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
 import 'package:liquid_prism/src/rendering/prism_display.dart';
@@ -766,6 +767,7 @@ class PrismGroupData {
           near ||
           !member.plainFrost ||
           member.shape.isSmooth ||
+          member.shape.contour != PrismContour.box ||
           member.recipe.kind != 1 ||
           member.recipe.role == PrismRole.tabBar) {
         continue;
@@ -794,6 +796,7 @@ class PrismGroupData {
       final eligible = [
         for (final m in surfaces)
           if ((m.recipe.kind == 1 || m.recipe.kind == 2) &&
+              m.shape.contour == PrismContour.box &&
               m.recipe.role != PrismRole.tabBar &&
               (mergeRoles?.contains(m.recipe.role) ?? true) &&
               surfaceClips[m] != null)

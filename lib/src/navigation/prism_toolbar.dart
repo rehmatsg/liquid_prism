@@ -9,6 +9,7 @@ import 'package:liquid_prism/src/controls/prism_button.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
+import 'package:liquid_prism/src/core/prism_container_shape.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
@@ -1131,8 +1132,8 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
             ),
           );
         }
-        final content = ClipPath(
-          clipper: PrismShapeClipper(appearance.shape ?? PrismShape.capsule),
+        final content = PrismShapeClip(
+          shape: appearance.shape ?? PrismShape.capsule,
           child: SingleChildScrollView(
             scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
             child: Flex(
@@ -1142,7 +1143,7 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
             ),
           ),
         );
-        var capsule = widget.surface == PrismToolbarSurface.none
+        Widget capsule = widget.surface == PrismToolbarSurface.none
             ? content
             : ChromeMaterial(
                 height: height,
@@ -1407,10 +1408,9 @@ class _PrismToolbarGroupState extends State<_ToolbarCapsule>
                               padding: vertical
                                   ? EdgeInsets.symmetric(horizontal: inset)
                                   : EdgeInsets.symmetric(vertical: inset),
-                              child: ClipPath(
-                                clipper: PrismShapeClipper(
-                                  appearance.itemShape ?? PrismShape.capsule,
-                                ),
+                              child: PrismShapeClip(
+                                shape:
+                                    appearance.itemShape ?? PrismShape.capsule,
                                 child: ColoredBox(
                                   color: pressedColor.withValues(
                                     alpha: pressedColor.a * press,
