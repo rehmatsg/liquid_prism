@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:flutter/foundation.dart' show internal, listEquals;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_button.dart';
@@ -140,6 +140,30 @@ class PrismBackButton extends StatelessWidget {
     }
     navigator.popUntil((route) => route == target);
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(FlagProperty('close', value: close, ifTrue: 'close'))
+      ..add(StringProperty('label', label, defaultValue: null))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed))
+      ..add(DiagnosticsProperty<PrismMenu>('menu', menu, defaultValue: null))
+      ..add(
+        EnumProperty<PrismToolbarSize>(
+          'size',
+          size,
+          defaultValue: PrismToolbarSize.navigation,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismToolbarStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 /// Typed toolbar content arranged in animated glass capsules.
@@ -179,6 +203,25 @@ class PrismToolbar extends StatefulWidget {
 
   @override
   State<PrismToolbar> createState() => _PrismToolbarState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        IterableProperty<PrismToolbarItem>('items', items, defaultValue: null),
+      )
+      ..add(IterableProperty<PrismToolbarContent>('content', content))
+      ..add(EnumProperty<PrismToolbarSize>('size', size, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismToolbarStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(EnumProperty<Axis>('axis', axis, defaultValue: null));
+  }
 }
 
 @internal

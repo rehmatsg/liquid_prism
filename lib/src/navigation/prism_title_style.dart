@@ -1,12 +1,13 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_glass.dart';
 
 /// Geometry and glass overrides for `PrismTitle`.
 @immutable
-final class PrismTitleStyle {
+final class PrismTitleStyle with Diagnosticable {
   /// Creates a partial title capsule style override.
   const new({
     this.avatarSize,
@@ -129,6 +130,56 @@ final class PrismTitleStyle {
           minHeight: other.minHeight ?? minHeight,
           glass: other.glass ?? glass,
         );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<double>(
+          'avatarSize',
+          avatarSize,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'avatarOverlap',
+          avatarOverlap,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'leadingSize',
+          leadingSize,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'leadingCornerRadius',
+          leadingCornerRadius,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsetsDirectional>(
+          'leadingPadding',
+          leadingPadding,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsets>('padding', padding, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<double>('minHeight', minHeight, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

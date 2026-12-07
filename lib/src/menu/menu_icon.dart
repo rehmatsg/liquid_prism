@@ -1,10 +1,8 @@
-import 'dart:typed_data';
-
-import 'package:flutter/foundation.dart' show immutable, listEquals;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Color;
 
 /// An SF Symbol or encoded bitmap used by a menu.
-sealed class PrismMenuIcon {
+sealed class PrismMenuIcon with Diagnosticable {
   /// Creates a PrismMenuIcon.
   const new();
 
@@ -38,6 +36,21 @@ final class PrismMenuSfSymbol extends PrismMenuIcon {
 
   /// The SF Symbol palette colors in rendering order.
   final List<Color> palette;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty('name', name))
+      ..add(
+        EnumProperty<PrismSymbolWeight>('weight', weight, defaultValue: null),
+      )
+      ..add(EnumProperty<PrismSymbolScale>('scale', scale, defaultValue: null))
+      ..add(
+        EnumProperty<PrismSymbolRenderingMode>('renderingMode', renderingMode),
+      )
+      ..add(IterableProperty<Color>('palette', palette));
+  }
 
   /// Whether another value has the same type and fields.
   @override
@@ -85,6 +98,14 @@ final class PrismMenuImage extends PrismMenuIcon {
 
   /// Whether the bitmap uses the menu tint.
   final bool templated;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Uint8List>('bytes', bytes))
+      ..add(FlagProperty('templated', value: templated, ifTrue: 'templated'));
+  }
 
   /// Whether another value has the same type and fields.
   @override

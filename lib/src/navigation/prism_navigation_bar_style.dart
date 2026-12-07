@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_motion.dart';
@@ -71,7 +72,7 @@ enum PrismMinimizationSafeArea {
 
 /// Typography, layout, and minimization overrides for navigation bars.
 @immutable
-class PrismNavigationBarStyle {
+class PrismNavigationBarStyle with Diagnosticable {
   /// Creates a partial navigation bar style override.
   const new({
     this.titleStyle,
@@ -301,6 +302,174 @@ class PrismNavigationBarStyle {
           titleCapsule:
               titleCapsule?.merge(other.titleCapsule) ?? other.titleCapsule,
         );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'titleStyle',
+          titleStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'largeTitleStyle',
+          largeTitleStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<PrismTitleDisplayMode>(
+          'titleDisplayMode',
+          titleDisplayMode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'subtitleStyle',
+          subtitleStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'largeSubtitleStyle',
+          largeSubtitleStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<double>('gutter', gutter, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>(
+          'controlGap',
+          controlGap,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'contentSpacing',
+          contentSpacing,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<PrismTitleAlignment>(
+          'titleAlignment',
+          titleAlignment,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<PrismTitleAlignment>(
+          'largeTitleAlignment',
+          largeTitleAlignment,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<PrismMinimizationBehavior>(
+          'minimizationBehavior',
+          minimizationBehavior,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'minimizationThreshold',
+          minimizationThreshold,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<PrismMinimizationRestoration>(
+          'minimizationRestoration',
+          minimizationRestoration,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<PrismMinimizationSafeArea>(
+          'minimizationSafeArea',
+          minimizationSafeArea,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'controlRowHeight',
+          controlRowHeight,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsetsGeometry>(
+          'contentPadding',
+          contentPadding,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'largeTitleExtent',
+          largeTitleExtent,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'revealExtent',
+          revealExtent,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismSpring>(
+          'revealSpring',
+          revealSpring,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismSpring>(
+          'hideSpring',
+          hideSpring,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Duration>(
+          'inlineTitleDelay',
+          inlineTitleDelay,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Duration>(
+          'largeTitleFadeDuration',
+          largeTitleFadeDuration,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Curve>(
+          'largeTitleFadeCurve',
+          largeTitleFadeCurve,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismTitleStyle>(
+          'titleCapsule',
+          titleCapsule,
+          defaultValue: null,
+        ),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

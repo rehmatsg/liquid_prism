@@ -1,12 +1,13 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 
 /// Hyperbolic rubber-band resistance matching iOS scroll views and sheets.
 @immutable
-class PrismRubberBand {
+class PrismRubberBand with Diagnosticable {
   /// Creates rubber-band physics with asymptotic [limit] and [coefficient].
   const new({
     this.limit = 55,
@@ -90,6 +91,21 @@ class PrismRubberBand {
   );
 
   @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<double>('limit', limit, defaultValue: 55))
+      ..add(
+        DiagnosticsProperty<double>(
+          'coefficient',
+          coefficient,
+          defaultValue: 0.55,
+        ),
+      )
+      ..add(DiagnosticsProperty<PrismSpring>('releaseSpring', releaseSpring));
+  }
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PrismRubberBand &&
@@ -103,7 +119,7 @@ class PrismRubberBand {
 
 /// Non-uniform scale and drift produced by [PrismStretchPhysics].
 @immutable
-class PrismStretchTransform {
+class PrismStretchTransform with Diagnosticable {
   /// Creates a stretch transform from axis scales and translational drift.
   const new({this.scaleX = 1, this.scaleY = 1, this.offset = Offset.zero});
 
@@ -166,6 +182,21 @@ class PrismStretchTransform {
   );
 
   @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<double>('scaleX', scaleX, defaultValue: 1))
+      ..add(DiagnosticsProperty<double>('scaleY', scaleY, defaultValue: 1))
+      ..add(
+        DiagnosticsProperty<Offset>(
+          'offset',
+          offset,
+          defaultValue: Offset.zero,
+        ),
+      );
+  }
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PrismStretchTransform &&
@@ -191,7 +222,7 @@ enum PrismStretchAxes {
 
 /// Size-adaptive rubber-band stretch physics matching iOS interactive glass.
 @immutable
-class PrismStretchPhysics {
+class PrismStretchPhysics with Diagnosticable {
   /// Creates native-style stretch physics with rubber-band saturation.
   const new({
     this.pressScale,
@@ -502,6 +533,90 @@ class PrismStretchPhysics {
           releaseSpring: releaseSpring ?? this.releaseSpring,
           rubberBand: rubberBand ?? this.rubberBand,
         );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<double>(
+          'pressScale',
+          pressScale,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'maxStretch',
+          maxStretch,
+          defaultValue: 0.1,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'insideRate',
+          insideRate,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'outsideRate',
+          outsideRate,
+          defaultValue: 0.0195,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'driftFactor',
+          driftFactor,
+          defaultValue: 1,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'crossAxisCompression',
+          crossAxisCompression,
+          defaultValue: 1,
+        ),
+      )
+      ..add(
+        EnumProperty<PrismStretchAxes>(
+          'axes',
+          axes,
+          defaultValue: PrismStretchAxes.both,
+        ),
+      )
+      ..add(
+        FlagProperty(
+          'directTracking',
+          value: directTracking,
+          ifTrue: 'directTracking',
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismSpring>(
+          'trackingSpring',
+          trackingSpring,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismSpring>(
+          'releaseSpring',
+          releaseSpring,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismRubberBand>(
+          'rubberBand',
+          rubberBand,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<bool>('directRubberBand', _directRubberBand));
+  }
 
   @override
   bool operator ==(Object other) =>

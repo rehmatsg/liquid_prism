@@ -1,8 +1,8 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart';
 
 /// Geometry overrides for color wells.
 @immutable
-class PrismColorWellStyle {
+class PrismColorWellStyle with Diagnosticable {
   /// Creates overrides; null fields inherit.
   const new({this.size, this.ringWidth, this.ringGap})
     : assert(size == null || size > 0, 'Size must be positive.'),
@@ -40,6 +40,19 @@ class PrismColorWellStyle {
           ringWidth: other.ringWidth ?? ringWidth,
           ringGap: other.ringGap ?? ringGap,
         );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<double>('size', size, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>('ringWidth', ringWidth, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<double>('ringGap', ringGap, defaultValue: null),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

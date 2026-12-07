@@ -1,9 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// Page background, status bar, and chrome dock overrides for `PrismScaffold`.
 @immutable
-class PrismScaffoldStyle {
+class PrismScaffoldStyle with Diagnosticable {
   /// Creates a partial scaffold style override.
   const new({
     this.tabBarAlignment,
@@ -90,6 +91,71 @@ class PrismScaffoldStyle {
           setsSystemOverlayStyle:
               other.setsSystemOverlayStyle ?? setsSystemOverlayStyle,
         );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<AlignmentGeometry>(
+          'tabBarAlignment',
+          tabBarAlignment,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsetsGeometry>(
+          'tabBarMargin',
+          tabBarMargin,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'tabBarMaxWidth',
+          tabBarMaxWidth,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<AlignmentGeometry>(
+          'bottomBarAlignment',
+          bottomBarAlignment,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsetsGeometry>(
+          'bottomBarMargin',
+          bottomBarMargin,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'bottomBarMaxWidth',
+          bottomBarMaxWidth,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<SystemUiOverlayStyle>(
+          'systemOverlayStyle',
+          systemOverlayStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'setsSystemOverlayStyle',
+          setsSystemOverlayStyle,
+          defaultValue: null,
+        ),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

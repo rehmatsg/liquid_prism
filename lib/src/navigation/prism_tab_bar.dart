@@ -32,7 +32,7 @@ import 'package:liquid_prism/src/theme/typography.dart';
 
 /// A destination with a label, icons, and optional badge.
 @immutable
-final class PrismTab {
+final class PrismTab with Diagnosticable {
   /// Creates a destination descriptor.
   const new({
     required this.label,
@@ -52,6 +52,24 @@ final class PrismTab {
 
   /// Optional status or count badge.
   final PrismBadge? badge;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty('label', label))
+      ..add(DiagnosticsProperty<Widget>('icon', icon))
+      ..add(
+        DiagnosticsProperty<Widget>(
+          'selectedIcon',
+          selectedIcon,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismBadge>('badge', badge, defaultValue: null),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

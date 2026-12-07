@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_glass.dart';
@@ -5,7 +6,7 @@ import 'package:liquid_prism/src/core/prism_optics.dart';
 
 /// Visual overrides for text fields.
 @immutable
-class PrismTextFieldStyle {
+class PrismTextFieldStyle with Diagnosticable {
   /// Creates overrides; null fields inherit.
   const new({
     this.plain,
@@ -113,6 +114,50 @@ class PrismTextFieldStyle {
           optics: other.optics ?? optics,
           blur: other.blur ?? blur,
         );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<bool>('plain', plain, defaultValue: null))
+      ..add(DiagnosticsProperty<double>('height', height, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<EdgeInsetsGeometry>(
+          'padding',
+          padding,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'textStyle',
+          textStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'placeholderStyle',
+          placeholderStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(ColorProperty('cursorColor', cursorColor, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'showClearButton',
+          showClearButton,
+          defaultValue: null,
+        ),
+      )
+      ..add(ColorProperty('clearColor', clearColor, defaultValue: null))
+      ..add(DiagnosticsProperty<PrismShape>('shape', shape, defaultValue: null))
+      ..add(DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismOptics>('optics', optics, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<double>('blur', blur, defaultValue: null));
+  }
 
   @override
   bool operator ==(Object other) =>

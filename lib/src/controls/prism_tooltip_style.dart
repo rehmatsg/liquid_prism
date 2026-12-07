@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_glass.dart';
@@ -5,7 +6,7 @@ import 'package:liquid_prism/src/core/prism_optics.dart';
 
 /// Visual and timing overrides for tooltips.
 @immutable
-class PrismTooltipStyle {
+class PrismTooltipStyle with Diagnosticable {
   /// Creates overrides; null fields inherit.
   const new({
     this.glass,
@@ -111,6 +112,58 @@ class PrismTooltipStyle {
           waitDuration: other.waitDuration ?? waitDuration,
           showDuration: other.showDuration ?? showDuration,
         );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismOptics>('optics', optics, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<double>('blur', blur, defaultValue: null))
+      ..add(DiagnosticsProperty<PrismShape>('shape', shape, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<EdgeInsetsGeometry>(
+          'padding',
+          padding,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<double>('margin', margin, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>('maxWidth', maxWidth, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<double>('offset', offset, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'preferBelow',
+          preferBelow,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'textStyle',
+          textStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Duration>(
+          'waitDuration',
+          waitDuration,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Duration>(
+          'showDuration',
+          showDuration,
+          defaultValue: null,
+        ),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

@@ -12,7 +12,7 @@ import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 @immutable
 /// Immutable progressive blur, haze, and fade settings for one edge.
-class PrismEdgeBlurStrip {
+class PrismEdgeBlurStrip with Diagnosticable {
   /// Creates an edge strip with a plateau and progressive falloff.
   const new({
     required this.edge,
@@ -119,6 +119,31 @@ class PrismEdgeBlurStrip {
   );
 
   @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(EnumProperty<PrismEdge>('edge', edge))
+      ..add(DiagnosticsProperty<double>('extent', extent))
+      ..add(DiagnosticsProperty<double>('sigma', sigma, defaultValue: 0))
+      ..add(DiagnosticsProperty<double>('plateau', plateau, defaultValue: 0))
+      ..add(DiagnosticsProperty<double>('floor', floor, defaultValue: 0))
+      ..add(ColorProperty('fadeColor', fadeColor, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>(
+          'fadeOpacity',
+          fadeOpacity,
+          defaultValue: 1,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>('fadeFloor', fadeFloor, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<double>('haze', haze, defaultValue: 0))
+      ..add(DiagnosticsProperty<double>('hazeOpacity', hazeOpacity))
+      ..add(DiagnosticsProperty<double>('hazePlateau', hazePlateau));
+  }
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PrismEdgeBlurStrip &&
@@ -148,12 +173,6 @@ class PrismEdgeBlurStrip {
     hazeOpacity,
     hazePlateau,
   );
-
-  @override
-  String toString() =>
-      'PrismEdgeBlurStrip(${edge.name}, extent: $extent, sigma: $sigma, '
-      'plateau: $plateau, floor: $floor, fade: $fadeColor @ $fadeOpacity, '
-      'haze: $haze @ $hazeOpacity)';
 }
 
 /// Progressively blurs and fades opposite edges above its content.

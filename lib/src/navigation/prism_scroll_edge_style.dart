@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_motion.dart';
@@ -14,7 +15,7 @@ enum PrismScrollEdgeVariant {
 
 /// Appearance and timing overrides for `PrismScrollEdge`.
 @immutable
-class PrismScrollEdgeStyle {
+class PrismScrollEdgeStyle with Diagnosticable {
   /// Creates a partial scroll edge style override.
   const new({
     this.variant,
@@ -184,6 +185,52 @@ class PrismScrollEdgeStyle {
           revealExtent: other.revealExtent ?? revealExtent,
           spring: other.spring ?? spring,
         );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        EnumProperty<PrismScrollEdgeVariant>(
+          'variant',
+          variant,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<double>('sigma', sigma, defaultValue: null))
+      ..add(DiagnosticsProperty<double>('falloff', falloff, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>('extension', extension, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<double>('floor', floor, defaultValue: null))
+      ..add(ColorProperty('fadeColor', fadeColor, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>(
+          'fadeOpacity',
+          fadeOpacity,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<double>('haze', haze, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>(
+          'hazeOpacity',
+          hazeOpacity,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<bool>('hairline', hairline, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>(
+          'revealExtent',
+          revealExtent,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismSpring>('spring', spring, defaultValue: null),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

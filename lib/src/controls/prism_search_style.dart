@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/controls/prism_segmented_style.dart';
@@ -16,7 +17,7 @@ enum PrismSearchCancelVisibility {
 
 /// Visual and layout overrides for `PrismSearchField`.
 @immutable
-class PrismSearchStyle {
+class PrismSearchStyle with Diagnosticable {
   /// Creates a partial search field style override.
   const new({
     this.height,
@@ -240,6 +241,138 @@ class PrismSearchStyle {
           tokenColor: other.tokenColor ?? tokenColor,
           selectedTokenColor: other.selectedTokenColor ?? selectedTokenColor,
         );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<double>('height', height, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>(
+          'restingInset',
+          restingInset,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'showCancelButton',
+          showCancelButton,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<PrismSearchCancelVisibility>(
+          'cancelVisibility',
+          cancelVisibility,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'showClearButton',
+          showClearButton,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'textStyle',
+          textStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'placeholderStyle',
+          placeholderStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(ColorProperty('iconColor', iconColor, defaultValue: null))
+      ..add(ColorProperty('cursorColor', cursorColor, defaultValue: null))
+      ..add(ColorProperty('clearColor', clearColor, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>('iconSize', iconSize, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsetsGeometry>(
+          'padding',
+          padding,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsetsGeometry>(
+          'prefixPadding',
+          prefixPadding,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'clearWidth',
+          clearWidth,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'cancelWidth',
+          cancelWidth,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'cancelSpacing',
+          cancelSpacing,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<PrismShape>('shape', shape, defaultValue: null))
+      ..add(DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismOptics>('optics', optics, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<double>('blur', blur, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismSpring>(
+          'focusSpring',
+          focusSpring,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismSpring>(
+          'cancelSpring',
+          cancelSpring,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'scopeSpacing',
+          scopeSpacing,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismSegmentedStyle>(
+          'scopeStyle',
+          scopeStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(ColorProperty('tokenColor', tokenColor, defaultValue: null))
+      ..add(
+        ColorProperty(
+          'selectedTokenColor',
+          selectedTokenColor,
+          defaultValue: null,
+        ),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

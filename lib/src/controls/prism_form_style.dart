@@ -1,8 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// Visual overrides for grouped form sections.
 @immutable
-class PrismFormStyle {
+class PrismFormStyle with Diagnosticable {
   /// Creates overrides; null fields inherit.
   const new({
     this.backgroundColor,
@@ -131,6 +132,93 @@ class PrismFormStyle {
               : (errorStyle?.merge(other.errorStyle) ?? other.errorStyle),
           sectionSpacing: other.sectionSpacing ?? sectionSpacing,
         );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsetsGeometry>(
+          'margin',
+          margin,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'cornerRadius',
+          cornerRadius,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'rowMinHeight',
+          rowMinHeight,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsetsGeometry>(
+          'rowPadding',
+          rowPadding,
+          defaultValue: null,
+        ),
+      )
+      ..add(ColorProperty('separatorColor', separatorColor, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>(
+          'separatorInset',
+          separatorInset,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'showSeparators',
+          showSeparators,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'headerStyle',
+          headerStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'footerStyle',
+          footerStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'labelStyle',
+          labelStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'errorStyle',
+          errorStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'sectionSpacing',
+          sectionSpacing,
+          defaultValue: null,
+        ),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

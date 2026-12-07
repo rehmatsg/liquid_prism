@@ -242,6 +242,127 @@ class PrismScaffold extends StatefulWidget {
 
   @override
   State<PrismScaffold> createState() => _PrismScaffoldState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<ScrollController>(
+          'scrollController',
+          scrollController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<Future<void> Function()>.has('onRefresh', onRefresh),
+      )
+      ..add(
+        DiagnosticsProperty<PrismRefreshController>(
+          'refreshController',
+          refreshController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        StringProperty(
+          'refreshingAnnouncement',
+          refreshingAnnouncement,
+          defaultValue: null,
+        ),
+      )
+      ..add(IntProperty('scrollDepth', scrollDepth, defaultValue: 0))
+      ..add(StringProperty('historyTitle', historyTitle, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismMenu>(
+          'titleMenu',
+          titleMenu,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<Object?>>.has(
+          'onTitleMenuSelected',
+          onTitleMenuSelected,
+        ),
+      )
+      ..add(FlagProperty('sheet', value: sheet, ifTrue: 'sheet'))
+      ..add(
+        DiagnosticsProperty<PrismNavigationBarStyle>(
+          'navigationBarStyle',
+          navigationBarStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismScaffoldStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'resizeToAvoidBottomInset',
+          resizeToAvoidBottomInset,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'automaticallyImplyLeading',
+          automaticallyImplyLeading,
+          defaultValue: true,
+        ),
+      )
+      ..add(IterableProperty<PrismToolbarContent>('toolbar', toolbar))
+      ..add(StringProperty('overflowLabel', overflowLabel, defaultValue: null))
+      ..add(IterableProperty<PrismMenuElement>('overflowMenu', overflowMenu))
+      ..add(
+        EnumProperty<PrismChromePlacement>(
+          'placement',
+          placement,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
+      )
+      ..add(
+        EnumProperty<PrismTabBarPlacement>(
+          'tabBarPlacement',
+          tabBarPlacement,
+          defaultValue: PrismTabBarPlacement.automatic,
+        ),
+      )
+      ..add(
+        StringProperty(
+          'showSidebarLabel',
+          showSidebarLabel,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        StringProperty(
+          'hideSidebarLabel',
+          hideSidebarLabel,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('scrollEdge', scrollEdge, defaultValue: true),
+      )
+      ..add(
+        DiagnosticsProperty<PrismScrollEdgeStyle>(
+          'scrollEdgeStyle',
+          scrollEdgeStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        IterableProperty<PrismEdge>('hiddenScrollEdges', hiddenScrollEdges),
+      );
+  }
 }
 
 class _PrismScaffoldState extends State<PrismScaffold>

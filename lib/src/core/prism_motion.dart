@@ -7,7 +7,7 @@ import 'package:liquid_prism/src/core/prism_stretch.dart';
 
 /// Reusable spring expressed as response duration and bounce.
 @immutable
-class PrismSpring {
+class PrismSpring with Diagnosticable {
   /// Creates a spring with [response] duration and [bounce] factor.
   const new({
     this.response = const Duration(milliseconds: 400),
@@ -47,6 +47,21 @@ class PrismSpring {
         );
 
   @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<SpringDescription>(
+          'physics',
+          physics,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<Duration>('response', response))
+      ..add(DiagnosticsProperty<double>('bounce', bounce));
+  }
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PrismSpring &&
@@ -68,7 +83,7 @@ class PrismSpring {
 
 /// Partial motion overrides for switches, sliders, and segmented controls.
 @immutable
-class PrismControlMotion {
+class PrismControlMotion with Diagnosticable {
   /// Creates a partial control motion configuration.
   const new({
     this.travel,
@@ -155,6 +170,59 @@ class PrismControlMotion {
         );
 
   @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<PrismSpring>('travel', travel, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<PrismSpring>(
+          'tracking',
+          tracking,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<PrismSpring>('lift', lift, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismSpring>(
+          'release',
+          release,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<PrismSpring>('flex', flex, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<Duration>(
+          'minimumLiftDuration',
+          minimumLiftDuration,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Duration>(
+          'velocityDecay',
+          velocityDecay,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'flexStrength',
+          flexStrength,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'maxStretch',
+          maxStretch,
+          defaultValue: null,
+        ),
+      );
+  }
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PrismControlMotion &&
@@ -184,7 +252,7 @@ class PrismControlMotion {
 
 /// Spatial spring motion shared by glass buttons and navigation controls.
 @immutable
-class PrismMotion {
+class PrismMotion with Diagnosticable {
   /// Creates a motion configuration with duration and bounce springs.
   const new({
     this.response = const Duration(milliseconds: 400),
@@ -308,6 +376,51 @@ class PrismMotion {
         duration: releaseResponse,
         bounce: releaseBounce,
       );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Duration>('response', response))
+      ..add(DiagnosticsProperty<Duration>('pressResponse', pressResponse))
+      ..add(DiagnosticsProperty<Duration>('releaseResponse', releaseResponse))
+      ..add(DiagnosticsProperty<double>('bounce', bounce, defaultValue: 0.15))
+      ..add(
+        DiagnosticsProperty<double>(
+          'pressBounce',
+          pressBounce,
+          defaultValue: 0.35,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'releaseBounce',
+          releaseBounce,
+          defaultValue: 0.48,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'pressScale',
+          pressScale,
+          defaultValue: 1.1126,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'dragProjection',
+          dragProjection,
+          defaultValue: 0.12,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismStretchPhysics>(
+          'stretch',
+          stretch,
+          defaultValue: null,
+        ),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/widgets.dart';
 
@@ -70,6 +71,23 @@ final class PrismMenuRegion extends StatefulWidget {
   /// Creates the menu region state.
   @override
   State<PrismMenuRegion> createState() => _PrismMenuRegionState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<PrismMenu>('menu', menu))
+      ..add(
+        EnumProperty<PrismMenuTrigger>('trigger', trigger, defaultValue: null),
+      )
+      ..add(EnumProperty<PrismMenuAnchorMode>('anchor', anchor))
+      ..add(
+        ObjectFlagProperty<void Function(Object? selected)>.has(
+          'onSelected',
+          onSelected,
+        ),
+      );
+  }
 }
 
 class _PrismMenuRegionState extends State<PrismMenuRegion> {

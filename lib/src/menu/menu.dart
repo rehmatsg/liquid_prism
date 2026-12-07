@@ -1,11 +1,10 @@
-import 'package:flutter/foundation.dart' show immutable, listEquals;
-
+import 'package:flutter/foundation.dart';
 import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/menu/menu_icon.dart';
 
 /// A native popup menu with ordered child elements.
 @immutable
-final class PrismMenu {
+final class PrismMenu with Diagnosticable {
   /// Creates a PrismMenu.
   const new({
     this.title = '',
@@ -41,6 +40,24 @@ final class PrismMenu {
     'options': const <String, Object?>{},
     'items': [for (final e in children) serializeChild(e)],
   };
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty('title', title))
+      ..add(
+        DiagnosticsProperty<PrismMenuIcon>('image', image, defaultValue: null),
+      )
+      ..add(StringProperty('identifier', identifier, defaultValue: null))
+      ..add(IterableProperty<PrismMenuElement>('children', children))
+      ..add(
+        EnumProperty<PrismMenuElementSize>(
+          'preferredElementSize',
+          preferredElementSize,
+        ),
+      );
+  }
 
   /// Whether another value has the same type and fields.
   @override

@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show immutable, internal;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart' show BuildContext;
 
@@ -14,7 +14,7 @@ Rect? globalBoundsOf(BuildContext context) {
 }
 
 /// A menu attachment point or rectangle in global coordinates.
-sealed class PrismMenuAnchor {
+sealed class PrismMenuAnchor with Diagnosticable {
   /// Creates a PrismMenuAnchor.
   const new();
 
@@ -36,6 +36,12 @@ final class PrismMenuPointAnchor extends PrismMenuAnchor {
 
   /// The attachment point in global coordinates.
   final Offset position;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<Offset>('position', position));
+  }
 
   /// Whether another value has the same type and fields.
   @override
@@ -66,6 +72,12 @@ final class PrismMenuRectAnchor extends PrismMenuAnchor {
 
   /// The attachment bounds in global coordinates.
   final Rect rect;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<Rect>('rect', rect));
+  }
 
   /// Whether another value has the same type and fields.
   @override

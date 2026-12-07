@@ -7,7 +7,7 @@ import 'package:liquid_prism/src/theme/typography.dart';
 
 /// Badge indicator displayed on a tab or toolbar item.
 @immutable
-final class PrismBadge {
+final class PrismBadge with Diagnosticable {
   /// Creates a compact activity dot badge.
   const new dot({this.semanticLabel})
     : count = null,
@@ -57,6 +57,16 @@ final class PrismBadge {
       out.write(digits[i]);
     }
     return out.toString();
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IntProperty('count', count, defaultValue: null))
+      ..add(IntProperty('overflow', overflow, defaultValue: null))
+      ..add(StringProperty('label', label, defaultValue: null))
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null));
   }
 
   @override

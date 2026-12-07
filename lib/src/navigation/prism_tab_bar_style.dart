@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_glass.dart';
@@ -28,7 +29,7 @@ enum PrismTabBarSizing {
 
 /// Layout, typography, color, and lens overrides for `PrismTabBar`.
 @immutable
-class PrismTabBarStyle {
+class PrismTabBarStyle with Diagnosticable {
   /// Creates a partial tab bar style override.
   const new({
     this.glass,
@@ -259,6 +260,122 @@ class PrismTabBarStyle {
           contentDepth: other.contentDepth ?? contentDepth,
           rimRefraction: other.rimRefraction ?? rimRefraction,
         );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismOptics>('optics', optics, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<double>('blur', blur, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismMotion>('motion', motion, defaultValue: null),
+      )
+      ..add(
+        EnumProperty<PrismTabLabelBehavior>(
+          'labelBehavior',
+          labelBehavior,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<double>('height', height, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>('iconSize', iconSize, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsetsGeometry>(
+          'padding',
+          padding,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'labelStyle',
+          labelStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(ColorProperty('badgeColor', badgeColor, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'badgeTextStyle',
+          badgeTextStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(ColorProperty('selectedColor', selectedColor, defaultValue: null))
+      ..add(
+        ColorProperty('unselectedColor', unselectedColor, defaultValue: null),
+      )
+      ..add(ColorProperty('selectionColor', selectionColor, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>(
+          'selectionBlur',
+          selectionBlur,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<PrismShape>('shape', shape, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismShape>(
+          'selectionShape',
+          selectionShape,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<bool>('haptics', haptics, defaultValue: null))
+      ..add(
+        EnumProperty<PrismTabBarSizing>('sizing', sizing, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'minimumTabWidth',
+          minimumTabWidth,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'labelPadding',
+          labelPadding,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismLensStyle>('lens', lens, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'refractContent',
+          refractContent,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'contentRefraction',
+          contentRefraction,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'contentDepth',
+          contentDepth,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'rimRefraction',
+          rimRefraction,
+          defaultValue: null,
+        ),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>
