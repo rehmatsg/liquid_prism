@@ -71,11 +71,15 @@ public class LiquidPrismPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
 
   public func detachFromEngine(for registrar: FlutterPluginRegistrar) {
     MainActor.assumeIsolated {
-      presenter.dismiss()
+      _presenter?.dismiss()
       eventSink = nil
       methods = nil
+      systemChrome?.detach()
+      systemChrome = nil
       display?.detach()
+      display = nil
       colorPicker?.detach()
+      colorPicker = nil
     }
   }
 
@@ -235,6 +239,7 @@ final class SystemChromeStreamHandler: NSObject, FlutterStreamHandler {
   private weak var registrar: (any FlutterPluginRegistrar)?
   private var sink: FlutterEventSink?
   private var observer: SystemChromeObserver?
+  private var generation = 0
 
   init(registrar: any FlutterPluginRegistrar) {
     self.registrar = registrar
@@ -244,17 +249,22 @@ final class SystemChromeStreamHandler: NSObject, FlutterStreamHandler {
     -> FlutterError?
   {
     sink = events
-    MainActor.assumeIsolated { attach(attempt: 0) }
+    generation += 1
+    let token = generation
+    MainActor.assumeIsolated { attach(attempt: 0, token: token) }
     return nil
   }
 
   func onCancel(withArguments arguments: Any?) -> FlutterError? {
-    sink = nil
-    MainActor.assumeIsolated {
-      observer?.detach()
-      observer = nil
-    }
+    MainActor.assumeIsolated { detach() }
     return nil
+  }
+
+  @MainActor func detach() {
+    generation += 1
+    sink = nil
+    observer?.detach()
+    observer = nil
   }
 
   @MainActor
@@ -277,12 +287,12 @@ final class SystemChromeStreamHandler: NSObject, FlutterStreamHandler {
   }
 
   @MainActor
-  private func attach(attempt: Int) {
-    guard sink != nil else { return }
+  private func attach(attempt: Int, token: Int) {
+    guard sink != nil, token == generation else { return }
     guard let view = registrar?.viewController?.view else {
       if attempt < 50 {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
-          MainActor.assumeIsolated { self?.attach(attempt: attempt + 1) }
+          MainActor.assumeIsolated { self?.attach(attempt: attempt + 1, token: token) }
         }
       }
       return

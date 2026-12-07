@@ -77,4 +77,34 @@ final class SystemChromeTests: XCTestCase {
     observer.detach()
     XCTAssertNil(observer.hingeAngle)
   }
+
+  @MainActor
+  func testDetachRemovesTheSentinelAndStopsReporting() {
+    let observer = SystemChromeObserver()
+    var reports = 0
+    observer.onChange = { _ in reports += 1 }
+    let view = UIView(frame: CGRect(x: 0, y: 0, width: 466, height: 678))
+    observer.attach(to: view)
+    XCTAssertEqual(view.subviews.filter { $0 is SentinelView }.count, 1)
+    XCTAssertEqual(reports, 1)
+    observer.detach()
+    XCTAssertTrue(view.subviews.isEmpty)
+    XCTAssertNil(observer.current)
+    view.frame.size.width = 800
+    view.layoutIfNeeded()
+    observer.refresh()
+    XCTAssertEqual(reports, 1)
+    observer.attach(to: view)
+    XCTAssertEqual(view.subviews.filter { $0 is SentinelView }.count, 1)
+    XCTAssertEqual(reports, 2)
+    observer.detach()
+  }
+
+  @MainActor
+  func testReadsReduceTransparencyFromTheViewOnly() {
+    XCTAssertFalse(SystemChrome.unsupported.reduceTransparency)
+    XCTAssertEqual(
+      SystemChrome(view: UIView()).reduceTransparency,
+      UIAccessibility.isReduceTransparencyEnabled)
+  }
 }

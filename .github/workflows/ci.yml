@@ -51,6 +51,7 @@ jobs:
         with:
           filters: |
             native:
+              - 'Package.swift'
               - 'ios/**'
               - 'android/**'
               - 'example/ios/**'

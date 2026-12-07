@@ -1,6 +1,7 @@
 import UIKit
 
 /// Turns `MenuSpec` trees into `UIMenu`/`UIAction` hierarchies.
+@MainActor
 public enum MenuBuilder {
 
   /// Builds the menu tree, calling `onAction` on every tap, including repeated taps.
