@@ -13,7 +13,7 @@ The images under `assets/readme/` and the README clips come from the showcase it
 | Component clips (switch, slider, tab bar, glass) | `flutter run -t benchmarks/readme_demos_main.dart` on a simulator, then `dart test_driver/record_readme_demos.dart` with the variables at the top of that file |
 
 Scenes are the keys of `_scenes` in `benchmarks/readme_shots_main.dart`: `hero-lens`, `hero-morph`,
-`hero-lens-video`, `pro-chat`, `pro-chat-edge`, `pro-refresh-<distance>`, `pro-refresh-video`,
+`hero-lens-video`, `pro-chat`, `pro-chat-edge`, `pro-refresh-<distance>`, `pro-glass-clear`, `pro-glass-tinted`, `pro-refresh-video`,
 `duo-chat` and a few alternates. `run.sh` prints each result as `SHOTS_SHOT`, `SHOTS_VIDEO` (with the
 frame size the encoder needs) or `SHOTS_HDR` (with the peak value; above 1 means the capture holds
 highlights brighter than SDR white).
