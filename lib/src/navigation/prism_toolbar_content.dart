@@ -50,7 +50,7 @@ enum PrismToolbarAxisBehavior {
 
 /// When a toolbar item moves into its toolbar's overflow menu.
 @immutable
-final class PrismToolbarOverflow {
+final class PrismToolbarOverflow with Diagnosticable {
   /// Folds when room runs out; lower priorities fold first, ties from the end.
   const new priority(int this.priority) : _always = false;
 
@@ -70,6 +70,14 @@ final class PrismToolbarOverflow {
   final bool _always;
 
   @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IntProperty('priority', priority, defaultValue: null))
+      ..add(DiagnosticsProperty<bool>('always', _always));
+  }
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PrismToolbarOverflow &&
@@ -85,7 +93,7 @@ enum PrismToolbarSurface { shared, prominent, none }
 
 /// Typed content placed in a toolbar or scaffold region.
 @immutable
-sealed class PrismToolbarContent {
+sealed class PrismToolbarContent with Diagnosticable {
   /// Creates content with an optional identity and scaffold placement.
   const new({this.key, this.placement = PrismToolbarPlacement.automatic});
 
@@ -94,6 +102,20 @@ sealed class PrismToolbarContent {
 
   /// Scaffold region that receives this content.
   final PrismToolbarPlacement placement;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Key>('key', key, defaultValue: null))
+      ..add(
+        EnumProperty<PrismToolbarPlacement>(
+          'placement',
+          placement,
+          defaultValue: PrismToolbarPlacement.automatic,
+        ),
+      );
+  }
 }
 
 /// An action, native menu, or custom widget in a toolbar.
@@ -263,6 +285,60 @@ final class PrismToolbarItem extends PrismToolbarContent {
 
   /// When this item moves into the toolbar's overflow menu.
   final PrismToolbarOverflow overflow;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Widget>('icon', icon, defaultValue: null))
+      ..add(DiagnosticsProperty<Widget>('child', child, defaultValue: null))
+      ..add(StringProperty('label', label))
+      ..add(
+        ObjectFlagProperty<FutureOr<void> Function()>.has(
+          'onPressed',
+          onPressed,
+        ),
+      )
+      ..add(EnumProperty<PrismButtonRole>('role', role, defaultValue: null))
+      ..add(FlagProperty('selected', value: selected, ifTrue: 'selected'))
+      ..add(FlagProperty('prominent', value: prominent, ifTrue: 'prominent'))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'sharedBackground',
+          sharedBackground,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        ColorProperty('foregroundColor', foregroundColor, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<PrismBadge>('badge', badge, defaultValue: null))
+      ..add(DiagnosticsProperty<PrismMenu>('menu', menu, defaultValue: null))
+      ..add(
+        ObjectFlagProperty<ValueChanged<Object?>>.has(
+          'onMenuSelected',
+          onMenuSelected,
+        ),
+      )
+      ..add(
+        FlagProperty('menuEnabled', value: _menuEnabled, ifTrue: 'menuEnabled'),
+      )
+      ..add(DiagnosticsProperty<double>('width', width, defaultValue: null))
+      ..add(
+        EnumProperty<PrismToolbarAxisBehavior>(
+          'axisBehavior',
+          axisBehavior,
+          defaultValue: PrismToolbarAxisBehavior.automatic,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismToolbarOverflow>(
+          'overflow',
+          overflow,
+          defaultValue: PrismToolbarOverflow.automatic,
+        ),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -455,6 +531,20 @@ final class PrismToolbarGroup extends PrismToolbarContent {
       items.length == 1 ? items.single.surface : PrismToolbarSurface.shared;
 
   @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<PrismToolbarItem>('items', items))
+      ..add(
+        DiagnosticsProperty<PrismToolbarStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
+  }
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PrismToolbarGroup &&
@@ -485,6 +575,14 @@ final class PrismToolbarSpacer extends PrismToolbarContent {
 
   /// Flexible spacer weight.
   final int flex;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<double>('extent', extent, defaultValue: null))
+      ..add(IntProperty('flex', flex));
+  }
 
   @override
   bool operator ==(Object other) =>

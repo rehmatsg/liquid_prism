@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_glass.dart';
@@ -5,7 +6,7 @@ import 'package:liquid_prism/src/core/prism_optics.dart';
 
 /// Optics and elevation shared by lifted control handles and selection pills.
 @immutable
-class PrismLensStyle {
+class PrismLensStyle with Diagnosticable {
   /// Creates a partial lifted-lens style override.
   const new({
     this.glass,
@@ -227,6 +228,118 @@ class PrismLensStyle {
           faceBlack: other.faceBlack ?? faceBlack,
           heldContactShadow: other.heldContactShadow ?? heldContactShadow,
         );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismOptics>('optics', optics, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<double>('blur', blur, defaultValue: null))
+      ..add(DiagnosticsProperty<PrismShape>('shape', shape, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'minifyUnderlay',
+          minifyUnderlay,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<bool>('shadow', shadow, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'scaleShadows',
+          scaleShadows,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'shadowOpacity',
+          shadowOpacity,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'shadowBlur',
+          shadowBlur,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Offset>(
+          'shadowOffset',
+          shadowOffset,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'ringOpacity',
+          ringOpacity,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>('ringBlur', ringBlur, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<double>('ringWidth', ringWidth, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<Offset>(
+          'ringOffset',
+          ringOffset,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>('rimWidth', rimWidth, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'rimRefraction',
+          rimRefraction,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>('rimLight', rimLight, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'dispersion',
+          dispersion,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'chromaticAberration',
+          chromaticAberration,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'chromaticBand',
+          chromaticBand,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>('faceBlack', faceBlack, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'heldContactShadow',
+          heldContactShadow,
+          defaultValue: null,
+        ),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
@@ -382,6 +383,55 @@ class PrismSliverAppBar extends StatelessWidget {
         );
       },
     );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty('historyTitle', historyTitle, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismMenu>(
+          'titleMenu',
+          titleMenu,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<Object?>>.has(
+          'onTitleMenuSelected',
+          onTitleMenuSelected,
+        ),
+      )
+      ..add(FlagProperty('sheet', value: sheet, ifTrue: 'sheet'))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'automaticallyImplyLeading',
+          automaticallyImplyLeading,
+          defaultValue: true,
+        ),
+      )
+      ..add(IterableProperty<PrismToolbarContent>('toolbar', toolbar))
+      ..add(
+        ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('scrollEdge', scrollEdge, defaultValue: true),
+      )
+      ..add(
+        DiagnosticsProperty<PrismScrollEdgeStyle>(
+          'scrollEdgeStyle',
+          scrollEdgeStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismNavigationBarStyle>(
+          'navigationBarStyle',
+          navigationBarStyle,
+          defaultValue: null,
+        ),
+      );
   }
 }
 

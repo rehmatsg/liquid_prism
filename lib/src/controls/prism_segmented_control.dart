@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/control_interaction.dart';
 import 'package:liquid_prism/src/controls/control_lens.dart';
@@ -391,5 +392,32 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
         );
       },
     );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<T>('selectedValue', selectedValue))
+      ..add(
+        ObjectFlagProperty<ValueChanged<T>>.has(
+          'onValueChanged',
+          onValueChanged,
+        ),
+      )
+      ..add(StringProperty('label', label, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismSegmentedStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<T>>.has('onChangeStart', onChangeStart),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<T>>.has('onChangeEnd', onChangeEnd),
+      );
   }
 }

@@ -28,7 +28,7 @@ import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// App-wide glass, motion, and component style defaults.
 @immutable
-class PrismThemeData {
+class PrismThemeData with Diagnosticable {
   /// Creates theme defaults; null fields inherit or fall back to native values.
   const new({
     this.haptics,
@@ -323,6 +323,185 @@ class PrismThemeData {
         ? null
         : (scrollEdge ?? const PrismScrollEdgeStyle()).merge(other.scrollEdge),
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<PrismHaptics>(
+          'haptics',
+          haptics,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<Brightness>('brightness', brightness, defaultValue: null),
+      )
+      ..add(
+        EnumProperty<Brightness>(
+          'materialBrightness',
+          materialBrightness,
+          defaultValue: null,
+        ),
+      )
+      ..add(ColorProperty('tint', tint, defaultValue: null))
+      ..add(
+        ColorProperty('foregroundColor', foregroundColor, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'textStyle',
+          textStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismOptics>('optics', optics, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<double>('blur', blur, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>(
+          'refraction',
+          refraction,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>('glassTint', glassTint, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'reduceTransparency',
+          reduceTransparency,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<PrismRenderMode>(
+          'renderMode',
+          renderMode,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<bool>('shadow', shadow, defaultValue: null))
+      ..add(DiagnosticsProperty<PrismShape>('shape', shape, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismMotion>('motion', motion, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<PrismNavigationBarStyle>(
+          'navigationBar',
+          navigationBar,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismScaffoldStyle>(
+          'scaffold',
+          scaffold,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismTabBarStyle>(
+          'tabBar',
+          tabBar,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismLensStyle>('lens', lens, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<PrismButtonStyle>(
+          'button',
+          button,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismSwitchStyle>(
+          'switchStyle',
+          switchStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismSliderStyle>(
+          'slider',
+          slider,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismSegmentedStyle>(
+          'segmentedControl',
+          segmentedControl,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismToolbarStyle>(
+          'toolbar',
+          toolbar,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismSearchStyle>(
+          'search',
+          search,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismTextFieldStyle>(
+          'textField',
+          textField,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismFormStyle>('form', form, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<PrismTooltipStyle>(
+          'tooltip',
+          tooltip,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismColorWellStyle>(
+          'colorWell',
+          colorWell,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismControlMotion>(
+          'controlMotion',
+          controlMotion,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismTransitionStyle>(
+          'transition',
+          transition,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismScrollEdgeStyle>(
+          'scrollEdge',
+          scrollEdge,
+          defaultValue: null,
+        ),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

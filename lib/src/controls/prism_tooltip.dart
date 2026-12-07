@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_tooltip_style.dart';
@@ -55,6 +56,28 @@ class PrismTooltip extends StatefulWidget {
 
   @override
   State<PrismTooltip> createState() => PrismTooltipState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty('message', message, defaultValue: null))
+      ..add(FlagProperty('enabled', value: enabled, ifFalse: 'disabled'))
+      ..add(
+        FlagProperty(
+          'useRootOverlay',
+          value: useRootOverlay,
+          ifTrue: 'useRootOverlay',
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismTooltipStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 /// State that can show or hide its tooltip programmatically.

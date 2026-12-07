@@ -63,6 +63,26 @@ class PrismSurface extends StatelessWidget {
     renderMode: renderMode,
     child: child,
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null))
+      ..add(DiagnosticsProperty<double>('blur', blur, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismOptics>('optics', optics, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<PrismShape>('shape', shape, defaultValue: null))
+      ..add(DiagnosticsProperty<bool>('shadow', shadow, defaultValue: null))
+      ..add(
+        EnumProperty<PrismRenderMode>(
+          'renderMode',
+          renderMode,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 /// Internal surface with resolved component roles and optical state.

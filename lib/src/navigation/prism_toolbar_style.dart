@@ -21,7 +21,7 @@ const double prismToolbarGroupSpacing = 12;
 
 /// Shared toolbar appearance, spacing, and back-button defaults.
 @immutable
-class PrismToolbarStyle {
+class PrismToolbarStyle with Diagnosticable {
   /// Creates a partial toolbar style override.
   const new({
     this.size,
@@ -233,6 +233,109 @@ class PrismToolbarStyle {
           backIconMirrors: other.backIconMirrors ?? backIconMirrors,
           showsBackHistory: other.showsBackHistory ?? showsBackHistory,
         );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(EnumProperty<PrismToolbarSize>('size', size, defaultValue: null))
+      ..add(DiagnosticsProperty<double>('height', height, defaultValue: null))
+      ..add(DiagnosticsProperty<double>('inset', inset, defaultValue: null))
+      ..add(DiagnosticsProperty<double>('spacing', spacing, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>('iconSize', iconSize, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'textStyle',
+          textStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ColorProperty('foregroundColor', foregroundColor, defaultValue: null),
+      )
+      ..add(ColorProperty('badgeColor', badgeColor, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'badgeTextStyle',
+          badgeTextStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(ColorProperty('pressedColor', pressedColor, defaultValue: null))
+      ..add(DiagnosticsProperty<PrismShape>('shape', shape, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismShape>(
+          'itemShape',
+          itemShape,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismOptics>('optics', optics, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<double>('blur', blur, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismMotion>('motion', motion, defaultValue: null),
+      )
+      ..add(
+        EnumProperty<PrismTransition>(
+          'itemTransition',
+          itemTransition,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismTransitionStyle>(
+          'itemTransitionStyle',
+          itemTransitionStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'groupSpacing',
+          groupSpacing,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Widget>('backIcon', backIcon, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<Widget>('closeIcon', closeIcon, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<Widget>(
+          'overflowIcon',
+          overflowIcon,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'backIconShift',
+          backIconShift,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'backIconMirrors',
+          backIconMirrors,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'showsBackHistory',
+          showsBackHistory,
+          defaultValue: null,
+        ),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

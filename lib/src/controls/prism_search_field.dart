@@ -36,7 +36,7 @@ typedef PrismSearchSuffixBuilder = Widget? Function(
 
 /// Scope choices shown in a segmented bar under an active search field.
 @immutable
-class PrismSearchScopes<T extends Object> {
+class PrismSearchScopes<T extends Object> with Diagnosticable {
   /// Creates parent-controlled scope choices.
   const new({
     required this.children,
@@ -64,6 +64,21 @@ class PrismSearchScopes<T extends Object> {
     style: style,
     children: children,
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Map<T, Widget>>('children', children))
+      ..add(DiagnosticsProperty<T>('selectedValue', selectedValue))
+      ..add(
+        ObjectFlagProperty<ValueChanged<T>>.has(
+          'onValueChanged',
+          onValueChanged,
+        ),
+      )
+      ..add(StringProperty('label', label, defaultValue: null));
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -220,6 +235,130 @@ class PrismSearchField extends StatefulWidget {
 
   @override
   State<PrismSearchField> createState() => _PrismSearchFieldState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<TextEditingController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(StringProperty('placeholder', placeholder, defaultValue: null))
+      ..add(StringProperty('clearLabel', clearLabel, defaultValue: null))
+      ..add(StringProperty('cancelLabel', cancelLabel, defaultValue: null))
+      ..add(
+        ObjectFlagProperty<ValueChanged<String>>.has('onChanged', onChanged),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<String>>.has(
+          'onSubmitted',
+          onSubmitted,
+        ),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onCancel', onCancel))
+      ..add(FlagProperty('enabled', value: enabled, ifFalse: 'disabled'))
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(
+        DiagnosticsProperty<PrismSearchStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextInputType>(
+          'keyboardType',
+          keyboardType,
+          defaultValue: TextInputType.text,
+        ),
+      )
+      ..add(
+        EnumProperty<TextInputAction>(
+          'textInputAction',
+          textInputAction,
+          defaultValue: TextInputAction.search,
+        ),
+      )
+      ..add(
+        IterableProperty<TextInputFormatter>(
+          'inputFormatters',
+          inputFormatters,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<TextCapitalization>(
+          'textCapitalization',
+          textCapitalization,
+          defaultValue: TextCapitalization.none,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'autocorrect',
+          autocorrect,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'enableSuggestions',
+          enableSuggestions,
+          defaultValue: true,
+        ),
+      )
+      ..add(FlagProperty('readOnly', value: readOnly, ifTrue: 'readOnly'))
+      ..add(
+        EnumProperty<TextAlign>(
+          'textAlign',
+          textAlign,
+          defaultValue: TextAlign.start,
+        ),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onTap', onTap))
+      ..add(
+        ObjectFlagProperty<VoidCallback>.has(
+          'onEditingComplete',
+          onEditingComplete,
+        ),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onCleared', onCleared))
+      ..add(
+        ObjectFlagProperty<ValueChanged<bool>>.has(
+          'onFocusChange',
+          onFocusChange,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<TapRegionCallback>.has('onTapOutside', onTapOutside),
+      )
+      ..add(DiagnosticsProperty<Object>('groupId', groupId))
+      ..add(
+        DiagnosticsProperty<PrismSearchScopes<Object>>(
+          'scopes',
+          scopes,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<PrismSearchToken<Object>>>.has(
+          'onTokenRemoved',
+          onTokenRemoved,
+        ),
+      )
+      ..add(FlagProperty('minimized', value: minimized, ifTrue: 'minimized'));
+  }
 }
 
 Widget? _defaultSuffix(BuildContext context, Widget? clearButton) =>

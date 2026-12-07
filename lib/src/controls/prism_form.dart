@@ -211,6 +211,14 @@ class PrismFormSection extends StatelessWidget {
       ),
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<PrismFormStyle>('style', style, defaultValue: null),
+    );
+  }
 }
 
 /// A [PrismFormSection] for a [CustomScrollView] that builds rows lazily.
@@ -288,6 +296,16 @@ class PrismSliverFormSection extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IntProperty('itemCount', itemCount))
+      ..add(
+        DiagnosticsProperty<PrismFormStyle>('style', style, defaultValue: null),
+      );
   }
 }
 
@@ -418,6 +436,17 @@ class PrismFormRow extends StatelessWidget {
           );
     return child == null ? MergeSemantics(child: element) : element;
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty('error', error, defaultValue: null))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onTap', onTap))
+      ..add(
+        DiagnosticsProperty<PrismFormStyle>('style', style, defaultValue: null),
+      );
+  }
 }
 
 /// A [PrismTextField] that takes part in a [Form] with validation.
@@ -541,6 +570,18 @@ class PrismTextFormField extends FormField<String> {
 
   @override
   FormFieldState<String> createState() => _PrismTextFormFieldState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<TextEditingController>(
+        'controller',
+        controller,
+        defaultValue: null,
+      ),
+    );
+  }
 }
 
 class _PrismTextFormFieldState extends FormFieldState<String> {

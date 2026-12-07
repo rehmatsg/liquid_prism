@@ -1,7 +1,7 @@
-import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter/foundation.dart';
 
 /// A native menu lifecycle or selection event.
-sealed class PrismMenuEvent {
+sealed class PrismMenuEvent with Diagnosticable {
   /// Creates a PrismMenuEvent.
   const new({required this.menuId});
 
@@ -21,6 +21,12 @@ sealed class PrismMenuEvent {
       ),
       _ => null,
     };
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(StringProperty('menuId', menuId));
   }
 }
 
@@ -70,6 +76,12 @@ final class PrismMenuActionEvent extends PrismMenuEvent {
 
   /// The selected action wire identifier.
   final String actionId;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(StringProperty('actionId', actionId));
+  }
 
   /// Whether another value has the same type and fields.
   @override

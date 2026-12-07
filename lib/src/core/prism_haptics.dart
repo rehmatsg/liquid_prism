@@ -56,7 +56,7 @@ enum PrismHapticKind {
 
 /// Payload delivered to [PrismHaptics] callbacks.
 @immutable
-final class PrismHapticEvent {
+final class PrismHapticEvent with Diagnosticable {
   /// Creates a haptic event for [component] and [kind].
   const new(this.component, this.kind);
 
@@ -65,6 +65,14 @@ final class PrismHapticEvent {
 
   /// Interaction boundary kind.
   final PrismHapticKind kind;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(EnumProperty<PrismHapticComponent>('component', component))
+      ..add(EnumProperty<PrismHapticKind>('kind', kind));
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -79,12 +87,22 @@ final class PrismHapticEvent {
 
 /// Custom app-level haptic feedback policy.
 @immutable
-final class PrismHaptics {
+final class PrismHaptics with Diagnosticable {
   /// Creates a haptic feedback handler.
   const new(this.onFeedback);
 
   /// Callback invoked when a component crosses a haptic boundary.
   final void Function(BuildContext context, PrismHapticEvent event) onFeedback;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      ObjectFlagProperty<
+        void Function(BuildContext context, PrismHapticEvent event)
+      >.has('onFeedback', onFeedback),
+    );
+  }
 
   @override
   bool operator ==(Object other) =>

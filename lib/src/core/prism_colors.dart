@@ -1,10 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Semantic source colors resolved for light or dark appearance.
 @immutable
-final class PrismColors {
+final class PrismColors with Diagnosticable {
   /// Creates a palette for [brightness], with Increase Contrast variants.
   const new(this.brightness, {this.highContrast = false});
 
@@ -220,6 +221,20 @@ final class PrismColors {
     'teal': teal,
     'yellow': yellow,
   });
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(EnumProperty<Brightness>('brightness', brightness))
+      ..add(
+        FlagProperty(
+          'highContrast',
+          value: highContrast,
+          ifTrue: 'highContrast',
+        ),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

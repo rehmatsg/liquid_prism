@@ -25,7 +25,7 @@ enum PrismTransition {
 
 /// Timing, blur and geometry overrides for [PrismVisibility].
 @immutable
-class PrismTransitionStyle {
+class PrismTransitionStyle with Diagnosticable {
   /// Creates a partial transition style override.
   const new({
     this.enterSpring,
@@ -96,6 +96,48 @@ class PrismTransitionStyle {
         );
 
   @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<PrismSpring>(
+          'enterSpring',
+          enterSpring,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismSpring>(
+          'exitSpring',
+          exitSpring,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'contentBlur',
+          contentBlur,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'materializeScale',
+          materializeScale,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'matchedScale',
+          matchedScale,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<double>('pulse', pulse, defaultValue: null));
+  }
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PrismTransitionStyle &&
@@ -151,6 +193,27 @@ class PrismPresence extends StatefulWidget {
 
   @override
   State<PrismPresence> createState() => _PrismPresenceState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Animation<double>>('progress', progress))
+      ..add(
+        DiagnosticsProperty<double>(
+          'contentBlur',
+          contentBlur,
+          defaultValue: 4,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'materialize',
+          materialize,
+          defaultValue: true,
+        ),
+      );
+  }
 }
 
 class _PrismPresenceState extends State<PrismPresence> {
@@ -289,6 +352,44 @@ class PrismVisibility extends StatefulWidget {
 
   @override
   State<PrismVisibility> createState() => _PrismVisibilityState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        FlagProperty(
+          'visible',
+          value: visible,
+          ifTrue: 'visible',
+          ifFalse: 'hidden',
+        ),
+      )
+      ..add(
+        EnumProperty<PrismTransition>(
+          'transition',
+          transition,
+          defaultValue: PrismTransition.materialize,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismTransitionStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onEnd', onEnd))
+      ..add(
+        DiagnosticsProperty<Animation<double>>(
+          'progress',
+          progress,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<double>('contentBlur', contentBlur))
+      ..add(DiagnosticsProperty<bool>('materialize', materialize));
+  }
 }
 
 class _PrismVisibilityState extends State<PrismVisibility>

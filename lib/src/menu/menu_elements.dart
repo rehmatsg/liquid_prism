@@ -1,7 +1,6 @@
 import 'dart:async' show FutureOr;
 
-import 'package:flutter/foundation.dart' show immutable, internal, listEquals;
-
+import 'package:flutter/foundation.dart';
 import 'package:liquid_prism/src/menu/menu_icon.dart';
 
 /// The checkmark state of a menu row.
@@ -32,7 +31,7 @@ enum PrismMenuElementSize {
 }
 
 /// An action, separator, section, submenu, or deferred menu element.
-sealed class PrismMenuElement {
+sealed class PrismMenuElement with Diagnosticable {
   /// Creates a PrismMenuElement.
   const new();
 
@@ -98,6 +97,40 @@ final class PrismMenuAction<T> extends PrismMenuElement {
 
   /// Called for each selection, including repeated row selections.
   final void Function()? onSelected;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty('id', id, defaultValue: null))
+      ..add(DiagnosticsProperty<T>('value', value, defaultValue: null))
+      ..add(StringProperty('title', title))
+      ..add(StringProperty('subtitle', subtitle, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismMenuIcon>('icon', icon, defaultValue: null),
+      )
+      ..add(EnumProperty<PrismMenuElementState>('state', state))
+      ..add(
+        FlagProperty('destructive', value: destructive, ifTrue: 'destructive'),
+      )
+      ..add(FlagProperty('enabled', value: enabled, ifFalse: 'disabled'))
+      ..add(FlagProperty('hidden', value: hidden, ifTrue: 'hidden'))
+      ..add(
+        FlagProperty(
+          'keepsMenuPresented',
+          value: keepsMenuPresented,
+          ifTrue: 'keepsMenuPresented',
+        ),
+      )
+      ..add(
+        StringProperty(
+          'discoverabilityTitle',
+          discoverabilityTitle,
+          defaultValue: null,
+        ),
+      )
+      ..add(ObjectFlagProperty<void Function()>.has('onSelected', onSelected));
+  }
 
   /// Whether another value has the same type and fields.
   @override
@@ -228,6 +261,31 @@ final class PrismMenuSection extends PrismMenuElement {
   /// The preferred native row density.
   final PrismMenuElementSize preferredElementSize;
 
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty('title', title))
+      ..add(
+        DiagnosticsProperty<PrismMenuIcon>('icon', icon, defaultValue: null),
+      )
+      ..add(IterableProperty<PrismMenuElement>('children', children))
+      ..add(
+        FlagProperty(
+          'singleSelection',
+          value: singleSelection,
+          ifTrue: 'singleSelection',
+        ),
+      )
+      ..add(FlagProperty('palette', value: palette, ifTrue: 'palette'))
+      ..add(
+        EnumProperty<PrismMenuElementSize>(
+          'preferredElementSize',
+          preferredElementSize,
+        ),
+      );
+  }
+
   /// Whether another value has the same type and fields.
   @override
   bool operator ==(Object other) =>
@@ -316,6 +374,34 @@ final class PrismSubmenu extends PrismMenuElement {
   /// The preferred native row density.
   final PrismMenuElementSize preferredElementSize;
 
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty('title', title))
+      ..add(StringProperty('subtitle', subtitle, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismMenuIcon>('icon', icon, defaultValue: null),
+      )
+      ..add(IterableProperty<PrismMenuElement>('children', children))
+      ..add(
+        FlagProperty('destructive', value: destructive, ifTrue: 'destructive'),
+      )
+      ..add(
+        FlagProperty(
+          'singleSelection',
+          value: singleSelection,
+          ifTrue: 'singleSelection',
+        ),
+      )
+      ..add(
+        EnumProperty<PrismMenuElementSize>(
+          'preferredElementSize',
+          preferredElementSize,
+        ),
+      );
+  }
+
   /// Whether another value has the same type and fields.
   @override
   bool operator ==(Object other) =>
@@ -386,6 +472,20 @@ final class PrismMenuDeferred extends PrismMenuElement {
 
   /// Loads child elements when requested at display time.
   final FutureOr<List<PrismMenuElement>> Function() loader;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty('id', id, defaultValue: null))
+      ..add(StringProperty('subtitle', subtitle, defaultValue: null))
+      ..add(
+        ObjectFlagProperty<FutureOr<List<PrismMenuElement>> Function()>.has(
+          'loader',
+          loader,
+        ),
+      );
+  }
 
   /// Whether another value has the same type and fields.
   @override

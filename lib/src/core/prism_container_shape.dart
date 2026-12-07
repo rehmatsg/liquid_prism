@@ -18,6 +18,12 @@ class PrismContainerShape extends StatefulWidget {
 
   @override
   State<PrismContainerShape> createState() => _PrismContainerShapeState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<PrismShape>('shape', shape));
+  }
 }
 
 class _PrismContainerShapeState extends State<PrismContainerShape> {

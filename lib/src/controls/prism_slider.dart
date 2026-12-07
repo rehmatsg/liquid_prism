@@ -15,7 +15,7 @@ import 'package:liquid_prism/src/theme/typography.dart';
 
 /// A tick mark at a value of a `PrismSlider`.
 @immutable
-class PrismSliderTick {
+class PrismSliderTick with Diagnosticable {
   /// Creates a tick at [value], which must lie in the slider's range.
   const new(this.value);
 
@@ -23,14 +23,17 @@ class PrismSliderTick {
   final double value;
 
   @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<double>('value', value));
+  }
+
+  @override
   bool operator ==(Object other) =>
       other is PrismSliderTick && other.value == value;
 
   @override
   int get hashCode => value.hashCode;
-
-  @override
-  String toString() => 'PrismSliderTick($value)';
 }
 
 /// A parent-controlled slider with continuous endpoint fill blending.
@@ -402,6 +405,76 @@ class PrismSlider extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<double>('value', value))
+      ..add(DiagnosticsProperty<double>('min', min, defaultValue: 0))
+      ..add(DiagnosticsProperty<double>('max', max, defaultValue: 1))
+      ..add(IntProperty('divisions', divisions, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>(
+          'neutralValue',
+          neutralValue,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'enabledMin',
+          enabledMin,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'enabledMax',
+          enabledMax,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        IterableProperty<PrismSliderTick>('ticks', ticks, defaultValue: null),
+      )
+      ..add(
+        FlagProperty(
+          'snapsToTicks',
+          value: snapsToTicks,
+          ifTrue: 'snapsToTicks',
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has('onChanged', onChanged),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has(
+          'onChangeStart',
+          onChangeStart,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has(
+          'onChangeEnd',
+          onChangeEnd,
+        ),
+      )
+      ..add(StringProperty('label', label, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismSliderStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<String Function(double value)>.has(
+          'semanticFormatterCallback',
+          semanticFormatterCallback,
+        ),
+      );
   }
 }
 

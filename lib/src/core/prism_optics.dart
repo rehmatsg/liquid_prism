@@ -1,10 +1,11 @@
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show ColorProperty;
 
 /// Complete optical parameter packet for custom glass rendering.
 @immutable
-class PrismOptics {
+class PrismOptics with Diagnosticable {
   /// Creates an optical configuration in logical pixels.
   const new({
     this.edgeWidth = 16,
@@ -138,6 +139,64 @@ class PrismOptics {
     splay: splay ?? this.splay,
     cornerRadius: cornerRadius ?? this.cornerRadius,
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<double>('edgeWidth', edgeWidth, defaultValue: 16),
+      )
+      ..add(
+        DiagnosticsProperty<double>('refraction', refraction, defaultValue: 60),
+      )
+      ..add(DiagnosticsProperty<double>('frost', frost, defaultValue: 1.8))
+      ..add(
+        DiagnosticsProperty<double>(
+          'dispersion',
+          dispersion,
+          defaultValue: 0.2,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'brightness',
+          brightness,
+          defaultValue: 0.06,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'saturation',
+          saturation,
+          defaultValue: 1.12,
+        ),
+      )
+      ..add(DiagnosticsProperty<double>('light', light, defaultValue: 1))
+      ..add(
+        DiagnosticsProperty<double>(
+          'reflection',
+          reflection,
+          defaultValue: 0.3,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'reflectionReach',
+          reflectionReach,
+          defaultValue: 30,
+        ),
+      )
+      ..add(DiagnosticsProperty<double>('splay', splay, defaultValue: 0.12))
+      ..add(
+        DiagnosticsProperty<double>(
+          'cornerRadius',
+          cornerRadius,
+          defaultValue: 32,
+        ),
+      )
+      ..add(ColorProperty('tint', tint));
+  }
 
   @override
   bool operator ==(Object other) =>

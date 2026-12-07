@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 
 /// A removable search token drawn as a chip before the search text.
 @immutable
-class PrismSearchToken<T extends Object> {
+class PrismSearchToken<T extends Object> with Diagnosticable {
   /// Creates a token for [value] titled [label].
   const new({required this.value, required this.label, this.icon});
 
@@ -15,6 +15,15 @@ class PrismSearchToken<T extends Object> {
 
   /// Optional glyph before the label.
   final IconData? icon;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<T>('value', value))
+      ..add(StringProperty('label', label))
+      ..add(DiagnosticsProperty<IconData>('icon', icon, defaultValue: null));
+  }
 
   @override
   bool operator ==(Object other) =>

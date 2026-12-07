@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_glass.dart';
@@ -81,7 +82,7 @@ enum PrismLabelPlacement {
 
 /// Reusable visual and layout overrides for `PrismButton`.
 @immutable
-class PrismButtonStyle {
+class PrismButtonStyle with Diagnosticable {
   /// Creates a partial button style override.
   const new({
     this.variant,
@@ -234,6 +235,89 @@ class PrismButtonStyle {
           tintColor: other.tintColor ?? tintColor,
           loadingIndicator: other.loadingIndicator ?? loadingIndicator,
         );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        EnumProperty<PrismButtonVariant>(
+          'variant',
+          variant,
+          defaultValue: null,
+        ),
+      )
+      ..add(EnumProperty<PrismControlSize>('size', size, defaultValue: null))
+      ..add(
+        EnumProperty<PrismButtonSizing>('sizing', sizing, defaultValue: null),
+      )
+      ..add(
+        EnumProperty<PrismLabelPlacement>(
+          'labelPlacement',
+          labelPlacement,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<double>('spacing', spacing, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<AlignmentGeometry>(
+          'alignment',
+          alignment,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismOptics>('optics', optics, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<double>('blur', blur, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismMotion>('motion', motion, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<PrismShape>('shape', shape, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<EdgeInsetsGeometry>(
+          'padding',
+          padding,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Size>(
+          'minimumSize',
+          minimumSize,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Size>(
+          'maximumSize',
+          maximumSize,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'textStyle',
+          textStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>('iconSize', iconSize, defaultValue: null),
+      )
+      ..add(
+        ColorProperty('foregroundColor', foregroundColor, defaultValue: null),
+      )
+      ..add(ColorProperty('tintColor', tintColor, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<Widget>(
+          'loadingIndicator',
+          loadingIndicator,
+          defaultValue: null,
+        ),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

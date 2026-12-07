@@ -39,7 +39,7 @@ enum PrismFoldPosture {
 
 /// Region of the Flutter view reserved by system UI in logical coordinates.
 @immutable
-class PrismReservedRegion {
+class PrismReservedRegion with Diagnosticable {
   /// Creates a reserved region with [frame], [margins], and [active] state.
   const new({
     required this.frame,
@@ -60,6 +60,21 @@ class PrismReservedRegion {
   Rect get reserved => margins.deflateRect(frame);
 
   @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Rect>('frame', frame))
+      ..add(
+        DiagnosticsProperty<EdgeInsets>(
+          'margins',
+          margins,
+          defaultValue: EdgeInsets.zero,
+        ),
+      )
+      ..add(DiagnosticsProperty<bool>('active', active, defaultValue: true));
+  }
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PrismReservedRegion &&
@@ -69,15 +84,11 @@ class PrismReservedRegion {
 
   @override
   int get hashCode => Object.hash(frame, margins, active);
-
-  @override
-  String toString() =>
-      'PrismReservedRegion($frame, margins: $margins, active: $active)';
 }
 
 /// Snapshot of system bar placement, size classes, and reserved regions.
 @immutable
-class PrismSystemChromeData {
+class PrismSystemChromeData with Diagnosticable {
   /// Creates a system chrome snapshot.
   const new({
     this.verticalBarEdge,
@@ -200,6 +211,52 @@ class PrismSystemChromeData {
   ];
 
   @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        EnumProperty<AxisDirection>(
+          'verticalBarEdge',
+          verticalBarEdge,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<PrismVerticalBarBehavior>(
+          'verticalBarBehavior',
+          verticalBarBehavior,
+          defaultValue: PrismVerticalBarBehavior.automatic,
+        ),
+      )
+      ..add(
+        EnumProperty<PrismSizeClass>(
+          'horizontalSizeClass',
+          horizontalSizeClass,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<PrismSizeClass>(
+          'verticalSizeClass',
+          verticalSizeClass,
+          defaultValue: null,
+        ),
+      )
+      ..add(IterableProperty<PrismReservedRegion>('occlusions', occlusions))
+      ..add(IterableProperty<PrismReservedRegion>('divisions', divisions))
+      ..add(FlagProperty('hasHinge', value: hasHinge, ifTrue: 'hasHinge'))
+      ..add(
+        EnumProperty<PrismFoldPosture>('posture', posture, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsetsDirectional>(
+          'layoutMargins',
+          layoutMargins,
+        ),
+      );
+  }
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PrismSystemChromeData &&
@@ -225,12 +282,6 @@ class PrismSystemChromeData {
     posture,
     layoutMargins,
   );
-
-  @override
-  String toString() =>
-      'PrismSystemChromeData(edge: $verticalBarEdge, occlusions: $occlusions, '
-      'divisions: $divisions, posture: $posture, '
-      'layoutMargins: $layoutMargins)';
 }
 
 /// Publishes system chrome metrics and active fold display features.
@@ -321,6 +372,18 @@ class PrismSystemChromeScope extends StatelessWidget {
     isolated: true,
     child: PrismChrome.window(child: child),
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<PrismSystemChromeData>(
+        'data',
+        data,
+        defaultValue: null,
+      ),
+    );
+  }
 }
 
 @internal

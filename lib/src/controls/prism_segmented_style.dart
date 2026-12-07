@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_glass.dart';
@@ -24,7 +25,7 @@ enum PrismSegmentedVariant {
 
 /// Track, typography, and selection overrides for `PrismSegmentedControl`.
 @immutable
-class PrismSegmentedStyle {
+class PrismSegmentedStyle with Diagnosticable {
   /// Creates a partial segmented control style override.
   const new({
     this.variant,
@@ -225,6 +226,122 @@ class PrismSegmentedStyle {
               ? null
               : (motion ?? const PrismControlMotion()).merge(other.motion),
         );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        EnumProperty<PrismSegmentedVariant>(
+          'variant',
+          variant,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null))
+      ..add(DiagnosticsProperty<double>('width', width, defaultValue: null))
+      ..add(
+        EnumProperty<PrismSegmentedSizing>(
+          'sizing',
+          sizing,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsetsGeometry>(
+          'labelPadding',
+          labelPadding,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<double>('scale', scale, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>('hitHeight', hitHeight, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'trackHeight',
+          trackHeight,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'thumbHeight',
+          thumbHeight,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'selectionInset',
+          selectionInset,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Size>('liftInset', liftInset, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'labelStyle',
+          labelStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
+      )
+      ..add(ColorProperty('thumbColor', thumbColor, defaultValue: null))
+      ..add(
+        ColorProperty('foregroundColor', foregroundColor, defaultValue: null),
+      )
+      ..add(
+        ColorProperty(
+          'selectedForegroundColor',
+          selectedForegroundColor,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismShape>(
+          'trackShape',
+          trackShape,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismLensStyle>('lens', lens, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'refractContent',
+          refractContent,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'contentRefraction',
+          contentRefraction,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<double>(
+          'contentDepth',
+          contentDepth,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismControlMotion>(
+          'motion',
+          motion,
+          defaultValue: null,
+        ),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

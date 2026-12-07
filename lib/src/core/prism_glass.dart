@@ -18,7 +18,7 @@ enum PrismGlassVariant {
 
 /// Composable glass material configuration.
 @immutable
-final class PrismGlass {
+final class PrismGlass with Diagnosticable {
   const new _(this.variant, this.tintColor, this.isInteractive);
 
   /// Standard adaptive frosted glass.
@@ -57,6 +57,21 @@ final class PrismGlass {
   /// Returns a copy with interactive press feedback set to [enabled].
   PrismGlass interactive([bool enabled = true]) =>
       PrismGlass._(variant, tintColor, enabled);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(EnumProperty<PrismGlassVariant>('variant', variant))
+      ..add(ColorProperty('tintColor', tintColor, defaultValue: null))
+      ..add(
+        FlagProperty(
+          'isInteractive',
+          value: isInteractive,
+          ifTrue: 'interactive',
+        ),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -100,7 +115,7 @@ typedef PrismCornerRadii = (
 
 /// Contour geometry used for glass optics, clipping, and shadows.
 @immutable
-final class PrismShape {
+final class PrismShape with Diagnosticable {
   /// Continuous superellipse rounded rectangle.
   const new rect({double cornerRadius = 24})
     : radius = cornerRadius,
@@ -429,6 +444,47 @@ final class PrismShape {
       },
       PrismContour.concentric => live.border(side),
     };
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<double>('radius', radius))
+      ..add(DiagnosticsProperty<bool>('isCircle', isCircle))
+      ..add(DiagnosticsProperty<bool>('isSmooth', isSmooth))
+      ..add(EnumProperty<PrismContour>('contour', contour))
+      ..add(
+        DiagnosticsProperty<PrismCornerRadii>(
+          'corners',
+          _corners,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ShapeBorder>('border', _border, defaultValue: null),
+      )
+      ..add(
+        EnumProperty<TextDirection>(
+          'direction',
+          _direction,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismShape>(
+          'fallback',
+          _fallback,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismContainer>(
+          'container',
+          _container,
+          defaultValue: null,
+        ),
+      );
   }
 
   @override
