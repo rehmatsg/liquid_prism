@@ -520,12 +520,14 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
       ..[_fillSlot + 3] = NativeGlassDepth.bleedRadius(depth, sigma);
   }
 
-  FrostPass? get blurPass {
+  FrostPass? get blurPass => blurPassAt(_depthExtent);
+
+  /// The blur that replaces the backdrop of glass [depth] points deep.
+  FrostPass? blurPassAt(double depth) {
     for (final pass in _frost) {
       if (pass.fill) continue;
       if (!pass.depthFade) return pass;
-      final sigma =
-          pass.sigma * NativeGlassDepth.amount(_depthExtent) * _baseTaper;
+      final sigma = pass.sigma * NativeGlassDepth.amount(depth) * _baseTaper;
       return sigma >= .5 ? FrostPass(sigma) : null;
     }
     return null;

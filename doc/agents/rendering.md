@@ -88,9 +88,12 @@ tab bar, clips known) that share an id, a pixel ratio and clip bounds into one
 `PrismMergePiece`: the first member's surface, shape (a circle becomes a
 circular capsule) and packet, drawn over the box around every member in that
 member's frame without its stretch, so a pressed member grows the box but the
-first member's press does not move it. `RenderPrismSurface.writeUniforms`
+first member's press does not move it. The first member is the first in tree
+order (`_treeOrder`), not in `members`, which keeps attach order, so glass
+inserted at the front of a row leads the union. `RenderPrismSurface.writeUniforms`
 takes the box as `extent`, so lens strength, face and fill follow the union's
-size, and the merge cluster packs it like any member: each piece writes its
+size, as does the base blur (`PrismMergePiece.blurPass`), and the merge
+cluster packs it like any member: each piece writes its
 packet into the group's scratch buffer just before `writeMergeMemberUniforms`
 copies it into the cluster's packet, so no piece holds the buffer between
 members. `_prepareMergeClusters` then runs

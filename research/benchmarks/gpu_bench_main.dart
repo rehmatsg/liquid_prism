@@ -560,7 +560,8 @@ Widget _unionRow({required bool joined, double spacing = 8}) => PrismGroup(
   ),
 );
 
-/// Unions in a group: far-apart capsules, icon buttons, and a merging neighbour.
+/// Unions in a group: far-apart capsules, icon buttons, a merging neighbour,
+/// and a stack beside one surface the size of its box.
 Widget _unions() => SafeArea(
   child: Padding(
     padding: const EdgeInsets.all(16),
@@ -603,6 +604,31 @@ Widget _unions() => SafeArea(
               _shaped(PrismShape.circle, 48, 48),
             ],
           ),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 40,
+          children: [
+            PrismGroup(
+              spacing: 0,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 24,
+                children: [
+                  for (var i = 0; i < 2; i++)
+                    PrismUnion(
+                      id: 'stack',
+                      child: _shaped(
+                        const PrismShape.rect(cornerRadius: 20),
+                        200,
+                        48,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            _shaped(const PrismShape.rect(cornerRadius: 20), 200, 120),
+          ],
         ),
       ],
     ),

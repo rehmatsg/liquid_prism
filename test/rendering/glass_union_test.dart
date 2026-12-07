@@ -21,13 +21,15 @@ Widget _glass(
   Key key, {
   Object? union,
   PrismShape shape = PrismShape.capsule,
+  List<FrostPass> frost = const [],
+  double width = 60,
 }) => PrismSurfaceRenderWidget(
   key: key,
   shader: _program.fragmentShader(),
   style: _recipe.optics(shape.radius),
   shape: shape,
   recipe: _recipe,
-  frost: const [],
+  frost: frost,
   bleed: 0,
   sizedLens: false,
   press: 0,
@@ -37,26 +39,44 @@ Widget _glass(
   group: null,
   pixelRatio: 3,
   union: union,
-  child: const SizedBox(width: 60, height: 48),
+  child: SizedBox(width: width, height: 48),
 );
 
-Widget _row(List<Widget> children) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: Transform.translate(
-    offset: const Offset(0, 4000),
-    child: Align(
-      alignment: Alignment.topLeft,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 20, 0, 0),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 40,
-          children: children,
+Widget _row(List<Widget> children, {Axis direction = Axis.horizontal}) =>
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: Transform.translate(
+        offset: const Offset(0, 4000),
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 20, 0, 0),
+            child: Flex(
+              direction: direction,
+              mainAxisSize: MainAxisSize.min,
+              spacing: 40,
+              children: children,
+            ),
+          ),
         ),
       ),
-    ),
+    );
+
+RenderPrismSurface _surface(Size size) => RenderPrismSurface(
+  _program.fragmentShader(),
+  resolveSurfaceOptics(
+    _recipe.optics(PrismShape.capsule.radius),
+    cornerRadius: PrismShape.capsule.radius,
   ),
-);
+  PrismShape.capsule,
+  _recipe,
+  const [FrostPass(16, depthFade: true)],
+  0,
+  true,
+  0,
+  3,
+  null,
+)..layout(BoxConstraints.tight(size));
 
 List<PrismMergePiece> _unions(WidgetTester tester, List<Key> keys) {
   final surfaces = [
@@ -151,6 +171,104 @@ void main() {
       surface(const Size(60, 48)).uniforms(transform, const Size(260, 48)),
       surface(const Size(260, 48)).uniforms(transform),
     );
+  });
+
+  test('glass that drew a union writes its own contour again', () {
+    final transform = Matrix4.translationValues(10, 20, 0);
+    final joined = _surface(const Size(60, 48));
+    final union = Float32List(glassUniformCount);
+    joined.writeUniforms(union, transform, const Size(260, 48));
+    final own = Float32List(glassUniformCount);
+    joined.writeUniforms(own, transform);
+    expect(own, isNot(union));
+    expect(
+      own.buffer.asUint32List(),
+      Float32List.fromList(_surface(const Size(60, 48)).uniforms(transform))
+          .buffer
+          .asUint32List(),
+    );
+  });
+
+  testWidgets('the first member in widget order leads the union', (
+    tester,
+  ) async {
+    const a = ValueKey('a');
+    const b = ValueKey('b');
+    const c = ValueKey('c');
+    await tester.pumpWidget(
+      _row([
+        _glass(a, union: 'u', shape: const PrismShape.rect(cornerRadius: 6)),
+        _glass(b, union: 'u'),
+        _glass(c, union: 'u'),
+      ]),
+    );
+    for (final order in [
+      [c, b, a],
+      [b, a, c],
+      [a, b, c],
+    ]) {
+      final union = _unions(tester, order).single;
+      expect(union.surface, tester.renderObject(find.byKey(a)));
+      expect(union.shape, const PrismShape.rect(cornerRadius: 6));
+      expect(union.members, [
+        for (final key in [a, b, c]) tester.renderObject(find.byKey(key)),
+      ]);
+    }
+  });
+
+  testWidgets('a union blurs its backdrop as deep glass of its box does', (
+    tester,
+  ) async {
+    const a = ValueKey('a');
+    const b = ValueKey('b');
+    const frost = [FrostPass(16, depthFade: true)];
+    await tester.pumpWidget(
+      _row(direction: Axis.vertical, [
+        _glass(a, union: 'u', frost: frost, width: 200),
+        _glass(b, union: 'u', frost: frost, width: 200),
+      ]),
+    );
+    final union = _unions(tester, [a, b]).single;
+    expect(union.extent, const Size(200, 136));
+    expect(union.surface.blurPass, isNull, reason: 'a 48-point member');
+    final deep = _surface(const Size(200, 136));
+    addTearDown(deep.dispose);
+    expect(union.blurPass, isNotNull);
+    expect(union.blurPass!.sigma, deep.blurPass!.sigma);
+  });
+
+  testWidgets('only one-radius glass joins a union', (tester) async {
+    const keys = [
+      ValueKey(0),
+      ValueKey(1),
+      ValueKey(2),
+      ValueKey(3),
+      ValueKey(4),
+    ];
+    await tester.pumpWidget(
+      _row([
+        _glass(keys[0], union: 'u'),
+        _glass(keys[1], union: 'u', shape: PrismShape.ellipse),
+        _glass(
+          keys[2],
+          union: 'u',
+          shape: const PrismShape.uneven(topLeading: 20),
+        ),
+        _glass(
+          keys[3],
+          union: 'u',
+          shape: const PrismShape.concentric(minimum: 10),
+        ),
+        _glass(keys[4], union: 'u', shape: PrismShape.circle),
+      ]),
+    );
+    final union = _unions(tester, keys).single;
+    expect(union.members, [
+      for (final key in [keys[0], keys[3], keys[4]])
+        tester.renderObject(find.byKey(key)),
+    ]);
+    expect(union.extent, const Size(454, 48));
+    expect(_unions(tester, keys.take(2).toList()), isEmpty);
   });
 
   testWidgets('a union piece writes every slot of its packet in place', (

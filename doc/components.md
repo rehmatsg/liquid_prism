@@ -168,7 +168,7 @@ PrismGroup(
 )
 ```
 
-A union takes its material, tint and shape from its first member in paint order,
+A union takes its material, tint and shape from its first member in widget order,
 works with merging off (`spacing: 0`) and merges with neighbouring glass like
 one member. It needs a group and the shader renderer: outside a `PrismGroup`,
 with Reduce Transparency or where shader filters are unavailable, members draw

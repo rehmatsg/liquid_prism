@@ -305,6 +305,9 @@ class PrismMergePiece {
 
   Rect get bounds => MatrixUtils.transformRect(transform, shape.rect(size));
 
+  /// The blur that replaces the backdrop, at this piece's depth.
+  FrostPass? get blurPass => surface.blurPassAt(shape.rect(size).shortestSide);
+
   /// Writes this piece's surface packet into [out] in place.
   void writeUniforms(List<double> out) =>
       surface.writeUniforms(out, transform, extent);
@@ -462,7 +465,7 @@ class PrismMergeCluster {
     FrostPass? clusterBlur;
     double? clusterFillSigma;
     for (final piece in pieces) {
-      clusterBlur ??= piece.surface.blurPass;
+      clusterBlur ??= piece.blurPass;
       clusterFillSigma ??= piece.surface.fillSigma;
     }
     if (clusterBlur != null && clusterFillSigma != null && silhouette != null) {
@@ -849,6 +852,33 @@ class PrismGroupData {
     for (final clip in clips) clip.getBounds(),
   ];
 
+  static int _treeOrder(RenderObject a, RenderObject b) {
+    if (identical(a, b)) return 0;
+    final above = <RenderObject>[];
+    for (RenderObject? node = a; node != null; node = node.parent) {
+      above.add(node);
+    }
+    final ancestors = above.toSet();
+    RenderObject? branch;
+    RenderObject? common = b;
+    while (common != null && !ancestors.contains(common)) {
+      branch = common;
+      common = common.parent;
+    }
+    if (common == null) return 0;
+    if (branch == null) return 1;
+    final index = above.indexOf(common);
+    if (index == 0) return -1;
+    final side = above[index - 1];
+    var order = 0;
+    common.visitChildren((child) {
+      if (order != 0) return;
+      if (identical(child, side)) order = -1;
+      if (identical(child, branch)) order = 1;
+    });
+    return order;
+  }
+
   /// The unions among [surfaces], each drawn as one box around its members.
   @visibleForTesting
   static List<PrismMergePiece> unionsOf(
@@ -863,6 +893,7 @@ class PrismGroupData {
     }
     final pieces = <PrismMergePiece>[];
     for (final members in unions.values) {
+      members.sort(_treeOrder);
       final first = members.first;
       final frame = first.getTransformTo(null);
       final inverse = Matrix4.tryInvert(frame);
@@ -1002,7 +1033,7 @@ class PrismGroupData {
           FrostPass? clusterBlur;
           double? clusterFillSigma;
           for (final piece in chunk) {
-            clusterBlur ??= piece.surface.blurPass;
+            clusterBlur ??= piece.blurPass;
             clusterFillSigma ??= piece.surface.fillSigma;
           }
           final inlineFrost = clusterFillSigma == null
