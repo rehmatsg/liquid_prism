@@ -1,6 +1,7 @@
 import 'dart:ui' show ColorSpace;
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoLocalizations;
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/widgets.dart';
 
 /// Labels and announcements that Prism widgets speak.
@@ -9,14 +10,20 @@ abstract class PrismLocalizations {
   const new();
 
   /// Registered localizations, else defaults from the ambient Cupertino ones.
-  static PrismLocalizations of(BuildContext context) =>
-      Localizations.of<PrismLocalizations>(context, PrismLocalizations) ??
-      PrismDefaultLocalizations(
-        Localizations.of<CupertinoLocalizations>(
-          context,
-          CupertinoLocalizations,
-        ),
-      );
+  static PrismLocalizations of(BuildContext context) {
+    final cupertino = Localizations.of<CupertinoLocalizations>(
+      context,
+      CupertinoLocalizations,
+    );
+    return switch (Localizations.of<PrismLocalizations>(
+      context,
+      PrismLocalizations,
+    )) {
+      final _PrismLocaleLocalizations loaded => loaded.bind(cupertino),
+      final PrismLocalizations registered => registered,
+      null => PrismDefaultLocalizations(cupertino),
+    };
+  }
 
   /// Accessible name of a back button.
   String get backButtonLabel;
@@ -126,4 +133,90 @@ class PrismDefaultLocalizations extends PrismLocalizations {
 
   @override
   String get newActivityBadgeLabel => 'New activity';
+}
+
+/// Registers app [PrismLocalizations] built per locale with Flutter's strings.
+class PrismLocalizationsDelegate
+    extends LocalizationsDelegate<PrismLocalizations> {
+  /// Builds strings with [builder] for locales `isSupported` accepts, or all.
+  const new(this.builder, {this._isSupported});
+
+  /// Builds the strings for a locale from the ambient Cupertino ones, if any.
+  final PrismLocalizations Function(
+    Locale locale,
+    CupertinoLocalizations? cupertino,
+  )
+  builder;
+
+  final bool Function(Locale locale)? _isSupported;
+
+  @override
+  bool isSupported(Locale locale) => _isSupported?.call(locale) ?? true;
+
+  @override
+  Future<PrismLocalizations> load(Locale locale) =>
+      SynchronousFuture(_PrismLocaleLocalizations(locale, builder));
+
+  @override
+  bool shouldReload(PrismLocalizationsDelegate old) =>
+      builder != old.builder || _isSupported != old._isSupported;
+}
+
+class _PrismLocaleLocalizations extends PrismLocalizations {
+  const new(this.locale, this.builder);
+
+  final Locale locale;
+
+  final PrismLocalizations Function(Locale, CupertinoLocalizations?) builder;
+
+  PrismLocalizations bind(CupertinoLocalizations? cupertino) =>
+      builder(locale, cupertino);
+
+  PrismLocalizations get _unbound => bind(null);
+
+  @override
+  String get backButtonLabel => _unbound.backButtonLabel;
+
+  @override
+  String get closeButtonLabel => _unbound.closeButtonLabel;
+
+  @override
+  String get searchFieldPlaceholder => _unbound.searchFieldPlaceholder;
+
+  @override
+  String get searchButtonLabel => _unbound.searchButtonLabel;
+
+  @override
+  String get clearSearchButtonLabel => _unbound.clearSearchButtonLabel;
+
+  @override
+  String get cancelSearchButtonLabel => _unbound.cancelSearchButtonLabel;
+
+  @override
+  String get deleteSearchTokenActionLabel =>
+      _unbound.deleteSearchTokenActionLabel;
+
+  @override
+  String get clearTextButtonLabel => _unbound.clearTextButtonLabel;
+
+  @override
+  String get moreButtonLabel => _unbound.moreButtonLabel;
+
+  @override
+  String get showMenuActionLabel => _unbound.showMenuActionLabel;
+
+  @override
+  String get showSidebarButtonLabel => _unbound.showSidebarButtonLabel;
+
+  @override
+  String get hideSidebarButtonLabel => _unbound.hideSidebarButtonLabel;
+
+  @override
+  String get refreshingAnnouncement => _unbound.refreshingAnnouncement;
+
+  @override
+  String get newActivityBadgeLabel => _unbound.newActivityBadgeLabel;
+
+  @override
+  String colorWellValue(Color color) => _unbound.colorWellValue(color);
 }

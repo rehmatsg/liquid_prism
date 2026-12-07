@@ -85,7 +85,7 @@ void main() {
       locale: const Locale('fr'),
       supportedLocales: const [Locale('en'), Locale('fr')],
       localizationsDelegates: const [
-        AppPrismLocalizationsDelegate(),
+        PrismLocalizationsDelegate(prismStrings),
         ...GlobalCupertinoLocalizations.delegates,
       ],
       home: home,
@@ -101,6 +101,87 @@ void main() {
       host,
       _strings(FrenchPrismLocalizations(cupertino)),
     );
+  });
+
+  testWidgets('the Prism delegate keeps the app Cupertino strings', (
+    tester,
+  ) async {
+    await _expectSpoken(
+      tester,
+      (home) => _german(home, delegate: const PrismLocalizationsDelegate(_two)),
+      [
+        'Zurück',
+        'Close',
+        'Suche',
+        'Löschen',
+        'Abbrechen',
+        'Löschen',
+        'Mehr',
+        'Show sidebar',
+        'Hide sidebar',
+        'Aktualisieren',
+        'New activity',
+      ],
+    );
+    final context = tester.element(find.byType(PrismScaffold));
+    expect(
+      Localizations.of<PrismLocalizations>(
+        context,
+        PrismLocalizations,
+      )!.moreButtonLabel,
+      'Mehr',
+    );
+  });
+
+  testWidgets('Prism delegate strings beat Cupertino ones', (tester) async {
+    await _expectSpoken(
+      tester,
+      (home) =>
+          _german(home, delegate: const PrismLocalizationsDelegate(_custom)),
+      _strings(const _Custom()),
+    );
+  });
+
+  testWidgets('the Prism delegate works in a bare WidgetsApp', (tester) async {
+    await _expectSpoken(
+      tester,
+      (home) => WidgetsApp(
+        color: const Color(0xFF000000),
+        locale: const Locale('de'),
+        supportedLocales: const [Locale('de')],
+        localizationsDelegates: const [PrismLocalizationsDelegate(_two)],
+        pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+          settings: settings,
+          pageBuilder: (context, _, _) => builder(context),
+        ),
+        home: home,
+      ),
+      _strings(const _Two()),
+    );
+  });
+
+  test('the Prism delegate supports the locales it is given', () {
+    const all = PrismLocalizationsDelegate(_two);
+    const french = PrismLocalizationsDelegate(_two, isSupported: _french);
+    expect(all.isSupported(const Locale('de')), isTrue);
+    expect(french.isSupported(const Locale('de')), isFalse);
+    expect(french.isSupported(const Locale('fr', 'CA')), isTrue);
+    expect(all.shouldReload(const PrismLocalizationsDelegate(_two)), isFalse);
+    expect(french.shouldReload(all), isTrue);
+  });
+
+  testWidgets('a new Prism delegate builder reloads the labels', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _german(_controls(), delegate: const PrismLocalizationsDelegate(_two)),
+    );
+    expect(_spoken(_search, 'Löschen'), findsOneWidget);
+    await tester.pumpWidget(
+      _german(_controls(), delegate: const PrismLocalizationsDelegate(_custom)),
+    );
+    expect(_spoken(_search, 'Custom clear search'), findsOneWidget);
+    expect(_spoken(_toolbar, 'Inbox, Custom activity'), findsOneWidget);
   });
 
   testWidgets('per-widget overrides beat delegates and Flutter strings', (
@@ -197,15 +278,28 @@ List<String> _strings(PrismLocalizations strings) => [
   strings.searchButtonLabel,
 ];
 
-Widget _german(Widget home, {PrismLocalizations? prism}) => CupertinoApp(
+Widget _german(
+  Widget home, {
+  PrismLocalizations? prism,
+  PrismLocalizationsDelegate? delegate,
+}) => CupertinoApp(
   locale: const Locale('de'),
   supportedLocales: const [Locale('de')],
   localizationsDelegates: [
     const _Delegate<CupertinoLocalizations>({'de': _GermanCupertino()}),
     if (prism != null) _Delegate<PrismLocalizations>({'de': prism}),
+    ?delegate,
   ],
   home: home,
 );
+
+PrismLocalizations _two(Locale locale, CupertinoLocalizations? cupertino) =>
+    _Two(cupertino);
+
+PrismLocalizations _custom(Locale locale, CupertinoLocalizations? cupertino) =>
+    const _Custom();
+
+bool _french(Locale locale) => locale.languageCode == 'fr';
 
 TextEditingController _typed() {
   final controller = TextEditingController(text: 'Prism');
@@ -468,21 +562,9 @@ class FrenchPrismLocalizations extends PrismDefaultLocalizations {
   String get refreshingAnnouncement => 'Actualisation';
 }
 
-class AppPrismLocalizationsDelegate
-    extends LocalizationsDelegate<PrismLocalizations> {
-  const new();
-
-  @override
-  bool isSupported(Locale locale) => ['en', 'fr'].contains(locale.languageCode);
-
-  @override
-  Future<PrismLocalizations> load(Locale locale) async {
-    final cupertino = await GlobalCupertinoLocalizations.delegate.load(locale);
-    return locale.languageCode == 'fr'
-        ? FrenchPrismLocalizations(cupertino)
-        : PrismDefaultLocalizations(cupertino);
-  }
-
-  @override
-  bool shouldReload(AppPrismLocalizationsDelegate old) => false;
-}
+PrismLocalizations prismStrings(
+  Locale locale,
+  CupertinoLocalizations? cupertino,
+) => locale.languageCode == 'fr'
+    ? FrenchPrismLocalizations(cupertino)
+    : PrismDefaultLocalizations(cupertino);
