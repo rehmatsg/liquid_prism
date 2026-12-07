@@ -85,7 +85,7 @@ jobs:
   package:
     name: Docs · Package
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2.23.0
@@ -96,6 +96,13 @@ jobs:
       - run: flutter pub get
       - run: dart doc --dry-run
       - run: flutter pub publish --dry-run
+      - name: Pana keeps every pub point (160/160)
+        env:
+          PANA_VERSION: 0.23.19
+          DARTDOC_VERSION: 9.0.11
+        run: |
+          dart pub global activate pana "$PANA_VERSION"
+          dart pub global run pana --exit-code-threshold 0 --dartdoc-version "$DARTDOC_VERSION" .
 
   tests:
     name: Tests ${{ matrix.shard }}/3
@@ -113,7 +120,38 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter test --timeout=30s --total-shards 3 --shard-index ${{ matrix.shard }}
+      - run: >-
+          flutter test --timeout=30s --total-shards 3 --shard-index ${{ matrix.shard }}
+          --coverage --coverage-path coverage/shard-${{ matrix.shard }}.info
+      - uses: actions/upload-artifact@v7
+        continue-on-error: true
+        with:
+          name: coverage-shard-${{ matrix.shard }}
+          path: coverage/shard-${{ matrix.shard }}.info
+          retention-days: 7
+
+  coverage:
+    name: Coverage
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: coverage-shard-*
+          path: coverage/shards
+          merge-multiple: true
+      - name: Summarize line coverage
+        continue-on-error: true
+        run: python3 tool/coverage.py --output coverage/lcov.info coverage/shards/*.info >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        continue-on-error: true
+        with:
+          name: coverage
+          path: coverage/lcov.info
+          if-no-files-found: ignore
 
   example:
     name: Example tests
