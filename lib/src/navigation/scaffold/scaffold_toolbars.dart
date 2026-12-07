@@ -1,0 +1,110 @@
+import 'package:flutter/foundation.dart' show internal;
+import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
+import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
+import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
+import 'package:liquid_prism/src/theme/prism_theme.dart';
+
+@internal
+abstract final class ScaffoldToolbars {
+  static bool canFlyToolbar(List<PrismToolbarContent> content) {
+    bool supported(PrismToolbarItem item) =>
+        item.child == null &&
+        item.badge == null &&
+        item.surface != PrismToolbarSurface.none &&
+        (item.icon == null || item.icon is Icon);
+    return content.every(
+      (entry) => switch (entry) {
+        PrismToolbarItem() => supported(entry),
+        PrismToolbarGroup(:final items) => items.every(supported),
+        PrismToolbarSpacer() => true,
+      },
+    );
+  }
+
+  static ({
+    List<PrismToolbarContent> vertical,
+    List<PrismToolbarContent> horizontal,
+  })
+  byAxis(List<PrismToolbarContent> content, {required bool rail}) => rail
+      ? prismToolbarSplitByAxis(content)
+      : (vertical: content, horizontal: const []);
+
+  static List<PrismToolbarContent> foldRail(
+    BuildContext context,
+    double height,
+    List<PrismToolbarContent> Function(Set<PrismToolbarItem> fold) folding, {
+    required Widget? tabs,
+    required double railGap,
+  }) {
+    List<PrismToolbarContent> rail(Set<PrismToolbarItem> fold) =>
+        prismToolbarSplitByAxis(folding(fold)).vertical;
+    final unfolded = rail(const {});
+    if (_fitsRail(context, height, unfolded, tabs: tabs, railGap: railGap)) {
+      return unfolded;
+    }
+    final fold = Set<PrismToolbarItem>.identity();
+    var folded = unfolded;
+    for (final item in prismToolbarFoldOrder(unfolded)) {
+      fold.add(item);
+      folded = rail(fold);
+      if (_fitsRail(context, height, folded, tabs: tabs, railGap: railGap)) {
+        return folded;
+      }
+    }
+    return railLength(context, folded) < railLength(context, unfolded)
+        ? folded
+        : unfolded;
+  }
+
+  static bool _fitsRail(
+    BuildContext context,
+    double height,
+    List<PrismToolbarContent> content, {
+    required Widget? tabs,
+    required double railGap,
+  }) {
+    final tabsLength = switch (tabs) {
+      PrismTabBar(:final tabs) => 50.0 * tabs.length + 12,
+      _ => 0.0,
+    };
+    return railLength(context, content) + railGap + tabsLength <= height;
+  }
+
+  static double railLength(
+    BuildContext context,
+    List<PrismToolbarContent> content,
+  ) {
+    final theme = PrismTheme.of(context).toolbar ?? const PrismToolbarStyle();
+    var length = 0.0;
+    var gap = 0.0;
+    for (final entry in prismToolbarSegments(content)) {
+      if (entry is PrismToolbarSpacer) {
+        length += entry.extent ?? 0;
+        gap = 0;
+      } else if (entry is PrismToolbarItem) {
+        length += gap + (entry.width ?? 48);
+        gap = theme.groupSpacing ?? prismToolbarGroupSpacing;
+      } else if (entry is PrismToolbarGroup && entry.items.isNotEmpty) {
+        final style = theme.merge(entry.style);
+        final extent = style.height ?? 48;
+        final inset = style.inset ?? 5;
+        length +=
+            gap + inset * 2 + (entry.items.length - 1) * (style.spacing ?? 14);
+        for (final item in entry.items) {
+          length += prismToolbarItemExtent(
+            context,
+            item,
+            style,
+            lone: entry.items.length == 1,
+            height: extent,
+            inset: inset,
+            vertical: true,
+          );
+        }
+        gap = theme.groupSpacing ?? prismToolbarGroupSpacing;
+      }
+    }
+    return length;
+  }
+}

@@ -3,13 +3,14 @@ import 'dart:ui' as ui;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/controls/prism_search_controller.dart';
 import 'package:liquid_prism/src/controls/prism_search_style.dart';
 import 'package:liquid_prism/src/controls/prism_segmented_control.dart';
 import 'package:liquid_prism/src/controls/prism_segmented_style.dart';
+import 'package:liquid_prism/src/controls/search_metrics.dart';
+import 'package:liquid_prism/src/controls/search_token_chip.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar.dart';
@@ -366,18 +367,6 @@ Widget? _defaultSuffix(BuildContext context, Widget? clearButton) =>
 
 Widget _plainField(BuildContext context, Widget field) => field;
 
-abstract final class _SearchMetrics {
-  static const double textOffset = 40 + 1 / 3;
-  static const filledReduction = 36.0;
-  static const minimumQueryWidth = 64.0;
-  static const tokenHeight = 28.0;
-  static const tokenPadding = 10.0;
-  static const tokenSpacing = 4.0;
-  static const tokenIconSize = 15.0;
-  static const scopeSpacing = 12.0;
-  static const actionWidth = 38.0;
-}
-
 class _PrismSearchFieldState extends State<PrismSearchField>
     with TickerProviderStateMixin {
   final _ownedController = TextEditingController();
@@ -591,9 +580,9 @@ class _PrismSearchFieldState extends State<PrismSearchField>
             for (final (index, token) in tokens.indexed)
               Padding(
                 padding: const EdgeInsetsDirectional.only(
-                  end: _SearchMetrics.tokenSpacing,
+                  end: SearchMetrics.tokenSpacing,
                 ),
-                child: _TokenChip(
+                child: TokenChip(
                   token: token,
                   selected: index == _selectedToken,
                   style: style,
@@ -728,9 +717,9 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                                 _tokenStrip(
                                   tokens,
                                   box.maxWidth -
-                                      _SearchMetrics.textOffset -
-                                      _SearchMetrics.filledReduction -
-                                      _SearchMetrics.minimumQueryWidth,
+                                      SearchMetrics.textOffset -
+                                      SearchMetrics.filledReduction -
+                                      SearchMetrics.minimumQueryWidth,
                                   style,
                                   appearance,
                                 ),
@@ -858,8 +847,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                   child: Padding(
                     padding: EdgeInsets.only(
                       top:
-                          appearance.scopeSpacing ??
-                          _SearchMetrics.scopeSpacing,
+                          appearance.scopeSpacing ?? SearchMetrics.scopeSpacing,
                     ),
                     child: PrismPresence(
                       progress: pinned ? kAlwaysCompleteAnimation : _focus,
@@ -951,14 +939,14 @@ class _PrismSearchFieldState extends State<PrismSearchField>
       optics: appearance.optics,
       blur: appearance.blur,
       height: height,
-      inset: (width - _SearchMetrics.actionWidth) / 2,
+      inset: (width - SearchMetrics.actionWidth) / 2,
     ),
     items: [
       PrismToolbarItem(
         label: label,
         icon: icon,
         onPressed: onPressed,
-        width: _SearchMetrics.actionWidth,
+        width: SearchMetrics.actionWidth,
       ),
     ],
   );
@@ -979,75 +967,5 @@ class _DeleteTokenAction extends Action<DeleteCharacterIntent> {
     if (!_state._deletesToken(intent)) return callingAction?.invoke(intent);
     _state._deleteBackward();
     return null;
-  }
-}
-
-class _TokenChip extends StatelessWidget {
-  const new({
-    required this.token,
-    required this.selected,
-    required this.style,
-    required this.color,
-    required this.selectedColor,
-    required this.deleteLabel,
-    required this.onSelect,
-    required this.onDelete,
-  });
-
-  final PrismSearchToken<Object> token;
-  final bool selected;
-  final TextStyle style;
-  final Color color;
-  final Color selectedColor;
-  final String deleteLabel;
-  final VoidCallback? onSelect;
-  final VoidCallback? onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final foreground = selected
-        ? const Color(0xFFFFFFFF)
-        : style.color ?? PrismTheme.colorsOf(context).label;
-    return Semantics(
-      label: token.label,
-      selected: selected,
-      customSemanticsActions: onDelete == null
-          ? null
-          : {CustomSemanticsAction(label: deleteLabel): onDelete!},
-      child: ExcludeSemantics(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onSelect,
-          child: Container(
-            height: _SearchMetrics.tokenHeight,
-            padding: const EdgeInsets.symmetric(
-              horizontal: _SearchMetrics.tokenPadding,
-            ),
-            decoration: ShapeDecoration(
-              shape: const StadiumBorder(),
-              color: selected ? selectedColor : color,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (token.icon case final icon?) ...[
-                  Icon(
-                    icon,
-                    size: _SearchMetrics.tokenIconSize,
-                    color: foreground,
-                  ),
-                  const SizedBox(width: _SearchMetrics.tokenSpacing),
-                ],
-                Text(
-                  token.label,
-                  maxLines: 1,
-                  style: style.copyWith(color: foreground),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }

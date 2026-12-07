@@ -14,21 +14,20 @@ import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
-import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
-import 'package:liquid_prism/src/core/prism_optics.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
-import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_reselection.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
+import 'package:liquid_prism/src/navigation/tab_bar_metrics.dart';
+import 'package:liquid_prism/src/navigation/tab_lens_halo.dart';
+import 'package:liquid_prism/src/navigation/tab_selection_blur.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 import 'package:liquid_prism/src/rendering/tab_content_lens.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/foreground.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
-import 'package:liquid_prism/src/theme/typography.dart';
 
 /// A destination with a label, icons, and optional badge.
 @immutable
@@ -725,75 +724,22 @@ class _PrismTabBarState extends State<PrismTabBar>
     final selectedAccent =
         style.selectedColor ?? prismAccentForeground(context, calibrated: true);
     final vertical = _vertical;
-    final padding =
-        (style.padding ??
-                (vertical
-                    ? const EdgeInsets.symmetric(horizontal: 2, vertical: 6)
-                    : const EdgeInsets.symmetric(horizontal: 8, vertical: 4)))
-            .resolve(Directionality.of(context));
-    final systemRail =
-        vertical && (PrismChrome.maybeOf(context)?.systemTabRail ?? false);
-    final labels = systemRail
-        ? PrismTabLabelBehavior.never
-        : style.labelBehavior ??
-              (vertical
-                  ? PrismTabLabelBehavior.never
-                  : PrismTabLabelBehavior.always);
-    final iconSize = style.iconSize ?? 25;
-    final textStyle = prismTextStyle(
+    final (
+      :padding,
+      :labels,
+      :iconSize,
+      :textStyle,
+      :height,
+      :lensStyle,
+      :selectionShape,
+      :mainPadding,
+      :preferredWidth,
+    ) = TabBarMetrics.of(
       context,
-      const TextStyle(fontSize: 10, height: 1.2),
-    ).merge(style.labelStyle);
-    final textHeight =
-        MediaQuery.textScalerOf(context).scale(textStyle.fontSize ?? 10) *
-        (textStyle.height ?? 1.2);
-    var height = vertical
-        ? math.max<double>(44, iconSize + 8)
-        : math.max(
-            style.height ?? 54,
-            iconSize +
-                (labels == PrismTabLabelBehavior.never ? 0 : textHeight + 2) +
-                8,
-          );
-    final lensStyle = (PrismTheme.of(context).lens ?? const PrismLensStyle())
-        .merge(style.lens);
-    final selectionShape =
-        style.selectionShape ?? lensStyle.shape ?? PrismShape.capsule;
-    var contentWidth = iconSize;
-    if (labels != PrismTabLabelBehavior.never) {
-      final effectiveStyle = textStyle.copyWith(
-        fontWeight: textStyle.fontWeight ?? FontWeight.w500,
-      );
-      final painter = TextPainter(
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        maxLines: 1,
-      );
-      for (final tab in widget.tabs) {
-        painter
-          ..text = TextSpan(text: tab.label, style: effectiveStyle)
-          ..layout();
-        contentWidth = math.max(contentWidth, painter.width);
-      }
-      painter.dispose();
-    }
-    if (vertical && labels != PrismTabLabelBehavior.never) {
-      height = math.max(height, contentWidth + 16);
-    }
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final slot = vertical
-        ? math.max<double>(
-            50,
-            iconSize +
-                25 +
-                (labels == PrismTabLabelBehavior.never ? 0 : textHeight + 2),
-          )
-        : math.max(
-            style.minimumTabWidth ?? 86.0,
-            (contentWidth * dpr).ceil() / dpr + (style.labelPadding ?? 32),
-          );
-    final mainPadding = vertical ? padding.vertical : padding.horizontal;
-    final preferredWidth = slot * widget.tabs.length + mainPadding;
+      style,
+      widget.tabs,
+      vertical: vertical,
+    );
     return LayoutBuilder(
       builder: (context, constraints) {
         final available = vertical
@@ -1025,7 +971,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                         Positioned.fill(
                           child: IgnorePointer(
                             child: CustomPaint(
-                              painter: _LensHalo(
+                              painter: LensHalo(
                                 _touch ?? lens.center,
                                 NativeMotion.haloDiameter * haloScale,
                                 NativeMotion.haloOpacity * haloLevel,
@@ -1067,7 +1013,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                               color: style.selectionColor,
                               blur:
                                   style.selectionBlur ??
-                                  _selectionBlur(
+                                  selectionBlur(
                                     context,
                                     blur: style.blur,
                                     optics: style.optics,
@@ -1299,82 +1245,4 @@ class _PrismTabBarState extends State<PrismTabBar>
       ),
     );
   }
-}
-
-class _LensHalo extends CustomPainter {
-  const new(
-    this.centre,
-    this.diameter,
-    this.opacity,
-    this.blurRadius, {
-    required this.housing,
-    required this.housingTransform,
-  });
-  final Offset centre;
-  final double diameter;
-  final double opacity;
-  final double blurRadius;
-
-  final PrismShape housing;
-  final Matrix4 housingTransform;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas
-      ..save()
-      ..clipPath(housing.path(size).transform(housingTransform.storage))
-      ..drawCircle(
-        centre,
-        diameter / 2,
-        Paint()
-          ..color = Color.from(alpha: opacity, red: 1, green: 1, blue: 1)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, blurRadius),
-      )
-      ..restore();
-  }
-
-  @override
-  bool shouldRepaint(_LensHalo old) =>
-      centre != old.centre ||
-      diameter != old.diameter ||
-      opacity != old.opacity ||
-      blurRadius != old.blurRadius ||
-      housing != old.housing ||
-      housingTransform != old.housingTransform;
-}
-
-const double _nativeSelectionBlur = 2 * FrostPass.engineSigmaScale;
-
-double _selectionBlur(
-  BuildContext context, {
-  required double? blur,
-  required PrismOptics? optics,
-  required PrismGlass? glass,
-}) {
-  final theme = PrismTheme.of(context);
-  final explicit = blur ?? (optics != null ? optics.frost : theme.blur);
-  if (explicit != null) return explicit >= 3 ? 0 : _nativeSelectionBlur;
-  final recipe =
-      PrismRecipe.resolve(
-        glass ?? theme.glass ?? PrismGlass.regular,
-        PrismTheme.materialBrightnessOf(context),
-        PrismRole.tabBar,
-        customOptics: false,
-        highContrast: PrismColorResolver.of(context).highContrast,
-      ).withTint(
-        GlassTint.resolve(
-          theme.glassTint,
-          PrismSystemChrome.deviceGlassTintAmount.value,
-        ),
-      );
-  final covering = FrostPass.effectiveSigma(
-    FrostPass.resolve(
-      kind: recipe.kind,
-      dark: recipe.dark,
-      frost: recipe.optics(0).frost,
-      fillFrost: PrismRecipe.blurFillFrost,
-      tint: recipe.tintAmount,
-    ),
-  );
-  return covering >= 3 ? 0 : _nativeSelectionBlur;
 }
