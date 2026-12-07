@@ -8,7 +8,7 @@ import 'package:liquid_prism/src/rendering/glass_group.dart'
         mergeHeaderUniformCount,
         mergeMaxMembers,
         mergeMemberStride,
-        mergeMemberUniforms;
+        writeMergeMemberUniforms;
 import 'package:liquid_prism/src/rendering/superellipse.dart'
     show superellipseUniformCount;
 import 'package:liquid_prism/src/rendering/surface_render.dart'
@@ -46,8 +46,11 @@ void main() {
       );
 
       final scalar = [for (var i = 0; i < glassUniformCount; i++) i * 1.0];
-      final packed = mergeMemberUniforms(scalar);
-      expect(packed.length, mergeMemberStride);
+      final out = List<double>.filled(mergeMemberStride + 2, -1);
+      writeMergeMemberUniforms(out, 1, scalar);
+      expect(out.first, -1, reason: 'nothing before the member');
+      expect(out.last, -1, reason: 'nothing past the member');
+      final packed = out.sublist(1, mergeMemberStride + 1);
       expect(packed.sublist(0, 4), [2, 3, 4, 5]);
       expect(packed.sublist(4, 8), [6, 7, 8, 9]);
       expect(packed.sublist(8, 12), [22, 43, 10, 11]);

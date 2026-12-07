@@ -35,9 +35,19 @@ PrismOptics resolveSurfaceOptics(
   refraction: widgetOptics != null ? null : themeRefraction,
 );
 
+const int _recipeSlot = 26;
+const int _contourSlot = 46;
+
+/// First slot of the derived block in the surface shader packet.
+@internal
+const int glassDerivedSlot = _contourSlot + superellipseUniformCount;
+const int _faceSlot = glassDerivedSlot + 16;
+const int _fillSlot = _faceSlot + 4;
+const int _headroomSlot = _fillSlot + 4;
+
 /// Number of scalar uniforms in the surface shader packet.
-@visibleForTesting
-const int glassUniformCount = 46 + superellipseUniformCount + 16 + 4 + 4 + 1;
+@internal
+const int glassUniformCount = _headroomSlot + 1;
 
 @internal
 List<FrostPass> resolveSurfaceFrost(
@@ -417,9 +427,16 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     return null;
   }
 
-  List<double> get fillUniforms {
+  void _writeFillUniforms(List<double> out) {
     final sigma = fillSigma;
-    if (sigma == null) return const [0, 0, 0, -1];
+    if (sigma == null) {
+      out
+        ..[_fillSlot] = 0
+        ..[_fillSlot + 1] = 0
+        ..[_fillSlot + 2] = 0
+        ..[_fillSlot + 3] = -1;
+      return;
+    }
     var directional = 0.0;
     var normal = 0.0;
     for (final pass in _frost) {
@@ -430,12 +447,11 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
         directional = pass.opacity;
       }
     }
-    return [
-      directional,
-      normal,
-      bleedOpacity,
-      NativeGlassDepth.bleedRadius(_depthExtent, sigma),
-    ];
+    out
+      ..[_fillSlot] = directional
+      ..[_fillSlot + 1] = normal
+      ..[_fillSlot + 2] = bleedOpacity
+      ..[_fillSlot + 3] = NativeGlassDepth.bleedRadius(_depthExtent, sigma);
   }
 
   FrostPass? get blurPass {
@@ -563,7 +579,17 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
   Size? _contourSize;
   PrismShape? _contourShape;
   List<double> _contour = List.filled(superellipseUniformCount, 0);
+
+  /// A fresh copy of the packet [writeUniforms] writes.
+  @visibleForTesting
   List<double> uniforms([Matrix4? resolvedTransform]) {
+    final values = Float64List(glassUniformCount);
+    writeUniforms(values, resolvedTransform);
+    return values;
+  }
+
+  /// Writes every slot of the surface shader packet into [out] in place.
+  void writeUniforms(List<double> out, [Matrix4? resolvedTransform]) {
     if (size != _contourSize || shape != _contourShape) {
       _contourSize = size;
       _contourShape = shape;
@@ -573,51 +599,47 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     final m = transform.storage;
     final rect = shape.rect(size);
     final origin = MatrixUtils.transformPoint(transform, rect.topLeft);
-    final values = <double>[
-      0,
-      0,
-      origin.dx * pixelRatio,
-      origin.dy * pixelRatio,
-      rect.width,
-      rect.height,
-      m[0],
-      m[4],
-      m[1],
-      m[5],
-      style.edgeWidth,
-      style.refraction * _lens,
-      style.frost,
-      style.dispersion * _lens,
-      style.tint.r,
-      style.tint.g,
-      style.tint.b,
-      style.tint.a,
-      style.saturation,
-      style.light,
-      style.reflection,
-      style.splay,
-      shape.radius,
-      pixelRatio,
-      style.reflectionReach,
-      style.brightness,
-      ...recipe.uniforms,
-      ..._contour,
-      ..._derivedUniforms(rect, m),
-      ...recipe.faceUniformsFor(rect.shortestSide),
-      ...fillUniforms,
-      PrismDisplay.headroom.value,
-    ];
-    assert(
-      values.length == glassUniformCount,
-      'surface uniform count must match the shader ABI',
-    );
-    writeLensUnderlayUniform(values, recipe, rect);
-    values[42] = press;
-    values[43] = contourCode(shape);
-    return values;
+    out
+      ..[0] = 0
+      ..[1] = 0
+      ..[2] = origin.dx * pixelRatio
+      ..[3] = origin.dy * pixelRatio
+      ..[4] = rect.width
+      ..[5] = rect.height
+      ..[6] = m[0]
+      ..[7] = m[4]
+      ..[8] = m[1]
+      ..[9] = m[5]
+      ..[10] = style.edgeWidth
+      ..[11] = style.refraction * _lens
+      ..[12] = style.frost
+      ..[13] = style.dispersion * _lens
+      ..[14] = style.tint.r
+      ..[15] = style.tint.g
+      ..[16] = style.tint.b
+      ..[17] = style.tint.a
+      ..[18] = style.saturation
+      ..[19] = style.light
+      ..[20] = style.reflection
+      ..[21] = style.splay
+      ..[22] = shape.radius
+      ..[23] = pixelRatio
+      ..[24] = style.reflectionReach
+      ..[25] = style.brightness
+      ..setRange(_contourSlot, glassDerivedSlot, _contour)
+      ..[_headroomSlot] = PrismDisplay.headroom.value;
+    recipe
+      ..writeUniforms(out, _recipeSlot)
+      ..writeFaceUniforms(out, _faceSlot, rect.shortestSide);
+    _writeDerivedUniforms(out, rect, m);
+    _writeFillUniforms(out);
+    writeLensUnderlayUniform(out, recipe, rect);
+    out
+      ..[42] = press
+      ..[43] = contourCode(shape);
   }
 
-  List<double> _derivedUniforms(Rect rect, List<double> m) {
+  void _writeDerivedUniforms(List<double> out, Rect rect, List<double> m) {
     final minExtent = math.min(rect.width, rect.height);
     final edge = math.min(style.edgeWidth, minExtent * 0.49);
     final lens = _lens;
@@ -638,25 +660,24 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     final pixel = 1 / (dpr * math.sqrt(math.max(det, 1e-8)));
     final bypass =
         math.max(math.max<double>(24, 2.5 * pixel), edge) + 0.5 + 0.02 * radius;
-    return [
-      1 / math.max(edge, 0.001),
-      displacement,
-      0.2 * style.dispersion * displacement * dpr,
-      0.2025 * style.frost * style.frost * dpr * dpr,
-      sigma,
-      math.max(2.25, 0.09 * sigma * sigma),
-
-      4.84 * sigma * sigma,
-      0,
-      rimWidth,
-      rimEnd,
-      style.frost * 0.85,
-      radius,
-      rimEnd,
-      1 / dpr,
-      rect.width / rect.height,
-      bypass,
-    ];
+    const at = glassDerivedSlot;
+    out
+      ..[at] = 1 / math.max(edge, 0.001)
+      ..[at + 1] = displacement
+      ..[at + 2] = 0.2 * style.dispersion * displacement * dpr
+      ..[at + 3] = 0.2025 * style.frost * style.frost * dpr * dpr
+      ..[at + 4] = sigma
+      ..[at + 5] = math.max(2.25, 0.09 * sigma * sigma)
+      ..[at + 6] = 4.84 * sigma * sigma
+      ..[at + 7] = 0
+      ..[at + 8] = rimWidth
+      ..[at + 9] = rimEnd
+      ..[at + 10] = style.frost * 0.85
+      ..[at + 11] = radius
+      ..[at + 12] = rimEnd
+      ..[at + 13] = 1 / dpr
+      ..[at + 14] = rect.width / rect.height
+      ..[at + 15] = bypass;
   }
 
   Offset _paintOffset = Offset.zero;
@@ -957,7 +978,7 @@ class RenderPrismStretchBox extends RenderProxyBox with PrismPaintStretch {
 class PrismSurfaceLayer extends ContainerLayer {
   RenderPrismSurface? glass;
   BackdropFilterLayer? filter;
-  final _filterCache = PrismFilterCache();
+  final _filterCache = PrismFilterCache(glassUniformCount);
   @override
   bool get alwaysNeedsAddToScene => true;
   @override
@@ -976,11 +997,12 @@ class PrismSurfaceLayer extends ContainerLayer {
     final batch = group?.prepared[owner];
     final backdrop = filter!;
     if (batch == null) {
+      owner.writeUniforms(_filterCache.packet.values);
       backdrop
         ..backdropKey = group != null && group.shared.contains(owner)
             ? group.sharedKey
             : null
-        ..filter = _filterCache.resolve(owner.shader, owner.uniforms(), 0);
+        ..filter = _filterCache.resolve(owner.shader, 0);
     } else {
       backdrop
         ..backdropKey = batch.key
@@ -1193,30 +1215,58 @@ abstract final class PrismFillShare {
   };
 }
 
+/// Float uniforms rewritten in place each frame and sent only where changed.
+@internal
+class PrismUniformPacket {
+  new(int length) : values = Float32List(length), _sent = Int32List(length);
+
+  /// The packet; slots 0 and 1 belong to the engine and are never sent.
+  final Float32List values;
+  late final Int32List _bits = values.buffer.asInt32List();
+  final Int32List _sent;
+  ui.FragmentShader? _shader;
+  int _sentLength = 0;
+
+  /// Sends [shader] the slots below [length] that changed; true if any did.
+  bool send(ui.FragmentShader shader, int length) {
+    if (!identical(shader, _shader)) {
+      _shader = shader;
+      _sentLength = 2;
+    }
+    var changed = false;
+    for (var i = 2; i < length; i++) {
+      final bits = _bits[i];
+      if (i < _sentLength && bits == _sent[i]) continue;
+      shader.setFloat(i, values[i]);
+      _sent[i] = bits;
+      changed = true;
+    }
+    _sentLength = math.max(_sentLength, length);
+    return changed;
+  }
+}
+
+/// An optical filter rebuilt only when its packet or frost changes.
 @internal
 class PrismFilterCache {
-  ui.FragmentShader? _shader;
-  List<double>? _values;
-  double? _frost;
-  late ui.ImageFilter _filter;
+  new(int length) : packet = PrismUniformPacket(length);
 
+  final PrismUniformPacket packet;
+  double? _frost;
+  ui.ImageFilter? _filter;
+
+  /// The filter for the first [length] slots of [packet] (all by default).
   ui.ImageFilter resolve(
     ui.FragmentShader shader,
-    List<double> values,
-    double frost,
-  ) {
-    if (!identical(shader, _shader) ||
-        frost != _frost ||
-        !listEquals(values, _values)) {
-      for (var i = 2; i < values.length; i++) {
-        shader.setFloat(i, values[i]);
-      }
+    double frost, [
+    int? length,
+  ]) {
+    final sent = packet.send(shader, length ?? packet.values.length);
+    if (sent || frost != _frost || _filter == null) {
       _filter = _opticalFilter(shader, frost);
-      _shader = shader;
-      _values = values;
       _frost = frost;
     }
-    return _filter;
+    return _filter!;
   }
 }
 

@@ -447,32 +447,50 @@ final class PrismRecipe {
           reflection: 0,
           cornerRadius: radius,
         );
-  List<double> get uniforms => [
-    kind,
-    if (dark) 1 else 0,
-    role.shaderId,
-    tintAlpha,
-    ...tintMatrix,
+  static const int uniformCount = 20;
 
-    0,
-    0,
-    1 - presence,
-    lensRim,
-  ];
+  @visibleForTesting
+  List<double> get uniforms {
+    final values = Float64List(uniformCount);
+    writeUniforms(values, 0);
+    return values;
+  }
 
+  void writeUniforms(List<double> out, int at) {
+    out
+      ..[at] = kind
+      ..[at + 1] = dark ? 1 : 0
+      ..[at + 2] = role.shaderId
+      ..[at + 3] = tintAlpha
+      ..setRange(at + 4, at + 16, tintMatrix)
+      ..[at + 16] = 0
+      ..[at + 17] = 0
+      ..[at + 18] = 1 - presence
+      ..[at + 19] = lensRim;
+  }
+
+  @visibleForTesting
   List<double> get faceUniforms => faceUniformsFor(64);
 
+  @visibleForTesting
   List<double> faceUniformsFor(double extent) {
+    final values = Float64List(4);
+    writeFaceUniforms(values, 0, extent);
+    return values;
+  }
+
+  void writeFaceUniforms(List<double> out, int at, double extent) {
     final size = ((extent - 64) / 40).clamp(0.0, 1.0);
     final limit = dark
         ? .6 - .25 * size + .2 * size * math.max(.5 - tintAmount, 0)
         : 1 + NativeGlassDepth.lightGain * NativeGlassDepth.amount(extent);
-    return [
-      faceFill,
-      if (kind == 0) 0 else NativeGlassShadow.ringOpacity * shadowStrength,
-      limit,
-      faceGray,
-    ];
+    out
+      ..[at] = faceFill
+      ..[at + 1] = kind == 0
+          ? 0
+          : NativeGlassShadow.ringOpacity * shadowStrength
+      ..[at + 2] = limit
+      ..[at + 3] = faceGray;
   }
 }
 

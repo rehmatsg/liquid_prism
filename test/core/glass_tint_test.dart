@@ -11,7 +11,7 @@ import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
     show SystemChromeListener;
 import 'package:liquid_prism/src/rendering/chrome_material.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart'
-    show batchLensStride, batchLensUniforms, batchMaxLenses;
+    show batchLensStride, batchMaxLenses, writeBatchLensUniforms;
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart' show RawPrismSurface;
 import 'package:liquid_prism/src/rendering/surface_render.dart'
@@ -318,12 +318,17 @@ void main() {
       expect(batch, contains('u_face = u_lenses[i * 17 + 16];'));
 
       final packet = [for (var i = 0; i < glassUniformCount; i++) i * 1.0];
-      final lens = batchLensUniforms(
+      final out = List<double>.filled(batchLensStride + 2, -1);
+      writeBatchLensUniforms(
+        out,
+        1,
         const Rect.fromLTRB(1, 2, 3, 4),
         2,
         packet,
       );
-      expect(lens.length, batchLensStride);
+      expect(out.first, -1, reason: 'nothing before the lens');
+      expect(out.last, -1, reason: 'nothing past the lens');
+      final lens = out.sublist(1, batchLensStride + 1);
       expect(lens.take(4), [2, 4, 6, 8]);
       expect(lens.sublist(4, 48), packet.sublist(2, 46));
       expect(

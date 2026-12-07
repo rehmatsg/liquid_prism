@@ -29,6 +29,10 @@ controls over the backdrops of the
 and print each element's rectangle as an `AX_RECT` line; use them with
 `GPU_BENCH_SHOTS`, for example
 `GPU_BENCH_SHOTS=1 GPU_BENCH_SCENES=ax-rt-light-white <app binary>`.
+`GPU_BENCH_ALLOC=1 <app binary>` prints instead the Dart heap one
+composition of each unchanged scenario allocates (median heap growth over a
+few back-to-back compositions after a GC, read through the VM service);
+subtract `none`.
 
 Limits: an Apple-silicon Mac renders at 2x in 8-bit sRGB; an iPhone renders
 at 3x in 10-bit wide gamut, so absolute times differ and the phone pays more
