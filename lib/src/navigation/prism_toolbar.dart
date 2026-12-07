@@ -14,7 +14,10 @@ import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/menu/menu.dart';
+import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/menu/menu_region.dart';
+import 'package:liquid_prism/src/navigation/navigation_history.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
@@ -38,6 +41,7 @@ class PrismBackButton extends StatelessWidget {
     this.icon,
     this.label,
     this.onPressed,
+    this.menu,
     this.size = PrismToolbarSize.navigation,
     this.style,
   });
@@ -53,6 +57,9 @@ class PrismBackButton extends StatelessWidget {
 
   /// Callback override; null pops the nearest navigator.
   final VoidCallback? onPressed;
+
+  /// Menu a long press opens; null lists the earlier pages of the navigator.
+  final PrismMenu? menu;
 
   /// Toolbar sizing preset.
   final PrismToolbarSize size;
@@ -81,22 +88,57 @@ class PrismBackButton extends StatelessWidget {
             const Icon(CupertinoIcons.chevron_back),
       );
     }
+    final name =
+        label ??
+        (close
+            ? PrismLocalizations.of(context).closeButtonLabel
+            : PrismLocalizations.of(context).backButtonLabel);
+    final pressed = onPressed ?? () => Navigator.of(context).maybePop();
+    final route = ModalRoute.of(context);
+    final menu =
+        this.menu ??
+        (close || route == null || appearance.showsBackHistory == false
+            ? null
+            : _history(route));
     return PrismToolbar.group(
       size: size,
       style: style,
-
       items: [
-        PrismToolbarItem(
-          icon: glyph,
-          label:
-              label ??
-              (close
-                  ? PrismLocalizations.of(context).closeButtonLabel
-                  : PrismLocalizations.of(context).backButtonLabel),
-          onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
-        ),
+        if (menu == null)
+          PrismToolbarItem(icon: glyph, label: name, onPressed: pressed)
+        else
+          PrismToolbarItem.menu(
+            icon: glyph,
+            label: name,
+            menu: menu,
+            primaryAction: pressed,
+          ),
       ],
     );
+  }
+
+  static PrismMenu? _history(ModalRoute<Object?> route) {
+    final pages = PrismNavigationHistory.below(route);
+    if (pages.isEmpty) return null;
+    return PrismMenu(
+      children: [
+        for (final page in pages)
+          PrismMenuAction<Object?>(
+            title: page.title,
+            onSelected: () => _popTo(route, page.route),
+          ),
+      ],
+    );
+  }
+
+  static void _popTo(ModalRoute<Object?> from, Route<Object?> target) {
+    final navigator = target.navigator;
+    if (navigator == null || !target.isActive || !from.isActive) return;
+    if (from.popDisposition == RoutePopDisposition.doNotPop) {
+      navigator.maybePop();
+      return;
+    }
+    navigator.popUntil((route) => route == target);
   }
 }
 

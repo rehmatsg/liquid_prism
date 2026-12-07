@@ -7,6 +7,7 @@ import 'package:liquid_prism_example/app/app_settings.dart';
 import 'package:liquid_prism_example/app/tab_page.dart';
 import 'package:liquid_prism_example/features/settings/accent_picker.dart';
 import 'package:liquid_prism_example/features/settings/credits_page.dart';
+import 'package:liquid_prism_example/features/settings/liquid_glass_page.dart';
 import 'package:liquid_prism_example/shared/confirm_dialog.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
 import 'package:liquid_prism_example/shared/page_layout.dart';
@@ -87,6 +88,13 @@ class SettingsPage extends StatelessWidget {
                     onChanged: (value) => settings.glassTint = value,
                   ),
                 const _DeviceGlassRow(),
+                LinkRow(
+                  label: 'Liquid Glass',
+                  subtitle: 'The iOS setting, from clear to tinted',
+                  onTap: () => Navigator.of(context).push<void>(
+                    CupertinoPageRoute(builder: (_) => const LiquidGlassPage()),
+                  ),
+                ),
               ],
             ),
             PrismFormSection(

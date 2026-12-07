@@ -48,6 +48,7 @@ class PrismToolbarStyle {
     this.overflowIcon,
     this.backIconShift,
     this.backIconMirrors,
+    this.showsBackHistory,
   }) : assert(height == null || height >= 44, 'height must be >= 44.'),
        assert(inset == null || inset >= 0, 'inset must be >= 0.'),
        assert(spacing == null || spacing >= 0, 'spacing must be >= 0.'),
@@ -137,6 +138,9 @@ class PrismToolbarStyle {
   /// Whether [backIconShift] mirrors in RTL layouts.
   final bool? backIconMirrors;
 
+  /// Whether a long press on `PrismBackButton` lists the earlier pages.
+  final bool? showsBackHistory;
+
   /// Returns a copy with specified fields replaced.
   PrismToolbarStyle copyWith({
     PrismToolbarSize? size,
@@ -163,6 +167,7 @@ class PrismToolbarStyle {
     Widget? overflowIcon,
     double? backIconShift,
     bool? backIconMirrors,
+    bool? showsBackHistory,
   }) => PrismToolbarStyle(
     size: size ?? this.size,
     height: height ?? this.height,
@@ -188,6 +193,7 @@ class PrismToolbarStyle {
     overflowIcon: overflowIcon ?? this.overflowIcon,
     backIconShift: backIconShift ?? this.backIconShift,
     backIconMirrors: backIconMirrors ?? this.backIconMirrors,
+    showsBackHistory: showsBackHistory ?? this.showsBackHistory,
   );
 
   /// Merges non-null fields from [other] over this style.
@@ -225,6 +231,7 @@ class PrismToolbarStyle {
           overflowIcon: other.overflowIcon ?? overflowIcon,
           backIconShift: other.backIconShift ?? backIconShift,
           backIconMirrors: other.backIconMirrors ?? backIconMirrors,
+          showsBackHistory: other.showsBackHistory ?? showsBackHistory,
         );
 
   @override
@@ -254,7 +261,8 @@ class PrismToolbarStyle {
           other.closeIcon == closeIcon &&
           other.overflowIcon == overflowIcon &&
           other.backIconShift == backIconShift &&
-          other.backIconMirrors == backIconMirrors;
+          other.backIconMirrors == backIconMirrors &&
+          other.showsBackHistory == showsBackHistory;
 
   @override
   int get hashCode => Object.hashAll([
@@ -282,5 +290,6 @@ class PrismToolbarStyle {
     overflowIcon,
     backIconShift,
     backIconMirrors,
+    showsBackHistory,
   ]);
 }

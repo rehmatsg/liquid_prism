@@ -93,6 +93,23 @@ PrismSurface(
 )
 ```
 
+### Follows the iPhone's Liquid Glass setting
+
+iOS lets people choose how clear or tinted Liquid Glass is. Prism reads that setting and matches it, so your app looks like the rest of their phone. No code needed.
+
+<p align="center">
+  <img src="assets/readme/iphone-glass-setting.png" alt="The same screen with the iOS Liquid Glass setting at clear and at tinted: the glass search bar is see-through on the left and frosted on the right" />
+</p>
+
+Want one look everywhere? Pin it:
+
+```dart
+PrismTheme(
+  data: const PrismThemeData(glassTint: 0.5),
+  child: myApp,
+)
+```
+
 ### Glass that merges
 
 Put surfaces in a `PrismGroup` and they flow into one shape as they get close.

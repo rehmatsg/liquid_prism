@@ -61,6 +61,10 @@ supplies the close glyph, `destructive` the system red (prefer it over the
 deprecated `PrismButton(destructive: true)`), and `cancel` keeps the regular
 look, on both `PrismButton` and `PrismToolbarItem`. Set
 `PrismToolbarItem(sharedBackground: false)` for an item such as an avatar that
+should stand alone without glass, instead of custom content. Each button requires
+`label`, including icon, menu and custom-child buttons. Use
+`PrismButton.toggle(selected: ..., onChanged: ...)` for an on/off button.
+
 should stand alone without glass, instead of custom content. Set
 `PrismToolbarItem(overflow:)` to choose what folds into the overflow "More"
 menu when the Duo rail runs out of room: `PrismToolbarOverflow.priority(n)`
@@ -83,6 +87,10 @@ Cupertino or Material buttons for this.
 
 Use `PrismButton.menu` or `PrismToolbarItem.menu` for native iOS popups. Add
 `primaryAction` to run an action on tap and open the menu on long press.
+Holding `PrismBackButton` lists the earlier pages of its navigator; name each
+page with `PrismScaffold.historyTitle` (or the route's `title`) or it is left
+out. `PrismBackButton(menu: ...)` replaces the list and
+`PrismToolbarStyle(showsBackHistory: false)` turns it off.
 Do not recreate the native popup in Flutter or add another gesture detector
 around a menu trigger, button, tab bar or control.
 

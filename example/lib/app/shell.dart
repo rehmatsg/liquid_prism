@@ -122,6 +122,7 @@ class _ShellState extends State<Shell> {
               ? colors.systemBackground
               : colors.systemGroupedBackground,
           title: page.title,
+          historyTitle: _tab.label,
           largeTitle: page.largeTitle ? page.title : null,
           navigationBarStyle: studio
               ? PrismNavigationBarStyle(

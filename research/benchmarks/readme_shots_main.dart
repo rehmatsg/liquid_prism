@@ -19,6 +19,7 @@ import 'package:liquid_prism_example/features/chats/chats_tab.dart';
 import 'package:liquid_prism_example/features/components/catalogue.dart';
 import 'package:liquid_prism_example/features/components/pages/header_page.dart';
 import 'package:liquid_prism_example/features/components/pages/refresh_pages.dart';
+import 'package:liquid_prism_example/features/settings/liquid_glass_page.dart';
 
 /// A device the showcase is rendered as: its window and the system report.
 class _Device {
@@ -129,7 +130,10 @@ class _Messenger implements BinaryMessenger {
 
 void _report() => ServicesBinding.instance.channelBuffers.push(
   _chrome,
-  _codec.encodeSuccessEnvelope(_device.value.report),
+  _codec.encodeSuccessEnvelope({
+    ..._device.value.report,
+    'glassTintAmount': ?_glassTint,
+  }),
   (_) {},
 );
 
@@ -534,6 +538,7 @@ double _bounce(double seconds, double period, double range) {
   return range * (phase <= 1 ? phase : 2 - phase);
 }
 
+double? _glassTint;
 final _time = ValueNotifier<double>(0);
 Completer<void> _refreshed = Completer<void>();
 
@@ -768,6 +773,14 @@ final Map<String, Future<void> Function()> _scenes = {
     await _wait(2500);
     await _shot('hero-morph');
   },
+  for (final (name, amount) in [('clear', 0.0), ('tinted', 1.0)])
+    'pro-glass-$name': () async {
+      _glassTint = amount;
+      await _use(_pro);
+      await _push((_) => const LiquidGlassPage());
+      await _shot('pro-glass-$name');
+      _glassTint = null;
+    },
   'pro-chat': () async {
     await _use(_pro);
     await _tab(AppTab.chats);
