@@ -181,7 +181,9 @@ circles:
 PrismGroup(child: myControls)
 ```
 
-Grouping preserves semantics but is an optimization, not a merging/morphing effect.
+Grouping preserves semantics. It shares captures and shader passes, and merges
+nearby members within `PrismGroup.spacing` (8 points by default; zero
+disables merging).
 Members must share a background painted outside the group; keep intervening
 content outside the group as well.
 Incompatible, overlapping, transformed, or smooth-rectangle surfaces can use

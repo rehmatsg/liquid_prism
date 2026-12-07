@@ -1,7 +1,7 @@
 # Component guide
 
-Import `package:liquid_prism/liquid_prism.dart`, `package:flutter/material.dart`
-and `package:flutter/cupertino.dart` for the examples below.
+Import `package:liquid_prism/liquid_prism.dart`, `package:material_ui/material_ui.dart`
+and `package:cupertino_ui/cupertino_ui.dart` for the examples below.
 Also import `package:liquid_prism/primitives.dart` for examples using
 `PrismOptics`, `PrismLensStyle`, `PrismEdgeBlur`, `PrismEdgeBlurStrip`,
 `PrismEdgeFade`, `PrismSystemChrome` or `PrismTabReselection`.
@@ -500,14 +500,13 @@ bar, `bottomBar` and keyboard; follows the scroll for the edge effects and the
 large title; and dismisses the keyboard on drag. `scrollController` hands the
 page its controller. Pinned `SliverPersistentHeader`s pin below the bar, and
 `SliverFillRemaining` fills the space between the insets, for empty and error
-states. `bottomBar` pins a bar above the home indicator, tab bar or keyboard;
-on iOS it rests 28 points above the window's bottom edge and 10 above the
-keyboard, as native bottom toolbars and search fields do. Content under it takes a bottom scroll edge effect in the same glass group as
-
 states. Like `SliverSafeArea`, the page removes the insets it applies from the
 `MediaQuery` its slivers see, so a nested scroll view, such as a horizontal
-`ListView` in a card, does not pad itself by the bars or the rail again. `bottomBar` pins a bar above the home indicator, tab bar or keyboard;
-content under it takes a bottom scroll edge effect in the same glass group as
+`ListView` in a card, does not pad itself by the bars or the rail again.
+`bottomBar` pins a bar above the home indicator, tab bar or keyboard; on iOS it
+rests 28 points above the window's bottom edge and 10 above the keyboard, as
+native bottom toolbars and search fields do. Content under it takes a bottom
+scroll edge effect in the same glass group as
 the top one. That edge follows the bar's laid-out height, so a bar that
 collapses to nothing (a presence animation kept mounted) fades its edge out
 over its last `revealExtent` points (16 by default) and draws none at zero height. Like a Material `bottomNavigationBar`, it is offered the screen's
@@ -663,9 +662,8 @@ bars. The four values correspond to SwiftUI's toolbar title modes.
 
 On the Duo rail, large titles use 28-point bold type, or 22 points with an
 11-point subtitle. Compact titles use 17-point semibold type, or 15 points with
-a 12-point subtitle; a `PrismTitle` keeps 17 points beside its subtitle. The measured title row is 58 points. Text styles, row
-
-a 12-point subtitle. The measured bar is 58 points: the title centres in its
+a 12-point subtitle; a `PrismTitle` keeps 17 points beside its subtitle. The
+measured bar is 58 points: the title centres in its
 48-point control row, and the 10 points beneath end the bar frame, where the
 hard scroll edge and its hairline stop and the content starts. Text styles, row
 height, padding, spacing and alignment still accept overrides. An explicit
