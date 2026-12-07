@@ -12,13 +12,34 @@
 | `lib/src/theme/` | `PrismTheme`, `PrismThemeData`, native tint matrices, accent vibrancy |
 | `lib/src/rendering/` | `Prism.initialize()`, `PrismSurface`, internal `RawPrismSurface`, render objects/layers, `PrismGroup`, `PrismEdgeBlur`, `PrismEdgeFade`, `PrismVisibility`, `PrismRecipe` (`PrismRole` ABI), `ContentLensWindow`, `PrismDisplay`, superellipse uniforms |
 | `lib/src/controls/` | `ControlGestureRecognizer`, `ControlInteraction`, `ControlLens`, `PrismPressable`, `PrismSelection`, `PrismButton`, `PrismSwitch`, `PrismSlider`, `PrismSegmentedControl`, `PrismSearchField`, `PrismColorWell` and its native picker bridge, and their `Prism*Style` classes |
-| `lib/src/navigation/` | `PrismScaffold` (split under `scaffold/`), `PrismSliverAppBar`, `PrismNavigationBarStyle`, `PrismTitle`, `PrismTabBar`, `PrismToolbar`, `PrismBackButton`, `PrismScrollEdge`, `PrismRefreshController`, `PrismSystemChrome`, `PrismSidebar`, `PrismTabReselection` |
-
-| `lib/src/controls/` | `ControlGestureRecognizer`, `ControlInteraction`, `ControlLens`, `PrismPressable`, `PrismSelection`, `PrismButton`, `PrismSwitch`, `PrismSlider`, `PrismSegmentedControl`, `PrismSearchField`, and their `Prism*Style` classes |
 | `lib/src/navigation/` | `PrismScaffold` (split under `scaffold/`), `PrismSliverAppBar`, `PrismNavigationBarStyle`, `PrismTitle`, `PrismTabBar`, `PrismToolbar`, `PrismBackButton`, `PrismScrollEdge`, `PrismRefreshController`, `PrismSystemChrome`, `PrismSystemChromeScope`, `PrismSidebar`, `PrismTabReselection` |
 | `lib/src/menu/` | `PrismMenu` models, platform interface, method channel, engine, `PrismMenuRegion`, `prismMenus` facade, and Material fallback |
 | `ios/liquid_prism/Sources/liquid_prism/` | Swift UIKit plugin, `UIMenu` presenter, `UIColorPickerViewController` presenter, system chrome, sensor housing, and EDR headroom observers |
 | `shaders/` | Impeller GLSL fragment shaders (`glass.frag`, `glass_batch.frag`, `frost_fill.frag`, `edge_blur.frag`, `refresh.frag`, `tab_content.frag`) |
+
+### Navigation and search field files
+
+The large navigation widgets keep their `State` in the widget's own file and move self-contained pieces to sibling `@internal` libraries:
+
+| File | Holds |
+| --- | --- |
+| `navigation/prism_toolbar.dart` | `PrismToolbar`, `PrismToolbarAnchor`, and segment reconciliation for its capsules |
+| `navigation/toolbar_capsule.dart` | One toolbar capsule: item entry and exit, badges, menus, and the glyph cross-fade |
+| `navigation/toolbar_stretch.dart` | The render object that materializes and stretches a capsule toward its anchor |
+| `navigation/toolbar_back_button.dart` | `PrismBackButton` and its history menu |
+| `navigation/scaffold/prism_scaffold.dart` | `PrismScaffold` and its state; the parts `chrome_layout_delegate.dart` and `sliver_page.dart` hold the chrome layout and the scaffold-owned scroll view |
+| `navigation/scaffold/scaffold_toolbars.dart` | Splits toolbar content by axis, folds it onto the rail, and checks whether it can fly between routes |
+| `navigation/scaffold/status_bar_tap.dart` | Scrolls to top on a status bar tap, ignoring taps that come from app pointers |
+| `navigation/prism_tab_bar.dart` | `PrismTab`, `PrismTabBar`, and its gesture and lens state |
+| `navigation/tab_bar_metrics.dart` | Tab bar padding, slot and height measurement |
+| `navigation/tab_lens_halo.dart` | The halo painted under a held tab lens |
+| `navigation/tab_selection_blur.dart` | The selection pill's blur, matched to the bar's frost |
+| `navigation/prism_sliver_app_bar.dart` | `PrismSliverAppBar`, which sizes the bar and drives its minimization |
+| `navigation/sliver_bar.dart` | The persistent header delegate and the bar it builds |
+| `navigation/sliver_bar_layout.dart` | The bar's slots and layout delegate |
+| `controls/prism_search_field.dart` | `PrismSearchField`, `PrismSearchScopes`, and the field's focus, expansion and token state |
+| `controls/search_token_chip.dart` | One search token chip |
+| `controls/search_metrics.dart` | Search field token and text metrics |
 
 ## Ownership & invariants
 

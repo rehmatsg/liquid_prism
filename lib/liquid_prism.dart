@@ -122,7 +122,7 @@ export 'src/navigation/prism_tab_bar_style.dart'
     show PrismTabBarSizing, PrismTabBarStyle, PrismTabLabelBehavior;
 export 'src/navigation/prism_title.dart' show PrismTitle;
 export 'src/navigation/prism_title_style.dart' show PrismTitleStyle;
-export 'src/navigation/prism_toolbar.dart' show PrismBackButton, PrismToolbar;
+export 'src/navigation/prism_toolbar.dart' show PrismToolbar;
 export 'src/navigation/prism_toolbar_content.dart'
     show
         PrismToolbarAxisBehavior,
@@ -137,6 +137,7 @@ export 'src/navigation/prism_toolbar_style.dart'
 export 'src/navigation/scaffold/chrome_placement.dart'
     show PrismChromePlacement;
 export 'src/navigation/scaffold/prism_scaffold.dart' show PrismScaffold;
+export 'src/navigation/toolbar_back_button.dart' show PrismBackButton;
 export 'src/rendering/edge_fade.dart' show PrismEdge;
 export 'src/rendering/glass_group.dart' show PrismGroup;
 export 'src/rendering/prism.dart' show Prism, PrismRenderMode;

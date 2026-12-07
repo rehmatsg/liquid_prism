@@ -33,6 +33,9 @@ import 'package:liquid_prism/src/navigation/prism_toolbar.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
+import 'package:liquid_prism/src/navigation/scaffold/scaffold_toolbars.dart';
+import 'package:liquid_prism/src/navigation/scaffold/status_bar_tap.dart';
+import 'package:liquid_prism/src/navigation/toolbar_back_button.dart';
 import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/edge_fade.dart' show PrismEdge;
 import 'package:liquid_prism/src/rendering/glass_group.dart';
@@ -366,7 +369,7 @@ class PrismScaffold extends StatefulWidget {
 }
 
 class _PrismScaffoldState extends State<PrismScaffold>
-    with TickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin {
   bool? _sidebarHidden;
   late final _titleHeight = TitleRowHeight(
     vsync: this,
@@ -380,23 +383,14 @@ class _PrismScaffoldState extends State<PrismScaffold>
   final _reselection = PrismTabReselection();
   late final _minimization = NavigationBarMinimization(vsync: this);
 
-  final GlobalKey<State<StatefulWidget>> _statusBarKey = GlobalKey();
+  late final _statusBarTap = ScaffoldStatusBarTap(
+    () => widget.scrollController ?? PrimaryScrollController.maybeOf(context),
+    () => View.of(context).viewId,
+  );
   final _refreshKey = GlobalKey<PrismRefreshLayerState>();
   final GlobalKey _railLeadingKey = GlobalKey();
   final _refreshBoundary = ValueNotifier<Rect>(Rect.zero);
   final _refreshDisplacement = ValueNotifier<double>(0);
-  final _appPointers = <int>{};
-  bool _pointerEndedThisFrame = false;
-
-  void _endAppPointer(int pointer) {
-    _appPointers.remove(pointer);
-    if (_pointerEndedThisFrame) return;
-    _pointerEndedThisFrame = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _pointerEndedThisFrame = false;
-    });
-    WidgetsBinding.instance.scheduleFrame();
-  }
 
   late final _edgePresence =
       AnimationController(
@@ -414,7 +408,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addObserver(_statusBarTap);
     SystemChromeListener.instance.island.addListener(_islandChanged);
   }
 
@@ -460,29 +454,6 @@ class _PrismScaffoldState extends State<PrismScaffold>
       _edgePresence.forward();
     } else {
       _edgePresence.reverse();
-    }
-  }
-
-  @override
-  void handleStatusBarTap() {
-    if (_appPointers.isNotEmpty || _pointerEndedThisFrame) return;
-    final controller =
-        widget.scrollController ?? PrimaryScrollController.maybeOf(context);
-    final box = _statusBarKey.currentContext?.findRenderObject();
-    if (controller == null || !controller.hasClients || box == null) return;
-    final result = HitTestResult();
-    WidgetsBinding.instance.hitTestInView(
-      result,
-      Offset.zero,
-      View.of(context).viewId,
-    );
-    if (!result.path.any((entry) => entry.target == box)) return;
-    for (final position in controller.positions) {
-      position.animateTo(
-        position.topPixels,
-        duration: const Duration(milliseconds: 1000),
-        curve: Curves.easeOutCirc,
-      );
     }
   }
 
@@ -610,7 +581,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     _minimization.dispose();
     _scrollRemaining.dispose();
     _bottomBarExtent.dispose();
-    WidgetsBinding.instance.removeObserver(this);
+    WidgetsBinding.instance.removeObserver(_statusBarTap);
     _reselection.dispose();
     super.dispose();
   }
@@ -637,8 +608,6 @@ class _PrismScaffoldState extends State<PrismScaffold>
       return _build(context, system, addFeatures: addFeatures);
     }
     final viewPadding = PrismChrome.viewPaddingOf(context);
-    // A sheet builds the same tree with or without a rail, so a fold that
-    // adds or removes the rail keeps the page's state.
     return LayoutBuilder(
       builder: (context, constraints) {
         final clear =
@@ -748,7 +717,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
             explicitDock == PrismTabBarPlacement.top ||
             keyboard == 0);
 
-    final leadingSplit = _byAxis(
+    final leadingSplit = ScaffoldToolbars.byAxis(
       prismToolbarAt(widget.toolbar, PrismToolbarPlacement.topLeading),
       rail: rail,
     );
@@ -765,7 +734,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
           menu: widget.overflowMenu,
         );
     final trailing = trailingFolding(const {});
-    final trailingSplit = _byAxis(trailing, rail: rail);
+    final trailingSplit = ScaffoldToolbars.byAxis(trailing, rail: rail);
     final barActions = trailingSplit.horizontal;
     final principal = prismToolbarAt(
       widget.toolbar,
@@ -817,7 +786,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
           );
 
     final railBottomContent = rail
-        ? _byAxis([
+        ? ScaffoldToolbars.byAxis([
             for (final placement in const [
               PrismToolbarPlacement.bottomLeading,
               PrismToolbarPlacement.bottom,
@@ -855,12 +824,15 @@ class _PrismScaffoldState extends State<PrismScaffold>
         : 0;
     final railBottomLength = railBottomContent.isEmpty
         ? 0.0
-        : _railLength(railBottomContent) + _ChromeLayout._railGap;
+        : ScaffoldToolbars.railLength(this.context, railBottomContent) +
+              _ChromeLayout._railGap;
     final content = rail
-        ? _foldRail(
+        ? ScaffoldToolbars.foldRail(
+            this.context,
             railBottom - actionsTop - railLeading - railBottomLength,
             trailingFolding,
             tabs: showTabBar && explicitDock == null ? tabBar : null,
+            railGap: _ChromeLayout._railGap,
           )
         : trailingSplit.vertical;
     final route = ModalRoute.of(context);
@@ -882,12 +854,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final routeToolbarMotion =
         fliesToolbar && PrismToolbarFlightOwner.claim(route, this);
     if (routeToolbarMotion) _flightRoute = route;
-    final animateActions = routeToolbarMotion && _canFlyToolbar(content);
+    final animateActions =
+        routeToolbarMotion && ScaffoldToolbars.canFlyToolbar(content);
     final animateRail =
         rail &&
         animateActions &&
         widget.leading == null &&
-        _canFlyToolbar(leadingContent);
+        ScaffoldToolbars.canFlyToolbar(leadingContent);
     final actions = PrismToolbar(
       key: const ValueKey('top-actions'),
       content: content,
@@ -1700,9 +1673,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
           }).toList(),
     );
     Widget hosted = Listener(
-      onPointerDown: (event) => _appPointers.add(event.pointer),
-      onPointerUp: (event) => _endAppPointer(event.pointer),
-      onPointerCancel: (event) => _endAppPointer(event.pointer),
+      onPointerDown: (event) => _statusBarTap.startAppPointer(event.pointer),
+      onPointerUp: (event) => _statusBarTap.endAppPointer(event.pointer),
+      onPointerCancel: (event) => _statusBarTap.endAppPointer(event.pointer),
       child: PrismGroupHost(
         spacing: prismToolbarMergeSpacing,
         mergeRoles: const {PrismRole.toolbar},
@@ -1715,7 +1688,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               right: 0,
               height: math.max<double>(1, viewPadding.top),
               child: MetaData(
-                key: _statusBarKey,
+                key: _statusBarTap.key,
                 behavior: HitTestBehavior.translucent,
                 child: const SizedBox.expand(),
               ),
@@ -1804,94 +1777,6 @@ class _PrismScaffoldState extends State<PrismScaffold>
   }
 
   ModalRoute<Object?>? _flightRoute;
-
-  bool _canFlyToolbar(List<PrismToolbarContent> content) {
-    bool supported(PrismToolbarItem item) =>
-        item.child == null &&
-        item.badge == null &&
-        item.surface != PrismToolbarSurface.none &&
-        (item.icon == null || item.icon is Icon);
-    return content.every(
-      (entry) => switch (entry) {
-        PrismToolbarItem() => supported(entry),
-        PrismToolbarGroup(:final items) => items.every(supported),
-        PrismToolbarSpacer() => true,
-      },
-    );
-  }
-
-  static ({
-    List<PrismToolbarContent> vertical,
-    List<PrismToolbarContent> horizontal,
-  })
-  _byAxis(List<PrismToolbarContent> content, {required bool rail}) => rail
-      ? prismToolbarSplitByAxis(content)
-      : (vertical: content, horizontal: const []);
-
-  List<PrismToolbarContent> _foldRail(
-    double height,
-    List<PrismToolbarContent> Function(Set<PrismToolbarItem> fold) folding, {
-    required Widget? tabs,
-  }) {
-    List<PrismToolbarContent> rail(Set<PrismToolbarItem> fold) =>
-        prismToolbarSplitByAxis(folding(fold)).vertical;
-    final unfolded = rail(const {});
-    if (_fitsRail(height, unfolded, tabs: tabs)) return unfolded;
-    final fold = Set<PrismToolbarItem>.identity();
-    var folded = unfolded;
-    for (final item in prismToolbarFoldOrder(unfolded)) {
-      fold.add(item);
-      folded = rail(fold);
-      if (_fitsRail(height, folded, tabs: tabs)) return folded;
-    }
-    return _railLength(folded) < _railLength(unfolded) ? folded : unfolded;
-  }
-
-  bool _fitsRail(
-    double height,
-    List<PrismToolbarContent> content, {
-    required Widget? tabs,
-  }) {
-    final tabsLength = switch (tabs) {
-      PrismTabBar(:final tabs) => 50.0 * tabs.length + 12,
-      _ => 0.0,
-    };
-    return _railLength(content) + _ChromeLayout._railGap + tabsLength <= height;
-  }
-
-  double _railLength(List<PrismToolbarContent> content) {
-    final theme = PrismTheme.of(context).toolbar ?? const PrismToolbarStyle();
-    var length = 0.0;
-    var gap = 0.0;
-    for (final entry in prismToolbarSegments(content)) {
-      if (entry is PrismToolbarSpacer) {
-        length += entry.extent ?? 0;
-        gap = 0;
-      } else if (entry is PrismToolbarItem) {
-        length += gap + (entry.width ?? 48);
-        gap = theme.groupSpacing ?? prismToolbarGroupSpacing;
-      } else if (entry is PrismToolbarGroup && entry.items.isNotEmpty) {
-        final style = theme.merge(entry.style);
-        final extent = style.height ?? 48;
-        final inset = style.inset ?? 5;
-        length +=
-            gap + inset * 2 + (entry.items.length - 1) * (style.spacing ?? 14);
-        for (final item in entry.items) {
-          length += prismToolbarItemExtent(
-            context,
-            item,
-            style,
-            lone: entry.items.length == 1,
-            height: extent,
-            inset: inset,
-            vertical: true,
-          );
-        }
-        gap = theme.groupSpacing ?? prismToolbarGroupSpacing;
-      }
-    }
-    return length;
-  }
 }
 
 class _Background extends CustomPainter {
