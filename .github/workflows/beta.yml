@@ -1,0 +1,51 @@
+name: Flutter beta
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beta-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Package on beta
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          channel: beta
+          cache: true
+      - run: flutter --version
+      - id: pub
+        run: flutter pub get
+      - run: flutter analyze --fatal-infos
+      - if: ${{ !cancelled() && steps.pub.outcome == 'success' }}
+        run: flutter test --timeout=30s
+
+  example:
+    name: Example on beta
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          channel: beta
+          cache: true
+      - run: flutter --version
+      - id: pub
+        run: flutter pub get
+        working-directory: example
+      - run: flutter analyze --fatal-infos
+        working-directory: example
+      - if: ${{ !cancelled() && steps.pub.outcome == 'success' }}
+        run: flutter test --timeout=30s
+        working-directory: example
