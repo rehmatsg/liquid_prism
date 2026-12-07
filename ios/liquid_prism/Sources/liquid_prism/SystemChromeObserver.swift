@@ -33,7 +33,7 @@ public struct SystemChrome: Equatable, Sendable {
   /// The device’s Liquid Glass tint amount, or nil if unavailable.
   public var glassTintAmount: Double? = DeviceGlass.tintAmount
   /// Accessibility's Reduce Transparency, public on every iOS version.
-  public var reduceTransparency: Bool = UIAccessibility.isReduceTransparencyEnabled
+  public var reduceTransparency = false
   /// The centred Dynamic Island in the view’s coordinates, or nil if absent.
   public var island: CGRect?
   /// A notch in the view's space: a sensor housing joined to the top edge.
@@ -64,6 +64,7 @@ public struct SystemChrome: Equatable, Sendable {
     horizontalSizeClass = view.traitCollection.horizontalSizeClass
     verticalSizeClass = view.traitCollection.verticalSizeClass
     layoutMargins = Self.viewController(of: view)?.systemMinimumLayoutMargins
+    reduceTransparency = UIAccessibility.isReduceTransparencyEnabled
     #if canImport(UIKit, _version: 9127.0.85)
     guard #available(iOS 27.1, *) else {
       supported = false
@@ -180,7 +181,7 @@ public final class SystemChromeObserver {
   private var hingeInteraction: UIInteraction?
   private weak var view: UIView?
   private var sentinel: SentinelView?
-  private var glassObservers: [NSObjectProtocol] = []
+  private let glassObservers = NotificationTokens()
 
   public init() {
     let names = [
@@ -189,16 +190,12 @@ public final class SystemChromeObserver {
       UIApplication.didBecomeActiveNotification,
     ]
     for name in names.compactMap({ $0 }) {
-      glassObservers.append(
+      glassObservers.tokens.append(
         NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
           [weak self] _ in
           Task { @MainActor in self?.refresh() }
         })
     }
-  }
-
-  deinit {
-    for observer in glassObservers { NotificationCenter.default.removeObserver(observer) }
   }
 
   public func attach(to view: UIView) {
@@ -279,6 +276,14 @@ public final class SystemChromeObserver {
     guard chrome != current else { return }
     current = chrome
     onChange?(chrome)
+  }
+}
+
+private final class NotificationTokens {
+  var tokens: [NSObjectProtocol] = []
+
+  deinit {
+    for token in tokens { NotificationCenter.default.removeObserver(token) }
   }
 }
 

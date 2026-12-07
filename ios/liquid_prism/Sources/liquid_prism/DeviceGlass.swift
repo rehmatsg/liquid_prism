@@ -5,7 +5,7 @@ import UIKit
 enum DeviceGlass {
   private typealias Getter = @convention(c) () -> Unmanaged<AnyObject>?
 
-  private static let everyImage = UnsafeMutableRawPointer(bitPattern: -2)
+  private static var everyImage: UnsafeMutableRawPointer? { UnsafeMutableRawPointer(bitPattern: -2) }
 
   private static func symbol(_ reversedParts: [String]) -> UnsafeMutableRawPointer? {
     dlsym(everyImage, reversedParts.reversed().joined())

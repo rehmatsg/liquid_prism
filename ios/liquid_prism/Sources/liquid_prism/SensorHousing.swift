@@ -47,6 +47,7 @@ enum SensorHousing: Equatable {
     return nil
   }
 
+  @MainActor
   private static func exclusionRect(of screen: UIScreen) -> CGRect? {
     let area = NSSelectorFromString(["Area", "exclusion", "_"].reversed().joined())
     guard screen.responds(to: area),

@@ -88,7 +88,7 @@ final class GlassDisplayObserver {
       screen = currentScreen
       headroomObservation = currentScreen?.observe(\.currentEDRHeadroom, options: [.new]) {
         [weak self] _, _ in
-        DispatchQueue.main.async { self?.refresh() }
+        DispatchQueue.main.async { [weak self] in self?.refresh() }
       }
     }
     publish(enabled && supported && allowed ? Double(currentScreen?.currentEDRHeadroom ?? 1) : 1)
