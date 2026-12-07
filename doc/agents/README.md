@@ -1,7 +1,7 @@
 # Agent documentation
 
 Building an app with Liquid Prism? Use the [consumer integration skill](../../skills/liquid-prism/SKILL.md).
-The guides below cover Liquid Prism 1.0.0 package maintenance.
+The guides below cover Liquid Prism package maintenance.
 
 Verify public APIs against `lib/liquid_prism.dart`, `lib/primitives.dart` and
 [the 1.0 migration guide](../migration-1.0.md). Consumer widgets, styles and menus
