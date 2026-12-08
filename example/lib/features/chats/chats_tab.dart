@@ -69,3 +69,21 @@ TabPage chatsTab(BuildContext context, ScrollController controller) {
     body: ChatList(controller: controller),
   );
 }
+
+/// The Search tab: the conversation list filtered by [query].
+///
+/// The scaffold's bottom field edits [query]; with [showsField] the list adds
+/// its own field, for the sidebar, where the bar has no bottom field.
+TabPage searchTab(
+  ScrollController controller,
+  TextEditingController query, {
+  required bool showsField,
+}) => TabPage(
+  title: const Text('Search'),
+  body: ChatList(
+    key: const ValueKey('search-list'),
+    controller: controller,
+    query: query,
+    showsField: showsField,
+  ),
+);

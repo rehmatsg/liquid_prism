@@ -47,6 +47,7 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
   var _badges = true;
   var _refresh = true;
   var _subtitle = false;
+  var _search = false;
   var _segment = 0;
   var _refreshed = 0;
 
@@ -161,6 +162,11 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
                 _toggle('Badges', _badges, (v) => _badges = v),
                 _toggle('Pull to refresh', _refresh, (v) => _refresh = v),
                 _toggle('Subtitle', _subtitle, (v) => _subtitle = v),
+                if (_options.tabs)
+                  _toggle('Search activation', _search, (v) {
+                    _search = v;
+                    if (_tab > 2) _tab = 0;
+                  }),
               ],
             ),
             _options.controls(
@@ -197,6 +203,7 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
                 _badges = true;
                 _refresh = true;
                 _subtitle = false;
+                _search = false;
               }),
             ),
             Padding(
@@ -266,12 +273,27 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
       trailing: _options.trailing
           ? PrismButton(label: 'Edit', onPressed: () {})
           : null,
+      tabBarSearch: _options.tabs && _search
+          ? const PrismTabBarSearch(placeholder: 'Search the lab')
+          : null,
       tabBar: _options.tabs
           ? PrismTabBar(
-              tabs: const [
-                PrismTab(label: 'Home', icon: Icon(CupertinoIcons.house)),
-                PrismTab(label: 'Saved', icon: Icon(CupertinoIcons.bookmark)),
-                PrismTab(label: 'Profile', icon: Icon(CupertinoIcons.person)),
+              tabs: [
+                const PrismTab(label: 'Home', icon: Icon(CupertinoIcons.house)),
+                const PrismTab(
+                  label: 'Saved',
+                  icon: Icon(CupertinoIcons.bookmark),
+                ),
+                const PrismTab(
+                  label: 'Profile',
+                  icon: Icon(CupertinoIcons.person),
+                ),
+                if (_search)
+                  const PrismTab(
+                    label: 'Search',
+                    icon: Icon(CupertinoIcons.search),
+                    role: PrismTabRole.search,
+                  ),
               ],
               selectedIndex: _tab,
               onSelected: (value) => setState(() => _tab = value),
@@ -429,6 +451,7 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
             style: scaffold.style,
             bottomBar: scaffold.bottomBar,
             tabBar: scaffold.tabBar,
+            tabBarSearch: scaffold.tabBarSearch,
             tabBarPlacement: scaffold.tabBarPlacement,
             resizeToAvoidBottomInset: scaffold.resizeToAvoidBottomInset,
             automaticallyImplyLeading: false,

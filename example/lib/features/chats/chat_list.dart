@@ -15,21 +15,29 @@ import 'package:liquid_prism_example/shared/search.dart';
 /// The Chats tab body: search, pinned conversations and the rest, newest first.
 class ChatList extends StatefulWidget {
   /// Creates the list.
-  const new({super.key, this.controller});
+  const new({super.key, this.controller, this.query, this.showsField = true});
 
   /// The tab's scroll controller.
   final ScrollController? controller;
+
+  /// The search text, when another owner edits it; null owns one.
+  final TextEditingController? query;
+
+  /// Whether the list shows its own search field above the conversations.
+  final bool showsField;
 
   @override
   State<ChatList> createState() => _ChatListState();
 }
 
 class _ChatListState extends State<ChatList> {
-  final _query = TextEditingController();
+  final _owned = TextEditingController();
+
+  TextEditingController get _query => widget.query ?? _owned;
 
   @override
   void dispose() {
-    _query.dispose();
+    _owned.dispose();
     super.dispose();
   }
 
@@ -61,23 +69,24 @@ class _ChatListState extends State<ChatList> {
         return PageScrollView(
           controller: widget.controller,
           slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.page,
-                Space.xs,
-                Space.page,
-                Space.s,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: PrismSearchField(
-                  key: const ValueKey('chats-search'),
-                  controller: _query,
-                  placeholder: 'Names and messages',
-                  autocorrect: false,
-                  style: showcaseSearchStyle,
+            if (widget.showsField)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.page,
+                  Space.xs,
+                  Space.page,
+                  Space.s,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: PrismSearchField(
+                    key: const ValueKey('chats-search'),
+                    controller: _query,
+                    placeholder: 'Names and messages',
+                    autocorrect: false,
+                    style: showcaseSearchStyle,
+                  ),
                 ),
               ),
-            ),
             if (pinned.isNotEmpty)
               SliverToBoxAdapter(child: PinnedRow(conversations: pinned)),
             if (matches == null)

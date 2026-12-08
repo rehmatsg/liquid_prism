@@ -86,6 +86,44 @@ void main() {
     });
   }
 
+  testWidgets('search activation opens the bottom field from the search tab', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(402, 874)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final options = ScaffoldLabOptions()..tabs = true;
+    await tester.pumpWidget(
+      CupertinoApp(home: ScaffoldLabPage(initialOptions: options)),
+    );
+    await tester.pumpAndSettle();
+    final scroll = find
+        .byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        )
+        .first;
+    final toggle = find.byKey(const ValueKey('lab-Search activation'));
+    await tester.scrollUntilVisible(toggle, 250, scrollable: scroll);
+    tester.widget<PrismSwitch>(toggle).onChanged!(true);
+    await tester.pumpAndSettle();
+    final circle = find.byKey(const ValueKey('tab-search'));
+    expect(circle, findsOneWidget);
+    await tester.tap(circle);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tab-search-field')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('tab-search-close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tab-search-field')), findsNothing);
+    expect(
+      tester.widget<PrismTabBar>(find.byType(PrismTabBar)).selectedIndex,
+      0,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('all advanced sections fit a narrow screen with larger text', (
     tester,
   ) async {

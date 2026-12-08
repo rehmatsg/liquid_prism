@@ -95,7 +95,10 @@ class _TabBarDemoState extends State<TabBarDemo> {
           'icon-only rail; labels stay as accessible names. A prominent tab '
           'sits in its own circle after the bar. Minimized, the bar shows the '
           'selected tab and the trailing circle; a search tab takes that '
-          'circle when there is no prominent tab.',
+          'circle when there is no prominent tab. In a scaffold with '
+          'tabBarSearch the search tab is the circle at rest and opens a '
+          'field above the keyboard; try Search activation in the Scaffold '
+          'Lab.',
         ),
         children: [
           VariantRow(

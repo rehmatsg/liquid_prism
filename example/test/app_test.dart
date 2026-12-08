@@ -7,6 +7,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/app/app_settings.dart';
 import 'package:liquid_prism_example/app/shell.dart';
 import 'package:liquid_prism_example/features/chats/chat_list.dart';
+import 'package:liquid_prism_example/features/chats/conversation_row.dart';
 import 'package:liquid_prism_example/features/components/catalogue_tab.dart';
 import 'package:liquid_prism_example/features/settings/liquid_glass_page.dart';
 import 'package:liquid_prism_example/features/settings/settings_tab.dart';
@@ -31,32 +32,69 @@ void main() {
     }
   });
 
-  testWidgets('the prominent Compose tab opens a new chat and keeps the tab', (
+  for (final (name, size, padding, risen) in [
+    ('phone', phone, const EdgeInsets.only(top: 62, bottom: 34), 490.0),
+    (
+      'folded rail',
+      const Size(466, 678),
+      const EdgeInsets.only(right: 84, bottom: 34),
+      318.0,
+    ),
+  ]) {
+    testWidgets('$name: the Search tab opens a field above the keyboard that '
+        'searches chats', (tester) async {
+      await pumpApp(tester, size: size, padding: padding);
+      final bar = find.byKey(Shell.tabBarKey);
+      final search = find.descendant(
+        of: bar,
+        matching: find.bySemanticsLabel('Search'),
+      );
+      expect(search, findsOneWidget);
+      expect(
+        find.descendant(of: bar, matching: find.text('Search')),
+        findsNothing,
+        reason: 'the circle shows the icon only',
+      );
+      await tester.tap(search);
+      await settle(tester);
+      final field = find.byKey(const ValueKey('tab-search-field'));
+      expect(field, findsOneWidget);
+      expect(find.byKey(const ValueKey('search-list')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('chats-search')),
+        findsNothing,
+        reason: 'the bottom field replaces the list field',
+      );
+      tester.view.viewInsets = FakeViewPadding(
+        bottom: size.height - risen - 56,
+      );
+      await settle(tester);
+      expect(tester.getRect(field).top, risen);
+      await tester.enterText(
+        find.descendant(of: field, matching: find.byType(EditableText)),
+        'dumplings',
+      );
+      await settle(tester);
+      expect(find.byType(ConversationRow), findsOneWidget);
+      expect(find.text('Noor Haddad'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tab-search-close')));
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await settle(tester);
+      expect(field, findsNothing);
+      expect(tester.widget<PrismTabBar>(bar).selectedIndex, AppTab.chats.index);
+      expect(find.byKey(const ValueKey('chats-search')), findsOneWidget);
+    });
+  }
+
+  testWidgets('with the sidebar the Search tab keeps its own field', (
     tester,
   ) async {
-    await pumpApp(tester);
-    await openTab(tester, 'Components');
-    final bar = find.byKey(Shell.tabBarKey);
-    final compose = find.descendant(
-      of: bar,
-      matching: find.bySemanticsLabel('Compose'),
-    );
-    expect(compose, findsOneWidget);
-    expect(
-      find.descendant(of: bar, matching: find.text('Compose')),
-      findsNothing,
-      reason: 'the circle shows the icon only',
-    );
-    await tester.tap(compose);
+    final app = await pumpApp(tester, size: const Size(1024, 768));
+    app.settings.sidebar = true;
     await settle(tester);
-    expect(find.text('What’s on your mind?'), findsOneWidget);
-    Navigator.of(tester.element(find.text('What’s on your mind?'))).pop();
-    await settle(tester);
-    expect(find.byType(CatalogueList), findsOneWidget);
-    expect(
-      tester.widget<PrismTabBar>(bar).selectedIndex,
-      AppTab.components.index,
-    );
+    await openTab(tester, 'Search');
+    expect(find.byKey(const ValueKey('tab-search-field')), findsNothing);
+    expect(find.byKey(const ValueKey('chats-search')), findsOneWidget);
   });
 
   testWidgets('scrolling a tab minimizes the tab bar and its tab restores it', (
@@ -81,7 +119,7 @@ void main() {
     await settle(tester);
     expect(tester.getSemantics(inBar('Components')).value, 'Collapsed');
     expect(inBar('Chats'), findsNothing, reason: 'other tabs are hidden');
-    expect(inBar('Compose'), findsOneWidget, reason: 'the circle stays');
+    expect(inBar('Search'), findsOneWidget, reason: 'the circle stays');
     await gesture.up();
     await settle(tester);
     await tester.tap(inBar('Components'));
