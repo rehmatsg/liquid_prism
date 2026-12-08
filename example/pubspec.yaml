@@ -14,7 +14,7 @@ dependencies:
     sdk: flutter
   liquid_prism:
     path: ..
-  material_ui: ^1.11.0
+  material_ui: ^1.12.0
 
 dev_dependencies:
   flutter_driver:
