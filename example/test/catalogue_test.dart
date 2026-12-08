@@ -163,6 +163,53 @@ void main() {
     expect(find.text('1 tap'), findsOneWidget);
   });
 
+  testWidgets('the tab bar demo minimizes the bar and moves the search tab', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openTab(tester, 'Components');
+    await tapVisible(tester, find.byKey(const ValueKey('catalogue-tab-bar')));
+    final preview = find.byKey(const ValueKey('tab-bar-preview'));
+    PrismTabBar bar() => tester.widget<PrismTabBar>(preview);
+    Finder inPreview(String label) =>
+        find.descendant(of: preview, matching: find.bySemanticsLabel(label));
+    Future<void> top() async {
+      await tester.drag(
+        find
+            .descendant(
+              of: find.byType(DemoPage),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+        const Offset(0, 3000),
+      );
+      await settle(tester);
+    }
+
+    await tapVisible(tester, switchLabelled('Search Tab'));
+    await tapVisible(tester, switchLabelled('Prominent Tab'));
+    await top();
+    expect(bar().tabs.last.role, PrismTabRole.search);
+    expect(bar().tabs.any((tab) => tab.role == PrismTabRole.prominent), false);
+    await tapVisible(tester, switchLabelled('Minimized'));
+    await top();
+    expect(bar().minimized, isTrue);
+    expect(inPreview('Search'), findsOneWidget, reason: 'trailing circle');
+    expect(
+      find.descendant(of: preview, matching: find.text('Search')),
+      findsNothing,
+    );
+    expect(inPreview('Saved'), findsNothing);
+    await tapVisible(tester, switchLabelled('Prominent Tab'));
+    await top();
+    expect(inPreview('Search'), findsNothing, reason: 'behind the circle');
+    expect(inPreview('New'), findsOneWidget);
+    await tapVisible(tester, inPreview('Discover'));
+    expect(bar().minimized, isFalse);
+    expect(inPreview('Saved'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the back button jumps back through the opened pages', (
     tester,
   ) async {

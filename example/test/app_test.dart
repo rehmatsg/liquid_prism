@@ -59,6 +59,38 @@ void main() {
     );
   });
 
+  testWidgets('scrolling a tab minimizes the tab bar and its tab restores it', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openTab(tester, 'Components');
+    final bar = find.byKey(Shell.tabBarKey);
+    Finder inBar(String label) =>
+        find.descendant(of: bar, matching: find.bySemanticsLabel(label));
+    final list = find
+        .descendant(
+          of: find.byType(CatalogueList),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final gesture = await tester.startGesture(tester.getCenter(list));
+    for (var i = 0; i < 20; i++) {
+      await gesture.moveBy(const Offset(0, -10));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await settle(tester);
+    expect(tester.getSemantics(inBar('Components')).value, 'Collapsed');
+    expect(inBar('Chats'), findsNothing, reason: 'other tabs are hidden');
+    expect(inBar('Compose'), findsOneWidget, reason: 'the circle stays');
+    await gesture.up();
+    await settle(tester);
+    await tester.tap(inBar('Components'));
+    await settle(tester);
+    expect(inBar('Chats'), findsOneWidget);
+    expect(tester.getSemantics(inBar('Components')).value, isEmpty);
+    expect(find.byType(CatalogueList), findsOneWidget);
+  });
+
   testWidgets('settings change the theme across the app at once', (
     tester,
   ) async {

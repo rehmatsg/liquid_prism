@@ -155,6 +155,9 @@ class _ShellState extends State<Shell> {
           tabBarPlacement: scope.settings.sidebar
               ? PrismTabBarPlacement.sidebar
               : PrismTabBarPlacement.automatic,
+          tabBarMinimizeBehavior: studio
+              ? PrismTabBarMinimizeBehavior.never
+              : PrismTabBarMinimizeBehavior.onScrollDown,
           tabBar: PrismTabBar(
             key: Shell.tabBarKey,
             selectedIndex: _tab.index,
