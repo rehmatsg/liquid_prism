@@ -537,7 +537,57 @@ At most one tab may have each role.
   glyph, which takes the selected colour; selecting a tab afterwards shows the
   pill at that tab, lifted, and settles it. Reduce Motion skips the pop and the
   fades.
-- `PrismTabRole.search` is laid out as an ordinary tab.
+- `PrismTabRole.search` is laid out as an ordinary tab while the bar is at
+  rest, and moves to the trailing circle while it is minimized.
+
+### Minimized tab bar
+
+```dart
+PrismScaffold(
+  tabBarMinimizeBehavior: PrismTabBarMinimizeBehavior.onScrollDown,
+  tabBar: PrismTabBar(
+    tabs: tabs,
+    selectedIndex: selected,
+    onSelected: select,
+  ),
+  slivers: slivers,
+)
+```
+
+`tabBarMinimizeBehavior` collapses the scaffold's bottom tab bar to its
+selected tab while the page scrolls, as UIKit's `tabBarMinimizeBehavior` does
+on the iPhone. The default, `never`, keeps the bar as it is.
+
+- It minimizes after 65 points of scroll in the chosen direction within one
+  drag, while the finger is still down. Shorter drags do not add up.
+- It restores when the person taps the minimized tab, when the status bar
+  scrolls the page to the top (as that scroll starts), and when a scroll back
+  reaches the content's top edge. A scroll back that stops short of the top
+  leaves it minimized. `onScrollUp` mirrors the trigger and restores at the
+  bottom edge.
+- The housing contracts to a 48 point circle that shows only the selected
+  tab's icon (its selected icon, in the selected colour) at the bar's leading
+  end, while the other tabs fade. A prominent tab's circle shrinks to 48
+  points at the trailing end. Both circles sit inside the resting bar, inset
+  by (bar height - 48) / 2 from its ends, on its centre line; right-to-left
+  layouts mirror them. The bar keeps its size, so the body's bottom inset does
+  not change.
+- A `PrismTabRole.search` tab leaves the housing and becomes the 48 point
+  trailing circle while minimized, unless a prominent tab has the circle.
+  Tapping a minimized trailing circle selects its tab and restores the bar.
+- If the prominent tab is selected, the leading circle shows the last
+  ordinary tab that was selected.
+- The minimized tab is one button named by the tab's label with the value
+  `PrismLocalizations.collapsedTabBarValue` ("Collapsed"). The hidden tabs
+  leave the semantics tree and focus order.
+- Reduce Motion switches between the states without the contraction.
+- The scaffold drives only a bottom bar. The rail (the iPhone Duo's vertical
+  bar), the side and top docks and the sidebar never minimize on scroll, and a
+  vertical bar ignores `minimized`, as native does.
+
+Outside a scaffold, set `PrismTabBar.minimized` yourself and restore the bar
+in `onExpand`, which is called when the minimized tab is tapped. The scaffold
+drives the same state for the bar you hand it.
 
 ## Scrolling pages
 
@@ -1840,8 +1890,8 @@ changes, native measurements and remaining gaps.
 Prism speaks a few strings of its own: the back and close buttons, the search
 placeholder and minimized button, the clear and cancel actions, the search
 token Delete action, the toolbar overflow menu, the Show menu action, the
-sidebar toggles, the refresh announcement, a dot badge and a color well's
-value. They come from `PrismLocalizations` and follow the app locale at three
+sidebar toggles, the refresh announcement, a dot badge, a minimized tab
+bar's "Collapsed" value and a color well's value. They come from `PrismLocalizations` and follow the app locale at three
 levels.
 
 1. With no setup, the back label, search placeholder, clear and cancel actions

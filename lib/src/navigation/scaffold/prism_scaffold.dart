@@ -35,6 +35,7 @@ import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/scaffold/scaffold_toolbars.dart';
 import 'package:liquid_prism/src/navigation/scaffold/status_bar_tap.dart';
+import 'package:liquid_prism/src/navigation/scaffold/tab_bar_minimization.dart';
 import 'package:liquid_prism/src/navigation/toolbar_back_button.dart';
 import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/edge_fade.dart' show PrismEdge;
@@ -81,6 +82,7 @@ class PrismScaffold extends StatefulWidget {
     this.placement,
     this.backgroundColor,
     this.tabBarPlacement = PrismTabBarPlacement.automatic,
+    this.tabBarMinimizeBehavior = PrismTabBarMinimizeBehavior.never,
     this.showSidebarLabel,
     this.hideSidebarLabel,
     this.resizeToAvoidBottomInset = true,
@@ -200,6 +202,9 @@ class PrismScaffold extends StatefulWidget {
 
   /// Preferred tab dock or sidebar placement.
   final PrismTabBarPlacement tabBarPlacement;
+
+  /// When the bottom [PrismTabBar] collapses to its selected tab on scroll.
+  final PrismTabBarMinimizeBehavior tabBarMinimizeBehavior;
 
   /// Name of the show-sidebar toggle; null uses [PrismLocalizations].
   final String? showSidebarLabel;
@@ -339,6 +344,13 @@ class PrismScaffold extends StatefulWidget {
         ),
       )
       ..add(
+        EnumProperty<PrismTabBarMinimizeBehavior>(
+          'tabBarMinimizeBehavior',
+          tabBarMinimizeBehavior,
+          defaultValue: PrismTabBarMinimizeBehavior.never,
+        ),
+      )
+      ..add(
         StringProperty(
           'showSidebarLabel',
           showSidebarLabel,
@@ -382,10 +394,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   final _reselection = PrismTabReselection();
   late final _minimization = NavigationBarMinimization(vsync: this);
+  final _tabBarMinimization = TabBarMinimization();
 
   late final _statusBarTap = ScaffoldStatusBarTap(
     () => widget.scrollController ?? PrimaryScrollController.maybeOf(context),
     () => View.of(context).viewId,
+    onScrollToTop: _tabBarMinimization.expand,
   );
   final _refreshKey = GlobalKey<PrismRefreshLayerState>();
   final GlobalKey _railLeadingKey = GlobalKey();
@@ -579,6 +593,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     _overscroll.dispose();
     _layoutOffset.dispose();
     _minimization.dispose();
+    _tabBarMinimization.dispose();
     _scrollRemaining.dispose();
     _bottomBarExtent.dispose();
     WidgetsBinding.instance.removeObserver(_statusBarTap);
@@ -716,6 +731,16 @@ class _PrismScaffoldState extends State<PrismScaffold>
         (verticalTabs ||
             explicitDock == PrismTabBarPlacement.top ||
             keyboard == 0);
+    final minimizesTabBar =
+        tabBar != null &&
+        sidebarTabs == null &&
+        !verticalTabs &&
+        explicitDock != PrismTabBarPlacement.top;
+    _tabBarMinimization.configure(
+      minimizesTabBar
+          ? widget.tabBarMinimizeBehavior
+          : PrismTabBarMinimizeBehavior.never,
+    );
 
     final leadingSplit = ScaffoldToolbars.byAxis(
       prismToolbarAt(widget.toolbar, PrismToolbarPlacement.topLeading),
@@ -1308,12 +1333,15 @@ class _PrismScaffoldState extends State<PrismScaffold>
                   features: features,
 
                   child: NotificationListener<ScrollMetricsNotification>(
-                    onNotification: (n) =>
-                        n.depth == widget.scrollDepth &&
-                        _onScroll(n.metrics, dimensionsChanged: true),
+                    onNotification: (n) {
+                      if (n.depth != widget.scrollDepth) return false;
+                      _tabBarMinimization.restoreAtEdge(n.metrics);
+                      return _onScroll(n.metrics, dimensionsChanged: true);
+                    },
                     child: NotificationListener<ScrollNotification>(
                       onNotification: (n) {
                         if (n.depth != widget.scrollDepth) return false;
+                        _tabBarMinimization.handle(n);
                         _refreshKey.currentState?.handleScroll(n);
                         _snapLargeTitle(n);
                         return _onScroll(n.metrics);
@@ -1587,11 +1615,17 @@ class _PrismScaffoldState extends State<PrismScaffold>
               LayoutId(
                 id: _Slot.tabBar,
                 child: PrismGroupMembers(
-                  child: PrismChrome(
-                    placement: resolved,
-                    viewPadding: viewPadding,
-                    axis: verticalTabs ? Axis.vertical : Axis.horizontal,
-                    systemTabRail: rail && explicitDock == null,
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: _tabBarMinimization.minimized,
+                    builder: (context, minimized, child) => PrismChrome(
+                      placement: resolved,
+                      viewPadding: viewPadding,
+                      axis: verticalTabs ? Axis.vertical : Axis.horizontal,
+                      systemTabRail: rail && explicitDock == null,
+                      tabBarMinimized: minimizesTabBar && minimized,
+                      onTabBarExpand: _tabBarMinimization.expand,
+                      child: child!,
+                    ),
                     child: tabBar,
                   ),
                 ),

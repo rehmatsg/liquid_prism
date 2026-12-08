@@ -212,6 +212,47 @@ void main() {
     );
   });
 
+  testWidgets('a minimized tab bar speaks the collapsed value', (tester) async {
+    Future<String> spoken(_Host host) async {
+      await tester.pumpWidget(
+        host(
+          Center(
+            child: PrismTabBar(
+              selectedIndex: 0,
+              minimized: true,
+              onExpand: () {},
+              onSelected: (_) {},
+              tabs: _tabs,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return tester.getSemantics(find.bySemanticsLabel('Home')).value;
+    }
+
+    expect(const PrismDefaultLocalizations().collapsedTabBarValue, 'Collapsed');
+    expect(await spoken((home) => CupertinoApp(home: home)), 'Collapsed');
+    expect(
+      await spoken((home) => _german(home, prism: const _Custom())),
+      'Custom collapsed',
+    );
+    expect(
+      await spoken(
+        (home) =>
+            _german(home, delegate: const PrismLocalizationsDelegate(_custom)),
+      ),
+      'Custom collapsed',
+    );
+    expect(
+      await spoken(
+        (home) =>
+            _german(home, delegate: const PrismLocalizationsDelegate(_two)),
+      ),
+      'Collapsed',
+    );
+  });
+
   testWidgets('changing the locale updates the labels', (tester) async {
     final home = _controls();
     Future<void> show(String language, {bool registered = false}) =>
@@ -540,6 +581,9 @@ class _Custom extends PrismDefaultLocalizations {
 
   @override
   String get newActivityBadgeLabel => 'Custom activity';
+
+  @override
+  String get collapsedTabBarValue => 'Custom collapsed';
 }
 
 class _Two extends PrismDefaultLocalizations {
