@@ -1,0 +1,115 @@
+import XCTest
+
+/// Steps through the sidebar-adaptable tab view: rest, sidebar shown, edit mode, a reorder and a hide.
+final class TabSectionsTests: XCTestCase {
+    private var env: [String: String] { ProcessInfo.processInfo.environment }
+    private var scene: String { env["SCENE"] ?? "sections" }
+    private var extraArgs: [String] { (env["APP_ARGS"] ?? "").split(separator: " ").map(String.init) }
+    private let app = XCUIApplication()
+
+    override func setUp() {
+        continueAfterFailure = true
+    }
+
+    private func record(_ name: String) {
+        usleep(600_000)
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName("dev.prism.bartransition.snap" as CFString), nil, nil, true)
+        guard let dir = env["PROBE_OUT"] else { return }
+        let base = URL(fileURLWithPath: dir).appendingPathComponent("\(scene)\(env["SUFFIX"] ?? "")-\(name)")
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: base.appendingPathExtension("png"))
+        try? app.debugDescription.write(to: base.appendingPathExtension("txt"), atomically: true, encoding: .utf8)
+        usleep(400_000)
+    }
+
+    private func launch(_ run: String, reset: Bool = true) {
+        app.launchArguments = ["--scene", scene, "--run", run] + (reset ? ["--reset"] : []) + extraArgs
+        app.launch()
+        sleep(3)
+    }
+
+    private func tapFirst(_ labels: [String]) -> Bool {
+        for label in labels {
+            let button = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@ OR identifier CONTAINS[c] %@", label, label)).firstMatch
+            if button.exists && button.isHittable { button.tap(); sleep(2); return true }
+        }
+        return false
+    }
+
+    func testRest() {
+        launch("rest")
+        record("1-rest")
+        let library = app.buttons["Library"].firstMatch
+        if library.exists { library.tap(); sleep(2); record("2-library-tapped") }
+        app.terminate()
+    }
+
+    func testSidebar() {
+        launch("sidebar")
+        _ = tapFirst(["Show Sidebar", "Sidebar"])
+        record("1-sidebar")
+        let header = app.staticTexts["Library"].firstMatch
+        if header.exists { header.tap(); sleep(2); record("2-header-tapped") }
+        let collapse = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Library'")).allElementsBoundByIndex
+        for button in collapse where button.isHittable && button.frame.minX < 300 {
+            button.tap(); sleep(2); record("3-library-button-tapped"); break
+        }
+        app.terminate()
+    }
+
+    func testEdit() {
+        launch("edit")
+        _ = tapFirst(["Show Sidebar", "Sidebar"])
+        record("1-sidebar")
+        if tapFirst(["Edit"]) { record("2-editing") }
+        app.terminate()
+    }
+
+    private func cell(_ label: String) -> XCUIElement { app.cells.matching(NSPredicate(format: "label == %@", label)).firstMatch }
+
+    func testEditFlow() {
+        launch("editFlow")
+        _ = tapFirst(["Show Sidebar", "Sidebar"])
+        _ = tapFirst(["Edit"])
+        record("1-editing")
+        cell("Recent").tap()
+        sleep(1)
+        record("2-recent-tapped")
+        cell("Home").tap()
+        sleep(1)
+        record("3-home-tapped")
+        let handle = app.buttons["Reorder Artists"].firstMatch
+        let albums = cell("Albums")
+        if handle.exists && albums.exists {
+            handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.6, thenDragTo: albums.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)), withVelocity: 200, thenHoldForDuration: 0.8)
+            sleep(2)
+        }
+        record("4-artists-reordered")
+        let songs = cell("Songs")
+        let library = app.buttons.matching(NSPredicate(format: "label == 'Library'")).firstMatch
+        if songs.exists && library.exists {
+            songs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1.0, thenDragTo: library.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)), withVelocity: 300, thenHoldForDuration: 1.2)
+            sleep(2)
+        }
+        record("5-songs-dragged-to-bar")
+        _ = tapFirst(["Done"])
+        record("6-done")
+        app.terminate()
+        launch("editFlowRelaunch", reset: false)
+        record("7-relaunch-rest")
+        _ = tapFirst(["Show Sidebar", "Sidebar"])
+        record("8-relaunch-sidebar")
+        app.terminate()
+    }
+
+    func testCompact() {
+        launch("compact")
+        record("1-rest")
+        let library = app.buttons.matching(NSPredicate(format: "label == 'Library'")).firstMatch
+        if library.exists { library.tap(); sleep(2); record("2-library-tapped") }
+        let more = app.buttons.matching(NSPredicate(format: "label == 'More'")).firstMatch
+        if more.exists { more.tap(); sleep(2); record("3-more-tapped") }
+        let edit = app.buttons.matching(NSPredicate(format: "label == 'Edit'")).firstMatch
+        if edit.exists { edit.tap(); sleep(2); record("4-more-edit") }
+        app.terminate()
+    }
+}

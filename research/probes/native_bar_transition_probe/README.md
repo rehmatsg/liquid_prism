@@ -1,0 +1,85 @@
+# Native bar transition and tab section probe
+
+A SwiftUI app (XcodeGen) with a UI-test target. It measures how navigation and
+bottom toolbar items move across `NavigationStack` push and pop (issue 139) and
+how `TabSection` and `tabViewCustomization` look and behave in a
+`.sidebarAdaptable` `TabView` (issue 190). Results are in
+`research/specs/native_bar_transition_spec.md` and
+`research/specs/native_tab_sections_spec.md`.
+
+## Scenes
+
+`--scene <name>` picks the scene. Navigation scenes push from page A to page B:
+
+| Scene | Page A | Page B |
+| --- | --- | --- |
+| `same` | trailing share | trailing share |
+| `same2` | trailing star, heart | trailing star, heart |
+| `swap` | trailing star, heart | trailing star, bell |
+| `drop` | trailing star, heart | none |
+| `add` | none | trailing star, heart |
+| `grow` | trailing star | trailing star, heart |
+| `leading` | leading xmark | system back button |
+| `leadingBoth` | leading xmark, trailing share | back button, trailing share |
+| `bottomSame` | bottom folder, spacer, compose | the same |
+| `bottomSwap` | bottom folder, spacer, compose | bottom trash, spacer, compose |
+| `bottomDrop` | bottom folder, spacer, compose | none |
+| `cover`, `sheet` | trailing star, heart; bottom compose | presents a full-screen cover or a sheet |
+
+Tab scenes: `sections` (no customization), `sectionsCustom` (with
+`tabViewCustomization`), `sectionsHidden` (`defaultVisibility(.hidden)` on one
+tab). Other flags: `--dark`, `--large` (large titles), `--lockSongs`
+(`customizationBehavior(.disabled)` on one tab), `--reset` (clears the stored
+customization), `--startB`.
+
+## What the app records
+
+- `Documents/samples/<scene>-<run>.jsonl`: one JSON line per display frame.
+  Each view outside scroll content gets a serial id; its class, symbol name,
+  text and parent are written the first time it is seen. Every frame lists id,
+  presentation frame in window points and the product of the presentation
+  opacities of the view and its ancestors. Touches (from a passive gesture
+  recognizer on the window), path changes and appear events are in `ev`.
+- `Documents/samples/snap-<scene>-<run>-<n>.json`: a full dump of every visible
+  view (fonts, colours, symbols, frames) each time the Darwin notification
+  `dev.prism.bartransition.snap` is posted. The tab tests post it; from a shell,
+  `xcrun simctl spawn <udid> notifyutil -p dev.prism.bartransition.snap`.
+- The `TabViewCustomization` value, JSON-encoded, in the `customization` event
+  and in `customization-<run>.json` whenever the binding changes.
+
+## Running
+
+Use a throwaway simulator on the iOS 27.0 runtime, never a shared one.
+
+```sh
+xcrun simctl create prism-bars-phone com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-0
+xcrun simctl boot <udid>
+PRISM_SIMULATOR_ID=<udid> research/probes/native_bar_transition_probe/build.sh
+VIDEO=1 PRISM_SIMULATOR_ID=<udid> research/probes/native_bar_transition_probe/run.sh \
+  artifacts/native_bar_transition_probe/part1 "same swap drop" "Push Pop SwipeComplete SwipeHalf SwipeCancel"
+CLASS=TabSectionsTests PRISM_SIMULATOR_ID=<ipad-udid> research/probes/native_bar_transition_probe/run.sh \
+  artifacts/native_bar_transition_probe/part2 "sectionsCustom" "Rest Sidebar Edit EditFlow"
+```
+
+`run.sh` takes `APP_ARGS` (extra launch arguments), `SUFFIX` (output name
+suffix) and `VIDEO=1` (`simctl recordVideo` per scene). Swipe tests press at
+x = 1, drag at 160 pt/s to 62 %, 50 % or 35 % of the width, hold 1.5 s and
+release.
+
+## Analysis
+
+```sh
+python3 research/probes/native_bar_transition_probe/analyze.py <run.jsonl> [--fit] [--csv out.csv]
+python3 research/probes/native_bar_transition_probe/finger.py <swipe-run.jsonl> [step]
+```
+
+`analyze.py` prints, for every glass capsule, symbol image view and title
+label, its first and last frame, extremes, and when it started and stopped
+changing, relative to the trigger and to the start of the page slide. `--fit`
+grid-fits a damped spring to each property that changes. `finger.py` prints the
+finger, page card, page underneath, dimming opacity and capsule frames during an
+interactive back swipe, and fits the motion after release.
+
+The presentation layer is occasionally missing for one frame; such frames show
+a view at a parent-relative position (for example x 19.7 for a glyph that sits
+at x 350). Ignore single-frame outliers.
