@@ -519,9 +519,11 @@ class StressApp extends StatelessWidget {
     super.key,
     required this.driver,
     this.navigatorObservers = const [],
+    this.brightness = Brightness.dark,
   });
 
   final StressDriver driver;
+  final Brightness brightness;
   final List<NavigatorObserver> navigatorObservers;
 
   @override
@@ -529,14 +531,16 @@ class StressApp extends StatelessWidget {
     navigatorKey: driver.navigator,
     navigatorObservers: navigatorObservers,
     debugShowCheckedModeBanner: false,
-    theme: const CupertinoThemeData(brightness: Brightness.dark),
+    theme: CupertinoThemeData(brightness: brightness),
     builder: (context, child) => PrismTheme(
-      data: const PrismThemeData(
-        brightness: Brightness.dark,
-        glass: PrismGlass.regular,
-      ),
+      data: PrismThemeData(brightness: brightness, glass: PrismGlass.regular),
       child: DefaultTextStyle(
-        style: const TextStyle(color: Color(0xFFFFFFFF), fontSize: 16),
+        style: TextStyle(
+          color: brightness == Brightness.dark
+              ? const Color(0xFFFFFFFF)
+              : const Color(0xFF000000),
+          fontSize: 16,
+        ),
         child: child!,
       ),
     ),

@@ -99,20 +99,33 @@ binary directly, reading the report paths it prints. The Mac renders at 2x in
 `platform-view` phase, so its numbers are only comparable with other Mac runs.
 Use it to check the scenario itself, or for a quick A/B before a phone run.
 
-## Not verified yet
+## Baselines
 
-The scenario, the report and the comparison were verified on macOS (a full
-`run.py --macos` pass: about 5,000 frames, all assigned to their phases) and
-in widget tests (`research/test/stress_scenario_test.dart`,
-`research/test/stress_report_test.dart`, and
-`python3 -m unittest discover -s research/probes/stress`). Nothing has run on a
-phone yet, so these remain to be checked on the first device run, together
-with recording the baseline numbers for the current release:
+`baselines/` keeps one report per device for a commit on `main`, the median of
+three runs taken unplugged at `nominal` thermal state:
 
-- the `devicectl` install, launch, `copy to` and `copy from` steps of `run.py`;
-- the `platform-view` phase and the runner's `liquid_prism/stress_web` view
-  (it compiles: `flutter build ios --profile --no-codesign` succeeds);
-- the composer phase with a real keyboard;
-- thermal state from the bench channel during the run.
+| File | Device | Commit |
+| --- | --- | --- |
+| `iphone-duo-eb5a26b.json` | iPhone Duo, open (669x951 pt @3x, 120 Hz), iOS 27.2.1, profile | `eb5a26b`, 91 commits after 1.3.0 |
+
+Compare a phone run against it with
+`compare.py research/probes/stress/baselines/iphone-duo-eb5a26b.json <head>/prism_stress_report.json`,
+on the same phone in the same posture. The three runs agreed within 1% on
+each phase's raster p50 except `composer` and `platform-view`, which moved
+with the keyboard and the web view by up to 30%. Two phases miss their budget
+on this phone: `scroll-fling` rasters at 12.5 ms p50, over the 8.3 ms 120 Hz
+budget on every frame, and `cupertino-sheet` at 18.1 ms p50, over the 16.7 ms
+60 Hz budget on two frames in three. Add a new baseline when a release
+changes frame cost on purpose; do not overwrite one to hide a regression.
+
+## Verified on
+
+The whole pass runs unattended on a physical iPhone Duo over Wi-Fi:
+`devicectl` install, launch, `copy to` and `copy from`, the `platform-view`
+phase over the runner's web view, the composer with the real keyboard, and
+thermal state from the bench channel. It also runs on macOS
+(`run.py --macos`) and headless in `research/test/stress_scenario_test.dart`,
+`research/test/stress_report_test.dart` and
+`python3 -m unittest discover -s research/probes/stress`.
 
 The research app has no Android runner, so Android is not covered.

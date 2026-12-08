@@ -1,0 +1,239 @@
+{
+  "schema": "liquid_prism.stress/1",
+  "label": "eb5a26b",
+  "startedAt": "2026-12-08T20:18:01.154592Z",
+  "device": {
+    "platform": "iOS",
+    "os": "Version 27.2.1 (Build 24B91034)",
+    "buildMode": "profile",
+    "logicalSize": [
+      669.0,
+      951.0
+    ],
+    "devicePixelRatio": 3.0,
+    "refreshRate": 120.0
+  },
+  "budgetsMs": {
+    "60": 16.667,
+    "120": 8.333
+  },
+  "phases": [
+    {
+      "name": "scroll-fling",
+      "description": "Fast flings of a long list of glass rows under the scroll edge, toolbar and tab bar.",
+      "status": "ran",
+      "skipReason": null,
+      "durationMs": 7494,
+      "frames": 604,
+      "buildMs": {
+        "p50": 1.143,
+        "p90": 1.706,
+        "p99": 2.15,
+        "max": 2.31
+      },
+      "rasterMs": {
+        "p50": 12.489,
+        "p90": 12.718,
+        "p99": 12.838,
+        "max": 19.588
+      },
+      "missed60": 1,
+      "missed120": 604,
+      "peakRssMb": 120.8,
+      "endRssMb": 115.0,
+      "thermalState": "nominal"
+    },
+    {
+      "name": "group-merge",
+      "description": "Nested PrismGroups whose members slide together until they merge, and apart, over moving content.",
+      "status": "ran",
+      "skipReason": null,
+      "durationMs": 8756,
+      "frames": 877,
+      "buildMs": {
+        "p50": 2.254,
+        "p90": 2.619,
+        "p99": 2.846,
+        "max": 3.093
+      },
+      "rasterMs": {
+        "p50": 2.212,
+        "p90": 2.589,
+        "p99": 4.284,
+        "max": 8.474
+      },
+      "missed60": 0,
+      "missed120": 1,
+      "peakRssMb": 119.9,
+      "endRssMb": 118.8,
+      "thermalState": "nominal"
+    },
+    {
+      "name": "route-swipe",
+      "description": "Push a page with the same toolbar and tab bar, cancel a back swipe halfway, complete one, then push and tap back (#127).",
+      "status": "ran",
+      "skipReason": null,
+      "durationMs": 7037,
+      "frames": 477,
+      "buildMs": {
+        "p50": 0.755,
+        "p90": 1.402,
+        "p99": 2.402,
+        "max": 4.549
+      },
+      "rasterMs": {
+        "p50": 10.45,
+        "p90": 11.865,
+        "p99": 12.599,
+        "max": 15.479
+      },
+      "missed60": 0,
+      "missed120": 325,
+      "peakRssMb": 136.2,
+      "endRssMb": 134.2,
+      "thermalState": "nominal"
+    },
+    {
+      "name": "filtered-ancestors",
+      "description": "Moving glass inside Opacity, FadeTransition, ImageFiltered, ColorFiltered, ShaderMask and an offset BackdropFilter (#124).",
+      "status": "ran",
+      "skipReason": null,
+      "durationMs": 6338,
+      "frames": 724,
+      "buildMs": {
+        "p50": 0.482,
+        "p90": 0.532,
+        "p99": 0.74,
+        "max": 3.216
+      },
+      "rasterMs": {
+        "p50": 5.798,
+        "p90": 6.172,
+        "p99": 6.978,
+        "max": 16.234
+      },
+      "missed60": 0,
+      "missed120": 4,
+      "peakRssMb": 136.7,
+      "endRssMb": 135.8,
+      "thermalState": "nominal"
+    },
+    {
+      "name": "cupertino-sheet",
+      "description": "showCupertinoSheet over the feed: the scaled, filtered page beneath and a toolbar page in the sheet, dragged and scrolled (#125).",
+      "status": "ran",
+      "skipReason": null,
+      "durationMs": 5449,
+      "frames": 258,
+      "buildMs": {
+        "p50": 0.931,
+        "p90": 1.665,
+        "p99": 2.622,
+        "max": 6.968
+      },
+      "rasterMs": {
+        "p50": 18.075,
+        "p90": 21.05,
+        "p99": 22.88,
+        "max": 23.834
+      },
+      "missed60": 175,
+      "missed120": 256,
+      "peakRssMb": 144.1,
+      "endRssMb": 141.3,
+      "thermalState": "nominal"
+    },
+    {
+      "name": "controls",
+      "description": "Tab bar pull and drag across tabs, slider drags and switch taps from synthetic pointers.",
+      "status": "ran",
+      "skipReason": null,
+      "durationMs": 10614,
+      "frames": 1268,
+      "buildMs": {
+        "p50": 1.411,
+        "p90": 1.997,
+        "p99": 2.362,
+        "max": 3.46
+      },
+      "rasterMs": {
+        "p50": 2.388,
+        "p90": 3.064,
+        "p99": 4.314,
+        "max": 13.1
+      },
+      "missed60": 0,
+      "missed120": 1,
+      "peakRssMb": 161.5,
+      "endRssMb": 152.7,
+      "thermalState": "nominal"
+    },
+    {
+      "name": "composer",
+      "description": "Focus a multi-line composer above the keyboard and type until it grows to six lines.",
+      "status": "ran",
+      "skipReason": null,
+      "durationMs": 7247,
+      "frames": 607,
+      "buildMs": {
+        "p50": 0.094,
+        "p90": 0.446,
+        "p99": 1.361,
+        "max": 2.875
+      },
+      "rasterMs": {
+        "p50": 5.519,
+        "p90": 12.128,
+        "p99": 18.981,
+        "max": 19.973
+      },
+      "missed60": 21,
+      "missed120": 152,
+      "peakRssMb": 185.4,
+      "endRssMb": 178.4,
+      "thermalState": "nominal"
+    },
+    {
+      "name": "platform-view",
+      "description": "Toolbar and tab bar over an animating native web view, with tab switches and a held toolbar item.",
+      "status": "ran",
+      "skipReason": null,
+      "durationMs": 8196,
+      "frames": 783,
+      "buildMs": {
+        "p50": 0.967,
+        "p90": 1.466,
+        "p99": 1.979,
+        "max": 2.527
+      },
+      "rasterMs": {
+        "p50": 2.949,
+        "p90": 3.667,
+        "p99": 4.351,
+        "max": 12.195
+      },
+      "missed60": 0,
+      "missed120": 2,
+      "peakRssMb": 207.4,
+      "endRssMb": 191.9,
+      "thermalState": "nominal"
+    }
+  ],
+  "total": {
+    "frames": 5598,
+    "buildMs": {
+      "p50": 1.065,
+      "p90": 2.193,
+      "p99": 2.695,
+      "max": 6.968
+    },
+    "rasterMs": {
+      "p50": 3.051,
+      "p90": 12.521,
+      "p99": 20.032,
+      "max": 23.834
+    },
+    "missed60": 197,
+    "missed120": 1345
+  }
+}
