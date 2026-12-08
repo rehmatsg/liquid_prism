@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
@@ -14,7 +15,7 @@ void main() {
     program = await ui.FragmentProgram.fromAsset('shaders/glass.frag');
   });
 
-  Widget glass({Widget? child}) {
+  Widget glass({Widget? child, PrismGroupData? group}) {
     final recipe = PrismRecipe.resolve(
       PrismGlass.regular,
       ui.Brightness.light,
@@ -36,7 +37,7 @@ void main() {
         held: PrismStretchTransform.identity,
         geometry: null,
         presence: null,
-        group: null,
+        group: group,
         pixelRatio: 1,
         child: child,
       ),
@@ -162,4 +163,90 @@ void main() {
       expect(await reports(tester, wrap(glass())), isEmpty);
     });
   }
+
+  Future<void> quietly(Future<void> Function() pump) async {
+    final previous = FlutterError.onError;
+    FlutterError.onError = (_) {};
+    try {
+      await pump();
+    } finally {
+      FlutterError.onError = previous;
+    }
+  }
+
+  Future<void> pumpOnScreen(WidgetTester tester, Widget child) =>
+      quietly(() async {
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(child: child),
+          ),
+        );
+        await tester.pump();
+      });
+
+  Iterable<RenderPrismSurface> surfaces(WidgetTester tester) =>
+      tester.renderObjectList<RenderPrismSurface>(
+        find.byType(PrismSurfaceRenderWidget),
+      );
+
+  for (final MapEntry(key: name, value: (_, wrap)) in isolating.entries) {
+    testWidgets('glass under $name draws its flat face, not the optical '
+        'pass', (tester) async {
+      await pumpOnScreen(tester, wrap(glass()));
+      expect(surfaces(tester).single.debugIsolated, isTrue);
+    });
+  }
+
+  for (final name in ['a plain transform', 'a plain clip', 'a full opacity']) {
+    testWidgets('glass under $name keeps the optical pass', (tester) async {
+      await pumpOnScreen(tester, clear[name]!(glass()));
+      expect(surfaces(tester).single.debugIsolated, isFalse);
+    });
+  }
+
+  testWidgets('glass returns to the optical pass when the isolating ancestor '
+      'goes', (tester) async {
+    final opacity = ValueNotifier(.5);
+    addTearDown(opacity.dispose);
+    await pumpOnScreen(
+      tester,
+      ValueListenableBuilder(
+        valueListenable: opacity,
+        builder: (context, value, child) =>
+            Opacity(opacity: value, child: child),
+        child: glass(),
+      ),
+    );
+    expect(surfaces(tester).single.debugIsolated, isTrue);
+    opacity.value = 1;
+    await quietly(tester.pump);
+    expect(surfaces(tester).single.debugIsolated, isFalse);
+  });
+
+  testWidgets('a group under an isolating ancestor draws each member flat', (
+    tester,
+  ) async {
+    await pumpOnScreen(
+      tester,
+      Opacity(
+        opacity: .5,
+        child: PrismGroup(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 3; i++)
+                Builder(
+                  builder: (context) =>
+                      glass(group: PrismGroupScope.of(context)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final members = surfaces(tester).toList();
+    expect(members, hasLength(3));
+    expect(members.every((member) => member.debugIsolated), isTrue);
+  });
 }

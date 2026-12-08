@@ -112,7 +112,8 @@ PrismGroup(
 ## Enter and exit
 
 Show and hide glass with `PrismVisibility`, never with `Opacity`,
-`AnimatedOpacity` or `FadeTransition` (they cut the glass off its backdrop).
+`AnimatedOpacity` or `FadeTransition` (they cut the glass off its backdrop, so
+it draws as a flat tinted shape until they finish).
 
 ```dart
 PrismVisibility(

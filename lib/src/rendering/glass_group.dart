@@ -704,7 +704,7 @@ class PrismGroupData {
     shared.clear();
     _clips.clear();
     hoistHost = null;
-    if (_disposed) return;
+    if (_disposed || isolatingAncestor(groupLayer) != null) return;
     final canBatch = PrismShaderCache.batchProgram != null;
     final surfaces = members
         .where(
