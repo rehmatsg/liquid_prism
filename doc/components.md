@@ -538,7 +538,9 @@ At most one tab may have each role.
   pill at that tab, lifted, and settles it. Reduce Motion skips the pop and the
   fades.
 - `PrismTabRole.search` is laid out as an ordinary tab while the bar is at
-  rest, and moves to the trailing circle while it is minimized.
+  rest, and moves to the trailing circle while it is minimized. In a scaffold
+  with `tabBarSearch` it is the circle at rest too (see
+  [Search tab](#search-tab)).
 
 ### Minimized tab bar
 
@@ -588,6 +590,85 @@ on the iPhone. The default, `never`, keeps the bar as it is.
 Outside a scaffold, set `PrismTabBar.minimized` yourself and restore the bar
 in `onExpand`, which is called when the minimized tab is tapped. The scaffold
 drives the same state for the bar you hand it.
+
+### Search tab
+
+```dart
+PrismScaffold(
+  tabBar: PrismTabBar(
+    tabs: [
+      ...tabs,
+      PrismTab(
+        label: 'Search',
+        icon: Icon(CupertinoIcons.search),
+        role: PrismTabRole.search,
+      ),
+    ],
+    selectedIndex: selected,
+    onSelected: select,
+  ),
+  tabBarSearch: PrismTabBarSearch(
+    controller: query,
+    placeholder: 'Search',
+    onSubmitted: submit,
+  ),
+  body: results,
+)
+```
+
+`tabBarSearch` turns the search tab into a search field above the keyboard, as
+UIKit's tab view does with search tab selection activation on iOS 27. It needs
+a `PrismTabRole.search` tab in a `PrismTabBar` (a debug assert checks this).
+
+- At rest the search tab is the trailing circle, icon only, with the same
+  geometry as a prominent tab: the bar's height and 8 points after the housing
+  on a bottom bar, the rail's width and 12 points below the rail. It is not
+  part of the pill's travel or the tab drag.
+- Selection stays with the app. Tapping the circle calls `onSelected` with the
+  search tab's index, and search is open exactly while that tab is selected.
+  The scaffold remembers the last other tab that was selected (the first
+  ordinary tab if the app starts on the search tab) and closing calls
+  `onSelected` with it.
+- Opening focuses the field, so the keyboard comes up. On a bottom bar the
+  selected tab collapses to the 48 point tab circle of the minimized bar, at
+  the bar's leading end and in the selected colour, and the housing and circle
+  go away. The field and a 48 point close button start in the bar row after
+  that circle and rise with the keyboard, following
+  `MediaQuery.viewInsets` frame by frame, to 8 points above it. Risen, field,
+  8 point gap and close button form one centred group as wide as the window
+  less 8 point margins, at most 548.58 points: 8, 490, 330 x 48 plus the button
+  at 346 on a 402 point iPhone window, and a centred 548.58 point group on the
+  669 point open iPhone Duo.
+- On the rail (the iPhone Duo's vertical bar) the rail stays and its pill is
+  hidden while the search circle is selected; the circle fades out. The field
+  and close button sit in the circle's row, the button in the rail's column,
+  the field from the rail's distance to the window edge on the other side, and
+  rise with the keyboard the same way: 24, 318, 362 x 48 and the button at 394
+  on the folded Duo above a 304 point keyboard.
+- The body's bottom inset is the keyboard's height while it is up, as for any
+  keyboard.
+- The close button, named `PrismLocalizations.cancelSearchButtonLabel`, and
+  the collapsed tab circle both close search: the field loses focus, the
+  keyboard goes down, and the previous tab is selected through `onSelected`.
+  The field has no cancel button of its own. Text in the controller stays; the
+  app owns it and can clear it in `onSelected`.
+- If the keyboard goes away while the search tab stays selected, the field and
+  the close button stay in the bar row (the circle's row on the rail) until
+  the person taps the field again or closes search.
+- Scroll minimizing is suspended while search is open. Tapping the search
+  circle of a minimized bar opens search directly.
+- A prominent tab always has the circle. With one, the search tab stays an
+  ordinary tab and selecting it shows its page without a bottom field; give
+  that page its own `PrismSearchField`.
+- The top dock, the side docks and the sidebar show no bottom field: the
+  search tab is an ordinary item there.
+- Reduce Motion switches between the states without the travel.
+- Pass a `PrismSearchController` as `controller` for tokens; `style` styles
+  the field. Scopes are not offered on the bottom field.
+
+Not supported yet: on the open iPhone Duo in landscape a code-driven selection
+of the native search tab showed no bottom field and kept the field in the
+navigation bar; Prism uses the folded rail behaviour in every rail posture.
 
 ## Scrolling pages
 

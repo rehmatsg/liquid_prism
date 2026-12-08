@@ -1,11 +1,15 @@
 import 'dart:math' as math;
-import 'dart:ui' show DisplayFeature;
+import 'dart:ui' show DisplayFeature, lerpDouble;
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/controls/prism_search_field.dart';
+import 'package:liquid_prism/src/controls/prism_search_style.dart';
+import 'package:liquid_prism/src/controls/search_metrics.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
@@ -26,6 +30,7 @@ import 'package:liquid_prism/src/navigation/prism_sidebar.dart';
 import 'package:liquid_prism/src/navigation/prism_sliver_edge_to_edge.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
+import 'package:liquid_prism/src/navigation/prism_tab_bar_search.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_reselection.dart';
 import 'package:liquid_prism/src/navigation/prism_title.dart';
 import 'package:liquid_prism/src/navigation/prism_title_style.dart';
@@ -36,6 +41,7 @@ import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/scaffold/scaffold_toolbars.dart';
 import 'package:liquid_prism/src/navigation/scaffold/status_bar_tap.dart';
 import 'package:liquid_prism/src/navigation/scaffold/tab_bar_minimization.dart';
+import 'package:liquid_prism/src/navigation/tab_bar_metrics.dart';
 import 'package:liquid_prism/src/navigation/toolbar_back_button.dart';
 import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/edge_fade.dart' show PrismEdge;
@@ -83,6 +89,7 @@ class PrismScaffold extends StatefulWidget {
     this.backgroundColor,
     this.tabBarPlacement = PrismTabBarPlacement.automatic,
     this.tabBarMinimizeBehavior = PrismTabBarMinimizeBehavior.never,
+    this.tabBarSearch,
     this.showSidebarLabel,
     this.hideSidebarLabel,
     this.resizeToAvoidBottomInset = true,
@@ -205,6 +212,10 @@ class PrismScaffold extends StatefulWidget {
 
   /// When the bottom [PrismTabBar] collapses to its selected tab on scroll.
   final PrismTabBarMinimizeBehavior tabBarMinimizeBehavior;
+
+  /// Field shown above the keyboard while the [PrismTabRole.search] tab is
+  /// selected; needs a search tab and no prominent tab.
+  final PrismTabBarSearch? tabBarSearch;
 
   /// Name of the show-sidebar toggle; null uses [PrismLocalizations].
   final String? showSidebarLabel;
@@ -351,6 +362,13 @@ class PrismScaffold extends StatefulWidget {
         ),
       )
       ..add(
+        DiagnosticsProperty<PrismTabBarSearch>(
+          'tabBarSearch',
+          tabBarSearch,
+          defaultValue: null,
+        ),
+      )
+      ..add(
         StringProperty(
           'showSidebarLabel',
           showSidebarLabel,
@@ -395,6 +413,143 @@ class _PrismScaffoldState extends State<PrismScaffold>
   final _reselection = PrismTabReselection();
   late final _minimization = NavigationBarMinimization(vsync: this);
   final _tabBarMinimization = TabBarMinimization();
+  final _ownedSearchFocus = FocusNode(debugLabel: 'Prism tab bar search');
+  late final AnimationController _searchPresence =
+      AnimationController(vsync: this)..addStatusListener((status) {
+        if (!status.isAnimating &&
+            _searchPresence.value == 0 &&
+            mounted &&
+            SchedulerBinding.instance.schedulerPhase !=
+                SchedulerPhase.persistentCallbacks) {
+          setState(() {});
+        }
+      });
+  late final _searchRise = AnimationController(vsync: this);
+  double? _searchRiseTarget;
+  bool _searchOpen = false;
+  int? _searchReturn;
+
+  FocusNode get _searchFocus =>
+      widget.tabBarSearch?.focusNode ?? _ownedSearchFocus;
+
+  int _trackSearchReturn(PrismTabBar bar, int search) {
+    if (bar.selectedIndex != search) return _searchReturn = bar.selectedIndex;
+    if (_searchReturn case final kept?
+        when kept != search && kept < bar.tabs.length) {
+      return kept;
+    }
+    final ordinary = bar.tabs.indexWhere((tab) => tab.role == null);
+    return _searchReturn = ordinary >= 0 ? ordinary : (search == 0 ? 1 : 0);
+  }
+
+  void _syncSearch(
+    bool active, {
+    required double keyboard,
+    required bool horizontal,
+  }) {
+    final reduced = prismReducedMotionOf(context);
+    if (active != _searchOpen) {
+      _searchOpen = active;
+      springPrism(
+        _searchPresence,
+        active ? 1 : 0,
+        NativeMotion.liftIn,
+        immediate: reduced,
+      );
+      final node = _searchFocus;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _searchOpen != active) return;
+        if (active) {
+          node.requestFocus();
+        } else if (node.hasFocus) {
+          node.unfocus();
+        }
+      });
+    }
+    final rise = active && horizontal && keyboard > 0 ? 1.0 : 0.0;
+    if (rise == _searchRiseTarget) return;
+    final first = _searchRiseTarget == null;
+    _searchRiseTarget = rise;
+    springPrism(
+      _searchRise,
+      rise,
+      NativeMotion.searchRise,
+      immediate: first || reduced,
+    );
+  }
+
+  void _closeSearch() {
+    _searchFocus.unfocus();
+    final bar = widget.tabBar;
+    final back = _searchReturn;
+    if (bar is PrismTabBar && back != null && back < bar.tabs.length) {
+      bar.onSelected?.call(back);
+    }
+  }
+
+  Widget _tabBarSearchField(
+    PrismTabBarSearch search, {
+    required bool active,
+    TextDirection? order,
+  }) {
+    final appearance =
+        (PrismTheme.of(context).search ?? const PrismSearchStyle()).merge(
+          search.style,
+        );
+    const extent = TabBarMetrics.minimizedExtent;
+    final row = Row(
+      textDirection: order,
+      children: [
+        Expanded(
+          child: KeyedSubtree(
+            key: const ValueKey('tab-search-field'),
+            child: PrismSearchField(
+              controller: search.controller,
+              focusNode: _searchFocus,
+              placeholder: search.placeholder,
+              onChanged: search.onChanged,
+              onSubmitted: search.onSubmitted,
+              style: (search.style ?? const PrismSearchStyle()).merge(
+                const PrismSearchStyle(showCancelButton: false),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: TabBarMetrics.searchFieldGap),
+        SizedBox.square(
+          key: const ValueKey('tab-search-close'),
+          dimension: extent,
+          child: PrismToolbar.group(
+            style: PrismToolbarStyle(
+              glass: appearance.glass,
+              optics: appearance.optics,
+              blur: appearance.blur,
+              height: extent,
+              inset: (extent - SearchMetrics.actionWidth) / 2,
+            ),
+            items: [
+              PrismToolbarItem(
+                label: PrismLocalizations.of(context).cancelSearchButtonLabel,
+                icon: const Icon(CupertinoIcons.xmark, size: 17),
+                onPressed: _closeSearch,
+                width: SearchMetrics.actionWidth,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    return IgnorePointer(
+      ignoring: !active,
+      child: ExcludeSemantics(
+        excluding: !active,
+        child: ExcludeFocus(
+          excluding: !active,
+          child: PrismPresence(progress: _searchPresence, child: row),
+        ),
+      ),
+    );
+  }
 
   late final _statusBarTap = ScaffoldStatusBarTap(
     () => widget.scrollController ?? PrimaryScrollController.maybeOf(context),
@@ -594,6 +749,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
     _layoutOffset.dispose();
     _minimization.dispose();
     _tabBarMinimization.dispose();
+    _searchPresence.dispose();
+    _searchRise.dispose();
+    _ownedSearchFocus.dispose();
     _scrollRemaining.dispose();
     _bottomBarExtent.dispose();
     WidgetsBinding.instance.removeObserver(_statusBarTap);
@@ -725,22 +883,55 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final corner = rail || widget.sheet
         ? null
         : prismTopChromeCorner(size, occlusions);
+    final searchBar = tabBar is PrismTabBar ? tabBar : null;
+    final searchIndex =
+        searchBar?.tabs.indexWhere((tab) => tab.role == PrismTabRole.search) ??
+        -1;
+    assert(
+      widget.tabBarSearch == null || searchIndex >= 0,
+      'tabBarSearch needs a PrismTabBar with a PrismTabRole.search tab.',
+    );
+    final searchRail = rail && explicitDock == null;
+    final searchApplies =
+        widget.tabBarSearch != null &&
+        searchBar != null &&
+        searchIndex >= 0 &&
+        sidebarTabs == null &&
+        !searchBar.tabs.any((tab) => tab.role == PrismTabRole.prominent) &&
+        (verticalTabs ? searchRail : explicitDock != PrismTabBarPlacement.top);
+    final searchReturn = searchBar != null && searchIndex >= 0
+        ? _trackSearchReturn(searchBar, searchIndex)
+        : null;
+    final searchActive =
+        searchApplies && searchBar.selectedIndex == searchIndex;
+    _syncSearch(searchActive, keyboard: keyboard, horizontal: !verticalTabs);
+    final searchShown =
+        searchApplies && (searchActive || _searchPresence.value > 0);
     final showTabBar =
         tabBar != null &&
         sidebarTabs == null &&
         (verticalTabs ||
             explicitDock == PrismTabBarPlacement.top ||
-            keyboard == 0);
+            keyboard == 0 ||
+            searchShown);
     final minimizesTabBar =
         tabBar != null &&
         sidebarTabs == null &&
         !verticalTabs &&
         explicitDock != PrismTabBarPlacement.top;
     _tabBarMinimization.configure(
-      minimizesTabBar
+      minimizesTabBar && !searchActive
           ? widget.tabBarMinimizeBehavior
           : PrismTabBarMinimizeBehavior.never,
     );
+    final tabBarSearch = searchApplies
+        ? TabBarSearchChrome(
+            search: searchIndex,
+            active: searchActive,
+            previous: searchReturn!,
+            onClose: _closeSearch,
+          )
+        : null;
 
     final leadingSplit = ScaffoldToolbars.byAxis(
       prismToolbarAt(widget.toolbar, PrismToolbarPlacement.topLeading),
@@ -858,6 +1049,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
             trailingFolding,
             tabs: showTabBar && explicitDock == null ? tabBar : null,
             railGap: _ChromeLayout._railGap,
+            searchCircle: searchApplies,
           )
         : trailingSplit.vertical;
     final route = ModalRoute.of(context);
@@ -1266,6 +1458,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
         style: scaffoldStyle,
         viewPadding: padding,
         keyboard: widget.resizeToAvoidBottomInset ? keyboard : 0,
+        searchKeyboard: keyboard,
+        searchRise: _searchRise,
         textDirection: Directionality.of(context),
         iOS: defaultTargetPlatform == TargetPlatform.iOS,
         topBar: topBar,
@@ -1624,9 +1818,25 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       systemTabRail: rail && explicitDock == null,
                       tabBarMinimized: minimizesTabBar && minimized,
                       onTabBarExpand: _tabBarMinimization.expand,
+                      tabBarSearch: tabBarSearch,
                       child: child!,
                     ),
                     child: tabBar,
+                  ),
+                ),
+              ),
+            if (widget.tabBarSearch case final search? when searchShown)
+              LayoutId(
+                id: _Slot.tabBarSearch,
+                child: PrismGroupMembers(
+                  child: _tabBarSearchField(
+                    search,
+                    active: searchActive,
+                    order: !verticalTabs
+                        ? null
+                        : resolved == PrismChromePlacement.leftRail
+                        ? TextDirection.rtl
+                        : TextDirection.ltr,
                   ),
                 ),
               ),
@@ -1843,6 +2053,7 @@ enum _Slot {
   railBottom,
   trailing,
   tabBar,
+  tabBarSearch,
 }
 
 /// Native navigation bar frame's extent below its control row.

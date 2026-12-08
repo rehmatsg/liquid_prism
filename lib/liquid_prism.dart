@@ -119,6 +119,7 @@ export 'src/navigation/prism_system_chrome.dart'
         PrismSystemChromeScope;
 export 'src/navigation/prism_tab_bar.dart'
     show PrismTab, PrismTabBar, PrismTabBarMinimizeBehavior, PrismTabRole;
+export 'src/navigation/prism_tab_bar_search.dart' show PrismTabBarSearch;
 export 'src/navigation/prism_tab_bar_style.dart'
     show PrismTabBarSizing, PrismTabBarStyle, PrismTabLabelBehavior;
 export 'src/navigation/prism_title.dart' show PrismTitle;

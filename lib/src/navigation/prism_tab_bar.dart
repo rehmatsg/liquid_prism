@@ -36,8 +36,8 @@ enum PrismTabRole {
   /// Draws the tab as a separate glass circle after the bar's housing.
   prominent,
 
-  /// Marks the search destination; it is an ordinary tab until the bar is
-  /// minimized, when it moves to the trailing circle.
+  /// Marks the search destination; it takes the trailing circle while the
+  /// bar is minimized or the scaffold has a `PrismTabBarSearch`.
   search,
 }
 
@@ -199,7 +199,12 @@ class _PrismTabBarState extends State<PrismTabBar>
     CurveTween(curve: const Interval(0, TabBarMetrics.minimizeContraction)),
   );
   double? _minimizeTarget;
-  int? _prominent;
+  late final Animation<double> _contractionOut = ReverseAnimation(_contraction);
+  late final _searchHidden = AnimationController(vsync: this);
+  late final Animation<double> _searchShown = ReverseAnimation(_searchHidden);
+  double? _searchTarget;
+  TabBarSearchChrome? _search;
+  int? _circled;
   List<int> _slots = const [];
   int _parked = 0;
   double _circleExtent = 0;
@@ -228,7 +233,6 @@ class _PrismTabBarState extends State<PrismTabBar>
   void initState() {
     super.initState();
     _syncFocus();
-    _syncTabs();
     _position.addListener(_followVelocity);
     _lift.addListener(_updateWindow);
     _position.addListener(_updateWindow);
@@ -238,25 +242,50 @@ class _PrismTabBarState extends State<PrismTabBar>
     final prominent = widget.tabs.indexWhere(
       (tab) => tab.role == PrismTabRole.prominent,
     );
-    _prominent = prominent < 0 ? null : prominent;
+    final search = _search?.search;
+    _circled = prominent >= 0
+        ? prominent
+        : search != null &&
+              search < widget.tabs.length &&
+              widget.tabs[search].role == PrismTabRole.search
+        ? search
+        : null;
     _slots = [
       for (var index = 0; index < widget.tabs.length; index++)
-        if (index != _prominent) index,
+        if (index != _circled) index,
     ];
-    if (!_prominentSelected) {
+    if (!_circledSelected) {
       _parked = widget.selectedIndex;
+    } else if (_searchActive && _slots.contains(_search!.previous)) {
+      _parked = _search!.previous;
     } else if (!_slots.contains(_parked)) {
       _parked = _slots.first;
     }
   }
 
-  bool get _prominentSelected => widget.selectedIndex == _prominent;
+  bool get _searchActive =>
+      (_search?.active ?? false) && _circled == _search!.search;
+
+  void _syncSearch() {
+    final target = _searchActive ? 1.0 : 0.0;
+    if (target == _searchTarget) return;
+    final first = _searchTarget == null;
+    _searchTarget = target;
+    springPrism(
+      _searchHidden,
+      target,
+      NativeMotion.liftIn,
+      immediate: first || _reduceMotion,
+    );
+  }
+
+  bool get _circledSelected => widget.selectedIndex == _circled;
 
   bool get _pillShown =>
-      !_prominentSelected || (_pointer != null && !_cancelled) || _dragging;
+      !_circledSelected || (_pointer != null && !_cancelled) || _dragging;
 
   void _syncPill() {
-    if (_prominent == null) return;
+    if (_circled == null) return;
     final target = _pillShown ? 1.0 : 0.0;
     if (_reduceMotion) {
       _pill.value = target;
@@ -305,11 +334,12 @@ class _PrismTabBarState extends State<PrismTabBar>
   bool get _minimizeRequested =>
       !_vertical &&
       (widget.minimized ||
+          _searchActive ||
           (PrismChrome.maybeOf(context)?.tabBarMinimized ?? false));
 
   bool get _collapsing => (_minimizeTarget ?? 0) > 0 || _minimize.value > 0;
 
-  int get _leading => _prominentSelected ? _parked : widget.selectedIndex;
+  int get _leading => _circledSelected ? _parked : widget.selectedIndex;
 
   void _syncMinimize() {
     final target = _minimizeRequested ? 1.0 : 0.0;
@@ -326,6 +356,8 @@ class _PrismTabBarState extends State<PrismTabBar>
     );
   }
 
+  void _closeSearch() => _search?.onClose();
+
   void _expand() {
     widget.onExpand?.call();
     context
@@ -334,7 +366,7 @@ class _PrismTabBarState extends State<PrismTabBar>
         ?.call();
   }
 
-  List<int> get _order => [..._slots, ?_prominent];
+  List<int> get _order => [..._slots, ?_circled];
 
   void _keyboardStep(int index, int step) {
     final order = _order;
@@ -374,7 +406,7 @@ class _PrismTabBarState extends State<PrismTabBar>
 
   bool get _mirrored => _rtl && !_vertical;
   double _physical(int index) {
-    final slot = _slots.indexOf(index == _prominent ? _parked : index);
+    final slot = _slots.indexOf(index == _circled ? _parked : index);
     return (_mirrored ? _slots.length - 1 - slot : slot).toDouble();
   }
 
@@ -478,7 +510,13 @@ class _PrismTabBarState extends State<PrismTabBar>
     final vertical = _resolveVertical();
     final reduced = prismReducedMotionOf(context);
     _pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
-    if (!_initialized || rtl != _rtl || vertical != _vertical) {
+    _search = PrismChrome.maybeOf(context)?.tabBarSearch;
+    final circled = _circled;
+    _syncTabs();
+    if (!_initialized ||
+        rtl != _rtl ||
+        vertical != _vertical ||
+        circled != _circled) {
       _rtl = rtl;
       _vertical = vertical;
       _reset();
@@ -502,8 +540,10 @@ class _PrismTabBarState extends State<PrismTabBar>
       _syncPill();
       _cancelLensDwell();
       if (_minimizeTarget case final target?) _minimize.value = target;
+      if (_searchTarget case final target?) _searchHidden.value = target;
     }
     _syncMinimize();
+    _syncSearch();
   }
 
   bool _resolveVertical() =>
@@ -513,13 +553,13 @@ class _PrismTabBarState extends State<PrismTabBar>
   void didUpdateWidget(PrismTabBar oldWidget) {
     super.didUpdateWidget(oldWidget);
     _syncFocus();
-    final prominent = _prominent;
+    final prominent = _circled;
     _syncTabs();
     final vertical = _resolveVertical();
     if (widget.tabs.length != oldWidget.tabs.length ||
         widget.onSelected == null ||
         vertical != _vertical ||
-        prominent != _prominent) {
+        prominent != _circled) {
       _vertical = vertical;
       _reset();
     } else if (widget.selectedIndex != oldWidget.selectedIndex) {
@@ -528,14 +568,15 @@ class _PrismTabBarState extends State<PrismTabBar>
         _feedback(false);
       }
       _dragging = false;
-      if (_prominentSelected) {
+      if (_circledSelected) {
         _popGlyph();
-      } else if (oldWidget.selectedIndex == _prominent && _pillTarget == 0) {
+      } else if (oldWidget.selectedIndex == _circled && _pillTarget == 0) {
         _appear();
       }
       _settle();
     }
     _syncMinimize();
+    _syncSearch();
     _updateWindow();
   }
 
@@ -750,7 +791,7 @@ class _PrismTabBarState extends State<PrismTabBar>
       _cancelled = true;
       _dragging = false;
       _settle();
-    } else if (_prominentSelected) {
+    } else if (_circledSelected) {
       final epoch = _epoch;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && epoch == _epoch && _pointer == null && !_dragging) {
@@ -895,6 +936,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     _pill,
     _pop,
     _minimize,
+    _searchHidden,
   ];
 
   @override
@@ -942,7 +984,7 @@ class _PrismTabBarState extends State<PrismTabBar>
       widget.tabs,
       vertical: vertical,
     );
-    final prominent = _prominent;
+    final prominent = _circled;
     final count = _slots.length;
     final circle = prominent == null
         ? 0.0
@@ -1324,13 +1366,16 @@ class _PrismTabBarState extends State<PrismTabBar>
                     width: vertical ? null : gap,
                     height: vertical ? gap : null,
                   ),
-                  _circle(
-                    prominent,
-                    circle,
-                    iconSize,
-                    colors,
-                    selectedAccent,
-                    style,
+                  _searchCircle(
+                    _circle(
+                      prominent,
+                      circle,
+                      iconSize,
+                      colors,
+                      selectedAccent,
+                      style,
+                      vertical: vertical,
+                    ),
                     vertical: vertical,
                   ),
                 ],
@@ -1411,7 +1456,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     required Widget row,
     required Widget? badges,
   }) {
-    final prominent = _prominent;
+    final prominent = _circled;
     final barHeight = barSize.height;
     final groupWidth = barSize.width + (prominent == null ? 0 : gap + circle);
     final progress = _minimize.value.clamp(0.0, 1.0);
@@ -1452,9 +1497,11 @@ class _PrismTabBarState extends State<PrismTabBar>
     final leading = _leading;
     final tab = widget.tabs[leading];
     final selected = leading == widget.selectedIndex;
+    final searching = _searchActive;
+    final accented = selected || searching;
     final color = widget.onSelected == null
         ? colors.disabledLabel
-        : selected
+        : accented
         ? selectedAccent
         : style.unselectedColor ?? colors.label;
     final glyph = Offset.lerp(
@@ -1541,7 +1588,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                   data: IconThemeData(size: iconSize, color: color),
                   child: KeyedSubtree(
                     key: const ValueKey('tab-minimized-icon'),
-                    child: selected ? tab.selectedIcon ?? tab.icon : tab.icon,
+                    child: accented ? tab.selectedIcon ?? tab.icon : tab.icon,
                   ),
                 ),
               ),
@@ -1551,8 +1598,10 @@ class _PrismTabBarState extends State<PrismTabBar>
       ],
     );
     final expandable =
+        searching ||
         widget.onExpand != null ||
         PrismChrome.maybeOf(context)?.onTabBarExpand != null;
+    final restore = searching ? _closeSearch : _expand;
     final search = prominent == null
         ? widget.tabs.indexWhere((tab) => tab.role == PrismTabRole.search)
         : -1;
@@ -1587,14 +1636,14 @@ class _PrismTabBarState extends State<PrismTabBar>
               value: PrismLocalizations.of(context).collapsedTabBarValue,
               sortKey: const OrdinalSortKey(0, name: _semanticOrder),
               excludeSemantics: true,
-              onTap: expandable ? _expand : null,
+              onTap: expandable ? restore : null,
               child: FocusableActionDetector(
                 focusNode: _focusNodes[leading],
                 enabled: expandable,
                 actions: {
                   ActivateIntent: CallbackAction<ActivateIntent>(
                     onInvoke: (_) {
-                      _expand();
+                      restore();
                       return null;
                     },
                   ),
@@ -1605,7 +1654,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           excludeFromSemantics: true,
-                          onTap: _expand,
+                          onTap: restore,
                           child: body,
                         ),
                       )
@@ -1613,10 +1662,32 @@ class _PrismTabBarState extends State<PrismTabBar>
               ),
             ),
           ),
-          if (trailing != null && trailingRect != null)
+          if (trailing != null &&
+              trailingRect != null &&
+              !(searching && contraction >= 1))
             Positioned.fromRect(
               rect: trailingRect,
-              child: prominent == null
+              child: searching
+                  ? IgnorePointer(
+                      child: ExcludeSemantics(
+                        child: PrismPresence(
+                          progress: _contractionOut,
+                          contentBlur: 0,
+                          materialize: false,
+                          child: _circle(
+                            trailing,
+                            trailingRect.width,
+                            iconSize,
+                            colors,
+                            selectedAccent,
+                            style,
+                            vertical: false,
+                            collapsed: true,
+                          ),
+                        ),
+                      ),
+                    )
+                  : prominent == null
                   ? PrismPresence(
                       progress: _contraction,
                       contentBlur: 0,
@@ -1648,7 +1719,24 @@ class _PrismTabBarState extends State<PrismTabBar>
     );
   }
 
-  Widget _presence(Widget child) => _prominent == null
+  Widget _searchCircle(Widget circle, {required bool vertical}) {
+    if (!vertical || _search?.search != _circled) return circle;
+    final active = _searchActive;
+    return IgnorePointer(
+      ignoring: active,
+      child: ExcludeSemantics(
+        excluding: active,
+        child: PrismPresence(
+          progress: _searchShown,
+          contentBlur: 0,
+          materialize: false,
+          child: circle,
+        ),
+      ),
+    );
+  }
+
+  Widget _presence(Widget child) => _circled == null
       ? child
       : PrismPresence(
           progress: _pill,
@@ -1912,7 +2000,7 @@ class _PrismTabBarState extends State<PrismTabBar>
       enabled: enabled,
       label: tab.label,
       value: tab.badge?.semanticLabelOf(context),
-      sortKey: _prominent == null
+      sortKey: _circled == null
           ? null
           : OrdinalSortKey(index.toDouble(), name: _semanticOrder),
       excludeSemantics: true,

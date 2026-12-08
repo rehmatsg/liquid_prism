@@ -222,6 +222,15 @@ bottom tab bar while the keyboard is up.
   The default is `never`; the rail and sidebar never minimize. Outside a
   scaffold, drive `PrismTabBar(minimized:, onExpand:)` yourself. Do not hide
   or shrink the tab bar on scroll by hand.
+- For a search destination, add a `PrismTabRole.search` tab and pass
+  `tabBarSearch: PrismTabBarSearch(controller:, placeholder:, onChanged:,
+  onSubmitted:)` to the scaffold. The search tab becomes the trailing circle;
+  selecting it (through your `onSelected`) opens a focused field that rises
+  above the keyboard, on the bottom bar and on the iPhone Duo rail, and its
+  close button or the collapsed tab re-selects the previous tab through
+  `onSelected`. Show results in the search tab's page; the app keeps the
+  query text. A prominent tab takes the circle instead, and the sidebar and
+  side docks show no bottom field. Do not build a bottom search bar by hand.
 - A `slivers` page scrolls to the top when its tab is tapped again and when
   the iOS status bar is tapped. `PrismTabReselection.maybeOf(context)` (from
   `primitives.dart`) reports reselection for other uses.
