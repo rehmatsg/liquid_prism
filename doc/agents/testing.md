@@ -78,9 +78,21 @@ p99 more than 10% and 0.5 ms slower, a missed-frame share 2 points higher, or
 peak memory 10% higher (all adjustable). `run.py --macos` runs the same script
 on the Mac for a quick check; its numbers compare only with other Mac runs.
 The [stress README](../../research/probes/stress/README.md) documents the
-phases, the report schema, phone preparation and what is not verified yet.
+phases, the report schema, phone preparation and the recorded baselines in
+`research/probes/stress/baselines/`.
 `research/test/stress_scenario_test.dart` runs the whole script headless and
 checks its phase order and effects; keep it passing when you change a phase.
+
+### Device checks
+
+Frame metrics do not show whether glass is drawn in the right place.
+`research/probes/device_checks/run.py --device <iphone-udid>` holds each
+suspect situation still on a phone (glass inside saveLayer ancestors, a back
+swipe held halfway, `showCupertinoSheet` at rest and mid-drag) and screenshots
+it; run it before and after a change to the glass passes, layer transforms or
+shared captures. The
+[device checks README](../../research/probes/device_checks/README.md) lists
+the checks and what a failure looks like in each.
 
 ## CI
 
