@@ -377,7 +377,10 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
       child: PrismContentPresence(
         presence: presence * (geometry?.contentScale ?? 1),
         blur: presenceScope?.contentBlur ?? 0,
-        child: PrismPresenceGeometryScope(geometry: null, child: inner),
+        child: PrismPresenceGeometryScope(
+          geometry: null,
+          child: PrismUnionScope(id: null, child: inner),
+        ),
       ),
     );
     final fallbackTint = Color.alphaBlend(
@@ -434,6 +437,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
                 Color.from(alpha: 0.08 * press, red: 1, green: 1, blue: 1),
                 fallbackTint,
               ),
+              union: PrismUnionScope.of(context),
               child: PrismShapeClip(shape: shape, child: content),
             )
           : PrismShapeClip(

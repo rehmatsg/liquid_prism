@@ -64,6 +64,37 @@ class _PrismGroupState extends State<PrismGroup> {
   }
 }
 
+/// Draws the glass inside [child] as one shape with the rest of its union.
+class PrismUnion extends StatelessWidget {
+  /// Joins the outermost glass in [child] to the union [id] of its group.
+  const new({super.key, required this.id, required this.child});
+
+  /// Glass under the same id in one [PrismGroup] draws as one shape.
+  final Object id;
+
+  /// Content whose outermost glass joins the union.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => PrismUnionScope(id: id, child: child);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<Object>('id', id));
+  }
+}
+
+@internal
+class PrismUnionScope extends InheritedWidget {
+  const new({super.key, required this.id, required super.child});
+  final Object? id;
+  static Object? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PrismUnionScope>()?.id;
+  @override
+  bool updateShouldNotify(PrismUnionScope oldWidget) => id != oldWidget.id;
+}
+
 @internal
 class PrismGroupHost extends StatefulWidget {
   const new({
@@ -261,6 +292,33 @@ double _smoothUnit(double value) {
   return t * t * (3 - 2 * t);
 }
 
+/// One shape of a merged cluster: a surface, or a union drawn as one box.
+@internal
+class PrismMergePiece {
+  new(this.surface, this.transform, this.shape, this.members, [this.extent]);
+
+  final RenderPrismSurface surface;
+
+  final Matrix4 transform;
+
+  final PrismShape shape;
+
+  final List<RenderPrismSurface> members;
+
+  final Size? extent;
+
+  Size get size => extent ?? surface.size;
+
+  Rect get bounds => MatrixUtils.transformRect(transform, shape.rect(size));
+
+  /// The blur that replaces the backdrop, at this piece's depth.
+  FrostPass? get blurPass => surface.blurPassAt(shape.rect(size).shortestSide);
+
+  /// Writes this piece's surface packet into [out] in place.
+  void writeUniforms(List<double> out) =>
+      surface.writeUniforms(out, transform, extent);
+}
+
 @internal
 class PrismMergeCluster {
   new() : shader = PrismShaderCache.mergeProgram!.fragmentShader() {
@@ -280,7 +338,7 @@ class PrismMergeCluster {
   final _frostLayer = LayerHandle<PrismFrostLayer>();
 
   late ui.ImageFilter filter;
-  List<RenderPrismSurface> members = const [];
+  List<PrismMergePiece> pieces = const [];
   Rect globalBounds = Rect.zero;
   double spacing = 0;
   List<Path> clips = const [];
@@ -293,7 +351,7 @@ class PrismMergeCluster {
   PrismFrostLayer get _frost => _frostLayer.layer ??= PrismFrostLayer();
 
   void paint(ui.SceneBuilder builder, RenderPrismSurface host, Offset offset) {
-    if (members.isEmpty) return;
+    if (pieces.isEmpty) return;
     final hostInverse = Matrix4.inverted(host.getTransformTo(null));
     final toHost = Matrix4.translationValues(offset.dx, offset.dy, 0)
       ..multiply(hostInverse);
@@ -305,23 +363,24 @@ class PrismMergeCluster {
       globalBounds,
     ).inflate(4);
 
-    final transforms = <RenderPrismSurface, Matrix4>{};
-    final contours = <RenderPrismSurface, Path>{};
-    final centers = <RenderPrismSurface, Offset>{};
-    final extents = <RenderPrismSurface, double>{};
+    final transforms = <PrismMergePiece, Matrix4>{};
+    final contours = <PrismMergePiece, Path>{};
+    final centers = <PrismMergePiece, Offset>{};
+    final extents = <PrismMergePiece, double>{};
     final signature = <Object>[offset, host, spacing];
-    for (final member in members) {
-      final matrix = toHost.clone()..multiply(member.glassTransform());
-      transforms[member] = matrix;
-      final contour = member.shape.path(member.size).transform(matrix.storage);
-      contours[member] = contour;
-      final rect = member.shape.rect(member.size);
-      centers[member] = MatrixUtils.transformPoint(matrix, rect.center);
-      extents[member] = rect.shortestSide;
+    for (final piece in pieces) {
+      final member = piece.surface;
+      final matrix = toHost.clone()..multiply(piece.transform);
+      transforms[piece] = matrix;
+      final contour = piece.shape.path(piece.size).transform(matrix.storage);
+      contours[piece] = contour;
+      final rect = piece.shape.rect(piece.size);
+      centers[piece] = MatrixUtils.transformPoint(matrix, rect.center);
+      extents[piece] = rect.shortestSide;
       signature.addAll([
         member,
-        member.shape,
-        member.size,
+        piece.shape,
+        piece.size,
         member.recipe.shadowStrength,
         member.recipe.usesNativeControlShadow,
         member.hdrShadow,
@@ -336,10 +395,10 @@ class PrismMergeCluster {
           : Path.combine(PathOperation.union, silhouette, path);
     }
     if (spacing > 0) {
-      for (var i = 0; i < members.length; i++) {
-        for (var j = i + 1; j < members.length; j++) {
-          final a = members[i];
-          final b = members[j];
+      for (var i = 0; i < pieces.length; i++) {
+        for (var j = i + 1; j < pieces.length; j++) {
+          final a = pieces[i];
+          final b = pieces[j];
           final ra = contours[a]!.getBounds();
           final rb = contours[b]!.getBounds();
           final gap = _boundsGap(ra, rb);
@@ -366,14 +425,14 @@ class PrismMergeCluster {
       final canvas = Canvas(recorder);
       if (silhouette != null) {
         var maxExtent = 48.0;
-        for (final member in members) {
+        for (final piece in pieces) {
           maxExtent = math.max(
             maxExtent,
             PrismExteriorShadow.extent(
-              member.shape,
-              member.size,
-              nativeControl: member.recipe.usesNativeControlShadow,
-              hdrSurface: member.hdrShadow,
+              piece.shape,
+              piece.size,
+              nativeControl: piece.surface.recipe.usesNativeControlShadow,
+              hdrSurface: piece.surface.hdrShadow,
             ),
           );
         }
@@ -385,18 +444,18 @@ class PrismMergeCluster {
               ..addRect(hostBounds.inflate(maxExtent))
               ..addPath(silhouette, Offset.zero),
           );
-        for (final entry in transforms.entries) {
-          final member = entry.key;
+        for (final MapEntry(key: piece, value: matrix) in transforms.entries) {
+          final member = piece.surface;
           if (member.recipe.shadowStrength <= 0) continue;
           canvas
             ..save()
-            ..transform(entry.value.storage);
+            ..transform(matrix.storage);
           PrismExteriorShadow(
-            member.shape,
+            piece.shape,
             strength: member.recipe.shadowStrength,
             nativeControl: member.recipe.usesNativeControlShadow,
             hdrSurface: member.hdrShadow,
-          ).paint(canvas, member.size);
+          ).paint(canvas, piece.size);
           canvas.restore();
         }
         canvas.restore();
@@ -411,9 +470,9 @@ class PrismMergeCluster {
 
     FrostPass? clusterBlur;
     double? clusterFillSigma;
-    for (final member in members) {
-      clusterBlur ??= member.blurPass;
-      clusterFillSigma ??= member.fillSigma;
+    for (final piece in pieces) {
+      clusterBlur ??= piece.blurPass;
+      clusterFillSigma ??= piece.surface.fillSigma;
     }
     if (clusterBlur != null && clusterFillSigma != null && silhouette != null) {
       builder.pushClipPath(silhouette);
@@ -786,82 +845,179 @@ class PrismGroupData {
     if (shared.length < 2) shared.clear();
   }
 
+  static bool _mergeable(
+    RenderPrismSurface surface,
+    Map<RenderPrismSurface, List<Path>?> surfaceClips,
+  ) =>
+      (surface.recipe.kind == 1 || surface.recipe.kind == 2) &&
+      surface.shape.contour == PrismContour.box &&
+      surface.recipe.role != PrismRole.tabBar &&
+      surfaceClips[surface] != null;
+
+  static List<Rect> _clipBounds(List<Path> clips) => [
+    for (final clip in clips) clip.getBounds(),
+  ];
+
+  static int _treeOrder(RenderObject a, RenderObject b) {
+    if (identical(a, b)) return 0;
+    final above = <RenderObject>[];
+    for (RenderObject? node = a; node != null; node = node.parent) {
+      above.add(node);
+    }
+    final ancestors = above.toSet();
+    RenderObject? branch;
+    RenderObject? common = b;
+    while (common != null && !ancestors.contains(common)) {
+      branch = common;
+      common = common.parent;
+    }
+    if (common == null) return 0;
+    if (branch == null) return 1;
+    final index = above.indexOf(common);
+    if (index == 0) return -1;
+    final side = above[index - 1];
+    var order = 0;
+    common.visitChildren((child) {
+      if (order != 0) return;
+      if (identical(child, side)) order = -1;
+      if (identical(child, branch)) order = 1;
+    });
+    return order;
+  }
+
+  /// The unions among [surfaces], each drawn as one box around its members.
+  @visibleForTesting
+  static List<PrismMergePiece> unionsOf(
+    List<RenderPrismSurface> surfaces,
+    Map<RenderPrismSurface, List<Path>?> surfaceClips,
+  ) {
+    final unions = <Object, List<RenderPrismSurface>>{};
+    for (final surface in surfaces) {
+      if (surface.union case final id? when _mergeable(surface, surfaceClips)) {
+        unions.putIfAbsent(id, () => []).add(surface);
+      }
+    }
+    final pieces = <PrismMergePiece>[];
+    for (final members in unions.values) {
+      members.sort(_treeOrder);
+      final first = members.first;
+      final frame = first.getTransformTo(null);
+      final inverse = Matrix4.tryInvert(frame);
+      final clips = _clipBounds(surfaceClips[first]!);
+      final joined = [
+        for (final member in members)
+          if (member.pixelRatio == first.pixelRatio &&
+              listEquals(_clipBounds(surfaceClips[member]!), clips))
+            member,
+      ];
+      if (inverse == null || joined.length < 2) continue;
+      var box = Rect.zero;
+      for (final (index, member) in joined.indexed) {
+        final rect = MatrixUtils.transformRect(
+          inverse.multiplied(member.glassTransform()),
+          member.shape.rect(member.size),
+        );
+        box = index == 0 ? rect : box.expandToInclude(rect);
+      }
+      pieces.add(
+        PrismMergePiece(
+          first,
+          frame.multiplied(Matrix4.translationValues(box.left, box.top, 0)),
+          first.shape.isCircle
+              ? const PrismShape.roundedRect(cornerRadius: 10000)
+              : first.shape,
+          joined,
+          box.size,
+        ),
+      );
+    }
+    return pieces;
+  }
+
   void _prepareMergeClusters(
     List<RenderPrismSurface> surfaces,
     Map<RenderPrismSurface, _PrismGroupGeometry> geometry,
     Map<RenderPrismSurface, List<Path>?> surfaceClips,
   ) {
     var used = 0;
-    if (spacing > 0 && PrismShaderCache.mergeProgram != null) {
-      final eligible = [
-        for (final m in surfaces)
-          if ((m.recipe.kind == 1 || m.recipe.kind == 2) &&
-              m.shape.contour == PrismContour.box &&
-              m.recipe.role != PrismRole.tabBar &&
-              (mergeRoles?.contains(m.recipe.role) ?? true) &&
-              surfaceClips[m] != null)
-            m,
-      ];
-      final visited = <RenderPrismSurface>{};
+    if (PrismShaderCache.mergeProgram != null) {
+      final unions = unionsOf(surfaces, surfaceClips);
+      final joined = {for (final union in unions) ...union.members};
       final reach = spacing;
-      for (final start in eligible) {
-        if (!visited.add(start)) continue;
-        final component = <RenderPrismSurface>[start];
-        final startClips = surfaceClips[start]!;
-        final startClipBounds = [for (final c in startClips) c.getBounds()];
-        var cursor = 0;
-        while (cursor < component.length) {
-          final current = component[cursor++];
-          final curRect = geometry[current]!.tightBounds.inflate(reach);
-          for (final candidate in eligible) {
-            if (visited.contains(candidate)) continue;
-            if (candidate.pixelRatio != start.pixelRatio) continue;
-            final candClips = surfaceClips[candidate]!;
-            if (candClips.length != startClips.length) continue;
-            if (candClips.isNotEmpty &&
-                !listEquals([
-                  for (final c in candClips) c.getBounds(),
-                ], startClipBounds)) {
-              continue;
-            }
-            if (curRect.overlaps(geometry[candidate]!.tightBounds) &&
-                _boundsGap(
-                      geometry[current]!.tightBounds,
-                      geometry[candidate]!.tightBounds,
-                    ) <
-                    reach) {
-              visited.add(candidate);
-              component.add(candidate);
+      final components = <List<PrismMergePiece>>[
+        for (final union in unions)
+          if (spacing <= 0 ||
+              !(mergeRoles?.contains(union.surface.recipe.role) ?? true))
+            [union],
+      ];
+      if (spacing > 0) {
+        final eligible = [
+          for (final union in unions)
+            if (mergeRoles?.contains(union.surface.recipe.role) ?? true) union,
+          for (final m in surfaces)
+            if (!joined.contains(m) &&
+                _mergeable(m, surfaceClips) &&
+                (mergeRoles?.contains(m.recipe.role) ?? true))
+              PrismMergePiece(m, geometry[m]!.transform, m.shape, [m]),
+        ];
+        final visited = <PrismMergePiece>{};
+        for (final start in eligible) {
+          if (!visited.add(start)) continue;
+          final component = <PrismMergePiece>[start];
+          final startClips = surfaceClips[start.surface]!;
+          final startClipBounds = _clipBounds(startClips);
+          var cursor = 0;
+          while (cursor < component.length) {
+            final current = component[cursor++];
+            final curRect = current.bounds.inflate(reach);
+            for (final candidate in eligible) {
+              if (visited.contains(candidate)) continue;
+              if (candidate.surface.pixelRatio != start.surface.pixelRatio) {
+                continue;
+              }
+              final candClips = surfaceClips[candidate.surface]!;
+              if (candClips.length != startClips.length) continue;
+              if (candClips.isNotEmpty &&
+                  !listEquals(_clipBounds(candClips), startClipBounds)) {
+                continue;
+              }
+              if (curRect.overlaps(candidate.bounds) &&
+                  _boundsGap(current.bounds, candidate.bounds) < reach) {
+                visited.add(candidate);
+                component.add(candidate);
+              }
             }
           }
+          if (component.length > 1 || component.single.members.length > 1) {
+            components.add(component);
+          }
         }
-        if (component.length < 2) continue;
+      }
+      for (final component in components) {
         for (
           var offset = 0;
           offset < component.length;
           offset += mergeMaxMembers
         ) {
           final chunk = component.skip(offset).take(mergeMaxMembers).toList();
-          if (chunk.length < 2) continue;
+          if (chunk.length < 2 && chunk.single.members.length < 2) continue;
           if (used == _mergeClusters.length) {
             _mergeClusters.add(PrismMergeCluster());
           }
           final cluster = _mergeClusters[used++];
-          var union = geometry[chunk.first]!.tightBounds;
+          var union = chunk.first.bounds;
           var gap = reach;
           for (var i = 1; i < chunk.length; i++) {
-            final bounds = geometry[chunk[i]]!.tightBounds;
+            final bounds = chunk[i].bounds;
             for (var j = 0; j < i; j++) {
-              gap = math.min(
-                gap,
-                _boundsGap(geometry[chunk[j]]!.tightBounds, bounds),
-              );
+              gap = math.min(gap, _boundsGap(chunk[j].bounds, bounds));
             }
             union = union.expandToInclude(bounds);
           }
-          final mergeSpacing =
-              spacing * _smoothUnit((reach - gap) / (reach * .5));
-          final dpr = chunk.first.pixelRatio;
+          final mergeSpacing = reach <= 0
+              ? 0.0
+              : spacing * _smoothUnit((reach - gap) / (reach * .5));
+          final dpr = chunk.first.surface.pixelRatio;
           final values = cluster._filterCache.packet.values
             ..[2] = chunk.length.toDouble()
             ..[3] = mergeSpacing
@@ -872,26 +1028,28 @@ class PrismGroupData {
             ..[8] = union.width
             ..[9] = union.height;
           var length = mergeHeaderUniformCount;
-          for (final member in chunk) {
-            member.writeUniforms(_scalar, geometry[member]!.transform);
+          for (final piece in chunk) {
+            piece.writeUniforms(_scalar);
             writeMergeMemberUniforms(values, length, _scalar);
             length += mergeMemberStride;
-            merged[member] = cluster;
+            for (final member in piece.members) {
+              merged[member] = cluster;
+            }
           }
           FrostPass? clusterBlur;
           double? clusterFillSigma;
-          for (final member in chunk) {
-            clusterBlur ??= member.blurPass;
-            clusterFillSigma ??= member.fillSigma;
+          for (final piece in chunk) {
+            clusterBlur ??= piece.blurPass;
+            clusterFillSigma ??= piece.surface.fillSigma;
           }
           final inlineFrost = clusterFillSigma == null
               ? (clusterBlur?.sigma ?? 0.0)
               : 0.0;
           cluster
-            ..members = chunk
+            ..pieces = chunk
             ..globalBounds = union
             ..spacing = mergeSpacing
-            ..clips = startClips
+            ..clips = surfaceClips[component.first.surface]!
             ..rendered = false
             ..filter = cluster._filterCache.resolve(
               cluster.shader,

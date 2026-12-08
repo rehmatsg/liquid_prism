@@ -24,6 +24,7 @@ class _GroupsDemoState extends State<GroupsDemo>
 
   var _spacing = 40.0;
   var _gap = 8.0;
+  var _union = true;
   var _orb = const Offset(72, 0);
   Offset _from = Offset.zero;
   Offset _to = Offset.zero;
@@ -231,6 +232,46 @@ class _GroupsDemoState extends State<GroupsDemo>
               max: 36,
               format: (value) => '${value.round()} pt',
               onChanged: (value) => setState(() => _gap = value),
+            ),
+          ],
+        ),
+        PrismFormSection(
+          header: const Text('Union'),
+          footer: const Text(
+            'Glass under the same PrismUnion id in one group draws as one '
+            'shape around all of it, however far apart.',
+          ),
+          children: [
+            SwitchRow(
+              label: 'Union',
+              value: _union,
+              onChanged: (value) => setState(() => _union = value),
+            ),
+            VariantBlock(
+              label: 'Three buttons 24 points apart',
+              child: Center(
+                child: PrismGroup(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 24,
+                    children: [
+                      for (final (label, icon) in const [
+                        ('Bold', CupertinoIcons.bold),
+                        ('Italic', CupertinoIcons.italic),
+                        ('Underline', CupertinoIcons.underline),
+                      ])
+                        PrismUnion(
+                          id: _union ? 'format' : label,
+                          child: PrismButton.icon(
+                            label: label,
+                            icon: Icon(icon),
+                            onPressed: () {},
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ],
         ),

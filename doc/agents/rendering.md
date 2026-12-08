@@ -78,6 +78,33 @@ corner's uniform contour. `PrismShape.resolve` places leading and trailing
 corners for the text direction and turns equal corners into the uniform shape,
 so a resolved uneven shape with four equal radii is code 0 or 1.
 
+## Unions
+
+`PrismUnion` puts an id in `PrismUnionScope`; `RawPrismSurface` hands it to its
+render object (`RenderPrismSurface.union`) and clears the scope for its own
+content, so only the outermost glass joins. `PrismGroupData.unionsOf` turns the
+mergeable members (`_mergeable`: regular or clear, a one-radius contour, not a
+tab bar, clips known) that share an id, a pixel ratio and clip bounds into one
+`PrismMergePiece`: the first member's surface, shape (a circle becomes a
+circular capsule) and packet, drawn over the box around every member in that
+member's frame without its stretch, so a pressed member grows the box but the
+first member's press does not move it. The first member is the first in tree
+order (`_treeOrder`), not in `members`, which keeps attach order, so glass
+inserted at the front of a row leads the union. `RenderPrismSurface.writeUniforms`
+takes the box as `extent`, so lens strength, face and fill follow the union's
+size, as does the base blur (`PrismMergePiece.blurPass`), and the merge
+cluster packs it like any member: each piece writes its
+packet into the group's scratch buffer just before `writeMergeMemberUniforms`
+copies it into the cluster's packet, so no piece holds the buffer between
+members. `_prepareMergeClusters` then runs
+the existing proximity merge over pieces instead of surfaces, and a union with
+no neighbour is a one-piece cluster. Union members are all `merged`, so they
+skip their own optical, frost and shadow layers; the cluster's silhouette,
+shadow and frost use the pieces' contours. Unions form whatever the group's
+`spacing` and `mergeRoles`, which only decide whether they also merge with
+neighbours. A cluster holds at most `mergeMaxMembers` (8) pieces; further
+pieces form the next cluster, or draw alone when one plain surface is left.
+
 ## Concentric shapes
 
 `PrismShape.concentric` is resolved where it is drawn, at paint, never at
