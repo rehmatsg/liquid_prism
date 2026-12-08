@@ -209,6 +209,11 @@ bottom tab bar while the keyboard is up.
   `automatic` follows the system.
 - `PrismScaffoldStyle` sets `tabBarMargin`, `tabBarAlignment`,
   `tabBarMaxWidth` and the same for `bottomBar`.
+- `PrismTab(role: PrismTabRole.prominent)` draws one tab as a separate glass
+  circle after the bar (below the rail on the iPhone Duo), icon only. It keeps
+  its index and selects through `onSelected` like any tab; an action such as
+  Compose can open a page and keep the current tab selected. At most one tab
+  per role; `PrismTabRole.search` is laid out as an ordinary tab.
 - A `slivers` page scrolls to the top when its tab is tapped again and when
   the iOS status bar is tapped. `PrismTabReselection.maybeOf(context)` (from
   `primitives.dart`) reports reselection for other uses.

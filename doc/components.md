@@ -507,6 +507,38 @@ visible on a dark housing; 0 turns both off. Style `motion` is
 `PrismMotion` for travel, press scale and projection; native lift/flex defaults
 remain calibrated separately. Safe-area positioning belongs to the parent.
 
+### Prominent tab
+
+```dart
+PrismTab(
+  label: 'Compose',
+  icon: Icon(CupertinoIcons.square_pencil),
+  role: PrismTabRole.prominent,
+)
+```
+
+A tab with `role: PrismTabRole.prominent` leaves the housing and becomes a
+separate glass circle after it, on the trailing side, as UIKit's prominent tab
+does. It keeps its index in `tabs`, and `selectedIndex`, `onSelected` and
+`onLongPressed` work as for any tab, so the app decides what selecting it does.
+At most one tab may have each role.
+
+- Horizontal bar: the circle is the bar's height (62 points by default) and
+  sits 8 points after the housing. The circle and housing together keep the
+  width the bar would have without the role; the housing shrinks by the circle
+  and gap, and the other tabs re-pitch inside it. This holds for both sizings.
+- Vertical bar (the iPhone Duo rail): the circle is the rail's width (48) and
+  sits 12 points below the rail. The rail keeps its length, so in the scaffold
+  it moves up by 60 points.
+- The circle shows the icon only; the label stays its accessible name. The
+  sidebar lists the tab as an ordinary row.
+- The pill never travels to the circle, and a drag along the housing never
+  selects it. Selecting the circle fades the pill out where it is and pops the
+  glyph, which takes the selected colour; selecting a tab afterwards shows the
+  pill at that tab, lifted, and settles it. Reduce Motion skips the pop and the
+  fades.
+- `PrismTabRole.search` is laid out as an ordinary tab.
+
 ## Scrolling pages
 
 Pass `slivers:` instead of `body:` and the scaffold builds the scroll view:
