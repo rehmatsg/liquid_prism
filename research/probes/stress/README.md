@@ -72,6 +72,14 @@ It notes device differences (OS, size, refresh rate, build mode) and phases
 that one report skipped. Compare runs from the same device, in the same
 thermal state, with the same brightness and power source.
 
+Read build times together with raster times. A change that removes raster
+work can raise a phase's build percentiles without adding any work on the UI
+thread, because the system clocks the CPU down once the frame gets cheap:
+dropping the backdrop passes of isolated glass took `filtered-ancestors` from
+0.73 ms to 1.42 ms build p50 on a Mac, and putting the old raster work back
+beside the new code returned it to 0.64 ms. Before treating such a build
+regression as real, rerun with the removed raster work restored.
+
 ## On a phone
 
 `run.py --device <udid>` builds `flutter build ios --profile` from

@@ -430,6 +430,10 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
               presence: motion,
               group: PrismGroupScope.of(context),
               pixelRatio: MediaQuery.devicePixelRatioOf(context),
+              isolatedFace: Color.alphaBlend(
+                Color.from(alpha: 0.08 * press, red: 1, green: 1, blue: 1),
+                fallbackTint,
+              ),
               child: PrismShapeClip(shape: shape, child: content),
             )
           : PrismShapeClip(

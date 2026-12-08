@@ -310,6 +310,7 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
     required this.presence,
     required this.group,
     required this.pixelRatio,
+    this.isolatedFace,
     super.child,
   });
   final ui.FragmentShader shader;
@@ -325,6 +326,9 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
   final Listenable? presence;
   final PrismGroupData? group;
   final double pixelRatio;
+
+  /// Fill drawn in place of the optical pass while an ancestor isolates it.
+  final Color? isolatedFace;
   @override
   RenderPrismSurface createRenderObject(BuildContext context) =>
       RenderPrismSurface(
@@ -339,6 +343,7 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
           pixelRatio,
           group,
         )
+        ..isolatedFace = isolatedFace
         ..held = held
         ..geometry = geometry
         ..presence = presence;
@@ -357,6 +362,7 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
       ..bleed = bleed
       ..sizedLens = sizedLens
       ..press = press
+      ..isolatedFace = isolatedFace
       ..held = held
       ..geometry = geometry
       ..presence = presence
@@ -391,6 +397,62 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
 
   ui.FragmentShader shader;
   PrismOptics style;
+
+  Color? isolatedFace;
+
+  static const _isolatedRim = Color(0x55FFFFFF);
+
+  ui.Picture? _isolatedPicture;
+  List<Object?>? _isolatedSignature;
+
+  /// Whether the last composite drew the isolated face, not the optical pass.
+  @visibleForTesting
+  bool get debugIsolated => _isolatedPicture != null;
+
+  void _clearIsolatedFace() {
+    _isolatedPicture?.dispose();
+    _isolatedPicture = null;
+    _isolatedSignature = null;
+  }
+
+  void _addIsolatedFace(ui.SceneBuilder builder) {
+    final local = _scaleTransform;
+    final face = isolatedFace ?? Color(recipe.dark ? 0x99000000 : 0x99FFFFFF);
+    final signature = <Object?>[
+      size,
+      shape,
+      face,
+      recipe.presence,
+      ...?local?.storage,
+    ];
+    if (_isolatedPicture == null ||
+        !listEquals(_isolatedSignature, signature)) {
+      _isolatedPicture?.dispose();
+      _isolatedSignature = signature;
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      if (local != null) canvas.transform(local.storage);
+      final contour = shape.path(size);
+      canvas
+        ..clipPath(contour)
+        ..drawPath(
+          contour,
+          Paint()..color = face.withValues(alpha: face.a * recipe.presence),
+        )
+        ..drawPath(
+          contour,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = _isolatedRim.withValues(
+              alpha: _isolatedRim.a * recipe.presence,
+            ),
+        );
+      _isolatedPicture = recorder.endRecording();
+    }
+    builder.addPicture(_paintOffset, _isolatedPicture!);
+  }
+
   PrismRecipe _recipe;
   PrismRecipe get recipe => _recipe;
   set recipe(PrismRecipe value) {
@@ -698,10 +760,11 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     _debugReportedRasterTransform = true;
     debugPrint(
       'RawPrismSurface: an ancestor moves this glass after rasterization, so '
-      'its refraction and rim are drawn away from its content. '
+      'it draws a flat tinted face in place of glass. '
       'Transform(filterQuality: ...) and other ImageFilter.matrix layers do '
-      'this. Remove filterQuality from the ancestor Transform; a plain '
-      'transform keeps glass aligned. See doc/rendering.md.',
+      "this, as Flutter's Cupertino sheet does to the page it covers. Remove "
+      'filterQuality from the ancestor Transform; a plain transform keeps '
+      'the glass. See doc/rendering.md.',
     );
   }
 
@@ -722,8 +785,9 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
             'the backdrop of this glass.',
           ),
           ErrorDescription(
-            'The glass renders into the pass that layer opens, so it refracts '
-            'an empty or offset backdrop.',
+            'The glass renders into the pass that layer opens, where the '
+            'backdrop is empty or offset, so it draws a flat tinted face '
+            'without blur or refraction while that layer is there.',
           ),
           ErrorHint(
             'Fade glass with PrismVisibility or PrismVisibility.driven instead '
@@ -832,6 +896,7 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
 
   @override
   void dispose() {
+    _clearIsolatedFace();
     _glassLayer.layer?.glass = null;
     _frostLayer.layer?.glass = null;
     _frostClip.layer = null;
@@ -994,6 +1059,11 @@ class PrismSurfaceLayer extends ContainerLayer {
     final group = owner._group;
     if (group == null && !owner.onScreen(this)) return;
     if (group != null && group.merged.containsKey(owner)) return;
+    if (isolatingAncestor(this) != null) {
+      owner._addIsolatedFace(builder);
+      return;
+    }
+    owner._clearIsolatedFace();
     final batch = group?.prepared[owner];
     final backdrop = filter!;
     if (batch == null) {
@@ -1097,7 +1167,7 @@ class PrismFrostLayer extends ContainerLayer {
             group.shared.contains(owner))) {
       return;
     }
-    if (!owner.onScreen(this)) return;
+    if (!owner.onScreen(this) || isolatingAncestor(this) != null) return;
     final pass = owner.blurPass;
     if (pass != null) configureBlur(pass);
     final sigma = owner.fillSigma;

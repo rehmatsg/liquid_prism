@@ -14,8 +14,12 @@ its selected icon/label near the rim.
 
 Keep layers that open their own render pass off the glass's ancestors. Inside
 one, Impeller gives a backdrop filter only that pass's contents and measures
-positions from the pass, so the glass refracts an empty or offset backdrop.
-These layers isolate the backdrop:
+positions from the pass, so there is no backdrop for the glass to blur or
+refract. While such a layer is above it, a surface draws a flat face instead:
+its tint with a hairline rim and its shadow, without blur, refraction or rim
+lighting, and a group under the layer draws each member that way. The glass
+returns on the first frame without the layer, for example when a fade reaches
+full opacity. These layers isolate the backdrop:
 
 - `Opacity` or `FadeTransition` below full opacity, including `showDialog`
   fades and Material fade or zoom page transitions
@@ -24,6 +28,7 @@ These layers isolate the backdrop:
 - `ClipRect`, `ClipRRect`, `ClipRSuperellipse` or `ClipPath` with
   `Clip.antiAliasWithSaveLayer`
 
+The flat face keeps controls visible through a fade, but it is not glass.
 Debug builds report the first such ancestor once per surface. Glass inside
 another surface's content is not reported: that surface's own content fade is
 expected. Fade glass with `PrismVisibility` or `PrismVisibility.driven` instead.
@@ -79,15 +84,19 @@ Do not give a transform above glass a `filterQuality`. With one,
 the subtree, glass included, into an offscreen layer and only then scales and
 moves the result. The glass's backdrop lives in that layer, whose origin
 Impeller chooses from the content's bounds and clips, and `dart:ui` exposes
-neither that origin nor the filter's matrix. The optical pass therefore draws
-its contour, rim and refraction away from the content, by as much as the
-transform moves the page, and the error shrinks back to zero as the transform
-returns to identity. Debug builds print a warning the first time this happens.
+neither that origin nor the filter's matrix, so the optical pass cannot be
+lined up with the content. That layer isolates the backdrop like the ones
+listed above, and glass under it draws the same flat face, aligned with its
+content, until the transform's filter goes. Debug builds print a warning the
+first time this happens.
 
-Flutter's Cupertino sheet transition uses a filtered scale for the covered page.
-The showcase's `ShowcaseSheetRoute` keeps Cupertino's drag/scroll coordination
-and primary transition, and uses plain transforms for covered pages and sheets.
-Consumer sheet routes need the same composition constraint.
+Flutter's Cupertino sheet transition uses a filtered scale for the covered
+page, so the page behind `showCupertinoSheet` or a `CupertinoSheetRoute` shows
+flat faces while the sheet is up; glass on the sheet itself is unaffected.
+To keep glass on the covered page, use a route that scales it with a plain
+transform. The showcase's `ShowcaseSheetRoute` keeps Cupertino's drag/scroll
+coordination and primary transition, and uses plain transforms for covered
+pages and sheets.
 
 ```dart
 Transform.scale(scale: scale, alignment: Alignment.topCenter, child: page)
