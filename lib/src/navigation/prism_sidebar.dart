@@ -10,6 +10,7 @@ import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
+import 'package:liquid_prism/src/navigation/prism_tab_customization.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_section.dart';
 import 'package:liquid_prism/src/navigation/sidebar_section.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
@@ -119,14 +120,32 @@ class PrismSidebar extends StatelessWidget {
   final String? hideLabel;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => switch (tabBar.customization) {
+    final customization? => ListenableBuilder(
+      listenable: customization,
+      builder: (context, _) => _sidebar(context, customization.value),
+    ),
+    null => _sidebar(context, null),
+  };
+
+  Widget _sidebar(BuildContext context, PrismTabCustomization? customization) {
     final colors = PrismTheme.colorsOf(context);
     final accent = prismAccentForeground(context);
     assert(
-      debugCheckTabSections(tabBar.tabs.length, tabBar.sections),
+      debugCheckTabs(tabBar.tabs, tabBar.sections),
       'Sections must lie inside the tabs and not overlap.',
     );
-    final layout = sidebarLayout(tabBar.tabs.length, tabBar.sections);
+    final layout = sidebarLayout(tabBar.tabs, tabBar.sections, customization);
+    List<int> shown(List<int> indices) => [
+      for (final index in indices)
+        if (!isTabHidden(tabBar.tabs[index], customization)) index,
+    ];
+    final loose = shown(layout.loose);
+    final groups = [
+      for (final group in layout.groups)
+        if (shown(group.tabs) case final tabs when tabs.isNotEmpty)
+          (section: group.section, tabs: tabs),
+    ];
     return ClipRect(
       child: Stack(
         fit: StackFit.expand,
@@ -172,9 +191,9 @@ class PrismSidebar extends StatelessWidget {
                       MediaQuery.paddingOf(context).bottom,
                     ),
                     children: [
-                      for (final index in layout.loose)
+                      for (final index in loose)
                         _row(context, index, colors, accent),
-                      for (final (position, group) in layout.groups.indexed)
+                      for (final (position, group) in groups.indexed)
                         SidebarSection(
                           key: ValueKey((
                             group.section.title,
@@ -182,7 +201,7 @@ class PrismSidebar extends StatelessWidget {
                           )),
                           section: group.section,
                           rowExtent: NativeSidebar.rowHeight,
-                          gap: position > 0 || layout.loose.isNotEmpty,
+                          gap: position > 0 || loose.isNotEmpty,
                           rows: [
                             for (final index in group.tabs)
                               _row(context, index, colors, accent),

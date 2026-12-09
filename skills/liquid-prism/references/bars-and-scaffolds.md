@@ -209,6 +209,12 @@ bottom tab bar while the keyboard is up.
   runs of consecutive tabs under collapsible headers in the sidebar only;
   `tabs` and `selectedIndex` stay one flat list, and bars and the rail draw
   it as before. Sections must not overlap or run past `tabs`.
+- `PrismTabBar(customization: PrismTabCustomizationController(...))` hides
+  tabs and reorders sections from a `PrismTabCustomization` keyed by
+  `PrismTab.id` and `PrismTabSection.id`; persist `value.toJson()` and
+  restore with `PrismTabCustomization.fromJson`. Indices passed to
+  `onSelected` still refer to `tabs`. Do not filter `tabs` yourself to hide
+  them.
 - `top`, `bottom`, `leading` and `trailing` dock the tabs explicitly;
   `automatic` follows the system.
 - `PrismScaffoldStyle` sets `tabBarMargin`, `tabBarAlignment`,

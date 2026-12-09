@@ -18,15 +18,34 @@ class SidebarDemo extends StatefulWidget {
 class _SidebarDemoState extends State<SidebarDemo> {
   var _tab = 0;
   var _sidebar = true;
+  final _customization = PrismTabCustomizationController();
+
+  @override
+  void dispose() {
+    _customization.dispose();
+    super.dispose();
+  }
 
   static const _window = Size(900, 560);
 
   static const _tabs = [
-    PrismTab(label: 'Library', icon: Icon(CupertinoIcons.photo_on_rectangle)),
-    PrismTab(label: 'Search', icon: Icon(CupertinoIcons.search)),
-    PrismTab(label: 'Albums', icon: Icon(CupertinoIcons.rectangle_stack)),
-    PrismTab(label: 'Artists', icon: Icon(CupertinoIcons.mic)),
-    PrismTab(label: 'Favourites', icon: Icon(CupertinoIcons.heart)),
+    PrismTab(
+      id: 'library',
+      label: 'Library',
+      icon: Icon(CupertinoIcons.photo_on_rectangle),
+    ),
+    PrismTab(id: 'search', label: 'Search', icon: Icon(CupertinoIcons.search)),
+    PrismTab(
+      id: 'albums',
+      label: 'Albums',
+      icon: Icon(CupertinoIcons.rectangle_stack),
+    ),
+    PrismTab(id: 'artists', label: 'Artists', icon: Icon(CupertinoIcons.mic)),
+    PrismTab(
+      id: 'favourites',
+      label: 'Favourites',
+      icon: Icon(CupertinoIcons.heart),
+    ),
   ];
 
   @override
@@ -52,8 +71,14 @@ class _SidebarDemoState extends State<SidebarDemo> {
             selectedIndex: _tab,
             onSelected: (index) => setState(() => _tab = index),
             tabs: _tabs,
+            customization: _customization,
             sections: const [
-              PrismTabSection(title: 'Collections', start: 2, count: 3),
+              PrismTabSection(
+                id: 'collections',
+                title: 'Collections',
+                start: 2,
+                count: 3,
+              ),
             ],
           ),
           slivers: [
@@ -91,13 +116,36 @@ class _SidebarDemoState extends State<SidebarDemo> {
             'The preview is a 900-point window. Wider than 700 points, or '
             'regular width on iOS, the tabs move into a frosted sidebar '
             'with its own toggle. The sidebar groups the last three tabs '
-            'under a Collections header; tap it to collapse them.',
+            'under a Collections header; tap it to collapse them. Hiding '
+            'and reordering go through a PrismTabCustomizationController, '
+            'as a person editing the sidebar would.',
           ),
           children: [
             SwitchRow(
               label: 'Sidebar in Preview',
               value: _sidebar,
               onChanged: (value) => setState(() => _sidebar = value),
+            ),
+            SwitchRow(
+              label: 'Hide Search',
+              value: _customization.value.hiddenTabs.contains('search'),
+              onChanged: (hide) => setState(
+                () => _customization.value = _customization.value.copyWith(
+                  hiddenTabs: hide ? {'search'} : {},
+                ),
+              ),
+            ),
+            SwitchRow(
+              label: 'Reverse Collections',
+              value: _customization.value.sectionOrder.isNotEmpty,
+              onChanged: (reverse) => setState(
+                () => _customization.value = _customization.value.copyWith(
+                  sectionOrder: {
+                    if (reverse)
+                      'collections': ['favourites', 'artists', 'albums'],
+                  },
+                ),
+              ),
             ),
             SwitchRow(
               label: 'Sidebar in This App',

@@ -99,6 +99,58 @@ final class TabSectionsTests: XCTestCase {
         app.terminate()
     }
 
+    /// Enters and leaves edit mode, then toggles, reorders and resets, pausing between steps for per-frame timing.
+    func testEditMotion() {
+        launch("editMotion")
+        _ = tapFirst(["Show Sidebar", "Sidebar"])
+        record("1-sidebar")
+        _ = tapFirst(["Edit"])
+        record("2-editing")
+        _ = tapFirst(["Done"])
+        record("3-done")
+        _ = tapFirst(["Edit"])
+        record("4-editing")
+        cell("Recent").tap()
+        sleep(2)
+        record("5-recent-off")
+        cell("Recent").tap()
+        sleep(2)
+        record("6-recent-on")
+        let handle = app.buttons["Reorder Artists"].firstMatch
+        let albums = cell("Albums")
+        if handle.exists && albums.exists {
+            handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.6, thenDragTo: albums.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)), withVelocity: 200, thenHoldForDuration: 0.8)
+            sleep(2)
+        }
+        record("7-reordered")
+        cell("Home").tap()
+        sleep(2)
+        record("8-home-off")
+        _ = tapFirst(["Reset"])
+        record("9-reset")
+        _ = tapFirst(["Done"])
+        record("10-done")
+        app.terminate()
+    }
+
+    /// Hides the selected tab in edit mode, then selects another tab after Done.
+    func testHideSelected() {
+        launch("hideSelected")
+        _ = tapFirst(["Show Sidebar", "Sidebar"])
+        _ = tapFirst(["Edit"])
+        record("1-editing")
+        cell("Home").tap()
+        sleep(2)
+        record("2-home-off")
+        _ = tapFirst(["Done"])
+        record("3-done")
+        cell("Settings").tap()
+        sleep(2)
+        if !cell("Settings").exists { _ = tapFirst(["Show Sidebar", "Sidebar"]) }
+        record("4-settings-selected")
+        app.terminate()
+    }
+
     func testEdit() {
         launch("edit")
         _ = tapFirst(["Show Sidebar", "Sidebar"])
