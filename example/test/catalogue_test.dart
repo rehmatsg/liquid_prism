@@ -244,6 +244,21 @@ void main() {
       tester.getTopLeft(inPreview('Favourites')).dy,
       lessThan(tester.getTopLeft(inPreview('Albums')).dy),
     );
+
+    await tester.tap(inPreview('Edit'));
+    await settle(tester);
+    await tester.tap(inPreview('Reset'));
+    await settle(tester);
+    await tester.tap(inPreview('Artists'));
+    await settle(tester);
+    await tester.tap(inPreview('Done'));
+    await settle(tester);
+    expect(inPreview('Search'), findsOneWidget);
+    expect(inPreview('Artists'), findsNothing);
+    expect(
+      tester.widget<PrismSwitch>(switchLabelled('Hide Search')).value,
+      isFalse,
+    );
     expect(tester.takeException(), isNull);
   });
 

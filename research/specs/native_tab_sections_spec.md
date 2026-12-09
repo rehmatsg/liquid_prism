@@ -172,6 +172,45 @@ What the user can do, as observed in `testEditFlow`:
 | Tap Done | Unchecked tabs leave the sidebar (Home and Recent hidden); the top bar shows Songs, Library, Playlists, Settings, Search. The selection stayed on the hidden Home tab and its page stayed on screen. |
 | Relaunch with the stored value | The same sidebar and bar (Songs, Library, Playlists, Settings, Search); Home is still the selected page. |
 
+### Edit mode motion
+
+Measured on 2026-12-09 with `testEditMotion` (scene `sectionsCustom`, flag
+`--rows`, plus a screen recording `sectionsCustom.mp4`; evidence in
+`artifacts/native_bar_transition_probe/sections-edit/`). Three Edit or Done
+taps were usable; the first Edit tap had a 0.2 s main-thread hitch with no
+display frames, so its onset is unknown and the second entry is used for
+timing. Fits are least squares on known end points over the 0.6 s after the
+touch-up.
+
+| Element | Motion | Fit |
+| --- | --- | --- |
+| Edit capsule, sidebar toggle → Done circle, Reset capsule | swap in one frame, at full opacity, with no glass morph (per-frame samples and the recording) | none |
+| Rows and section headers | move down 110 pt on entry (54 for the Done and Reset row under the returning top bar, 56 for the hint cell), up on exit | entry response 0.235 s, ratio 1.0, onset 35 ms after the touch-up (RMS 0.9%); exit 0.22 s, ratio 1.0, onset 45 ms (RMS 1.3%) |
+| Hint cell ("Drag to customize items…", 13 pt) | fades in and out on the same curve as the rows | entry 0.23 s, ratio 1.0 (RMS 1.3%); exit 0.225 s, ratio 1.0 (RMS 2.0%) |
+| Row icon and label | move 36 pt right on entry, back on exit | entry 0.255 s, ratio 0.88, onset 70 ms (RMS 0.9%); exit 0.24 s, ratio 0.9, onset 80 ms (RMS 0.9%) |
+| Visibility circles | slide in 44 pt from the leading side and fade from 0 to 1; x progress and opacity are equal on every frame and match the row content | same as row content |
+| Reorder handles | slide in 44 pt from the trailing side and fade, on the row content's progress | same as row content |
+| Row capsules | every tab row draws a capsule in quaternary system fill (116, 116, 128, 0.08 in light); the selected row keeps its accent capsule | appearance not timed |
+
+So the row content, circles and handles share one spring (about 0.25 s,
+ratio 0.88 to 0.9) that starts about 35 ms after the spring that moves the
+rows and fades the hint (0.22 to 0.235 s, critically damped).
+
+Other observations from the same run:
+
+- Tapping a row toggles its circle; the binding is not written.
+- Reset (in edit mode) restores the declared order and shows every tab at
+  once, without leaving edit mode; the binding is not written. Done after
+  Reset, back at the default value, wrote nothing either, because the value
+  did not change.
+- While a handle was dragged, the source row stayed in place at 50% opacity;
+  the lifted copy is drawn by the system drag session outside the sampled
+  views, so the drag visuals remain unmeasured.
+- The empty circle of a hidden tab is the `circle` symbol in the accent
+  colour. The hint is 13 pt SF Regular in the secondary label colour, at
+  x 32, 11 pt below the top of its 248 × 56 cell, wrapping in a 188.5 pt
+  column.
+
 ### What `TabViewCustomization` stores
 
 The binding was written once, 0.05 s after the Done tap, not during editing.
@@ -260,12 +299,12 @@ selection pill leaves when its tab is hidden was not observed.
 
 ## Not measured
 
-- Sidebar show and hide timing on the iPad and edit-mode enter and exit
-  motion.
-- Drag visuals: lifted row appearance, insertion indicators, drop targets in
-  the bar.
+- Sidebar show and hide timing on the iPad.
+- Drag visuals: lifted row appearance, how the other rows make room and the
+  drop, insertion indicators, drop targets in the bar.
 - Drags from the bar back into the sidebar, reordering items within the bar,
-  dragging a tab between sections, and Reset.
+  and dragging a tab between sections.
+- How rows of hidden tabs appear when edit mode starts and leave after Done.
 - Landscape iPad, Split View widths, and an iPad with the sidebar shown by
   default.
 - Section header actions (`sectionActions`) and badges in the sidebar.

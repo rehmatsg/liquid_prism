@@ -127,9 +127,43 @@ tab's position is not in the stored value).
   with sorted ids and keys. `fromJson` reads newer versions as far as it
   understands them and skips entries of the wrong type.
 
+## Edit mode (as built)
+
+- With a controller the sidebar's top row has an Edit capsule at x 10, the
+  height of the sidebar toggle (48 on the iPhone Duo; 44 on the iPad, where
+  the toggle is 44 too). Edit swaps in one frame for a Done circle (confirm
+  role, checkmark) at the same place and the toggle for a Reset capsule
+  ending where the toggle ended, as natively. Native moves that row 54 pt
+  down because its top tab bar returns while editing; Prism has no top bar,
+  so Done and Reset stay in the top row.
+- A 56 pt hint row opens above the first tab, with the rows below it, on
+  `NativeMotion.sidebarEditLayoutIn` and `sidebarEditLayoutOut`. Row content
+  shifts 36 pt and the visibility circles and handles slide 44 pt and fade on
+  `sidebarEditAccessoriesIn` and `sidebarEditAccessoriesOut`, started 35 ms
+  later. One progress drives each group.
+- Every row draws a quaternary-fill capsule while editing; the selected row
+  keeps Prism's selection fill (the measured Duo sidebar uses a grey
+  selection capsule, not the iPad's accent capsule). An unchecked selected
+  row loses its selection fill at once.
+- Rows of tabs hidden in the stored value open and close with the hint row's
+  progress when editing starts and after Done. Native timing for this is not
+  measured.
+- Tabs without an `id` get no circle and no handle; rows in a section without
+  an `id` get no handle. Tapping a row toggles its circle; selection does not
+  change while editing.
+- Reordering: a vertical drag on a handle moves the row with the finger and
+  slides the rows it passes continuously with the finger; on release the row
+  goes to the nearest slot and every row settles from where it is on
+  `NativeMotion.sidebarSectionDisclosure`. Native drag visuals were not
+  measured, so this spring is borrowed. Handles also offer Move up and Move
+  down accessibility actions, and every move is announced.
+- Done writes the draft to the controller once, only if it changed. Reset
+  replaces the draft with the default and stays in edit mode.
+
 ## Not measured, to settle when built
 
-Edit-mode animation timing, the drag visuals, and Reset were not captured.
+Edit-mode timing and Reset are now captured (see the spec); the drag visuals
+were not.
 Section collapse and expand timing is now measured (one critically damped
 spring, 0.25 s response, driving rows, the rows below and the chevron; see the
 spec), and a selected tab inside a collapsed section leaves no row selected. `customizationBehavior(.disabled, for:)` pinned a tab into the top

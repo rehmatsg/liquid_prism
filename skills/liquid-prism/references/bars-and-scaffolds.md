@@ -214,7 +214,8 @@ bottom tab bar while the keyboard is up.
   `PrismTab.id` and `PrismTabSection.id`; persist `value.toJson()` and
   restore with `PrismTabCustomization.fromJson`. Indices passed to
   `onSelected` still refer to `tabs`. Do not filter `tabs` yourself to hide
-  them.
+  them. With a controller the sidebar has an Edit mode (show or hide tabs,
+  reorder by handle inside sections, Done, Reset); do not build your own.
 - `top`, `bottom`, `leading` and `trailing` dock the tabs explicitly;
   `automatic` follows the system.
 - `PrismScaffoldStyle` sets `tabBarMargin`, `tabBarAlignment`,

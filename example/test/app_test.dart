@@ -195,6 +195,7 @@ void main() {
     await settle(tester);
     final header = find.bySemanticsLabel(Shell.playgrounds.title);
     expect(header, findsOneWidget);
+    expect(find.bySemanticsLabel('Edit'), findsOneWidget);
     expect(
       tester.getRect(header).top,
       greaterThan(tester.getRect(find.bySemanticsLabel('Search').last).top),

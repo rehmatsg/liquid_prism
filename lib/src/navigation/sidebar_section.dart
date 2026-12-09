@@ -1,9 +1,14 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show internal;
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_section.dart';
+import 'package:liquid_prism/src/navigation/sidebar_edit.dart';
+import 'package:liquid_prism/src/theme/foreground.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -27,6 +32,8 @@ class SidebarSection extends StatefulWidget {
     required this.rows,
     required this.rowExtent,
     this.gap = true,
+    this.rowTabs = const [],
+    this.reorder,
   });
 
   /// The section whose title the header shows.
@@ -41,13 +48,23 @@ class SidebarSection extends StatefulWidget {
   /// Whether a gap separates the header from what is above it.
   final bool gap;
 
+  /// Index in the tab bar's tabs of each row, in order.
+  final List<int> rowTabs;
+
+  /// Reorder handles and their callback while the sidebar is edited.
+  final SidebarReorder? reorder;
+
   @override
   State<SidebarSection> createState() => _SidebarSectionState();
 }
 
 class _SidebarSectionState extends State<SidebarSection>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _open = RetargetablePrismSpring(vsync: this);
+  late final _settle = RetargetablePrismSpring(vsync: this);
+  int? _from;
+  double _dy = 0;
+  Map<int, double> _residual = const {};
   bool _collapsed = false;
 
   Object get _storageId =>
@@ -66,6 +83,7 @@ class _SidebarSectionState extends State<SidebarSection>
   @override
   void dispose() {
     _open.dispose();
+    _settle.dispose();
     super.dispose();
   }
 
@@ -87,6 +105,189 @@ class _SidebarSectionState extends State<SidebarSection>
     );
   }
 
+  double _offset(int position) {
+    final extent = widget.rowExtent;
+    final settle = (_residual[widget.rowTabs[position]] ?? 0) * _settle.value;
+    final from = _from;
+    if (from == null) return settle;
+    if (position == from) return _dy;
+    final top = from * extent + _dy;
+    if (position > from) {
+      return -extent *
+          ((top - (position - 1) * extent) / extent).clamp(0.0, 1.0);
+    }
+    return extent * (((position + 1) * extent - top) / extent).clamp(0.0, 1.0);
+  }
+
+  void _start(int position) {
+    _settle.stop();
+    setState(() {
+      _from = position;
+      _dy = _offset(position);
+      _residual = const {};
+    });
+  }
+
+  void _update(double delta) {
+    final from = _from;
+    if (from == null) return;
+    final extent = widget.rowExtent;
+    final count = widget.rows.length;
+    setState(
+      () => _dy = (_dy + delta).clamp(
+        -from * extent,
+        (count - 1 - from) * extent,
+      ),
+    );
+  }
+
+  void _end() {
+    final from = _from;
+    if (from == null) return;
+    final extent = widget.rowExtent;
+    final to = ((from * extent + _dy) / extent).round().clamp(
+      0,
+      widget.rows.length - 1,
+    );
+    final order = [...widget.rowTabs];
+    order.insert(to, order.removeAt(from));
+    final residual = <int, double>{
+      for (var position = 0; position < order.length; position++)
+        widget.rowTabs[position]:
+            position * extent +
+            _offset(position) -
+            order.indexOf(widget.rowTabs[position]) * extent,
+    };
+    setState(() {
+      _from = null;
+      _dy = 0;
+      _residual = residual;
+    });
+    _settle.value = 1;
+    springPrism(
+      _settle,
+      0,
+      NativeMotion.sidebarSectionDisclosure,
+      immediate: prismReducedMotionOf(context),
+      precision: PrismSettle.precision(
+        pixelsPerUnit: extent * MediaQuery.devicePixelRatioOf(context),
+      ),
+    );
+    _commit(from, to, order);
+  }
+
+  void _move(int from, int to) {
+    if (to < 0 || to >= widget.rows.length || to == from) return;
+    final order = [...widget.rowTabs];
+    order.insert(to, order.removeAt(from));
+    _commit(from, to, order);
+  }
+
+  void _commit(int from, int to, List<int> order) {
+    final reorder = widget.reorder;
+    if (reorder == null || from == to) return;
+    reorder.onReorder(order);
+    unawaited(
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        PrismLocalizations.of(context)
+            .tabMovedAnnouncement(reorder.labels[from], to + 1, order.length),
+        Directionality.of(context),
+      ),
+    );
+  }
+
+  Widget _reorderable(BuildContext context, SidebarReorder reorder) {
+    final extent = widget.rowExtent;
+    final strings = PrismLocalizations.of(context);
+    final accent = prismAccentForeground(context);
+    Widget slot(int position) {
+      final movable = reorder.movable[position];
+      return Stack(
+        children: [
+          widget.rows[position],
+          if (movable)
+            AnimatedBuilder(
+              animation: reorder.progress,
+              builder: (context, child) {
+                final shown = reorder.progress.value.clamp(0.0, 1.0);
+                return PositionedDirectional(
+                  end:
+                      NativeSidebarEdit.handleEnd -
+                      NativeSidebarEdit.slide * (1 - reorder.progress.value),
+                  width: NativeSidebarEdit.handleTarget.width,
+                  top: 0,
+                  bottom: 0,
+                  child: Opacity(opacity: shown, child: child),
+                );
+              },
+              child: Semantics(
+                container: true,
+                label: strings.reorderTabLabel(reorder.labels[position]),
+                customSemanticsActions: {
+                  if (position > 0)
+                    CustomSemanticsAction(
+                      label: strings.moveTabUpActionLabel,
+                    ): () =>
+                        _move(position, position - 1),
+                  if (position < widget.rows.length - 1)
+                    CustomSemanticsAction(
+                      label: strings.moveTabDownActionLabel,
+                    ): () =>
+                        _move(position, position + 1),
+                },
+                child: GestureDetector(
+                  key: ValueKey(
+                    'prism-sidebar-handle-${widget.rowTabs[position]}',
+                  ),
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragStart: (_) => _start(position),
+                  onVerticalDragUpdate: (details) => _update(details.delta.dy),
+                  onVerticalDragEnd: (_) => _end(),
+                  onVerticalDragCancel: _end,
+                  child: Center(
+                    child: CustomPaint(
+                      size: NativeSidebarEdit.handleSize,
+                      painter: SidebarHandleGlyph(accent),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+
+    final positions = [
+      for (var position = 0; position < widget.rows.length; position++)
+        if (position != _from) position,
+      ?_from,
+    ];
+    return AnimatedBuilder(
+      animation: _settle,
+      builder: (context, _) => SizedBox(
+        height: extent * widget.rows.length,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            for (final position in positions)
+              Positioned(
+                key: ValueKey(widget.rowTabs[position]),
+                top: position * extent,
+                left: 0,
+                right: 0,
+                height: extent,
+                child: Transform.translate(
+                  offset: Offset(0, _offset(position)),
+                  child: slot(position),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = PrismTheme.colorsOf(context);
@@ -97,10 +298,12 @@ class _SidebarSectionState extends State<SidebarSection>
         excluding: _collapsed,
         child: ExcludeFocus(
           excluding: _collapsed,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: widget.rows,
-          ),
+          child: widget.reorder == null
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: widget.rows,
+                )
+              : _reorderable(context, widget.reorder!),
         ),
       ),
     );
@@ -203,6 +406,31 @@ class _SidebarSectionState extends State<SidebarSection>
       ],
     );
   }
+}
+
+/// Reorder handles of a section's rows and where a reorder goes.
+@internal
+@immutable
+class SidebarReorder {
+  /// Creates handles for the rows that are [movable].
+  const new({
+    required this.progress,
+    required this.movable,
+    required this.labels,
+    required this.onReorder,
+  });
+
+  /// Edit mode progress that slides the handles in.
+  final Animation<double> progress;
+
+  /// Whether each row has a handle.
+  final List<bool> movable;
+
+  /// Label of each row's tab, for its handle and announcements.
+  final List<String> labels;
+
+  /// Receives the rows' tab indices in their new order.
+  final ValueChanged<List<int>> onReorder;
 }
 
 class _Chevron extends CustomPainter {

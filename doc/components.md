@@ -1288,6 +1288,18 @@ selection stays as it is, as natively, and neither the bar nor the sidebar
 draws one until another tab is selected. The bar always keeps at least two
 tabs.
 
+With a controller the sidebar has an Edit button, as SwiftUI's sidebar does
+with `tabViewCustomization`. Edit mode shows a hint row, a visibility circle
+on every tab with an `id` (tap the row to show or hide the tab) and a reorder
+handle on such tabs inside sections with an `id`; drag a handle to reorder
+within its section, or use the handle's Move up and Move down accessibility
+actions. Done writes the result to the controller once, and Reset restores
+the default without leaving edit mode. Entering and leaving follow the
+springs measured on iOS 27.0: the hint row and the rows below on one, the
+row content, circles and handles 35 ms later on another. Every string, from
+Edit to the reorder announcement, comes from `PrismLocalizations`. Dragging
+tabs between the sidebar and the bar is not supported.
+
 ### Content under glass
 
 A `body` fills the window and the toolbar, tab bar, rail and `bottomBar` float

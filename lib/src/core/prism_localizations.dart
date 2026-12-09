@@ -70,6 +70,31 @@ abstract class PrismLocalizations {
   /// Accessible value of a minimized tab bar's tab.
   String get collapsedTabBarValue => 'Collapsed';
 
+  /// Button that starts editing the sidebar's tabs.
+  String get editSidebarButtonLabel => 'Edit';
+
+  /// Accessible name of the button that ends editing the sidebar.
+  String get doneEditingButtonLabel => 'Done';
+
+  /// Button that restores the sidebar's default tabs while editing.
+  String get resetSidebarButtonLabel => 'Reset';
+
+  /// Help shown above the sidebar's tabs while editing.
+  String get sidebarEditingHint => 'Drag to customize items in the sidebar.';
+
+  /// Accessible name of the handle that reorders [tab] in its section.
+  String reorderTabLabel(String tab) => 'Reorder $tab';
+
+  /// Accessibility action that moves a tab up in its section.
+  String get moveTabUpActionLabel => 'Move up';
+
+  /// Accessibility action that moves a tab down in its section.
+  String get moveTabDownActionLabel => 'Move down';
+
+  /// Announcement after [tab] moves to [position] of [count] in its section.
+  String tabMovedAnnouncement(String tab, int position, int count) =>
+      '$tab moved to position $position of $count';
+
   /// Accessible value of a color well: its sRGB hex code and any opacity.
   String colorWellValue(Color color) {
     final srgb = color.withValues(colorSpace: ColorSpace.sRGB);
@@ -222,6 +247,31 @@ class _PrismLocaleLocalizations extends PrismLocalizations {
 
   @override
   String get collapsedTabBarValue => _unbound.collapsedTabBarValue;
+
+  @override
+  String get editSidebarButtonLabel => _unbound.editSidebarButtonLabel;
+
+  @override
+  String get doneEditingButtonLabel => _unbound.doneEditingButtonLabel;
+
+  @override
+  String get resetSidebarButtonLabel => _unbound.resetSidebarButtonLabel;
+
+  @override
+  String get sidebarEditingHint => _unbound.sidebarEditingHint;
+
+  @override
+  String reorderTabLabel(String tab) => _unbound.reorderTabLabel(tab);
+
+  @override
+  String get moveTabUpActionLabel => _unbound.moveTabUpActionLabel;
+
+  @override
+  String get moveTabDownActionLabel => _unbound.moveTabDownActionLabel;
+
+  @override
+  String tabMovedAnnouncement(String tab, int position, int count) =>
+      _unbound.tabMovedAnnouncement(tab, position, count);
 
   @override
   String colorWellValue(Color color) => _unbound.colorWellValue(color);
