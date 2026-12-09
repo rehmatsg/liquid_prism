@@ -562,6 +562,62 @@ abstract final class NativeMotion {
   /// Keyboard curve; drives the search field morph when no inset moves.
   static final SpringDescription keyboard = _responseRatio(0.318, 0.977);
 
+  /// Capsule frame moving between two pages' bar items in a route flight.
+  static const barItemFrame = NativeTimedSpring(.375, .78, delay: .044);
+
+  /// Height bulge of a persisting bar capsule whose content changes.
+  static const barItemBulgeHeight = NativeBulge(
+    NativeTimedSpring(.362, .561, delay: .02),
+    hold: .091,
+    amplitude: 1.407,
+  );
+
+  /// Width bulge of a persisting bar capsule whose content changes.
+  static const barItemBulgeWidth = NativeBulge(
+    NativeTimedSpring(.383, .513, delay: .013),
+    hold: .116,
+    amplitude: 1.298,
+  );
+
+  /// Extra height and width, as a fraction of the capsule, at a full bulge.
+  static const double barItemBulge = .2;
+
+  /// Most extra width, in points, of a full bulge or materialization.
+  static const double barItemBulgeMaxWidth = 16;
+
+  /// Scale a bar glyph grows from or shrinks to when it swaps.
+  static const double barGlyphSwapScale = .2;
+
+  /// Size of a glyph growing into a bar capsule during a route flight.
+  static const barGlyphInSize = NativeTimedSpring(.28, .69, delay: .034);
+
+  /// Opacity of a glyph fading into a bar capsule during a route flight.
+  static const barGlyphInOpacity = NativeTimedSpring(.34, .84, delay: .029);
+
+  /// Size of a glyph shrinking out of a bar capsule during a route flight.
+  static const barGlyphOutSize = NativeTimedSpring(.42, .74, delay: .034);
+
+  /// Opacity of a glyph fading out of a bar capsule during a route flight.
+  static const barGlyphOutOpacity = NativeTimedSpring(.375, .78, delay: .025);
+
+  /// Size of a bar capsule materializing in place during a route flight.
+  static const barCapsuleInSize = NativeTimedSpring(.375, .78, delay: .006);
+
+  /// Opacity of a bar capsule materializing in place during a route flight.
+  static const barCapsuleInOpacity = NativeTimedSpring(.34, .84, delay: .011);
+
+  /// Size and opacity of a bar capsule dematerializing during a route flight.
+  static const barCapsuleOut = NativeTimedSpring(.375, .78);
+
+  /// Capsule frame moving between two pages' bar items under Reduce Motion.
+  static const barReducedFrame = NativeTimedSpring(.375, .78, delay: .025);
+
+  /// Opacity of bar items fading in at fixed size under Reduce Motion.
+  static const barReducedIn = NativeTimedSpring(.34, .84, delay: .023);
+
+  /// Opacity of bar items fading out at fixed size under Reduce Motion.
+  static const barReducedOut = NativeTimedSpring(.375, .78, delay: .012);
+
   static SpringDescription _responseRatio(double response, double ratio) =>
       SpringDescription.withDampingRatio(
         mass: 1,
@@ -579,6 +635,37 @@ abstract final class NativeMotion {
         duration: const Duration(milliseconds: 320),
         bounce: 0,
       );
+}
+
+@internal
+final class NativeTimedSpring {
+  const new(this.response, this.damping, {this.delay = 0});
+
+  final double response;
+  final double damping;
+  final double delay;
+
+  SpringDescription get description => SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: math.pow(2 * math.pi / response, 2).toDouble(),
+    ratio: damping,
+  );
+
+  double progress(double seconds) => seconds <= delay
+      ? 0
+      : SpringSimulation(description, 0, 1, 0).x(seconds - delay);
+}
+
+@internal
+final class NativeBulge {
+  const new(this.spring, {required this.hold, required this.amplitude});
+
+  final NativeTimedSpring spring;
+  final double hold;
+  final double amplitude;
+
+  double at(double seconds) =>
+      amplitude * (spring.progress(seconds) - spring.progress(seconds - hold));
 }
 
 @internal

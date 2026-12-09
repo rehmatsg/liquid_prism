@@ -1206,7 +1206,6 @@ class _PrismScaffoldState extends State<PrismScaffold>
         route.opaque &&
         !route.fullscreenDialog &&
         !widget.sheet &&
-        !prismReducedMotionOf(context) &&
         outermost;
     if (!fliesToolbar || !identical(route, _flightRoute)) {
       PrismToolbarFlightOwner.release(_flightRoute, this);

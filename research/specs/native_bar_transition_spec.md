@@ -117,6 +117,40 @@ Normalized progress fits; response in seconds. They describe these runs only.
 Opacity is spring-driven: removed elements overshoot to about −0.02 before
 settling at 0 (recorded presentation opacity).
 
+### Fits used by Prism's flight
+
+Refitted with `research/probes/native_bar_transition_probe/fit_flight.py`
+from the raw samples (`part1/samples/*.jsonl`, `part1/samples-reducemotion/`)
+by least squares over every frame from the card's first movement, dropping
+frames where the presentation layer stalled or glitched (one repeated frame
+early in `swap`, `grow` and `swap`-pop runs; single outliers at about +0.23 s
+in `swap` and +0.27 s in `leading`). Times are seconds from the card's first
+movement. Springs are `response / damping`, unit step from rest.
+
+| Property | Model | rms |
+| --- | --- | --- |
+| Capsule frame between two pages (`grow` centre) | spring 0.375 / 0.78 from +0.044 (free fit 0.378 / 0.782) | 0.010 |
+| Capsule height bulge, `h × (1 + 0.2 b(t))` (`swap`, `leading`) | `b = 1.407 (S(t) − S(t − 0.091))`, S = spring 0.362 / 0.561 from +0.020 | 0.021 |
+| Capsule width bulge, `w + min(0.2 w, 16) b(t)` (`leading`; checked on `swap`, `grow`, `bottomSwap`) | `b = 1.298 (S(t) − S(t − 0.116))`, S = spring 0.383 / 0.513 from +0.013 | 0.038 (median error 0.1 to 0.4 pt) |
+| Incoming glyph size (0.2 → 1) | spring 0.28 / 0.69 from +0.034 | 0.021 |
+| Incoming glyph opacity | spring 0.34 / 0.84 from +0.029 | 0.010 |
+| Outgoing glyph size (1 → 0.2) | spring 0.42 / 0.74 from +0.034 | 0.011 |
+| Outgoing glyph opacity | spring 0.375 / 0.78 from +0.025 | 0.010 |
+| Materializing capsule size and opacity (back button, `add`, `bottomDrop` pop) | size spring 0.375 / 0.78 from +0.006; opacity 0.34 / 0.84 from +0.011 | 0.043 (runs differ by up to two frames at the start) |
+| Dematerializing capsule size and opacity (`drop`, `bottomDrop`, back button on pop) | spring 0.375 / 0.78 from 0 | 0.017 |
+| Reduce Motion fade in / out (`swap`, `drop`) | spring 0.34 / 0.84 from +0.023; spring 0.375 / 0.78 from +0.012 | 0.025 / 0.027 |
+| Reduce Motion capsule frame (`grow` push and pop, captured 2026-12-09) | spring 0.375 / 0.78 from +0.026 (push) and +0.024 (pop), used from +0.025; free fit 0.376 / 0.789 | 0.013 |
+
+The bulge is the same shape on both axes: a spring toward the swollen size,
+held about 0.1 s, then a spring back, which gives the measured peak at +0.13
+to +0.17 s and the undershoot near +0.37 s. The kept glyph scales with the
+bulged capsule; swapped glyphs keep their own size and only move with it.
+Under Reduce Motion a capsule's frame moves on the same frame spring, without
+the bulge: `grow` captured with Reduce Motion on (`reduceMotion: true` in the
+sample header; `artifacts/native_bar_transition_probe/part1-reducemotion-grow/`,
+throwaway iPhone 17 Pro simulator, iOS 27.0) widens 44 → 108.9 → 107.3 over
++0.03 to +0.43 s at constant height, its star sliding with it at fixed size.
+
 ## Title
 
 | Phase | Outgoing title | Incoming title |
@@ -186,8 +220,12 @@ With Reduce Motion on (`ReduceMotionEnabled` in `com.apple.Accessibility`;
 - Bar items do not scale or bulge. Removed and added glyphs and capsules only
   cross-fade at fixed size (outgoing gone by +0.35 s, incoming opaque by
   +0.25 s).
-- A persisting capsule whose width changes (`swap`: 107.3 → 105.7) jumps to the
-  new width within two frames, and its kept glyph jumps with it.
+- A persisting capsule whose width changes keeps its height and springs to the
+  new width and position (`grow` 44 → 107.3: spring 0.375 / 0.78, about 2 %
+  overshoot, settled by +0.43 s); its kept glyph moves with it at fixed size.
+  An earlier reading of `swap` (107.3 → 105.7) as a jump within two frames
+  came from the 0.5 pt change threshold of `analyze.py`; the samples show the
+  same smooth change.
 
 ## Appearance
 

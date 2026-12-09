@@ -24,7 +24,7 @@ work is to close the gaps between that flight and the measured behaviour.
 | A persisting capsule whose content changes bulges about 16 pt wider and 1.2x taller, peaks 0.13 to 0.17 s after the slide starts, settles by about 0.57 s | The capsule interpolates between its two rects with the route's progress | Drive the bulge and the glyph swap from their own springs, started by the transition |
 | A capsule with no counterpart fades in from, or out to, 1.2x height and 16 pt extra width, in place | It grows from or shrinks into the nearest capsule, or materializes | Match the measured start size and timing when there is no neighbour |
 | Glyphs that leave shrink to 0.2 scale about their centre; glyphs that arrive grow from 0.2 at their final centre; they cross about 0.12 s in | Icons cross-fade through blur | Add the scale to the existing cross-fade |
-| Reduce Motion: items cross-fade at fixed size; width changes jump | The flight is off, so capsules slide with the page | Keep the items pinned and cross-fade them |
+| Reduce Motion: items cross-fade at fixed size; width changes spring without a bulge | The flight is off, so capsules slide with the page | Keep the items pinned and cross-fade them |
 | A cover or sheet slides over the bars, which do not change | The same (a presented route is not a flight target) | None; add a test |
 | An identical item on both pages shows no change | The same | None |
 

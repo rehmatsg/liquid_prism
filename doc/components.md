@@ -1542,15 +1542,24 @@ Keep an explicit group key when its items and position can both change.
 
 `PrismScaffold` carries its top action capsules through ordinary page pushes
 and pops. A surviving capsule anchors new and departing glass, including an
-existing Back button on the Duo rail. Replaced icons crossfade through blur
-inside the shared capsule. The leading capsule flies the same way: a leading
+existing Back button on the Duo rail. Inside a capsule that stays, a glyph
+that leaves shrinks to 0.2 scale about its centre and fades, a glyph that
+arrives grows from 0.2 scale at its final centre, and the capsule bulges about
+16 points wider and 1.2 times taller before settling with a small undershoot;
+an identical capsule does not change. A capsule with no counterpart and no
+neighbour materializes from, or dematerializes to, 1.2 times its height and up
+to 16 points of extra width in place. These run on the springs measured from
+UIKit and on their own clock from the start of the transition, so a longer or
+shorter route animation does not stretch them. The leading capsule flies the same way: a leading
 item and the Back button share one capsule at the leading edge, so the item's
 glyph leaves and the chevron arrives inside it, and back on pop. With no
 leading item on the page below, the Back button materializes in place on push
 and dematerializes on pop instead of sliding with its page. The effect applies
 to standard icon and text actions and to a `PrismBackButton` with an `Icon`
 glyph, on full opaque pages; dialogs, sheets, fullscreen dialogs and routes
-without a transition never take part. Reduce Motion disables the glass flight.
+without a transition never take part. Under Reduce Motion the items still stay
+in place and cross-fade at a fixed size, with no scale or bulge; a capsule
+that changes width springs to it at its own height.
 
 Several capsules in one bar are one `PrismToolbar`, with typed content
 laid out with style `groupSpacing` (default 12) between them. An empty group can
