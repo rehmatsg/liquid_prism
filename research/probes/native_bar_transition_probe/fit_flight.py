@@ -27,6 +27,7 @@ DROP = {
     'swap-pop': (0.2329, 0.2495),
     'leading-push': (0.2668,),
     'grow-push': (0.0671,),
+    'bottomSwap-push': (0.2332,),
 }
 
 
@@ -276,6 +277,14 @@ def main():
         'leadingHeight': t('leading-push', 'v27', lambda q: q[4] / 44),
         'reducedIn': t('rm-swap-push', 'v78', lambda q: q[5], hi=0.34),
         'reducedOut': t('rm-swap-push', 'v39', lambda q: q[5], hi=0.4),
+        'sameOutScale': t('bottomSame-push', 'v37', lambda q: q[3] / 30.0, hi=0.34),
+        'sameOutOpacity': t('bottomSame-push', 'v37', lambda q: q[5], hi=0.34),
+        'sameInScale': t('bottomSame-push', 'v84', lambda q: q[3] / 30.0),
+        'sameInOpacity': t('bottomSame-push', 'v84', lambda q: q[5]),
+        'bottomSwapWidth': t('bottomSwap-push', 'v31', lambda q: q[3] / 48),
+        'bottomSwapHeight': t('bottomSwap-push', 'v31', lambda q: q[4] / 48),
+        'bottomDropOpacity': t('bottomDrop-push', 'v81', lambda q: q[5], hi=0.4),
+        'bottomDropSize': t('bottomDrop-push', 'v81', lambda q: q[3] / 48, hi=0.4),
     }
     if '--reduced-grow' in sys.argv:
         grow = sys.argv[sys.argv.index('--reduced-grow') + 1]

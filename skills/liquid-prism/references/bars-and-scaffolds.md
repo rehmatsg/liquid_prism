@@ -259,6 +259,10 @@ indicator, tab bar or keyboard, and adds its height to the content's bottom
 padding. It is offered the full height and must size to its content: wrap an
 `Align` or animation that expands in `Column(mainAxisSize: MainAxisSize.min)`.
 
+Bottom toolbar items (placements `bottomLeading`, `bottom`, `bottomTrailing`)
+and a `bottomBar` that is a `PrismToolbar` stay in place across a push or pop
+and cross-fade their glyphs; any other `bottomBar` slides with its page.
+
 ## Pull to refresh
 
 `onRefresh:` is the whole API, for `slivers` and `body`.

@@ -5,9 +5,11 @@ import 'package:liquid_prism_example/shared/design.dart';
 
 /// Two pages whose bar items change across a push and a pop.
 ///
-/// The first page has a leading Close item and Star and Heart in one trailing
-/// capsule. The next page has the Back button and Star and Bell, so the
-/// leading capsule swaps its glyph and the trailing capsule keeps Star.
+/// The first page has a leading Close item, Star and Heart in one trailing
+/// capsule, and Folder and Compose in the bottom bar. The next page has the
+/// Back button, Star and Bell, and Trash and Compose, so the leading capsule
+/// swaps its glyph, the trailing capsule keeps Star, and the bottom bar keeps
+/// its capsules while Compose cross-fades and Folder becomes Trash.
 class BarTransitionsPage extends StatelessWidget {
   /// Creates the first page, or a later one when [depth] is above zero.
   const new({super.key, this.depth = 0});
@@ -53,6 +55,18 @@ class BarTransitionsPage extends StatelessWidget {
                 onPressed: noop,
               ),
           ],
+        ),
+        PrismToolbarItem(
+          icon: Icon(first ? CupertinoIcons.folder : CupertinoIcons.trash),
+          label: first ? 'Folder' : 'Trash',
+          placement: PrismToolbarPlacement.bottomLeading,
+          onPressed: noop,
+        ),
+        PrismToolbarItem(
+          icon: const Icon(CupertinoIcons.square_pencil),
+          label: 'Compose',
+          placement: PrismToolbarPlacement.bottomTrailing,
+          onPressed: noop,
         ),
       ],
       slivers: [

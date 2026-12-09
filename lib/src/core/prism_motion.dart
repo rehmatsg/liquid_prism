@@ -600,6 +600,21 @@ abstract final class NativeMotion {
   /// Opacity of a glyph fading out of a bar capsule during a route flight.
   static const barGlyphOutOpacity = NativeTimedSpring(.375, .78, delay: .025);
 
+  /// Scale an unchanged bottom bar glyph cross-fades through.
+  static const double barSameGlyphScale = .7;
+
+  /// Size of an unchanged bottom bar glyph shrinking out to 0.7 scale.
+  static const barSameOutSize = NativeTimedSpring(.354, .798);
+
+  /// Opacity of an unchanged bottom bar glyph fading out.
+  static const barSameOutOpacity = NativeTimedSpring(.348, .811);
+
+  /// Size of an unchanged bottom bar glyph growing in from 0.7 scale.
+  static const barSameInSize = NativeTimedSpring(.348, .819);
+
+  /// Opacity of an unchanged bottom bar glyph fading in.
+  static const barSameInOpacity = NativeTimedSpring(.318, .877);
+
   /// Size of a bar capsule materializing in place during a route flight.
   static const barCapsuleInSize = NativeTimedSpring(.375, .78, delay: .006);
 

@@ -23,7 +23,7 @@ class PrismToolbarFlightGlyph extends StatelessWidget {
 }
 
 @internal
-enum PrismToolbarFlightSlot { rail, leading, trailing }
+enum PrismToolbarFlightSlot { rail, leading, trailing, bottom }
 
 /// Grants a route's toolbar flight to one owner, as Hero tags are per route.
 @internal
@@ -519,21 +519,52 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
             target.height / box.height,
           );
           final size = Size.lerp(old.rect.size, next.rect.size, frame)! * swell;
-          glyphs.add(
-            _glyph(
-              frame < .5 ? old : next,
-              Rect.fromCenter(
-                center: Offset.lerp(
-                  _project(old.rect, from.rect, target).center,
-                  _project(next.rect, to.rect, target).center,
-                  frame,
-                )!,
-                width: size.width,
-                height: size.height,
-              ).shift(-origin),
-              opacity: 1,
-            ),
-          );
+          final rect = Rect.fromCenter(
+            center: Offset.lerp(
+              _project(old.rect, from.rect, target).center,
+              _project(next.rect, to.rect, target).center,
+              frame,
+            )!,
+            width: size.width,
+            height: size.height,
+          ).shift(-origin);
+          if (widget.slot != PrismToolbarFlightSlot.bottom) {
+            glyphs.add(_glyph(frame < .5 ? old : next, rect, opacity: 1));
+          } else {
+            const same = NativeMotion.barSameGlyphScale;
+            glyphs
+              ..add(
+                _glyph(
+                  old,
+                  _centered(
+                    rect,
+                    rect.center,
+                    reduced
+                        ? 1
+                        : 1 - (1 - same) * spring(NativeMotion.barSameOutSize),
+                  ),
+                  opacity: reduced
+                      ? 1 - glyphOut
+                      : 1 - spring(NativeMotion.barSameOutOpacity),
+                ),
+              )
+              ..add(
+                _glyph(
+                  next,
+                  _centered(
+                    rect,
+                    rect.center,
+                    reduced
+                        ? 1
+                        : same +
+                              (1 - same) * spring(NativeMotion.barSameInSize),
+                  ),
+                  opacity: reduced
+                      ? glyphIn
+                      : spring(NativeMotion.barSameInOpacity),
+                ),
+              );
+          }
           continue;
         }
         if (old != null) {

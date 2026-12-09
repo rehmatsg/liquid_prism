@@ -1221,6 +1221,21 @@ class _PrismScaffoldState extends State<PrismScaffold>
         animateActions &&
         widget.leading == null &&
         ScaffoldToolbars.canFlyToolbar(leadingContent);
+    final bottomFlies =
+        routeToolbarMotion &&
+        ScaffoldToolbars.canFlyToolbar([
+          ...bottomLeading,
+          ...bottomCenter,
+          ...bottomTrailing,
+        ]) &&
+        ScaffoldToolbars.canFlyBottomBar(widget.bottomBar);
+    final routeBottom = bottomFlies
+        ? prismToolbarRouteFlight(
+            slot: PrismToolbarFlightSlot.bottom,
+            spacing: prismToolbarMergeSpacing,
+            child: bottomBar ?? const SizedBox.shrink(),
+          )
+        : bottomBar;
     final routeLeading =
         routeToolbarMotion &&
             !rail &&
@@ -1788,11 +1803,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
                   ),
                 ),
               ),
-            if (bottomBar case final bottomBar?)
+            if (bottomBar != null)
               LayoutId(
                 id: _Slot.bottomBar,
-                child: PrismGroupMembers(child: bottomBar),
-              ),
+                child: PrismGroupMembers(child: routeBottom!),
+              )
+            else if (routeBottom != null)
+              LayoutId(id: _Slot.bottomFlight, child: routeBottom),
             if (inlineTitle case final title? when !(scrollsAway && swaps))
               LayoutId(
                 id: _Slot.title,
@@ -2242,6 +2259,7 @@ enum _Slot {
   body,
   bottomScrollEdge,
   bottomBar,
+  bottomFlight,
   title,
   largeTitle,
   scrollEdge,
