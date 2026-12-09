@@ -232,6 +232,96 @@ final class TabRolesProbeTests: XCTestCase {
         app.terminate()
     }
 
+    func swipeToMinimize() {
+        drag(from: 650, to: 350, velocity: .default, hold: 0.1)
+    }
+
+    func testMotionMinimizeTap() {
+        launch("motionMinimizeTap")
+        mark("swipe up")
+        swipeToMinimize()
+        sleep(3)
+        shot("minimized")
+        mark("tap minimized")
+        tab(ProcessInfo.processInfo.environment["PROBE_SELECTED"] ?? "Home").tap()
+        sleep(3)
+        shot("restored")
+        mark("swipe up 2")
+        swipeToMinimize()
+        sleep(3)
+        mark("hold minimized")
+        tab(ProcessInfo.processInfo.environment["PROBE_SELECTED"] ?? "Home").press(forDuration: 0.8)
+        mark("released")
+        sleep(3)
+        shot("restored-hold")
+        app.terminate()
+    }
+
+    func testMotionMinimizeSlow() {
+        launch("motionMinimizeSlow")
+        mark("slow drag")
+        drag(from: 700, to: 300, velocity: 60, hold: 1.5)
+        sleep(3)
+        shot("minimized")
+        mark("tap minimized")
+        tab(ProcessInfo.processInfo.environment["PROBE_SELECTED"] ?? "Home").tap()
+        sleep(3)
+        shot("restored")
+        app.terminate()
+    }
+
+    func testMotionMinimizeTop() {
+        launch("motionMinimizeTop")
+        mark("swipe up")
+        swipeToMinimize()
+        sleep(3)
+        mark("flick down 1")
+        drag(from: 350, to: 650, velocity: .fast, hold: 0)
+        sleep(3)
+        mark("flick down 2")
+        drag(from: 350, to: 650, velocity: .fast, hold: 0)
+        sleep(3)
+        shot("after-flicks")
+        mark("swipe up 2")
+        swipeToMinimize()
+        sleep(3)
+        mark("status bar tap")
+        point(200, 10).tap()
+        sleep(3)
+        shot("after-status-bar")
+        app.terminate()
+    }
+
+    func testMotionSearch() {
+        launch("motionSearch")
+        for round in 1...(Int(ProcessInfo.processInfo.environment["PROBE_ROUNDS"] ?? "2") ?? 2) {
+            mark("tap search \(round)")
+            tab("Search").tap()
+            sleep(4)
+            shot("open\(round)")
+            mark("tap close \(round)")
+            let close = app.buttons["Close"].firstMatch
+            if close.exists { close.tap() } else { mark("no close button") }
+            sleep(4)
+            shot("closed\(round)")
+        }
+        app.terminate()
+    }
+
+    func testMotionProminent() {
+        launch("motionProminent")
+        for round in 1...2 {
+            mark("tap Add \(round)")
+            tab("Add").tap()
+            sleep(3)
+            mark("tap Library \(round)")
+            tab("Library").tap()
+            sleep(3)
+        }
+        shot("end")
+        app.terminate()
+    }
+
     func testAccessoryMinimize() {
         launch("accessory")
         shot("rest")
