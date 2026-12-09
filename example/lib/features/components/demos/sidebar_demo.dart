@@ -18,7 +18,8 @@ class SidebarDemo extends StatefulWidget {
 class _SidebarDemoState extends State<SidebarDemo> {
   var _tab = 0;
   var _sidebar = true;
-  final _customization = PrismTabCustomizationController();
+  late final _customization = PrismTabCustomizationController()
+    ..addListener(() => setState(() {}));
 
   @override
   void dispose() {
@@ -117,8 +118,8 @@ class _SidebarDemoState extends State<SidebarDemo> {
             'regular width on iOS, the tabs move into a frosted sidebar '
             'with its own toggle. The sidebar groups the last three tabs '
             'under a Collections header; tap it to collapse them. Hiding '
-            'and reordering go through a PrismTabCustomizationController, '
-            'as a person editing the sidebar would.',
+            'and reordering go through a PrismTabCustomizationController: '
+            'tap Edit in the sidebar, or use the switches below.',
           ),
           children: [
             SwitchRow(

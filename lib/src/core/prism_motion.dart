@@ -549,6 +549,29 @@ abstract final class NativeMotion {
     1,
   );
 
+  /// Sidebar edit mode entering: the hint row and the rows below it.
+  static final SpringDescription sidebarEditLayoutIn = _responseRatio(0.235, 1);
+
+  /// Sidebar edit mode leaving: the hint row and the rows below it.
+  static final SpringDescription sidebarEditLayoutOut = _responseRatio(0.22, 1);
+
+  /// Sidebar edit mode entering: row content, visibility circles and handles.
+  static final SpringDescription sidebarEditAccessoriesIn = _responseRatio(
+    0.255,
+    0.88,
+  );
+
+  /// Sidebar edit mode leaving: row content, visibility circles and handles.
+  static final SpringDescription sidebarEditAccessoriesOut = _responseRatio(
+    0.24,
+    0.9,
+  );
+
+  /// Lag of the sidebar edit accessories behind the layout springs.
+  static const Duration sidebarEditAccessoriesDelay = Duration(
+    milliseconds: 35,
+  );
+
   static SpringDescription _responseRatio(double response, double ratio) =>
       SpringDescription.withDampingRatio(
         mass: 1,
