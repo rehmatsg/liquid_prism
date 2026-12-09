@@ -209,3 +209,13 @@ native value it has to re-measure in the spec.
   parameters are not measured; phases 1 and 2 start from the sampled frames.
 - Whether the iPad top tab bar shows roles differently is not captured and is
   out of scope until Prism has that bar.
+- Search activation on the open iPhone Duo in landscape: a code-driven
+  selection of the native search tab showed no bottom field and kept the field
+  in the navigation bar. That was not a tap and is unverified; Prism uses the
+  folded rail behaviour (field in the circle's row, close button in the rail's
+  column) in every rail posture until a tap is captured.
+- Search activation's resting row: native's bar-row field frames are only
+  captured mid-transition on the iPhone and from code on the open Duo (field
+  229, 875, 406 x 48, close hidden). Prism keeps the field 12 points after the
+  collapsed tab with the close button in the minimized trailing circle's
+  place, and always shows the close button.

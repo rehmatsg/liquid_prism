@@ -37,11 +37,19 @@ abstract final class ScaffoldToolbars {
     List<PrismToolbarContent> Function(Set<PrismToolbarItem> fold) folding, {
     required Widget? tabs,
     required double railGap,
+    bool searchCircle = false,
   }) {
     List<PrismToolbarContent> rail(Set<PrismToolbarItem> fold) =>
         prismToolbarSplitByAxis(folding(fold)).vertical;
     final unfolded = rail(const {});
-    if (_fitsRail(context, height, unfolded, tabs: tabs, railGap: railGap)) {
+    if (_fitsRail(
+      context,
+      height,
+      unfolded,
+      tabs: tabs,
+      railGap: railGap,
+      searchCircle: searchCircle,
+    )) {
       return unfolded;
     }
     final fold = Set<PrismToolbarItem>.identity();
@@ -49,7 +57,14 @@ abstract final class ScaffoldToolbars {
     for (final item in prismToolbarFoldOrder(unfolded)) {
       fold.add(item);
       folded = rail(fold);
-      if (_fitsRail(context, height, folded, tabs: tabs, railGap: railGap)) {
+      if (_fitsRail(
+        context,
+        height,
+        folded,
+        tabs: tabs,
+        railGap: railGap,
+        searchCircle: searchCircle,
+      )) {
         return folded;
       }
     }
@@ -64,16 +79,18 @@ abstract final class ScaffoldToolbars {
     List<PrismToolbarContent> content, {
     required Widget? tabs,
     required double railGap,
+    required bool searchCircle,
   }) {
     final tabsLength = switch (tabs) {
-      PrismTabBar(:final tabs) => _railTabsLength(tabs),
+      PrismTabBar(:final tabs) => _railTabsLength(tabs, searchCircle),
       _ => 0.0,
     };
     return railLength(context, content) + railGap + tabsLength <= height;
   }
 
-  static double _railTabsLength(List<PrismTab> tabs) {
-    final rail = tabs.where((tab) => tab.role != PrismTabRole.prominent).length;
+  static double _railTabsLength(List<PrismTab> tabs, bool searchCircle) {
+    final prominent = tabs.any((tab) => tab.role == PrismTabRole.prominent);
+    final rail = tabs.length - (prominent || searchCircle ? 1 : 0);
     final circle = rail < tabs.length
         ? TabBarMetrics.railProminentGap + 48
         : 0.0;

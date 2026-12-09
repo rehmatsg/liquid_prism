@@ -1,0 +1,93 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/controls/prism_search_style.dart';
+
+/// Search field a scaffold shows when its search tab is selected.
+@immutable
+final class PrismTabBarSearch with Diagnosticable {
+  /// Creates the field configuration; null resources are owned by the field.
+  const new({
+    this.controller,
+    this.focusNode,
+    this.placeholder,
+    this.onChanged,
+    this.onSubmitted,
+    this.style,
+  });
+
+  /// Borrowed editor controller; a `PrismSearchController` adds tokens.
+  final TextEditingController? controller;
+
+  /// Borrowed focus node, focused when search opens.
+  final FocusNode? focusNode;
+
+  /// Placeholder while empty; null uses `PrismLocalizations`.
+  final String? placeholder;
+
+  /// Called when the user edits text.
+  final ValueChanged<String>? onChanged;
+
+  /// Called when the user submits text.
+  final ValueChanged<String>? onSubmitted;
+
+  /// Visual overrides merged over the search theme.
+  final PrismSearchStyle? style;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<TextEditingController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(StringProperty('placeholder', placeholder, defaultValue: null))
+      ..add(
+        ObjectFlagProperty<ValueChanged<String>>.has('onChanged', onChanged),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<String>>.has(
+          'onSubmitted',
+          onSubmitted,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismSearchStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PrismTabBarSearch &&
+          other.controller == controller &&
+          other.focusNode == focusNode &&
+          other.placeholder == placeholder &&
+          other.onChanged == onChanged &&
+          other.onSubmitted == onSubmitted &&
+          other.style == style;
+
+  @override
+  int get hashCode => Object.hash(
+    controller,
+    focusNode,
+    placeholder,
+    onChanged,
+    onSubmitted,
+    style,
+  );
+}

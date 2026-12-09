@@ -9,6 +9,7 @@ import 'package:liquid_prism_example/features/settings/settings_tab.dart';
 import 'package:liquid_prism_example/features/studio/studio_tab.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/page_layout.dart';
+import 'package:liquid_prism_example/shared/search.dart';
 
 /// The app's top-level destinations.
 enum AppTab {
@@ -30,7 +31,10 @@ enum AppTab {
   studio('Studio', CupertinoIcons.drop, CupertinoIcons.drop_fill),
 
   /// Preferences.
-  settings('Settings', CupertinoIcons.gear_alt, CupertinoIcons.gear_alt_fill);
+  settings('Settings', CupertinoIcons.gear_alt, CupertinoIcons.gear_alt_fill),
+
+  /// Search across conversations, opened from the tab bar.
+  search('Search', CupertinoIcons.search, CupertinoIcons.search);
 
   new(this.label, this.icon, this.selectedIcon);
 
@@ -55,9 +59,6 @@ class Shell extends StatefulWidget {
   /// The key of the tab bar, for tests and drivers.
   static const ValueKey<String> tabBarKey = ValueKey('app-tabs');
 
-  /// The tab bar index of the prominent Compose tab, after every [AppTab].
-  static final int composeIndex = AppTab.values.length;
-
   @override
   State<Shell> createState() => _ShellState();
 }
@@ -67,20 +68,18 @@ class _ShellState extends State<Shell> {
   final Map<AppTab, ScrollController> _scroll = {
     for (final tab in AppTab.values) tab: ScrollController(),
   };
+  final _query = TextEditingController();
 
   @override
   void dispose() {
     for (final controller in _scroll.values) {
       controller.dispose();
     }
+    _query.dispose();
     super.dispose();
   }
 
   void _select(int index) {
-    if (index == Shell.composeIndex) {
-      openConversation(context, AppScope.of(context).chats.newAssistantChat());
-      return;
-    }
     final tab = AppTab.values[index];
     FocusManager.instance.primaryFocus?.unfocus();
     final controller = _scroll[tab]!;
@@ -99,13 +98,14 @@ class _ShellState extends State<Shell> {
     setState(() => _tab = tab);
   }
 
-  TabPage _page(BuildContext context) {
+  TabPage _page(BuildContext context, {required bool barSearch}) {
     final controller = _scroll[_tab]!;
     return switch (_tab) {
       AppTab.chats => chatsTab(context, controller),
       AppTab.components => catalogueTab(context, controller),
       AppTab.studio => studioTab(context),
       AppTab.settings => settingsTab(context, controller),
+      AppTab.search => searchTab(controller, _query, showsField: !barSearch),
     };
   }
 
@@ -121,7 +121,8 @@ class _ShellState extends State<Shell> {
         scope.studio.choices,
       ]),
       builder: (context, _) {
-        final page = _page(context);
+        final barSearch = !scope.settings.sidebar;
+        final page = _page(context, barSearch: barSearch);
         final studio = _tab == AppTab.studio;
         final layout = PageLayout.of(context, MediaQuery.sizeOf(context));
         return PrismScaffold(
@@ -158,6 +159,13 @@ class _ShellState extends State<Shell> {
           tabBarMinimizeBehavior: studio
               ? PrismTabBarMinimizeBehavior.never
               : PrismTabBarMinimizeBehavior.onScrollDown,
+          tabBarSearch: barSearch
+              ? PrismTabBarSearch(
+                  controller: _query,
+                  placeholder: 'Names and messages',
+                  style: showcaseSearchStyle,
+                )
+              : null,
           tabBar: PrismTabBar(
             key: Shell.tabBarKey,
             selectedIndex: _tab.index,
@@ -171,12 +179,8 @@ class _ShellState extends State<Shell> {
                   badge: tab == AppTab.chats && scope.chats.unread.value > 0
                       ? PrismBadge.count(scope.chats.unread.value)
                       : null,
+                  role: tab == AppTab.search ? PrismTabRole.search : null,
                 ),
-              const PrismTab(
-                label: 'Compose',
-                icon: Icon(CupertinoIcons.square_pencil),
-                role: PrismTabRole.prominent,
-              ),
             ],
           ),
           body: KeyedSubtree(key: ValueKey(_tab), child: page.body),

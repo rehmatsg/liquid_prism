@@ -79,6 +79,7 @@ class PrismChrome extends InheritedWidget {
     this.systemTabRail = false,
     this.tabBarMinimized = false,
     this.onTabBarExpand,
+    this.tabBarSearch,
   });
 
   const new window({super.key, required super.child})
@@ -87,7 +88,8 @@ class PrismChrome extends InheritedWidget {
       axis = null,
       systemTabRail = false,
       tabBarMinimized = false,
-      onTabBarExpand = null;
+      onTabBarExpand = null,
+      tabBarSearch = null;
 
   final PrismChromePlacement? placement;
 
@@ -97,6 +99,7 @@ class PrismChrome extends InheritedWidget {
   final bool systemTabRail;
   final bool tabBarMinimized;
   final VoidCallback? onTabBarExpand;
+  final TabBarSearchChrome? tabBarSearch;
 
   static PrismChrome? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<PrismChrome>();
@@ -111,5 +114,33 @@ class PrismChrome extends InheritedWidget {
       axis != oldWidget.axis ||
       systemTabRail != oldWidget.systemTabRail ||
       tabBarMinimized != oldWidget.tabBarMinimized ||
-      onTabBarExpand != oldWidget.onTabBarExpand;
+      onTabBarExpand != oldWidget.onTabBarExpand ||
+      tabBarSearch != oldWidget.tabBarSearch;
+}
+
+@internal
+@immutable
+final class TabBarSearchChrome {
+  const new({
+    required this.search,
+    required this.active,
+    required this.previous,
+    required this.onClose,
+  });
+
+  final int search;
+  final bool active;
+  final int previous;
+  final VoidCallback onClose;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TabBarSearchChrome &&
+      other.search == search &&
+      other.active == active &&
+      other.previous == previous &&
+      other.onClose == onClose;
+
+  @override
+  int get hashCode => Object.hash(search, active, previous, onClose);
 }

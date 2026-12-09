@@ -17,6 +17,11 @@ abstract final class TabBarMetrics {
   static const double minimizedExtent = 48;
   static const double minimizedEntryExtent = 46;
   static const double minimizeContraction = .7;
+  static const double searchTabGap = 12;
+  static const double searchFieldGap = 8;
+  static const double searchKeyboardGap = 8;
+  static const double searchMargin = 8;
+  static const double searchMaxWidth = 548.58;
 
   static ({
     EdgeInsets padding,

@@ -50,6 +50,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.style,
     required this.viewPadding,
     required this.keyboard,
+    required this.searchKeyboard,
+    required this.searchRise,
     required this.textDirection,
     required this.iOS,
     required this.topBar,
@@ -86,6 +88,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
            overscroll,
            minimization,
            revealed,
+           searchRise,
          ]),
        );
 
@@ -102,6 +105,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   final bool slidesOff;
   final PrismScaffoldStyle style;
   final double keyboard;
+  final double searchKeyboard;
+  final Animation<double> searchRise;
   final double actionsTop;
   final double railBottom;
   final bool sheet;
@@ -499,6 +504,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     }
 
     var railFloor = railBottom;
+    Rect? tabBarRect;
     if (hasChild(_Slot.tabBar) &&
         !sideDock &&
         tabDock != PrismTabBarPlacement.top) {
@@ -509,10 +515,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
             Size(size.width, math.max<double>(0, railBottom - naturalTop)),
           ),
         );
-        positionChild(
-          _Slot.tabBar,
-          Offset(railX(bar.width), railBottom - bar.height),
-        );
+        final origin = Offset(railX(bar.width), railBottom - bar.height);
+        positionChild(_Slot.tabBar, origin);
+        tabBarRect = origin & bar;
         if (!bar.isEmpty) railFloor = railBottom - bar.height - _railGap;
       } else {
         final margin =
@@ -536,17 +541,48 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
             ),
           ),
         );
-        positionChild(
-          _Slot.tabBar,
-          Offset(
-            contentLeft +
-                margin.left +
-                (width - bar.width) * (dockAlignment.x + 1) / 2,
-            size.height - margin.bottom - bar.height,
-          ),
+        final origin = Offset(
+          contentLeft +
+              margin.left +
+              (width - bar.width) * (dockAlignment.x + 1) / 2,
+          size.height - margin.bottom - bar.height,
         );
+        positionChild(_Slot.tabBar, origin);
+        tabBarRect = origin & bar;
         covered = covered.copyWith(bottom: margin.vertical + bar.height + 3);
       }
+    }
+
+    if (hasChild(_Slot.tabBarSearch)) {
+      final (:left, :right, :centre) = _searchRow(
+        size,
+        tabBarRect,
+        contentLeft: contentLeft,
+        contentRight: contentRight,
+        rtl: rtl,
+      );
+      final width = math.max<double>(0, right - left);
+      final field = layoutChild(
+        _Slot.tabBarSearch,
+        BoxConstraints(
+          minWidth: width,
+          maxWidth: width,
+          maxHeight: size.height,
+        ),
+      );
+      positionChild(
+        _Slot.tabBarSearch,
+        Offset(
+          left,
+          math.min(
+            centre - field.height / 2,
+            size.height -
+                searchKeyboard -
+                TabBarMetrics.searchKeyboardGap -
+                field.height,
+          ),
+        ),
+      );
     }
 
     if (hasChild(_Slot.railBottom)) {
@@ -629,6 +665,52 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     positionChild(_Slot.body, Offset.zero);
   }
 
+  ({double left, double right, double centre}) _searchRow(
+    Size size,
+    Rect? bar, {
+    required double contentLeft,
+    required double contentRight,
+    required bool rtl,
+  }) {
+    const extent = TabBarMetrics.minimizedExtent;
+    if (bar == null) {
+      return (left: contentLeft, right: contentRight, centre: size.height);
+    }
+    if (placement.isRail && tabDock == null) {
+      final centre = bar.bottom - extent / 2;
+      if (placement == PrismChromePlacement.rightRail) {
+        final margin = size.width - bar.right;
+        return (
+          left: viewPadding.left + margin,
+          right: bar.right,
+          centre: centre,
+        );
+      }
+      return (
+        left: bar.left,
+        right: size.width - viewPadding.right - bar.left,
+        centre: centre,
+      );
+    }
+    final inset = (bar.height - extent) / 2;
+    final lead = inset + extent + TabBarMetrics.searchTabGap;
+    final room = contentRight - contentLeft;
+    final width = math.max<double>(
+      0,
+      math.min(
+        room - 2 * TabBarMetrics.searchMargin,
+        TabBarMetrics.searchMaxWidth,
+      ),
+    );
+    final risen = contentLeft + (room - width) / 2;
+    final t = searchRise.value.clamp(0.0, 1.0);
+    return (
+      left: lerpDouble(bar.left + (rtl ? inset : lead), risen, t)!,
+      right: lerpDouble(bar.right - (rtl ? lead : inset), risen + width, t)!,
+      centre: bar.center.dy,
+    );
+  }
+
   @override
   bool shouldRelayout(_ChromeLayout old) =>
       placement != old.placement ||
@@ -644,6 +726,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       style != old.style ||
       viewPadding != old.viewPadding ||
       keyboard != old.keyboard ||
+      searchKeyboard != old.searchKeyboard ||
+      searchRise != old.searchRise ||
       textDirection != old.textDirection ||
       iOS != old.iOS ||
       topBar != old.topBar ||

@@ -511,6 +511,8 @@ abstract final class NativeMotion {
   static const double prominentPop = 1.25;
   static const Duration prominentPillOut = Duration(milliseconds: 230);
   static const Duration prominentPillIn = Duration(milliseconds: 150);
+  static final SpringDescription searchRise =
+      SpringDescription.withDurationAndBounce();
   static const double buttonGlowOpacity = 0.945;
   static final SpringDescription buttonGlowIn =
       SpringDescription.withDurationAndBounce(
