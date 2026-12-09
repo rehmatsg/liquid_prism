@@ -202,6 +202,8 @@ on a fullscreen dialog). `automaticallyImplyLeading: false` removes it.
   other than `PrismBackButton` slides with its page.
 - Bar capsules that change content across a push bulge and swap glyphs at
   0.2 scale on measured springs; under Reduce Motion they cross-fade in place.
+- During a back swipe the outgoing bar items hold still; capsules shared with
+  the page below follow about half the swipe, and the morph runs on release.
 
 ## Tab bar, sidebar and docks
 

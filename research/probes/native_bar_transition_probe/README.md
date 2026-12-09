@@ -82,7 +82,8 @@ interactive back swipe, and fits the motion after release.
 
 ```sh
 python3 research/probes/native_bar_transition_probe/fit_flight.py \
-  artifacts/native_bar_transition_probe/part1 [--tables out.dart]
+  artifacts/native_bar_transition_probe/part1 [--reduced-grow <dir>] \
+  [--phone <swap-manual.jsonl>] [--tables out.dart]
 ```
 
 `fit_flight.py` reproduces the fits Prism's toolbar flight uses (the table
@@ -91,8 +92,11 @@ python3 research/probes/native_bar_transition_probe/fit_flight.py \
 tracks of the part 1 runs, timed from the page card's first movement.
 `--tables` writes the native reference tables that
 `test/navigation/toolbar_flight_motion_test.dart` compares against; paste them
-over the tables there after a new capture. Track ids such as `v27` belong to
-those particular runs.
+over the tables there after a new capture. It also fits the share of an
+interactive swipe that a persisting capsule and its glyph follow (from the
+`grow` swipe runs); `--reduced-grow` adds the Reduce Motion `grow` capture and
+`--phone` prints the trailing capsule against the page card during the swipes
+of a hand capture. Track ids such as `v27` belong to those particular runs.
 
 The presentation layer is occasionally missing for one frame; such frames show
 a view at a parent-relative position (for example x 19.7 for a glyph that sits

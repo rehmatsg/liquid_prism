@@ -624,6 +624,12 @@ abstract final class NativeMotion {
   /// Size and opacity of a bar capsule dematerializing during a route flight.
   static const barCapsuleOut = NativeTimedSpring(.375, .78);
 
+  /// Share of a back swipe's progress a persisting bar capsule follows.
+  static const double barSwipeTracking = .48;
+
+  /// Seconds from a back swipe's release that the bar item morph is delayed.
+  static const double barSwipeRelease = .07;
+
   /// Capsule frame moving between two pages' bar items under Reduce Motion.
   static const barReducedFrame = NativeTimedSpring(.375, .78, delay: .025);
 

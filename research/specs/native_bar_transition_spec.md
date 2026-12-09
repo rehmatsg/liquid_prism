@@ -204,6 +204,57 @@ pt) the bell moved 1 pt during the drag.
 Frame strips: `frames/swap-held-swipe-3fps.png` (hold, items fixed, titles
 clipped by the card) and `frames/swap-swipe-release-15fps.png`.
 
+### By hand on a phone
+
+Captured on 2026-12-09 for issue 301 by the owner's finger, on a physical
+iPhone Duo held open in portrait (669 × 951 pt, iOS 27.2.1, classic bar
+layout), with the probe's `swap` scene (`--scene swap`, run name `manual`).
+Per-frame samples, in the format `analyze.py` reads:
+`artifacts/native_bar_transition_probe/phone-hand/swap-open-portrait/swap-manual.jsonl`.
+
+- Two long holds: the page card at about x 300 for about 5 s (finger at 355
+  to 371), and at about x 190 for about 3 s (finger at 214 to 225). For the
+  whole drag and both holds page B's bar items kept their frames and opacity:
+  back capsule 20, 48 × 48 at opacity 1; trailing capsule x 418.7, 106.3 × 48
+  at opacity 1; glyphs `chevron.backward`, `star` (x 429.7, 28.3 wide) and
+  `bell` (x 488, 26 wide) at opacity 1.
+- The only change during the drag was the trailing capsule's width,
+  106.3 → 106.7 (and x 418.7 → 418.3) as the card passed x 223 (p 0.333);
+  page A's capsule is 107.3 wide. On the phone's 1/3 pt grid that step means
+  the capsule had covered about half of the width change at that progress,
+  and the second hold (p up to about 0.28) stayed below the next step. Both
+  agree with the simulator's 0.48 p below.
+- Both long swipes completed after release (the path count went to 0 at
+  touch-up; released at finger x 371 and 225 with forward motion). A short
+  quick swipe (finger 7 → 86 in 0.4 s) cancelled with no change to the bar.
+- The glyph swap and the back button's dematerialize ran only after touch-up.
+  In the second completed swipe the new capsule and glyph views appear 0.04 s
+  after touch-up and every morph (trailing capsule, back capsule, chevron fade,
+  bell, heart) starts 0.086 s after touch-up, together. The scripted runs had
+  the chevron fading from touch-up and the capsules 0.06 to 0.08 s later.
+
+Apple Music on the same phone, held swipes from Playlists back to Library,
+seen in screenshots taken about every 2 s
+(`artifacts/native_bar_transition_probe/phone-hand/apple-notes-open-portrait/`;
+the folder says notes, the app is Music), not per-frame samples: at rest
+Playlists has a back button, a "+, list" capsule and a separate "…" circle
+8 pt apart, and Library has one two-item capsule. During the held swipe the
+back button and every Playlists glyph stay at full opacity and in place,
+while the "…" circle shifts toward the "+, list" capsule and the two glass
+shapes merge into one connected shape with a neck, further the further the
+page is dragged. After release the shapes become Library's single capsule
+and the glyphs swap.
+
+So the scripted result holds by hand: glyphs, labels and materialization
+wait for the release, and only the geometry of glass that persists tracks
+the gesture, part of the way, including neighbours merging.
+
+Fits from the `grow` swipe runs (`fit_flight.py`, 85 samples): the persisting
+capsule's width follows 0.480 p (rms 0.0055), and its kept glyph travels
+0.253 p of its distance (rms 0.0029), which is the capsule centre's share:
+every glyph of the outgoing page rides with its capsule's centre at its own
+size, the leaving heart included.
+
 ## Presented cover and sheet
 
 | Scene | Observation |
@@ -257,9 +308,10 @@ and `bottomSwap` push and pop (within one frame). Only colours differ.
   exists.
 - Bottom bars follow the same rules except that an identical bottom item
   still cross-fades its glyph at 0.7 scale.
-- During an interactive swipe only width changes of a persisting capsule
-  track the finger (about half the gesture progress); glyph fades and
-  materialization wait for the release.
+- During an interactive swipe only the geometry of a persisting capsule
+  tracks the finger (0.48 of the gesture progress, confirmed by hand on a
+  phone), its glyphs riding with its centre; glyph fades and materialization
+  wait for the release.
 - Titles never fade; they move with their page (incoming on the card,
   outgoing with the 30 % parallax) and are clipped by the card edge.
 - Presented covers and sheets slide over the bars, which stay unchanged.
@@ -272,7 +324,9 @@ and `bottomSwap` push and pop (within one frame). Only colours differ.
 - Large-title motion itself (only the bar items were checked with `--large`).
 - Interactive swipes with a non-zero release velocity (flicks); all swipes here
   were held still before release.
-- A real device, ProMotion rates, and iOS versions other than 27.0.
+- A real device for tapped pushes and pops (the interactive swipe was
+  recorded by hand on a phone, above), ProMotion rates, and iOS versions
+  other than 27.0 and 27.2.1.
 - Toolbar items under a `TabView`, and search fields in bars.
 - Sheet and cover dismissal by gesture.
 - Increase Contrast and Reduce Transparency.

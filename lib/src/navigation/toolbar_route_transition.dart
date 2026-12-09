@@ -64,18 +64,29 @@ Widget prismToolbarRouteFlight({
       from: _captureToolbar(from),
       to: _captureToolbar(to),
       progress: pushing ? animation : ReverseAnimation(animation),
+      controller: _controllerOf(route.animation),
+      gesture: route.navigator!.userGestureInProgressNotifier,
       interactive: route.navigator!.userGestureInProgress,
       reduced: prismReducedMotionOf(to),
+      destination: ModalRoute.of(to),
       spacing: spacing,
       theme: PrismTheme.of(to),
     );
   },
-  child: child,
+  child: _FlightCover(slot: slot, child: child),
 );
+
+AnimationController? _controllerOf(Animation<double>? animation) =>
+    switch (animation) {
+      final AnimationController controller => controller,
+      ProxyAnimation(:final parent) => _controllerOf(parent),
+      CurvedAnimation(:final parent) => _controllerOf(parent),
+      _ => null,
+    };
 
 typedef _Glyph = ({Key key, Rect rect, Object? symbol, Widget child});
 typedef _Capsule = ({Rect rect, RawPrismSurface surface, List<_Glyph> glyphs});
-typedef _Toolbar = ({Offset origin, List<_Capsule> capsules});
+typedef _Toolbar = ({Offset origin, Size size, List<_Capsule> capsules});
 typedef _Pair<T> = ({T? from, T? to});
 
 _Toolbar _captureToolbar(BuildContext context) {
@@ -150,7 +161,8 @@ _Toolbar _captureToolbar(BuildContext context) {
 
   final element = (context as Element)
     ..visitChildren((child) => visit(child, null, null));
-  return (origin: frame(element)?.topLeft ?? Offset.zero, capsules: capsules);
+  final bounds = frame(element) ?? Rect.zero;
+  return (origin: bounds.topLeft, size: bounds.size, capsules: capsules);
 }
 
 List<_Pair<T>> _pair<T>(
@@ -231,6 +243,7 @@ final _splitScale = SpringSimulation(
 final _rejoin = SpringSimulation(NativeGlassTransition.matchedExit, 0, 1, 0);
 
 const _settleSpan = .1;
+const _tail = .9;
 const _return = NativeTimedSpring(.375, .78);
 
 class _ToolbarFlight extends StatefulWidget {
@@ -239,8 +252,11 @@ class _ToolbarFlight extends StatefulWidget {
     required this.from,
     required this.to,
     required this.progress,
+    required this.controller,
+    required this.gesture,
     required this.interactive,
     required this.reduced,
+    required this.destination,
     required this.spacing,
     required this.theme,
   });
@@ -249,8 +265,11 @@ class _ToolbarFlight extends StatefulWidget {
   final _Toolbar from;
   final _Toolbar to;
   final Animation<double> progress;
+  final AnimationController? controller;
+  final ValueListenable<bool> gesture;
   final bool interactive;
   final bool reduced;
+  final ModalRoute<Object?>? destination;
   final double spacing;
   final PrismThemeData theme;
 
@@ -258,35 +277,25 @@ class _ToolbarFlight extends StatefulWidget {
   State<_ToolbarFlight> createState() => _ToolbarFlightState();
 }
 
-class _ToolbarFlightState extends State<_ToolbarFlight> {
+class _FlightPlan {
+  new(this.flight) {
+    _plan();
+  }
+
+  final _ToolbarFlight flight;
   late List<_Pair<_Capsule>> _pairs;
   late List<int> _anchors;
   late Set<int> _pulsing;
   late List<Size> _swell;
   Duration? _start;
   double? _reversedAt;
-
-  @override
-  void initState() {
-    super.initState();
-    _plan();
-  }
-
-  @override
-  void didUpdateWidget(_ToolbarFlight oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.from, widget.from) ||
-        !identical(oldWidget.to, widget.to)) {
-      _plan();
-      _start = null;
-      _reversedAt = null;
-    }
-  }
+  ({double at, double frame})? _release;
+  bool _cancelled = false;
 
   void _plan() {
     _pairs = _pair(
-      widget.from.capsules,
-      widget.to.capsules,
+      flight.from.capsules,
+      flight.to.capsules,
       (a, b) =>
           _sameGlass(a, b) &&
           a.glyphs.any((old) => b.glyphs.any((next) => old.key == next.key)),
@@ -294,14 +303,14 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
     );
     _anchors = [
       for (final (:from, :to) in _pairs)
-        if ((from != null && to != null) || widget.reduced)
+        if ((from != null && to != null) || flight.reduced)
           -1
         else
           _nearestAnchor((from ?? to)!, _pairs, appearing: from == null),
     ];
     _pulsing = _anchors.where((index) => index >= 0).toSet();
     final rects = [
-      for (final capsule in [...widget.from.capsules, ...widget.to.capsules])
+      for (final capsule in [...flight.from.capsules, ...flight.to.capsules])
         capsule.rect,
     ];
     _swell = [
@@ -332,6 +341,8 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
     }
     return Size(width, height);
   }
+
+  double clock() => _seconds();
 
   double _seconds() {
     final now = SchedulerBinding.instance.currentFrameTimeStamp;
@@ -391,19 +402,67 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
         pair.from!.symbol == pair.to!.symbol,
   );
 
-  List<Widget> _timed(double fraction, Offset origin) {
-    final seconds = _seconds();
-    if (_reversedAt == null &&
-        widget.progress.status == AnimationStatus.reverse) {
+  static Offset _place(Offset offset, Rect box, Rect target) =>
+      target.center +
+      Offset(
+        offset.dx * target.width / box.width,
+        offset.dy * target.height / box.height,
+      );
+
+  double _tracked(double fraction) =>
+      flight.reduced ? 0 : NativeMotion.barSwipeTracking * fraction;
+
+  void follow(double fraction) {
+    if (!flight.interactive || _release != null || _cancelled) return;
+    final released = flight.controller?.isAnimating ?? !flight.gesture.value;
+    if (!released) return;
+    if (flight.progress.status == AnimationStatus.forward) {
+      _release = (at: _seconds(), frame: _tracked(fraction));
+    } else {
+      _cancelled = true;
+    }
+  }
+
+  bool get handsOff =>
+      !_cancelled &&
+      _reversedAt == null &&
+      (!flight.interactive || _release != null);
+
+  bool settledAt(double clock) => _morph(clock) >= _tail;
+
+  double _morph(double clock) {
+    final release = _release;
+    return release == null
+        ? clock
+        : math.max<double>(
+            0,
+            clock - release.at - NativeMotion.barSwipeRelease,
+          );
+  }
+
+  List<Widget> frame(double fraction, Offset origin, {bool tail = false}) {
+    final clock = _seconds();
+    final release = _release;
+    final dragging = flight.interactive && release == null;
+    final seconds = release == null
+        ? clock
+        : math.max<double>(
+            0,
+            clock - release.at - NativeMotion.barSwipeRelease,
+          );
+    if (!dragging &&
+        !tail &&
+        _reversedAt == null &&
+        flight.progress.status == AnimationStatus.reverse) {
       _reversedAt = seconds;
     }
     final reversed = _reversedAt;
-    final remaining = reversed == null ? 1 - fraction : fraction;
-    final weight = Curves.easeInOut.transform(
-      (remaining / _settleSpan).clamp(0.0, 1.0),
-    );
-    final reduced = widget.reduced;
+    final weight = reversed == null
+        ? 1.0
+        : Curves.easeInOut.transform((fraction / _settleSpan).clamp(0.0, 1.0));
+    final reduced = flight.reduced;
     double run(double Function(double seconds) curve) {
+      if (dragging) return 0;
       final value = reversed == null || seconds <= reversed
           ? curve(seconds)
           : curve(reversed) * (1 - _return.progress(seconds - reversed));
@@ -414,16 +473,20 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
     double spring(NativeTimedSpring curve) => run(curve.progress);
     double matched(SpringSimulation curve) =>
         run((seconds) => curve.x(math.max(0, seconds - .035)));
-    final frame = spring(
+    final travelled = spring(
       reduced ? NativeMotion.barReducedFrame : NativeMotion.barItemFrame,
     );
-    final bulgeHeight = reduced
+    final start = release?.frame ?? 0;
+    final frame = dragging
+        ? _tracked(fraction)
+        : start + (1 - start) * travelled;
+    final bulgeHeight = reduced || dragging
         ? 0.0
         : NativeMotion.barItemBulgeHeight.at(seconds) * weight;
-    final bulgeWidth = reduced
+    final bulgeWidth = reduced || dragging
         ? 0.0
         : NativeMotion.barItemBulgeWidth.at(seconds) * weight;
-    final pulse = reduced
+    final pulse = reduced || dragging
         ? 0.0
         : prismNeighbourPulse(seconds, NativeGlassTransition.pulse) * weight;
     final glyphIn = reduced
@@ -478,11 +541,20 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
         content = 1;
       } else if (anchorIndex >= 0) {
         final anchor = boxes[anchorIndex].center;
-        final travel = appearing ? matched(_splitTravel) : 1 - matched(_rejoin);
-        final size = appearing ? matched(_splitScale) : travel;
+        final rejoin = 1 - matched(_rejoin);
+        final travel = appearing ? matched(_splitTravel) : (1 - start) * rejoin;
+        final size = appearing
+            ? matched(_splitScale)
+            : dragging
+            ? 1.0
+            : rejoin;
         target = _centered(
           box,
-          Offset.lerp(anchor, box.center, travel)!,
+          Offset.lerp(
+            anchor,
+            box.center,
+            dragging && !appearing ? 1 - frame : travel,
+          )!,
           NativeGlassTransition.matchedScale +
               (1 - NativeGlassTransition.matchedScale) * size,
         );
@@ -518,18 +590,23 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
             target.width / box.width,
             target.height / box.height,
           );
-          final size = Size.lerp(old.rect.size, next.rect.size, frame)! * swell;
+          final size =
+              Size.lerp(old.rect.size, next.rect.size, travelled)! * swell;
           final rect = Rect.fromCenter(
-            center: Offset.lerp(
-              _project(old.rect, from.rect, target).center,
-              _project(next.rect, to.rect, target).center,
-              frame,
-            )!,
+            center: _place(
+              Offset.lerp(
+                old.rect.center - from.rect.center,
+                next.rect.center - to.rect.center,
+                travelled,
+              )!,
+              box,
+              target,
+            ),
             width: size.width,
             height: size.height,
           ).shift(-origin);
-          if (widget.slot != PrismToolbarFlightSlot.bottom) {
-            glyphs.add(_glyph(frame < .5 ? old : next, rect, opacity: 1));
+          if (flight.slot != PrismToolbarFlightSlot.bottom) {
+            glyphs.add(_glyph(travelled < .5 ? old : next, rect, opacity: 1));
           } else {
             const same = NativeMotion.barSameGlyphScale;
             glyphs
@@ -569,11 +646,16 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
         }
         if (old != null) {
           final rect = _project(old.rect, from!.rect, target).shift(-origin);
+          final centre = _place(
+            old.rect.center - from.rect.center,
+            box,
+            target,
+          ).translate(-origin.dx, -origin.dy);
           glyphs.add(
             moving
                 ? _glyph(
                     old,
-                    _centered(old.rect, rect.center, shrinkOut),
+                    _centered(old.rect, centre, shrinkOut),
                     opacity: 1 - glyphOut,
                   )
                 : _glyph(old, rect, opacity: content),
@@ -595,100 +677,82 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
     }
     return [...glass, ...glyphs];
   }
+}
 
-  List<Widget> _interactive(double fraction, Offset origin) {
-    final t = fraction;
-    final reduced = widget.reduced;
-    final boxes = [
-      for (final (:from, :to) in _pairs)
-        Rect.lerp(from?.rect ?? to!.rect, to?.rect ?? from!.rect, t)!,
-    ];
-    final materializeScale = _pairs.length > 1 || reduced
-        ? 1.0
-        : NativeGlassTransition.materializeScale;
-    final glass = <Widget>[];
-    final glyphs = <Widget>[];
-    for (var index = 0; index < _pairs.length; index++) {
-      final (:from, :to) = _pairs[index];
-      final capsule = (to ?? from)!;
-      final appearing = from == null;
-      final moving = from != null && to != null;
-      final presence = appearing ? t : 1 - t;
-      final anchorIndex = _anchors[index];
-      final anchor = anchorIndex < 0 ? null : boxes[anchorIndex].center;
-      final matched = anchor != null;
-      final symbols = _symbols(from, to);
-      final unchanged = _unchanged(symbols);
-      final box = boxes[index];
-      final target = moving
-          ? _centered(
-              box,
-              box.center,
-              1 + (unchanged || reduced ? 0 : .18 * math.sin(math.pi * t)),
-            )
-          : _centered(
-              box,
-              Offset.lerp(anchor ?? box.center, box.center, presence)!,
-              matched
-                  ? NativeGlassTransition.matchedScale +
-                        (1 - NativeGlassTransition.matchedScale) * presence
-                  : 1 + (materializeScale - 1) * (1 - presence),
-            );
-      final amount = moving
-          ? 1.0
-          : matched
-          ? (4 * presence).clamp(0.0, 1.0)
-          : presence;
-      glass.add(_glass(index, capsule, target.shift(-origin), amount));
-      void addGlyph(_Glyph glyph, Rect rect, double visibility) => glyphs.add(
-        _glyph(
-          glyph,
-          rect.shift(-origin),
-          opacity: visibility,
-          scale: moving && !reduced ? .4 + .6 * visibility : 1,
-        ),
-      );
-      final glyphTarget =
-          widget.from.capsules.isEmpty || widget.to.capsules.isEmpty
-          ? box
-          : target;
-      for (final (from: old, to: next) in symbols) {
-        if (old != null && next != null) {
-          final frame = Rect.lerp(
-            _project(old.rect, from!.rect, glyphTarget),
-            _project(next.rect, to!.rect, glyphTarget),
-            t,
-          )!;
-          if (old.symbol == next.symbol) {
-            addGlyph(t < .5 ? old : next, frame, 1);
-          } else {
-            addGlyph(old, frame, 1 - t);
-            addGlyph(next, frame, t);
-          }
-        } else if (old != null) {
-          addGlyph(old, _project(old.rect, from!.rect, glyphTarget), 1 - t);
-        } else if (next != null) {
-          addGlyph(next, _project(next.rect, to!.rect, glyphTarget), t);
-        }
-      }
-    }
-    return [...glass, ...glyphs];
+class _ToolbarFlightState extends State<_ToolbarFlight> {
+  late _FlightPlan _flight = _FlightPlan(widget);
+  OverlayState? _overlay;
+  bool _handedOff = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.progress.addStatusListener(_status);
   }
 
   @override
-  Widget build(BuildContext context) {
-    final materializing =
-        widget.from.capsules.isEmpty || widget.to.capsules.isEmpty;
-    return ExcludeSemantics(
-      child: PrismTheme(
-        data: widget.theme,
-        child: PrismGroup(
-          key: ValueKey(widget.slot),
-          spacing: materializing ? 0 : widget.spacing,
-          child: AnimatedBuilder(
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _overlay = Overlay.maybeOf(context);
+  }
+
+  @override
+  void didUpdateWidget(_ToolbarFlight oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.progress != widget.progress) {
+      oldWidget.progress.removeStatusListener(_status);
+      widget.progress.addStatusListener(_status);
+    }
+    if (!identical(oldWidget.from, widget.from) ||
+        !identical(oldWidget.to, widget.to)) {
+      _flight = _FlightPlan(widget);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.progress.removeStatusListener(_status);
+    super.dispose();
+  }
+
+  void _status(AnimationStatus status) {
+    if (status != AnimationStatus.completed || _handedOff) return;
+    final overlay = _overlay;
+    final destination = widget.destination;
+    if (overlay == null ||
+        !_flight.handsOff ||
+        _flight.settledAt(_flight.clock())) {
+      return;
+    }
+    _handedOff = true;
+    _FlightCover.hold(destination, widget.slot, held: true);
+    late final OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (_) => _FlightTail(
+        flight: _flight,
+        destination: destination,
+        onDone: () {
+          _FlightCover.hold(destination, widget.slot, held: false);
+          entry
+            ..remove()
+            ..dispose();
+        },
+      ),
+    );
+    overlay.insert(entry);
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => _handedOff
+      ? const SizedBox.shrink()
+      : _flightChrome(
+          widget,
+          AnimatedBuilder(
             animation: widget.progress,
             builder: (context, _) {
               final fraction = widget.progress.value.clamp(0.0, 1.0);
+              _flight.follow(fraction);
               final origin = Offset.lerp(
                 widget.from.origin,
                 widget.to.origin,
@@ -697,15 +761,166 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
               return SizedBox.expand(
                 child: Stack(
                   clipBehavior: Clip.none,
-                  children: widget.interactive
-                      ? _interactive(fraction, origin)
-                      : _timed(fraction, origin),
+                  children: _flight.frame(fraction, origin),
                 ),
               );
             },
           ),
+        );
+}
+
+Widget _flightChrome(_ToolbarFlight flight, Widget child) {
+  final materializing =
+      flight.from.capsules.isEmpty || flight.to.capsules.isEmpty;
+  return ExcludeSemantics(
+    child: PrismTheme(
+      data: flight.theme,
+      child: PrismGroup(
+        key: ValueKey(flight.slot),
+        spacing: materializing ? 0 : flight.spacing,
+        child: child,
+      ),
+    ),
+  );
+}
+
+class _FlightTail extends StatefulWidget {
+  const new({
+    required this.flight,
+    required this.destination,
+    required this.onDone,
+  });
+
+  final _FlightPlan flight;
+  final ModalRoute<Object?>? destination;
+  final VoidCallback onDone;
+
+  @override
+  State<_FlightTail> createState() => _FlightTailState();
+}
+
+class _FlightTailState extends State<_FlightTail>
+    with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_tick)..start();
+  }
+
+  void _tick(Duration _) {
+    if (_done) return;
+    final route = widget.destination;
+    if (widget.flight.settledAt(widget.flight.clock()) ||
+        (route != null && !route.isCurrent)) {
+      _done = true;
+      _ticker.stop();
+      widget.onDone();
+      return;
+    }
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final flight = widget.flight.flight;
+    final to = flight.to;
+    return Positioned.fromRect(
+      rect: to.origin & to.size,
+      child: IgnorePointer(
+        child: _flightChrome(
+          flight,
+          SizedBox.expand(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: widget.flight.frame(1, to.origin, tail: true),
+            ),
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _FlightCover extends StatefulWidget {
+  const new({required this.slot, required this.child});
+
+  final PrismToolbarFlightSlot slot;
+  final Widget child;
+
+  static final Expando<Set<PrismToolbarFlightSlot>> _held = Expando();
+  static final Expando<Map<PrismToolbarFlightSlot, _FlightCoverState>> _covers =
+      Expando();
+
+  static void hold(
+    ModalRoute<Object?>? route,
+    PrismToolbarFlightSlot slot, {
+    required bool held,
+  }) {
+    if (route == null) return;
+    final slots = _held[route] ??= {};
+    if (held ? !slots.add(slot) : !slots.remove(slot)) return;
+    _covers[route]?[slot]?._refresh();
+  }
+
+  @override
+  State<_FlightCover> createState() => _FlightCoverState();
+}
+
+class _FlightCoverState extends State<_FlightCover> {
+  ModalRoute<Object?>? _route;
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route == _route) return;
+    _release();
+    _route = route;
+    if (route != null) {
+      (_FlightCover._covers[route] ??= {})[widget.slot] = this;
+    }
+  }
+
+  void _release() {
+    final covers = _route == null ? null : _FlightCover._covers[_route!];
+    if (covers != null && identical(covers[widget.slot], this)) {
+      covers.remove(widget.slot);
+    }
+  }
+
+  @override
+  void dispose() {
+    _release();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final route = _route;
+    final held =
+        route != null &&
+        (_FlightCover._held[route]?.contains(widget.slot) ?? false);
+    return Visibility(
+      visible: !held,
+      maintainState: true,
+      maintainAnimation: true,
+      maintainSize: true,
+      maintainInteractivity: true,
+      maintainSemantics: true,
+      child: widget.child,
     );
   }
 }

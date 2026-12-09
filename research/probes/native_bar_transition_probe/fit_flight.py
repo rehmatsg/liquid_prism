@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Fit the springs Prism's toolbar flight uses from the probe's samples.
 
-usage: fit_flight.py <part1-dir> [--reduced-grow <dir>] [--tables out.dart]
+usage: fit_flight.py <part1-dir> [--reduced-grow <dir>] [--phone <swap-manual.jsonl>]
+                     [--tables out.dart]
 
 <part1-dir> holds `samples/` and `samples-reducemotion/` as written by run.sh.
 --reduced-grow names a run.sh output dir with `grow` push and pop captured
@@ -178,6 +179,61 @@ def report(label, fit):
     print(f'{label:34} spring {r:.3f} / {z:.3f} from {d:+.3f} s  rms {error:.4f}')
 
 
+def swipe_fits(root):
+    """Share of the swipe a persisting capsule and its glyphs follow (`grow`)."""
+    capsule, glyph = [], []
+    for run in ('swipeHalf', 'swipeComplete', 'swipeCancel'):
+        tr = tracks(root, f'grow-{run}')
+        card = next(v for v in tr.values()
+                    if v['role'][1] == 'card' and abs(v['pts'][0][1]) < 1)
+        x = {round(p[0], 3): p[1] for p in card['pts']}
+        for vid, out, value in (('v109', capsule, lambda q: (q[3] - 107.33) / (44 - 107.33)),
+                                ('v66', glyph, lambda q: (q[1] - 289.67) / 60)):
+            seen = set()
+            for q in tr[vid]['pts']:
+                card_x = x.get(round(q[0], 3))
+                if card_x is None or card_x <= 5 or round(card_x, 1) in seen:
+                    continue
+                seen.add(round(card_x, 1))
+                out.append((card_x / 402, value(q)))
+    for label, pts in (('capsule width', capsule), ('kept glyph travel', glyph)):
+        k = sum(p * f for p, f in pts) / sum(p * p for p, f in pts)
+        error = math.sqrt(sum((f - k * p) ** 2 for p, f in pts) / len(pts))
+        print(f'swipe {label:28} {k:.3f} x progress  rms {error:.4f}  n {len(pts)}')
+
+
+def phone_swipe(path):
+    """Trailing capsule width against the page card while a finger swipes back."""
+    header, frames, meta, events = load(path)
+    analyze.CHILDREN.clear()
+    swiping = False
+    last = None
+    for frame in frames:
+        for event in frame.get('ev', []):
+            if event['name'] == 'touch' and event['phase'] == 'began':
+                swiping = event['x'] < 40
+                print(f'swipe starts at x {event["x"]:.1f}' if swiping else 'tap')
+                last = None
+            elif event['name'] == 'touch' and event['phase'] in ('ended', 'cancelled'):
+                if swiping:
+                    print(f'release at finger x {event["x"]:.1f}')
+                swiping = False
+        if not swiping:
+            continue
+        rows = {v[0]: v for v in frame['v']}
+        cards = [rows[k] for k in rows if k in meta and 'ParallaxTransitionCardView' in meta[k]['cls']]
+        capsule = next((rows[k] for k in rows if k in meta and 'GlassInteractionView'
+                        in meta[k]['cls'] and rows[k][1] > 400), None)
+        if not cards or capsule is None:
+            continue
+        card = max(cards, key=lambda c: c[1])
+        state = (round(capsule[1], 2), round(capsule[3], 2))
+        if state != last:
+            print(f'  card x {card[1]:6.1f} (p {card[1] / 669:.3f})  trailing capsule '
+                  f'x {state[0]:.2f} w {state[1]:.2f}')
+            last = state
+
+
 def frame(t):
     return spring(t - 0.044, 0.375, 0.78)
 
@@ -244,6 +300,10 @@ def main():
         [p(name, new, 3, small, rest) for name, _, new, rest, small in same], 0.28, 0.69))
     report('  with glyph in opacity spring', fit_spring(
         [p(name, new, 5, 0, 1) for name, _, new, _, _ in same], 0.34, 0.84))
+
+    swipe_fits(root)
+    if '--phone' in sys.argv:
+        phone_swipe(sys.argv[sys.argv.index('--phone') + 1])
 
     if '--reduced-grow' in sys.argv:
         grow = sys.argv[sys.argv.index('--reduced-grow') + 1]

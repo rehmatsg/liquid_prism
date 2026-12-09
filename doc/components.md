@@ -1569,6 +1569,31 @@ through 0.7 scale, a changed item swaps glyphs at 0.2 scale in a bulging
 capsule, and a bottom bar on one page only materializes or dematerializes in
 place. Any other `bottomBar` widget slides with its page.
 
+During an interactive back swipe the bar items of the page being swiped away
+stay in place at full opacity and size; only a capsule that also exists on the
+page below moves, about half the swipe's progress toward its place there, its
+glyphs riding with it, and a capsule that will merge into a neighbour moves
+toward it so the group's liquid merge joins them. Releasing to complete the
+pop runs the morph above from that geometry; releasing to cancel returns the
+capsules with the page. A morph still running when the route animation ends
+finishes over the resting bar, which stays tappable underneath.
+
+The flight runs between two opaque `PageRoute`s of one navigator that has a
+`HeroController`, as Flutter's `Hero` does. A route that is not a `PageRoute`
+(a custom `ModalRoute` that expands a card into a page, for example), a
+dialog, a sheet or a route without a transition never takes part, and its
+toolbars move with its page. A nested navigator, such as one per tab, has no
+`HeroController` unless the app gives it one: pass `HeroController()` in its
+`observers` or wrap it in `HeroControllerScope` to fly its toolbars too.
+
+An app that animates whole pages as still images (a `SnapshotWidget` or a
+`toImage` capture taken when the transition starts) sees the toolbar doubled
+or missing during that transition, because the flight hides the page's own
+toolbar while it draws the travelling one. Wrap those pages in
+`HeroMode(enabled: false)`: every flight slot (leading, trailing, rail and
+bottom) is then off for the subtree, and its toolbars slide with the page as
+before.
+
 Several capsules in one bar are one `PrismToolbar`, with typed content
 laid out with style `groupSpacing` (default 12) between them. An empty group can
 reserve its place in the content list while its capsule is hidden:
