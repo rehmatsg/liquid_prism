@@ -196,6 +196,10 @@ on a fullscreen dialog). `automaticallyImplyLeading: false` removes it.
   `PrismToolbarStyle(showsBackHistory: false)` turns it off.
 - `PrismToolbarStyle(backIcon:, closeIcon:)` in the theme swaps the glyphs
   everywhere, including the implied button.
+- On a push or pop between full pages the Back button stays at the leading
+  edge: it takes over a leading toolbar item's capsule, or materializes in
+  place when the page below has no leading item. A custom `leading` widget
+  other than `PrismBackButton` slides with its page.
 
 ## Tab bar, sidebar and docks
 

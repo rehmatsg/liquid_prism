@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/features/components/demo_page.dart';
+import 'package:liquid_prism_example/features/components/pages/bar_transitions_page.dart';
 import 'package:liquid_prism_example/features/components/pages/header_page.dart';
 import 'package:liquid_prism_example/features/components/pages/scaffold_lab/scaffold_lab_page.dart';
 import 'package:liquid_prism_example/features/components/pages/search_page.dart';
@@ -127,6 +128,12 @@ class _PagesDemoState extends State<PagesDemo> {
               label: 'Sliver App Bar',
               subtitle: 'The bar inside your own CustomScrollView',
               onTap: () => _open(const SliverBarPage()),
+            ),
+            LinkRow(
+              key: const ValueKey('open-bar-transitions'),
+              label: 'Bar Transitions',
+              subtitle: 'Bar items that stay in place across a push',
+              onTap: () => _open(const BarTransitionsPage()),
             ),
             LinkRow(
               label: 'Search Page',
