@@ -1253,6 +1253,41 @@ while it hides and shows. The tab bar, the rail and the side docks ignore
 sections and draw the flat list. Sections must lie inside `tabs` and must not
 overlap.
 
+Let people hide tabs and reorder sections with a
+`PrismTabCustomizationController`, the counterpart of SwiftUI's
+`TabViewCustomization`. Tabs and sections that take part need a stable `id`
+(the counterpart of `customizationID`); tabs without one are never hidden or
+moved. The controller holds a `PrismTabCustomization`: the ids of the hidden
+tabs and, per section id, the order of its tab ids. Listen to it and persist
+`toJson()`; read it back with `PrismTabCustomization.fromJson`, which ignores
+ids and fields it does not know, so a stored value survives tabs being added
+or removed:
+
+```dart
+final customization = PrismTabCustomizationController(
+  PrismTabCustomization.fromJson(stored),
+)..addListener(() => save(customization.value.toJson()));
+
+PrismTabBar(
+  tabs: [PrismTab(id: 'home', label: 'Home', icon: home), ...],
+  sections: const [
+    PrismTabSection(id: 'library', title: 'Library', start: 2, count: 3),
+  ],
+  customization: customization,
+  selectedIndex: index,
+  onSelected: select,
+)
+```
+
+Hidden tabs leave the sidebar and the bar, and each section lists its tabs in
+the stored order in both; a section with every tab hidden loses its header.
+`selectedIndex` and `onSelected` keep referring to `tabs`, so the indices the
+bar reports do not change when tabs are hidden or moved, and keyboard focus
+and the bar's drag follow the drawn order. If the selected tab is hidden, the
+selection stays as it is, as natively, and neither the bar nor the sidebar
+draws one until another tab is selected. The bar always keeps at least two
+tabs.
+
 ### Content under glass
 
 A `body` fills the window and the toolbar, tab bar, rail and `bottomBar` float

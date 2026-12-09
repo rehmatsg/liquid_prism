@@ -140,16 +140,16 @@ int _selectionPainters(WidgetTester tester) => tester
 
 void main() {
   test('sections must lie inside the tabs and not overlap', () {
-    expect(debugCheckTabSections(8, _sections), isTrue);
+    expect(debugCheckTabs(_tabs, _sections), isTrue);
     expect(
-      () => debugCheckTabSections(8, const [
+      () => debugCheckTabs(_tabs, const [
         PrismTabSection(title: 'A', start: 2, count: 3),
         PrismTabSection(title: 'B', start: 4, count: 2),
       ]),
       throwsFlutterError,
     );
     expect(
-      () => debugCheckTabSections(8, const [
+      () => debugCheckTabs(_tabs, const [
         PrismTabSection(title: 'A', start: 6, count: 3),
       ]),
       throwsFlutterError,

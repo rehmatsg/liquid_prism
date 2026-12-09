@@ -95,6 +95,38 @@ Dragging a tab between the sidebar and the bar is left out: Prism's bar has no
 drop target and the native result was not fully characterised (the promoted
 tab's position is not in the stored value).
 
+## Applying a customization (as built)
+
+- Order: the bar draws `tabs` in order, except that each section's tabs follow
+  the stored order for that section's `id`. Stored ids that match no tab of
+  the section are ignored, tabs the stored order does not name follow it in
+  their declared order, and tabs without an `id` keep their slot. The sidebar
+  uses the same order inside each section and lists loose tabs first.
+- Hiding: a tab whose `id` is in `hiddenTabs` is left out of the bar and the
+  sidebar. Tabs without an `id` are never hidden. The bar keeps at least two
+  tabs: if a value would leave fewer, the first hidden tabs in drawn order stay.
+  A section whose tabs are all hidden loses its header in the sidebar.
+- Indices: `selectedIndex`, `onSelected` and `onLongPressed` always refer to
+  `tabs`. The bar is drawn from the visible tabs in drawn order and maps each
+  drawn slot back to its index in `tabs`, so taps, long presses, drags and
+  keyboard activation report the app's own indices. Keyboard focus and the
+  semantics order follow the drawn order.
+- Hidden selection: when the selected tab is hidden, `selectedIndex` is left
+  alone (native kept the hidden tab's page on screen). The bar then draws no
+  pill and no tab in the selected colour, and its tabs report no selected
+  state; the sidebar draws no selected row. The bar removes the pill at once,
+  on the frame the value changes, because the visible tab count changes and the
+  bar settles without motion; natively, unchecking the selected row in edit
+  mode removed its highlight without an opacity fade, while the resting bar's
+  pill leaving was not observed (see the spec). Selecting any tab brings the
+  selection back with the bar's usual pill fade.
+- Scaffold: `PrismScaffold` listens to the controller and lays out and routes
+  search with the customized bar, so the rail length and the search tab's
+  index count only drawn tabs; the sidebar receives the full bar.
+- JSON: `{"version": 1, "hiddenTabs": [...], "sectionOrder": {id: [...]}}`
+  with sorted ids and keys. `fromJson` reads newer versions as far as it
+  understands them and skips entries of the wrong type.
+
 ## Not measured, to settle when built
 
 Edit-mode animation timing, the drag visuals, and Reset were not captured.

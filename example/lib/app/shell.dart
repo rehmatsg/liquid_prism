@@ -61,6 +61,7 @@ class Shell extends StatefulWidget {
 
   /// The sidebar section that groups the playgrounds.
   static const PrismTabSection playgrounds = PrismTabSection(
+    id: 'playgrounds',
     title: 'Playgrounds',
     start: 1,
     count: 2,
@@ -76,9 +77,11 @@ class _ShellState extends State<Shell> {
     for (final tab in AppTab.values) tab: ScrollController(),
   };
   final _query = TextEditingController();
+  final _customization = PrismTabCustomizationController();
 
   @override
   void dispose() {
+    _customization.dispose();
     for (final controller in _scroll.values) {
       controller.dispose();
     }
@@ -178,9 +181,11 @@ class _ShellState extends State<Shell> {
             selectedIndex: _tab.index,
             onSelected: _select,
             sections: const [Shell.playgrounds],
+            customization: _customization,
             tabs: [
               for (final tab in AppTab.values)
                 PrismTab(
+                  id: tab.name,
                   label: tab.label,
                   icon: Icon(tab.icon),
                   selectedIcon: Icon(tab.selectedIcon),

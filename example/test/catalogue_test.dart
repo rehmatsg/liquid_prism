@@ -224,6 +224,26 @@ void main() {
     await settle(tester);
     expect(inPreview('Artists'), findsNothing);
     expect(inPreview('Search'), findsOneWidget);
+    await tester.tap(inPreview('Collections'));
+    await settle(tester);
+
+    await tapVisible(tester, switchLabelled('Hide Search'));
+    await tapVisible(tester, switchLabelled('Reverse Collections'));
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(DemoPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+      const Offset(0, 3000),
+    );
+    await settle(tester);
+    expect(inPreview('Search'), findsNothing);
+    expect(
+      tester.getTopLeft(inPreview('Favourites')).dy,
+      lessThan(tester.getTopLeft(inPreview('Albums')).dy),
+    );
     expect(tester.takeException(), isNull);
   });
 

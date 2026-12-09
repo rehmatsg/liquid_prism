@@ -22,6 +22,7 @@ NOT_DIAGNOSTICABLE = {
     'PrismSearchController': 'a TextEditingController, which has its own toString',
     'PrismRefreshController': 'a mutable ChangeNotifier',
     'PrismTabReselection': 'a mutable ChangeNotifier',
+    'PrismTabCustomizationController': 'a ValueNotifier, which prints its value',
 }
 
 WIDGET_BASES = {'StatelessWidget', 'StatefulWidget', 'FormField'}

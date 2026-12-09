@@ -216,6 +216,22 @@ After the edits above (`JSONEncoder`, `.sortedKeys`):
   point was not tested.
 - The `identifier` is a UUID that stayed the same across edits and relaunch.
 
+### Hiding the selected tab
+
+Measured on 2026-12-09 with `testHideSelected` (scene `sectionsCustom`, flag
+`--rows`; evidence in `artifacts/native_bar_transition_probe/sections-edit/`).
+Home is selected when edit mode starts; its row keeps the accent capsule while
+editing, and the other rows draw grey capsules.
+
+| Step | Result |
+| --- | --- |
+| Uncheck Home (selected) | Its circle empties and its row loses the accent capsule: in the screenshot 2 s later it is a grey capsule like the others. No view in the row changed frame or opacity across the tap (per-frame samples), so the highlight is not faded by opacity; whether its colour cross-fades was not measured. In the top bar the Home item fades out over 0.43 s while the other items slide left, and no item shows a selection. |
+| Done | The sidebar lists Search and Settings first with no row selected; the Home page stays on screen. |
+| Select Settings | Settings is selected as usual. |
+
+Outside edit mode the selected tab cannot be hidden, so how a resting bar's
+selection pill leaves when its tab is hidden was not observed.
+
 ## Variants (regular width)
 
 | Variant | Observed |

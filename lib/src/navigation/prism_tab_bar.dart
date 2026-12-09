@@ -19,6 +19,7 @@ import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
+import 'package:liquid_prism/src/navigation/prism_tab_customization.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_reselection.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_section.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
@@ -65,6 +66,7 @@ final class PrismTab with Diagnosticable {
     this.selectedIcon,
     this.badge,
     this.role,
+    this.id,
   });
 
   /// Accessible label, also displayed when an icon is omitted.
@@ -82,6 +84,9 @@ final class PrismTab with Diagnosticable {
   /// Special placement of this tab; null is an ordinary tab.
   final PrismTabRole? role;
 
+  /// Stable identifier for customization; tabs without one stay put.
+  final String? id;
+
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
@@ -96,7 +101,8 @@ final class PrismTab with Diagnosticable {
         ),
       )
       ..add(DiagnosticsProperty<PrismBadge>('badge', badge, defaultValue: null))
-      ..add(EnumProperty<PrismTabRole>('role', role, defaultValue: null));
+      ..add(EnumProperty<PrismTabRole>('role', role, defaultValue: null))
+      ..add(StringProperty('id', id, defaultValue: null));
   }
 
   @override
@@ -107,10 +113,11 @@ final class PrismTab with Diagnosticable {
           other.icon == icon &&
           other.selectedIcon == selectedIcon &&
           other.badge == badge &&
-          other.role == role;
+          other.role == role &&
+          other.id == id;
 
   @override
-  int get hashCode => Object.hash(label, icon, selectedIcon, badge, role);
+  int get hashCode => Object.hash(label, icon, selectedIcon, badge, role, id);
 }
 
 /// A controlled tab bar with a draggable glass selection lens.
@@ -127,11 +134,27 @@ class PrismTabBar extends StatefulWidget {
     this.minimized = false,
     this.onExpand,
     this.sections = const [],
-  }) : assert(tabs.length > 1, 'At least two tabs are required.'),
+    this.customization,
+  }) : _unselected = false,
+       assert(tabs.length > 1, 'At least two tabs are required.'),
        assert(
          selectedIndex >= 0 && selectedIndex < tabs.length,
          'selectedIndex must be within the tabs.',
        );
+
+  const new _customized({
+    super.key,
+    required this.tabs,
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.onLongPressed,
+    required this.axis,
+    required this.style,
+    required this.minimized,
+    required this.onExpand,
+    required this._unselected,
+  }) : sections = const [],
+       customization = null;
 
   /// Ordered tab destinations; at most one tab may have each role.
   final List<PrismTab> tabs;
@@ -159,6 +182,11 @@ class PrismTabBar extends StatefulWidget {
 
   /// Titled runs of [tabs] that only the sidebar groups under headers.
   final List<PrismTabSection> sections;
+
+  /// Hidden tabs and section order the app persists; null shows every tab.
+  final PrismTabCustomizationController? customization;
+
+  final bool _unselected;
   @override
   State<PrismTabBar> createState() => _PrismTabBarState();
   @override
@@ -172,7 +200,14 @@ class PrismTabBar extends StatefulWidget {
       ..add(FlagProperty('minimized', value: minimized, ifTrue: 'minimized'))
       ..add(ObjectFlagProperty<ValueChanged<int>>.has('onSelected', onSelected))
       ..add(ObjectFlagProperty<VoidCallback>.has('onExpand', onExpand))
-      ..add(IterableProperty<PrismTabSection>('sections', sections));
+      ..add(IterableProperty<PrismTabSection>('sections', sections))
+      ..add(
+        DiagnosticsProperty<PrismTabCustomizationController>(
+          'customization',
+          customization,
+          defaultValue: null,
+        ),
+      );
   }
 }
 
@@ -281,11 +316,18 @@ class _PrismTabBarState extends State<PrismTabBar>
 
   bool get _circledSelected => widget.selectedIndex == _circled;
 
+  bool get _selectionAway => _circledSelected || widget._unselected;
+
+  bool _isSelected(int index) =>
+      !widget._unselected && widget.selectedIndex == index;
+
+  bool get _pillFades => _circled != null || widget._unselected;
+
   bool get _pillShown =>
-      !_circledSelected || (_pointer != null && !_cancelled) || _dragging;
+      !_selectionAway || (_pointer != null && !_cancelled) || _dragging;
 
   void _syncPill() {
-    if (_circled == null) return;
+    if (!_pillFades) return;
     final target = _pillShown ? 1.0 : 0.0;
     if (_reduceMotion) {
       _pill.value = target;
@@ -338,7 +380,7 @@ class _PrismTabBarState extends State<PrismTabBar>
       _minimize.value != 0 ||
       _minimizeCentre.value != 0;
 
-  int get _leading => _circledSelected ? _parked : widget.selectedIndex;
+  int get _leading => _selectionAway ? _parked : widget.selectedIndex;
 
   void _syncMinimize() {
     final target = _minimizeRequested ? 1.0 : 0.0;
@@ -643,6 +685,7 @@ class _PrismTabBarState extends State<PrismTabBar>
       }
       _settle();
     }
+    if (widget._unselected != oldWidget._unselected) _syncPill();
     _syncMinimize();
     _updateWindow();
   }
@@ -744,14 +787,14 @@ class _PrismTabBarState extends State<PrismTabBar>
 
   void _commit(int index, {double? velocity, bool fromDrag = false}) {
     if (widget.onSelected == null) return;
-    if (index == widget.selectedIndex && !fromDrag) {
+    if (_isSelected(index) && !fromDrag) {
       PrismTabReselection.maybeOf(context)?.reselect();
     }
     if (!fromDrag) _trackingDeformation = false;
     final epoch = _epoch;
     final settleVelocity = velocity ?? _position.velocity;
     _committing = true;
-    if ((_style.haptics ?? true) && index != widget.selectedIndex) {
+    if ((_style.haptics ?? true) && !_isSelected(index)) {
       dispatchPrismHaptic(
         context,
         const PrismHapticEvent(
@@ -1029,9 +1072,15 @@ class _PrismTabBarState extends State<PrismTabBar>
       'At most one tab may have each role.',
     );
     assert(
-      debugCheckTabSections(widget.tabs.length, widget.sections),
+      debugCheckTabs(widget.tabs, widget.sections),
       'Sections must lie inside the tabs and not overlap.',
     );
+    if (widget.customization case final customization?) {
+      return ListenableBuilder(
+        listenable: customization,
+        builder: (context, _) => prismCustomizedTabBar(widget, keepKey: false),
+      );
+    }
     final colors = PrismTheme.colorsOf(context);
     final resolver = PrismColorResolver.of(context);
     final style = _style.resolve(resolver);
@@ -1282,7 +1331,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                 final haloScale = held
                     ? 1.0
                     : 1 + (NativeMotion.haloReleaseScale - 1) * ripple;
-                final shown = prominent == null ? 1.0 : _pill.value;
+                final shown = _pillFades ? _pill.value : 1.0;
                 return SizedBox.fromSize(
                   size: barSize,
                   child: Stack(
@@ -1504,7 +1553,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                     labelShift:
                         labels == PrismTabLabelBehavior.always ||
                             (labels == PrismTabLabelBehavior.selected &&
-                                _leading == widget.selectedIndex)
+                                _isSelected(_leading))
                         ? (textHeight + 2) / 2
                         : 0,
                     colors: colors,
@@ -1578,7 +1627,7 @@ class _PrismTabBarState extends State<PrismTabBar>
 
     final leading = _leading;
     final tab = widget.tabs[leading];
-    final selected = leading == widget.selectedIndex;
+    final selected = _isSelected(leading);
     final searching = _searchActive;
     final accented = selected || searching;
     final color = widget.onSelected == null
@@ -1592,7 +1641,7 @@ class _PrismTabBarState extends State<PrismTabBar>
       centring,
     )!;
     final faded = (1 - progress).clamp(0.0, 1.0);
-    final pill = (prominent == null ? 1.0 : _pill.value) * faded;
+    final pill = (_pillFades ? _pill.value : 1.0) * faded;
     final blur = NativeMotion.tabMorphBlur * progress.clamp(0.0, 1.0);
     final contentScale = housing.height / barHeight;
     final contentShift = housing.center - rest.center;
@@ -1812,7 +1861,7 @@ class _PrismTabBarState extends State<PrismTabBar>
   Widget _searchCircle(Widget circle, Size size) =>
       _searchDriven ? SizedBox.fromSize(size: size) : circle;
 
-  Widget _presence(Widget child) => _circled == null
+  Widget _presence(Widget child) => !_pillFades
       ? child
       : PrismPresence(
           progress: _pill,
@@ -1835,7 +1884,7 @@ class _PrismTabBarState extends State<PrismTabBar>
   }) {
     final tab = widget.tabs[index];
     final enabled = widget.onSelected != null;
-    final selected = widget.selectedIndex == index;
+    final selected = _isSelected(index);
     final icon = selected ? tab.selectedIcon ?? tab.icon : tab.icon;
     void activate() {
       _commit(index);
@@ -2006,7 +2055,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     bool hideIcon = false,
     double magnify = 1,
   }) {
-    final committed = widget.selectedIndex == index;
+    final committed = _isSelected(index);
     final selected = selectedCopy || (committed && !window);
     final enabled = widget.onSelected != null;
     final tab = widget.tabs[index];
@@ -2134,4 +2183,28 @@ class _ShapeClipper extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(_ShapeClipper oldClipper) => shape != oldClipper.shape;
+}
+
+@internal
+PrismTabBar prismCustomizedTabBar(PrismTabBar bar, {bool keepKey = true}) {
+  final controller = bar.customization;
+  if (controller == null) return bar;
+  final drawn = tabBarOrder(bar.tabs, bar.sections, controller.value);
+  final shown = drawn.indexOf(bar.selectedIndex);
+  final onSelected = bar.onSelected;
+  final onLongPressed = bar.onLongPressed;
+  return PrismTabBar._customized(
+    key: keepKey ? bar.key : null,
+    tabs: [for (final index in drawn) bar.tabs[index]],
+    selectedIndex: math.max(shown, 0),
+    unselected: shown < 0,
+    onSelected: onSelected == null ? null : (index) => onSelected(drawn[index]),
+    onLongPressed: onLongPressed == null
+        ? null
+        : (index) => onLongPressed(drawn[index]),
+    axis: bar.axis,
+    style: bar.style,
+    minimized: bar.minimized,
+    onExpand: bar.onExpand,
+  );
 }

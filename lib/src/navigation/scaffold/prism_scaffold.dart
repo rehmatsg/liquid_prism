@@ -33,6 +33,7 @@ import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_search.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
+import 'package:liquid_prism/src/navigation/prism_tab_customization.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_reselection.dart';
 import 'package:liquid_prism/src/navigation/prism_title.dart';
 import 'package:liquid_prism/src/navigation/prism_title_style.dart';
@@ -461,7 +462,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   void _closeSearch() {
     _searchFocus.unfocus();
-    final bar = widget.tabBar;
+    final bar = switch (widget.tabBar) {
+      final PrismTabBar bar => prismCustomizedTabBar(bar),
+      final other => other,
+    };
     final back = _searchReturn;
     if (bar is PrismTabBar && back != null && back < bar.tabs.length) {
       bar.onSelected?.call(back);
@@ -663,11 +667,19 @@ class _PrismScaffoldState extends State<PrismScaffold>
     super.initState();
     WidgetsBinding.instance.addObserver(_statusBarTap);
     SystemChromeListener.instance.island.addListener(_islandChanged);
+    _customizationOf(widget)?.addListener(_islandChanged);
   }
 
   void _islandChanged() {
     if (mounted) setState(() {});
   }
+
+  static PrismTabCustomizationController? _customizationOf(
+    PrismScaffold scaffold,
+  ) => switch (scaffold.tabBar) {
+    PrismTabBar(:final customization) => customization,
+    _ => null,
+  };
 
   ({double target, double height, PrismScrollEdgeStyle style}) _compactEdge(
     BuildContext context,
@@ -700,6 +712,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
   @override
   void didUpdateWidget(PrismScaffold old) {
     super.didUpdateWidget(old);
+    if (_customizationOf(old) != _customizationOf(widget)) {
+      _customizationOf(old)?.removeListener(_islandChanged);
+      _customizationOf(widget)?.addListener(_islandChanged);
+    }
     if (old.scrollEdge == widget.scrollEdge) return;
     if (prismReducedMotionOf(context)) {
       _edgePresence.value = widget.scrollEdge ? 1 : 0;
@@ -820,6 +836,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
   void dispose() {
     PrismToolbarFlightOwner.release(_flightRoute, this);
     SystemChromeListener.instance.island.removeListener(_islandChanged);
+    _customizationOf(widget)?.removeListener(_islandChanged);
     _refreshDisplacement.dispose();
     _refreshBoundary.dispose();
     _titleHeight.dispose();
@@ -930,12 +947,15 @@ class _PrismScaffoldState extends State<PrismScaffold>
       PrismSizeClass.compact => false,
       null => size.width >= 700,
     };
-    final tabBar = widget.tabBar;
+    final tabBar = switch (widget.tabBar) {
+      final PrismTabBar bar => prismCustomizedTabBar(bar),
+      final other => other,
+    };
     final sidebarTabs =
         widget.tabBarPlacement == PrismTabBarPlacement.sidebar &&
             regular &&
-            tabBar is PrismTabBar
-        ? tabBar
+            widget.tabBar is PrismTabBar
+        ? widget.tabBar! as PrismTabBar
         : null;
     final overlaySidebar = !rail && size.width < size.height;
     final sidebarHidden = _sidebarHidden ?? overlaySidebar;
