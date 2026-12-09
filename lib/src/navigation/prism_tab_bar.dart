@@ -1613,7 +1613,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                   width: width + 8,
                   height: height,
                 ),
-                target,
+                target.deflate(TabBarMetrics.minimizedPillInset),
               ).shift(-housing.topLeft),
               child: IgnorePointer(
                 child: Opacity(

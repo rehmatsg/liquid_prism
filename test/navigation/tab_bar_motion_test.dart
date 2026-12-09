@@ -774,8 +774,8 @@ void main() {
         await frames(true);
         expect(
           tester.getRect(find.byKey(const ValueKey('tab-selection'))),
-          tester.getRect(find.byKey(_minimizedKey)),
-          reason: 'the minimized circle is the selected tab',
+          tester.getRect(find.byKey(_minimizedKey)).deflate(4),
+          reason: 'the selection fills the minimized circle inside its glass',
         );
         await frames(false);
       });
