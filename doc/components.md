@@ -635,24 +635,29 @@ a `PrismTabRole.search` tab in a `PrismTabBar` (a debug assert checks this).
   The scaffold remembers the last other tab that was selected (the first
   ordinary tab if the app starts on the search tab) and closing calls
   `onSelected` with it.
-- Opening focuses the field, so the keyboard comes up. On a bottom bar the
-  selected tab collapses to the 48 point tab circle of the minimized bar, at
-  the bar's leading end and in the selected colour, and the housing and circle
-  go away. The field and a 48 point close button start in the bar row after
-  that circle and rise with the keyboard, following
-  `MediaQuery.viewInsets` frame by frame, to 8 points above it, widening in
-  step with the rise; they materialize once the bar has contracted to the
-  circle. Closing dematerializes them while the keyboard goes down, finishing
-  with it; they follow the keyboard but stay above the bar (or rail) while the
-  bar restores, so the two never overlap. Without a keyboard the bar waits
-  for them to leave. Risen, field,
+- Opening focuses the field, so the keyboard comes up. The search circle's
+  glass grows into the field, its glyph travelling to the field's leading
+  magnifier while the placeholder and a 48 point close button fade in. On a
+  bottom bar the housing contracts, fading, to the 48 point tab circle of the
+  minimized bar at the bar's leading end, in step with the field. Both follow
+  one progress: the keyboard inset as a fraction of its settled height (the
+  first time, the keyboard's measured curve), or that curve alone without a
+  software keyboard. The field's bottom edge stays 8 points above the
+  keyboard on every frame, read from `MediaQuery.viewInsets` in the same
+  layout. Closing is the reverse, in step with the keyboard going down: the
+  field shrinks back into the circle, fading its text and close button, and
+  is the circle again on the frame the keyboard is down, while the bar grows
+  back. Without a keyboard the field stays in the bar row after the tab
+  circle. Risen, field,
   8 point gap and close button form one centred group as wide as the window
   less 8 point margins, at most 548.58 points: 8, 490, 330 x 48 plus the button
   at 346 on a 402 point iPhone window, and a centred 548.58 point group on the
   669 point open iPhone Duo.
 - On the rail (the iPhone Duo's vertical bar) the rail stays and its pill is
-  hidden while the search circle is selected; the circle fades out. The field
-  and close button sit in the circle's row, the button in the rail's column,
+  hidden while the search circle is selected, and fades back in at rest when
+  search closes. The circle under the rail grows into the field the same
+  way. The field and close button sit in the circle's row, the button in the
+  rail's column,
   the field from the rail's distance to the window edge on the other side, and
   rise with the keyboard the same way: 24, 318, 362 x 48 and the button at 394
   on the folded Duo above a 304 point keyboard.

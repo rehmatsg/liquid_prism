@@ -236,15 +236,17 @@ this flex press and release of the whole circle, read from view frames.
 
 ## Not measured
 
-- Liquid Prism's search close is a design decision, not a measurement: the
-  field and close button dematerialize (Prism's materialize transition, on
-  the keyboard curve above) while the keyboard goes down, follow it but stay
-  above the bar or rail, and the bar restores at once on the measured morph;
-  without a keyboard the bar waits for the field to leave. The field enters
-  once the measured morph reaches 95 % (about 0.14 s), so it never shows over
-  the contracting housing. Native's close could not be sampled (below), and
-  native's close was seen once to leave the field over the restored bar for
-  about 230 ms, which may be a simulator artefact.
+- Liquid Prism's search open and close are a design decision made with the
+  owner, not a measurement. Native open collapses the bar and shows the field
+  in the bar row before it rises; native close could not be sampled (below).
+  In Liquid Prism the search circle's glass grows into the field and back,
+  its glyph travelling to the field's leading magnifier, while the bar
+  contracts and fades toward its tab circle (bottom bar) or the rail stays
+  (Duo). One progress drives the field, its text and close button, and the
+  bar: on open the keyboard inset over its last settled height (or the
+  keyboard curve above when no height is known yet), on close the inset over
+  its value when close began, and the keyboard curve alone without a software
+  keyboard. The field's position is read from the inset in the same layout.
 - The search close drop and the field's narrowing: the simulator's main thread
   stalls through them in every round (see Timing caveats). The probe's own
   per-frame cost (a layer walk and JSON per frame) is below a frame and cannot

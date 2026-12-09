@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -126,12 +128,16 @@ final class TabBarSearchChrome {
     required this.active,
     required this.previous,
     required this.onClose,
+    required this.progress,
   });
 
   final int search;
   final bool active;
   final int previous;
   final VoidCallback onClose;
+  final TabBarSearchProgress progress;
+
+  bool get engaged => active || progress.value > 0;
 
   @override
   bool operator ==(Object other) =>
@@ -139,8 +145,63 @@ final class TabBarSearchChrome {
       other.search == search &&
       other.active == active &&
       other.previous == previous &&
-      other.onClose == onClose;
+      other.onClose == onClose &&
+      other.progress == progress;
 
   @override
-  int get hashCode => Object.hash(search, active, previous, onClose);
+  int get hashCode => Object.hash(search, active, previous, onClose, progress);
+}
+
+@internal
+final class TabBarSearchProgress extends ChangeNotifier
+    implements ValueListenable<double> {
+  new(this._curve) {
+    _curve.addListener(notifyListeners);
+  }
+
+  static const double _contentStart = .4;
+
+  final Animation<double> _curve;
+  bool _opening = false;
+  double _keyboard = 0;
+  double _from = 0;
+  double _settled = 0;
+
+  static double contentOf(double progress) =>
+      ((progress - _contentStart) / (1 - _contentStart)).clamp(0.0, 1.0);
+
+  double get keyboard => _keyboard;
+
+  set keyboard(double value) {
+    if (value == _keyboard) {
+      if (_opening && value > 0) _settled = value;
+      return;
+    }
+    _keyboard = value;
+    notifyListeners();
+  }
+
+  void start({required bool opening, required double keyboard}) {
+    _opening = opening;
+    _keyboard = keyboard;
+    if (!opening) _from = keyboard;
+  }
+
+  @override
+  double get value {
+    final curve = _curve.value.clamp(0.0, 1.0);
+    if (_opening) {
+      return _settled > 0
+          ? math.max(curve, (_keyboard / _settled).clamp(0.0, 1.0))
+          : curve;
+    }
+    if (_from <= 0 || (curve <= 0 && _keyboard == _from)) return curve;
+    return (_keyboard / _from).clamp(0.0, 1.0);
+  }
+
+  @override
+  void dispose() {
+    _curve.removeListener(notifyListeners);
+    super.dispose();
+  }
 }
