@@ -290,8 +290,9 @@ void main() {
       final circle = tester.getRect(find.byKey(_minimizedKey));
       final prominent = tester.getRect(find.byKey(_prominentKey));
       final accessory = _accessoryRect(tester);
-      expect(accessory.top, 875);
-      expect(accessory.height, 48);
+      expect(circle, const Rect.fromLTWH(134.5, 875, 48, 48));
+      expect(prominent, const Rect.fromLTWH(486.5, 875, 48, 48));
+      expect(accessory, const Rect.fromLTWH(196.5, 875, 276, 48));
       expect(accessory.left - circle.right, 14);
       expect(prominent.left - accessory.right, 14);
     }, variant: _iOS);

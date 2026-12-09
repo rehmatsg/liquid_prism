@@ -267,7 +267,7 @@ void main() {
       await _open(tester);
       expect(
         _rect(tester, _minimizedKey),
-        const Rect.fromLTWH(134.5 + 7, 875, 48, 48),
+        const Rect.fromLTWH(134.5, 875, 48, 48),
       );
       await _keyboard(tester, 327);
       _expectRect(

@@ -351,8 +351,8 @@ void main() {
       expect(minimized, resting, reason: 'the body inset does not change');
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-    testWidgets('open Duo window: circles on the centred group, inset by '
-        '(bar height - 48) / 2', (tester) async {
+    testWidgets('open Duo window: circles flush with the ends of the centred '
+        'group, as native', (tester) async {
       _window(
         tester,
         const Size(669, 951),
@@ -376,13 +376,93 @@ void main() {
       expect(_group(tester), const Rect.fromLTWH(134.5, 868, 400, 62));
       expect(
         _rect(tester, _minimizedKey),
-        const Rect.fromLTWH(134.5 + 7, 875, 48, 48),
+        const Rect.fromLTWH(134.5, 875, 48, 48),
       );
       expect(
         _rect(tester, _prominentKey),
-        const Rect.fromLTWH(534.5 - 7 - 48, 875, 48, 48),
+        const Rect.fromLTWH(534.5 - 48, 875, 48, 48),
       );
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    group('the circles sit at the group ends, inset only when the group '
+        'spans its row', () {
+      Future<void> pump(
+        WidgetTester tester, {
+        required Size size,
+        required List<PrismTab> tabs,
+        PrismTabBarStyle? style,
+        double? maxWidth,
+      }) async {
+        _window(tester, size, const FakeViewPadding(top: 62, bottom: 34));
+        await tester.pumpWidget(
+          CupertinoApp(
+            home: PrismScaffold(
+              style: PrismScaffoldStyle(tabBarMaxWidth: maxWidth),
+              tabBar: PrismTabBar(
+                tabs: tabs,
+                style: style,
+                selectedIndex: 0,
+                minimized: true,
+                onSelected: (_) {},
+              ),
+              body: const SizedBox.expand(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('a compact bar narrower than its row: flush', (tester) async {
+        await pump(
+          tester,
+          size: const Size(402, 874),
+          tabs: [for (final label in _labels.take(3)) _tab(label)],
+        );
+        final group = _group(tester);
+        expect(group.width, lessThan(360));
+        expect(
+          _rect(tester, _minimizedKey),
+          Rect.fromLTWH(group.left, 798, 48, 48),
+        );
+      }, variant: _iOS);
+
+      testWidgets('a bar spanning the open Duo row: inset, 28 from the '
+          'window edges', (tester) async {
+        await pump(
+          tester,
+          size: const Size(669, 951),
+          tabs: _tabs(prominent: true),
+          style: const PrismTabBarStyle(sizing: PrismTabBarSizing.fill),
+          maxWidth: 1000,
+        );
+        expect(_group(tester), const Rect.fromLTWH(21, 868, 627, 62));
+        expect(
+          _rect(tester, _minimizedKey),
+          const Rect.fromLTWH(28, 875, 48, 48),
+        );
+        expect(
+          _rect(tester, _prominentKey),
+          const Rect.fromLTWH(669 - 28 - 48, 875, 48, 48),
+        );
+      }, variant: _iOS);
+
+      testWidgets('the same bar capped at 440: flush with the group', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          size: const Size(669, 951),
+          tabs: _tabs(prominent: true),
+          style: const PrismTabBarStyle(sizing: PrismTabBarSizing.fill),
+        );
+        final group = _group(tester);
+        expect(group.width, 440);
+        expect(
+          _rect(tester, _minimizedKey),
+          Rect.fromLTWH(group.left, 875, 48, 48),
+        );
+      }, variant: _iOS);
+    });
 
     testWidgets('a vertical bar ignores the flag', (tester) async {
       await tester.pumpWidget(

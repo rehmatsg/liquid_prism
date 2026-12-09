@@ -576,9 +576,14 @@ on the iPhone. The default, `never`, keeps the bar as it is.
   into the selected tab's pill. Tapping the minimized tab presses it like a
   glass button, and the bar grows back from the pressed size without a
   bounce. A prominent tab's circle shrinks to 48
-  points at the trailing end. Both circles sit inside the resting bar, inset
-  by (bar height - 48) / 2 from its ends, on its centre line; right-to-left
-  layouts mirror them. The bar keeps its size, so the body's bottom inset does
+  points at the trailing end. Both circles sit inside the resting bar on its
+  centre line, at its ends. In a scaffold, when the bar spans its whole row
+  (the window less the bar's side margins, as on the iPhone) they are inset
+  by (bar height - 48) / 2, which puts them 28 points from the window's
+  edges; when the bar is narrower and centred (the 400 point bar on the open
+  iPhone Duo, or a compact bar with few tabs) they are flush with its ends.
+  A bar outside a scaffold always takes the inset. Right-to-left layouts
+  mirror them. The bar keeps its size, so the body's bottom inset does
   not change.
 - A `PrismTabRole.search` tab leaves the housing and becomes the 48 point
   trailing circle while minimized, unless a prominent tab has the circle.

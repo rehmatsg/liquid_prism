@@ -26,8 +26,12 @@ abstract final class TabBarMetrics {
   static const double accessoryRailOuter = 50;
   static const double accessoryRailInner = 42;
 
-  static double minimizedInset(double barHeight) =>
-      (barHeight - minimizedExtent) / 2;
+  static double minimizedInset(
+    double barHeight, {
+    required double group,
+    double? row,
+  }) =>
+      row == null || group >= row - .5 ? (barHeight - minimizedExtent) / 2 : 0;
 
   static ({
     EdgeInsets padding,
