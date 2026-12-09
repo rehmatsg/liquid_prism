@@ -572,8 +572,10 @@ on the iPhone. The default, `never`, keeps the bar as it is.
   tab's icon (its selected icon, in the selected colour) at the bar's leading
   end, on the spring UIKit's morph uses, which passes the circle's size
   slightly before settling; the other tabs shrink into it, fading and
-  blurring. Tapping the minimized tab presses it like a glass button, and the
-  bar grows back from the pressed size without a bounce. A prominent tab's circle shrinks to 48
+  blurring. The selection pill is the circle while minimized and grows back
+  into the selected tab's pill. Tapping the minimized tab presses it like a
+  glass button, and the bar grows back from the pressed size without a
+  bounce. A prominent tab's circle shrinks to 48
   points at the trailing end. Both circles sit inside the resting bar, inset
   by (bar height - 48) / 2 from its ends, on its centre line; right-to-left
   layouts mirror them. The bar keeps its size, so the body's bottom inset does
@@ -639,9 +641,11 @@ a `PrismTabRole.search` tab in a `PrismTabBar` (a debug assert checks this).
   go away. The field and a 48 point close button start in the bar row after
   that circle and rise with the keyboard, following
   `MediaQuery.viewInsets` frame by frame, to 8 points above it, widening in
-  step with the rise. Closing drops them with the keyboard into the bar row,
-  beside the returning search circle, and removes them once the keyboard is
-  down. Risen, field,
+  step with the rise; they materialize once the bar has contracted to the
+  circle. Closing dematerializes them while the keyboard goes down, finishing
+  with it; they follow the keyboard but stay above the bar (or rail) while the
+  bar restores, so the two never overlap. Without a keyboard the bar waits
+  for them to leave. Risen, field,
   8 point gap and close button form one centred group as wide as the window
   less 8 point margins, at most 548.58 points: 8, 490, 330 x 48 plus the button
   at 346 on a 402 point iPhone window, and a centred 548.58 point group on the

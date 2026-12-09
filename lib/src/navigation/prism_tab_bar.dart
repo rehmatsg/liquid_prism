@@ -278,7 +278,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     springPrism(
       _searchHidden,
       target,
-      NativeMotion.liftIn,
+      NativeMotion.keyboard,
       immediate: first || _reduceMotion,
     );
   }
@@ -1590,6 +1590,37 @@ class _PrismTabBarState extends State<PrismTabBar>
             role: PrismRole.tabBar,
             child: SizedBox.fromSize(size: housing.size),
           ),
+          if (pill > 0)
+            Positioned.fromRect(
+              key: const ValueKey('tab-selection'),
+              rect: morph(
+                Rect.fromCenter(
+                  center: slotCentre(widget.selectedIndex),
+                  width: width + 8,
+                  height: height,
+                ),
+                target,
+              ).shift(-housing.topLeft),
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: pill,
+                  child: PrismSelection(
+                    selected: true,
+                    shape: selectionShape,
+                    color: style.selectionColor,
+                    blur:
+                        style.selectionBlur ??
+                        selectionBlur(
+                          context,
+                          blur: style.blur,
+                          optics: style.optics,
+                          glass: style.glass,
+                        ),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
           if (faded > 0)
             Positioned.fill(
               key: const ValueKey('tab-minimizing-content'),
@@ -1620,33 +1651,6 @@ class _PrismTabBarState extends State<PrismTabBar>
                                 child: Stack(
                                   clipBehavior: Clip.none,
                                   children: [
-                                    if (pill > 0)
-                                      Positioned.fromRect(
-                                        rect: Rect.fromCenter(
-                                          center:
-                                              slotCentre(widget.selectedIndex) -
-                                              rest.topLeft,
-                                          width: width + 8,
-                                          height: height,
-                                        ),
-                                        child: Opacity(
-                                          opacity: pill,
-                                          child: PrismSelection(
-                                            selected: true,
-                                            shape: selectionShape,
-                                            color: style.selectionColor,
-                                            blur:
-                                                style.selectionBlur ??
-                                                selectionBlur(
-                                                  context,
-                                                  blur: style.blur,
-                                                  optics: style.optics,
-                                                  glass: style.glass,
-                                                ),
-                                            child: const SizedBox.expand(),
-                                          ),
-                                        ),
-                                      ),
                                     Positioned.fill(
                                       child: Padding(
                                         padding: padding,

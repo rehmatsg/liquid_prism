@@ -414,16 +414,15 @@ class _PrismScaffoldState extends State<PrismScaffold>
   late final _minimization = NavigationBarMinimization(vsync: this);
   final _tabBarMinimization = TabBarMinimization();
   final _ownedSearchFocus = FocusNode(debugLabel: 'Prism tab bar search');
-  late final AnimationController _searchPresence =
-      AnimationController(vsync: this)..addStatusListener((status) {
-        if (!status.isAnimating &&
-            _searchPresence.value == 0 &&
-            mounted &&
-            SchedulerBinding.instance.schedulerPhase !=
-                SchedulerPhase.persistentCallbacks) {
-          setState(() {});
-        }
-      });
+  late final AnimationController _searchEntry =
+      AnimationController(vsync: this, duration: NativeMotion.searchFieldDelay)
+        ..addStatusListener((status) {
+          if (!status.isCompleted) return;
+          _rebuildSearch();
+          _focusSearch(true);
+        });
+  bool _searchLeaving = false;
+  bool _searchHold = false;
   late final _searchRise = AnimationController.unbounded(vsync: this);
   double? _searchRiseTarget;
   double _searchKeyboard = 0;
@@ -454,30 +453,25 @@ class _PrismScaffoldState extends State<PrismScaffold>
     if (active != _searchOpen) {
       _searchOpen = active;
       if (active) {
-        springPrism(
-          _searchPresence,
-          1,
-          NativeMotion.tabMorph,
-          velocity: NativeMotion.tabMorphVelocity,
-          immediate: reduced,
-        );
-      }
-      final node = _searchFocus;
-      SchedulerBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _searchOpen != active) return;
-        if (active) {
-          node.requestFocus();
-        } else if (node.hasFocus) {
-          node.unfocus();
+        _searchLeaving = false;
+        _searchHold = false;
+        if (reduced) {
+          _searchEntry.value = 1;
+        } else {
+          _searchEntry.forward(from: 0);
         }
-      });
+      } else {
+        _searchLeaving = _searchEntry.isCompleted && !reduced;
+        _searchHold = _searchLeaving && keyboard == 0;
+        _searchEntry
+          ..stop()
+          ..value = 0;
+      }
+      if (!active || reduced) _focusSearch(active);
     }
     _searchKeyboardMoving = keyboard != _searchKeyboard;
     _searchKeyboard = keyboard;
     if (!_searchKeyboardMoving && keyboard > 0) _searchKeyboardEnd = keyboard;
-    if (!active && _searchPresence.value > 0 && (keyboard == 0 || reduced)) {
-      _searchPresence.value = 0;
-    }
     final rise = active && horizontal && keyboard > 0 ? 1.0 : 0.0;
     if (rise == _searchRiseTarget) return;
     final first = _searchRiseTarget == null;
@@ -488,6 +482,35 @@ class _PrismScaffoldState extends State<PrismScaffold>
       NativeMotion.keyboard,
       immediate: first || reduced,
     );
+  }
+
+  void _focusSearch(bool active) {
+    final node = _searchFocus;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _searchOpen != active) return;
+      if (active) {
+        node.requestFocus();
+      } else if (node.hasFocus) {
+        node.unfocus();
+      }
+    });
+  }
+
+  void _rebuildSearch() {
+    if (!mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => _rebuildSearch());
+      return;
+    }
+    setState(() {});
+  }
+
+  void _searchSettled() {
+    if (_searchOpen || !(_searchLeaving || _searchHold)) return;
+    _searchLeaving = false;
+    _searchHold = false;
+    _rebuildSearch();
   }
 
   void _closeSearch() {
@@ -557,7 +580,18 @@ class _PrismScaffoldState extends State<PrismScaffold>
         excluding: !active,
         child: ExcludeFocus(
           excluding: !active,
-          child: PrismPresence(progress: _searchPresence, child: row),
+          child: PrismVisibility(
+            visible: active && _searchEntry.isCompleted,
+            transition: prismReducedMotionOf(context)
+                ? PrismTransition.identity
+                : PrismTransition.materialize,
+            style: PrismTransitionStyle(
+              enterSpring: PrismSpring.physical(NativeMotion.tabMorph),
+              exitSpring: PrismSpring.physical(NativeMotion.keyboard),
+            ),
+            onEnd: _searchSettled,
+            child: row,
+          ),
         ),
       ),
     );
@@ -761,7 +795,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     _layoutOffset.dispose();
     _minimization.dispose();
     _tabBarMinimization.dispose();
-    _searchPresence.dispose();
+    _searchEntry.dispose();
     _searchRise.dispose();
     _ownedSearchFocus.dispose();
     _scrollRemaining.dispose();
@@ -917,8 +951,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final searchActive =
         searchApplies && searchBar.selectedIndex == searchIndex;
     _syncSearch(searchActive, keyboard: keyboard, horizontal: !verticalTabs);
-    final searchShown =
-        searchApplies && (searchActive || _searchPresence.value > 0);
+    final searchShown = searchApplies && (searchActive || _searchLeaving);
+    final searchHeld = searchActive || (searchApplies && _searchHold);
     final showTabBar =
         tabBar != null &&
         sidebarTabs == null &&
@@ -939,7 +973,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final tabBarSearch = searchApplies
         ? TabBarSearchChrome(
             search: searchIndex,
-            active: searchActive,
+            active: searchHeld,
             previous: searchReturn!,
             onClose: _closeSearch,
           )

@@ -674,8 +674,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         top: math.min(size.height - extent / 2, risenTop(searchKeyboard)),
       );
     }
+    const clear = TabBarMetrics.searchKeyboardGap + extent;
     if (placement.isRail && tabDock == null) {
-      final top = math.min(bar.bottom - extent, risenTop(searchKeyboard));
+      final top = math.min(
+        searchActive ? bar.bottom - extent : bar.top - clear,
+        risenTop(searchKeyboard),
+      );
       if (placement == PrismChromePlacement.rightRail) {
         final margin = size.width - bar.right;
         return (left: viewPadding.left + margin, right: bar.right, top: top);
@@ -701,7 +705,10 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     );
     final risen = contentLeft + (room - width) / 2;
     final rowTop = bar.center.dy - extent / 2;
-    final top = math.min(rowTop, risenTop(searchKeyboard));
+    final top = math.min(
+      searchActive ? rowTop : bar.top - clear,
+      risenTop(searchKeyboard),
+    );
     final travel = searchRise.value;
     final settled = searchKeyboardEnd > 0
         ? math.max(searchKeyboard, searchKeyboardEnd)

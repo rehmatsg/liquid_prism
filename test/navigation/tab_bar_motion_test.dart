@@ -2,9 +2,11 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
+import 'package:liquid_prism/src/controls/prism_selection.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
@@ -443,6 +445,166 @@ Future<void> _startMorph(WidgetTester tester) async {
   await tester.pump();
 }
 
+void _iPhoneWindow(WidgetTester tester) {
+  tester.view
+    ..devicePixelRatio = 1
+    ..physicalSize = const Size(402, 874)
+    ..padding = const FakeViewPadding(top: 62, bottom: 34)
+    ..viewPadding = const FakeViewPadding(top: 62, bottom: 34);
+  addTearDown(tester.view.reset);
+}
+
+typedef _Frame = ({
+  double keyboard,
+  double presence,
+  Rect? field,
+  double items,
+  Rect? housing,
+  double circle,
+  Rect? circleRect,
+});
+
+_Frame _frame(WidgetTester tester, double keyboard) {
+  final field = find.byKey(_fieldKey);
+  final close = find.byKey(_closeKey);
+  final present = field.evaluate().isNotEmpty;
+  final content = find.byKey(const ValueKey('tab-minimizing-content'));
+  final collapsed = find.byKey(_minimizedKey).evaluate().isNotEmpty;
+  final double items;
+  if (content.evaluate().isNotEmpty) {
+    items = tester
+        .widget<Opacity>(
+          find.descendant(of: content, matching: find.byType(Opacity)).first,
+        )
+        .opacity;
+  } else {
+    items = collapsed ? 0 : 1;
+  }
+  final housing = find.byWidgetPredicate(
+    (w) =>
+        w is RawPrismSurface && w.role == PrismRole.tabBar && w.shape == null,
+  );
+  final circle = find.byKey(_searchKey);
+  return (
+    keyboard: keyboard,
+    presence: present ? PrismPresence.of(tester.element(field)) : 0,
+    field: present
+        ? tester.getRect(field).expandToInclude(tester.getRect(close))
+        : null,
+    items: items,
+    housing: housing.evaluate().isEmpty ? null : tester.getRect(housing.first),
+    circle: circle.evaluate().isEmpty
+        ? 0
+        : PrismPresence.of(
+            tester.element(
+              find
+                  .descendant(
+                    of: circle,
+                    matching: find.byKey(const ValueKey('icon-Search')),
+                  )
+                  .first,
+            ),
+          ),
+    circleRect: circle.evaluate().isEmpty ? null : tester.getRect(circle),
+  );
+}
+
+Future<List<_Frame>> _keyboardFrames(
+  WidgetTester tester, {
+  required double from,
+  required double to,
+}) async {
+  final keyboard = SpringSimulation(
+    SpringDescription.withDampingRatio(
+      mass: 1,
+      stiffness: math.pow(2 * math.pi / .318, 2).toDouble(),
+      ratio: .977,
+    ),
+    from,
+    to,
+    0,
+  );
+  final frames = <_Frame>[];
+  for (var i = 0; i <= 60; i++) {
+    final inset = (keyboard.x(i / 60) - to).abs() < .5
+        ? to
+        : keyboard.x(i / 60);
+    tester.view.viewInsets = FakeViewPadding(bottom: inset);
+    await tester.pump(
+      i == 0 ? Duration.zero : const Duration(microseconds: 16667),
+    );
+    frames.add(_frame(tester, inset));
+  }
+  return frames;
+}
+
+const _visible = .05;
+
+void _expectNoOverlap(List<_Frame> frames) {
+  for (final (i, frame) in frames.indexed) {
+    final field = frame.field;
+    final housing = frame.housing;
+    final both = frame.presence > _visible && frame.items > _visible;
+    final overlap = field != null && housing != null && field.overlaps(housing);
+    expect(
+      both && overlap,
+      isFalse,
+      reason:
+          'frame $i: field presence ${frame.presence} at $field over tabs '
+          'at opacity ${frame.items} in $housing',
+    );
+    final circle = frame.circleRect;
+    expect(
+      frame.presence > _visible &&
+          frame.circle > _visible &&
+          field != null &&
+          circle != null &&
+          field.overlaps(circle),
+      isFalse,
+      reason: 'frame $i: field over the search circle',
+    );
+  }
+}
+
+void _expectClean(List<_Frame> frames, {required bool horizontal}) {
+  if (_report) {
+    stdout.writeln(
+      frames
+          .map(
+            (f) =>
+                '${f.keyboard.toStringAsFixed(0)}:'
+                '${f.presence.toStringAsFixed(2)}',
+          )
+          .join(' '),
+    );
+  }
+  _expectNoOverlap(frames);
+  for (var i = 1; i < frames.length; i++) {
+    expect(
+      frames[i].presence,
+      lessThanOrEqualTo(frames[i - 1].presence + 1e-9),
+      reason: 'frame $i: the field leaves without a pop',
+    );
+  }
+  final down = frames.indexWhere((frame) => frame.keyboard == 0);
+  expect(down, greaterThan(0));
+  final gone = frames.indexWhere((frame) => frame.presence == 0);
+  expect(gone, greaterThanOrEqualTo(0));
+  expect(
+    gone,
+    lessThanOrEqualTo(down + 3),
+    reason: 'gone by frame $gone, keyboard down at frame $down',
+  );
+  expect(
+    frames[down ~/ 2].presence,
+    lessThan(1),
+    reason: 'the field is already leaving while the keyboard drops',
+  );
+  if (horizontal) {
+    expect(frames.last.items, 1, reason: 'the bar is restored');
+  }
+}
+
 void main() {
   group('minimize and restore follow the native morph', () {
     testWidgets('minimize: size, centre and item fade', (tester) async {
@@ -618,6 +780,50 @@ void main() {
     });
   });
 
+  group('the selection pill stays visible through the morph', () {
+    for (final (name, tabs) in [
+      ('four tabs', _tabs()),
+      ('with a prominent tab', _tabs(prominent: true)),
+      ('with a search tab', _tabs(search: true)),
+    ]) {
+      testWidgets('$name: on every frame of minimize and expand', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_host(_Bar(tabs: tabs)));
+        Future<void> frames(bool minimized) async {
+          _bar(tester).minimize(minimized);
+          for (var i = 0; i < 45; i++) {
+            await tester.pump(
+              i == 0 ? Duration.zero : const Duration(microseconds: 16667),
+            );
+            final pill = find.byKey(const ValueKey('tab-selection'));
+            expect(pill, findsOneWidget, reason: 'frame $i');
+            final selection = find.descendant(
+              of: pill,
+              matching: find.byType(PrismSelection),
+            );
+            final opacity = tester
+                .widgetList<Opacity>(
+                  find.ancestor(of: selection, matching: find.byType(Opacity)),
+                )
+                .fold<double>(1, (value, layer) => value * layer.opacity);
+            expect(opacity, greaterThan(.5), reason: 'frame $i');
+            expect(tester.getRect(pill).isEmpty, isFalse, reason: 'frame $i');
+          }
+          await tester.pumpAndSettle();
+        }
+
+        await frames(true);
+        expect(
+          tester.getRect(find.byKey(const ValueKey('tab-selection'))),
+          tester.getRect(find.byKey(_minimizedKey)),
+          reason: 'the minimized circle is the selected tab',
+        );
+        await frames(false);
+      });
+    }
+  });
+
   group('prominent tab follows native', () {
     testWidgets('the circle presses and releases on the flex springs and the '
         'pill fades over 0.25 s', (tester) async {
@@ -771,16 +977,9 @@ void main() {
       expect(worst, lessThanOrEqualTo(1));
     }, variant: _iOS);
 
-    testWidgets('closing drops the field with the keyboard without fading it, '
-        'into the bar row beside the returning circle, then removes it', (
-      tester,
-    ) async {
-      tester.view
-        ..devicePixelRatio = 1
-        ..physicalSize = const Size(402, 874)
-        ..padding = const FakeViewPadding(top: 62, bottom: 34)
-        ..viewPadding = const FakeViewPadding(top: 62, bottom: 34);
-      addTearDown(tester.view.reset);
+    testWidgets('closing: the field dematerializes while the keyboard drops '
+        'and never overlaps the restoring bar', (tester) async {
+      _iPhoneWindow(tester);
       await tester.pumpWidget(const _SearchApp());
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(_searchKey));
@@ -788,33 +987,115 @@ void main() {
       tester.view.viewInsets = const FakeViewPadding(bottom: 328);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(_closeKey));
-      await tester.pump();
-      double opacity() => tester
-          .widget<PrismPresence>(
-            find.ancestor(
-              of: find.byKey(_fieldKey),
-              matching: find.byType(PrismPresence),
-            ),
-          )
-          .progress
-          .value;
-      for (final inset in [300.0, 200.0, 100.0, 20.0]) {
-        tester.view.viewInsets = FakeViewPadding(bottom: inset);
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(opacity(), 1, reason: 'no fade while it drops');
+      final frames = await _keyboardFrames(tester, from: 328, to: 0);
+      _expectClean(frames, horizontal: true);
+    }, variant: _iOS);
+
+    testWidgets('opening: the field enters once the bar has contracted', (
+      tester,
+    ) async {
+      _iPhoneWindow(tester);
+      await tester.pumpWidget(const _SearchApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_searchKey));
+      final frames = await _keyboardFrames(tester, from: 0, to: 328);
+      expect(
+        frames.last.presence,
+        1,
+        reason: 'the field is fully present once the keyboard is up',
+      );
+      for (var i = 1; i < frames.length; i++) {
         expect(
-          tester.getRect(find.byKey(_fieldKey)).top,
-          closeTo(math.min(798, 874 - inset - 56), .01),
+          frames[i].presence,
+          greaterThanOrEqualTo(frames[i - 1].presence - 1e-3),
+          reason: 'frame $i: the field enters without a pop',
         );
       }
+      _expectNoOverlap(frames);
+    }, variant: _iOS);
+
+    testWidgets('closing without a keyboard holds the bar until the field has '
+        'left', (tester) async {
+      _iPhoneWindow(tester);
+      await tester.pumpWidget(const _SearchApp());
       await tester.pumpAndSettle();
-      final field = tester.getRect(find.byKey(_fieldKey));
-      final close = tester.getRect(find.byKey(_closeKey));
-      expect(field.left, closeTo(88, .01));
-      expect(close.right, closeTo(307, .01), reason: 'native 88 ... 307');
-      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.tap(find.byKey(_searchKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_closeKey));
+      final frames = await _keyboardFrames(tester, from: 0, to: 0);
+      _expectNoOverlap(frames);
+      expect(frames.last.presence, 0);
+      await tester.pumpAndSettle();
+      expect(find.byKey(_fieldKey), findsNothing);
+      expect(find.byKey(_minimizedKey), findsNothing, reason: 'restored');
+    }, variant: _iOS);
+
+    testWidgets('rail: the field dematerializes while the keyboard drops and '
+        'the search circle returns in step', (tester) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(466, 678)
+        ..padding = const FakeViewPadding(right: 84, bottom: 34)
+        ..viewPadding = const FakeViewPadding(right: 84, bottom: 34);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const _SearchApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_searchKey));
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 304);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_closeKey));
+      final frames = await _keyboardFrames(tester, from: 304, to: 0);
+      _expectClean(frames, horizontal: false);
+      final circles = frames.map((frame) => frame.circle).toList();
+      for (var i = 1; i < circles.length; i++) {
+        expect(
+          circles[i],
+          greaterThanOrEqualTo(circles[i - 1] - 1e-9),
+          reason: 'frame $i: the circle materializes without a pop',
+        );
+      }
+      expect(circles.last, 1);
+    }, variant: _iOS);
+
+    testWidgets('every open focuses the field once it has entered', (
+      tester,
+    ) async {
+      _iPhoneWindow(tester);
+      await tester.pumpWidget(const _SearchApp());
+      await tester.pumpAndSettle();
+      bool focused() => tester
+          .widget<PrismSearchField>(find.byType(PrismSearchField))
+          .focusNode!
+          .hasFocus;
+      for (var round = 0; round < 2; round++) {
+        await tester.tap(find.byKey(_searchKey));
+        await tester.pumpAndSettle();
+        expect(focused(), isTrue, reason: 'round $round');
+        await tester.tap(find.byKey(_closeKey));
+        await tester.pumpAndSettle();
+      }
+    }, variant: _iOS);
+
+    testWidgets('Reduce Motion closes at once with no overlap frame', (
+      tester,
+    ) async {
+      _iPhoneWindow(tester);
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: _SearchApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_searchKey));
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 328);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_closeKey));
       await tester.pump();
       expect(find.byKey(_fieldKey), findsNothing);
+      expect(find.byKey(_minimizedKey), findsNothing);
     }, variant: _iOS);
   });
 }

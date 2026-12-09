@@ -540,6 +540,26 @@ abstract final class NativeMotion {
   /// Blur sigma of the outgoing items at the end of a [tabMorph].
   static const double tabMorphBlur = 4;
 
+  /// Wait before the search field enters: the [tabMorph] reaching 95 %.
+  static final Duration searchFieldDelay = _reach(
+    tabMorph,
+    tabMorphVelocity,
+    .95,
+  );
+
+  static Duration _reach(
+    SpringDescription spring,
+    double velocity,
+    double fraction,
+  ) {
+    final simulation = SpringSimulation(spring, 0, 1, velocity);
+    var time = 0.0;
+    while (simulation.x(time) < fraction) {
+      time += 1e-4;
+    }
+    return Duration(microseconds: (time * 1e6).round());
+  }
+
   /// Keyboard travel that the tab bar search field rises and widens with.
   static final SpringDescription keyboard = _responseRatio(0.318, 0.977);
 
