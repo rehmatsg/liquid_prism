@@ -10,6 +10,8 @@ import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
+import 'package:liquid_prism/src/navigation/prism_tab_section.dart';
+import 'package:liquid_prism/src/navigation/sidebar_section.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/foreground.dart';
@@ -120,6 +122,11 @@ class PrismSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = PrismTheme.colorsOf(context);
     final accent = prismAccentForeground(context);
+    assert(
+      debugCheckTabSections(tabBar.tabs.length, tabBar.sections),
+      'Sections must lie inside the tabs and not overlap.',
+    );
+    final layout = sidebarLayout(tabBar.tabs.length, tabBar.sections);
     return ClipRect(
       child: Stack(
         fit: StackFit.expand,
@@ -165,8 +172,22 @@ class PrismSidebar extends StatelessWidget {
                       MediaQuery.paddingOf(context).bottom,
                     ),
                     children: [
-                      for (var i = 0; i < tabBar.tabs.length; i++)
-                        _row(context, i, colors, accent),
+                      for (final index in layout.loose)
+                        _row(context, index, colors, accent),
+                      for (final (position, group) in layout.groups.indexed)
+                        SidebarSection(
+                          key: ValueKey((
+                            group.section.title,
+                            group.section.start,
+                          )),
+                          section: group.section,
+                          rowExtent: NativeSidebar.rowHeight,
+                          gap: position > 0 || layout.loose.isNotEmpty,
+                          rows: [
+                            for (final index in group.tabs)
+                              _row(context, index, colors, accent),
+                          ],
+                        ),
                     ],
                   ),
                 ),

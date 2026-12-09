@@ -1225,6 +1225,34 @@ The rows scroll under the home indicator and the last one rests above it. As
 natively, the tabs stay out of the tab bar and rail while the sidebar is hidden. Reduce Motion skips the slide. Regular width comes from
 UIKit's size class on iOS 27.1, or a 700 pt window elsewhere.
 
+Group tabs in the sidebar with `PrismTabBar.sections`. A `PrismTabSection`
+names a run of consecutive tabs by `start` and `count`, so `tabs`,
+`selectedIndex` and `onSelected` keep working on the one flat list:
+
+```dart
+PrismTabBar(
+  tabs: [home, search, albums, songs, artists, settings],
+  sections: const [PrismTabSection(title: 'Library', start: 2, count: 3)],
+  selectedIndex: index,
+  onSelected: select,
+)
+```
+
+As in a SwiftUI `TabSection`, the sidebar lists the tabs outside any section
+first, then each section under a header: a 44 point row with the title in
+17 point medium text in the secondary label colour, 16 points in from the
+row, and a disclosure chevron at its trailing end, 10 points below what comes
+before it. Section rows keep the row geometry of other tabs. Tapping the
+header collapses or expands its rows: they slide under the header while the
+rows below follow and the chevron turns, together on the critically damped
+0.25 second spring measured on iOS 27.0. The header is a button with an
+expanded or collapsed state for accessibility and the keyboard. When the
+selected tab is in a collapsed section no row shows a selection, as natively;
+`selectedIndex` does not change. The sidebar keeps its collapsed sections
+while it hides and shows. The tab bar, the rail and the side docks ignore
+sections and draw the flat list. Sections must lie inside `tabs` and must not
+overlap.
+
 ### Content under glass
 
 A `body` fills the window and the toolbar, tab bar, rail and `bottomBar` float

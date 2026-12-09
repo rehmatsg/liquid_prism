@@ -12,6 +12,8 @@ enum Args {
     static var scene: String { value("--scene") ?? "same" }
     static var run: String { value("--run") ?? "manual" }
     static var dark: Bool { flag("--dark") }
+    /// Also samples the rows of scroll views at most 320 pt wide (the sidebar list) and each view's rotation.
+    static var rows: Bool { flag("--rows") }
 }
 
 /// Replaces non-finite numbers so JSONSerialization never raises.
@@ -153,10 +155,17 @@ final class TouchLogger: UIGestureRecognizer, UIGestureRecognizerDelegate {
                 if let scroll = view as? UIScrollView, scroll.bounds.height > 300 {
                     row.append(round(scroll.contentOffset.y))
                     rows.append(row)
+                    if !(Args.rows && r.width <= 320) { return }
+                    for sub in view.subviews { visit(sub, parent: id, opacity: o, depth: depth + 1) }
                     return
                 }
                 if let label = view as? UILabel { row.append(label.text ?? "") }
                 if let iv = view as? UIImageView { row.append(symbolName(iv.image) ?? "") }
+                if Args.rows {
+                    if row.count == 6 { row.append("") }
+                    let t = layer.transform
+                    row.append((Double(atan2(t.m12, t.m11)) * 180 / .pi * 100).rounded() / 100)
+                }
                 rows.append(row)
                 if o <= 0.0005 && view.subviews.isEmpty { return }
                 for sub in view.subviews { visit(sub, parent: id, opacity: o, depth: depth + 1) }

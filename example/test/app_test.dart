@@ -187,6 +187,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the sidebar groups the playgrounds under a header', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester, size: const Size(1180, 820));
+    app.settings.sidebar = true;
+    await settle(tester);
+    final header = find.bySemanticsLabel(Shell.playgrounds.title);
+    expect(header, findsOneWidget);
+    expect(
+      tester.getRect(header).top,
+      greaterThan(tester.getRect(find.bySemanticsLabel('Search').last).top),
+    );
+
+    await tester.tap(header);
+    await settle(tester);
+    expect(find.bySemanticsLabel('Studio'), findsNothing);
+    expect(find.bySemanticsLabel('Settings'), findsWidgets);
+
+    await tester.tap(header);
+    await settle(tester);
+    await openTab(tester, 'Studio');
+    expect(find.byType(LensCanvas), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('turning the sidebar off restores the tab bar immediately', (
     tester,
   ) async {
