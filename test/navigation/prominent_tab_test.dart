@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
@@ -136,12 +137,16 @@ List<String> _traversal(WidgetTester tester) {
   return labels;
 }
 
-double _glyphScale(WidgetTester tester) => tester
-    .widget<Transform>(
-      find.descendant(of: _circle(), matching: find.byType(Transform)).first,
+double _circleScale(WidgetTester tester) => tester
+    .widget<PrismPressFeedback>(
+      find
+          .descendant(
+            of: find.byKey(_circleKey),
+            matching: find.byType(PrismPressFeedback),
+          )
+          .first,
     )
-    .transform
-    .storage[0];
+    .effectiveScale;
 
 void main() {
   group('layout', () {
@@ -392,21 +397,17 @@ void main() {
   });
 
   group('selection', () {
-    testWidgets('selecting the circle fades the pill in place and pops the '
-        'glyph; selecting a tab again shows the pill there, lifted', (
-      tester,
-    ) async {
+    testWidgets('selecting the circle fades the pill in place; selecting a '
+        'tab again shows the pill there, lifted', (tester) async {
       await tester.pumpWidget(_host(const _Bar()));
       final state = tester.state<_BarState>(find.byType(_Bar));
       final before = tester.getRect(_pill());
-      expect(_glyphScale(tester), 1);
 
       await tester.tap(find.byKey(_circleKey));
       await tester.pump();
       expect(state.requests, [4]);
       expect(tester.getRect(_pill()).center, before.center);
       await tester.pump(const Duration(milliseconds: 30));
-      expect(_glyphScale(tester), greaterThan(1.15));
       final opacity = tester
           .widget<Opacity>(
             find.descendant(of: _pill(), matching: find.byType(Opacity)),
@@ -414,11 +415,9 @@ void main() {
           .opacity;
       expect(opacity, inExclusiveRange(0, 1));
       expect(tester.getRect(_pill()).center, before.center);
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(_glyphScale(tester), lessThan(1), reason: 'undershoot');
       await tester.pumpAndSettle();
       expect(_pill(), findsNothing, reason: 'hidden while prominent');
-      expect(_glyphScale(tester), 1);
+      expect(_circleScale(tester), 1);
 
       final browse = tester.getRect(find.bySemanticsLabel('Browse'));
       await tester.tap(find.bySemanticsLabel('Browse'));
@@ -472,14 +471,14 @@ void main() {
       );
     });
 
-    testWidgets('Reduce Motion switches without a pop or a fade', (
+    testWidgets('Reduce Motion switches without a press scale or a fade', (
       tester,
     ) async {
       await tester.pumpWidget(_host(const _Bar(), reduceMotion: true));
       await tester.tap(find.byKey(_circleKey));
       await tester.pump();
       expect(_pill(), findsNothing);
-      expect(_glyphScale(tester), 1);
+      expect(_circleScale(tester), 1);
       await tester.tap(find.bySemanticsLabel('Home'));
       await tester.pump();
       expect(_pill(), findsOneWidget);

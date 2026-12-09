@@ -52,6 +52,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.keyboard,
     required this.searchKeyboard,
     required this.searchRise,
+    required this.searchActive,
+    required this.searchKeyboardEnd,
     required this.textDirection,
     required this.iOS,
     required this.topBar,
@@ -107,6 +109,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   final double keyboard;
   final double searchKeyboard;
   final Animation<double> searchRise;
+  final bool searchActive;
+  final double searchKeyboardEnd;
   final double actionsTop;
   final double railBottom;
   final bool sheet;
@@ -554,7 +558,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     }
 
     if (hasChild(_Slot.tabBarSearch)) {
-      final (:left, :right, :centre) = _searchRow(
+      final (:left, :right, :top) = _searchRow(
         size,
         tabBarRect,
         contentLeft: contentLeft,
@@ -562,7 +566,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         rtl: rtl,
       );
       final width = math.max<double>(0, right - left);
-      final field = layoutChild(
+      layoutChild(
         _Slot.tabBarSearch,
         BoxConstraints(
           minWidth: width,
@@ -570,19 +574,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
           maxHeight: size.height,
         ),
       );
-      positionChild(
-        _Slot.tabBarSearch,
-        Offset(
-          left,
-          math.min(
-            centre - field.height / 2,
-            size.height -
-                searchKeyboard -
-                TabBarMetrics.searchKeyboardGap -
-                field.height,
-          ),
-        ),
-      );
+      positionChild(_Slot.tabBarSearch, Offset(left, top));
     }
 
     if (hasChild(_Slot.railBottom)) {
@@ -665,7 +657,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     positionChild(_Slot.body, Offset.zero);
   }
 
-  ({double left, double right, double centre}) _searchRow(
+  ({double left, double right, double top}) _searchRow(
     Size size,
     Rect? bar, {
     required double contentLeft,
@@ -673,27 +665,32 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required bool rtl,
   }) {
     const extent = TabBarMetrics.minimizedExtent;
+    double risenTop(double keyboard) =>
+        size.height - keyboard - TabBarMetrics.searchKeyboardGap - extent;
     if (bar == null) {
-      return (left: contentLeft, right: contentRight, centre: size.height);
+      return (
+        left: contentLeft,
+        right: contentRight,
+        top: math.min(size.height - extent / 2, risenTop(searchKeyboard)),
+      );
     }
     if (placement.isRail && tabDock == null) {
-      final centre = bar.bottom - extent / 2;
+      final top = math.min(bar.bottom - extent, risenTop(searchKeyboard));
       if (placement == PrismChromePlacement.rightRail) {
         final margin = size.width - bar.right;
-        return (
-          left: viewPadding.left + margin,
-          right: bar.right,
-          centre: centre,
-        );
+        return (left: viewPadding.left + margin, right: bar.right, top: top);
       }
       return (
         left: bar.left,
         right: size.width - viewPadding.right - bar.left,
-        centre: centre,
+        top: top,
       );
     }
     final inset = (bar.height - extent) / 2;
     final lead = inset + extent + TabBarMetrics.searchTabGap;
+    final trail = searchActive
+        ? inset
+        : bar.height + TabBarMetrics.searchTabGap;
     final room = contentRight - contentLeft;
     final width = math.max<double>(
       0,
@@ -703,11 +700,22 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       ),
     );
     final risen = contentLeft + (room - width) / 2;
-    final t = searchRise.value.clamp(0.0, 1.0);
+    final rowTop = bar.center.dy - extent / 2;
+    final top = math.min(rowTop, risenTop(searchKeyboard));
+    final travel = searchRise.value;
+    final settled = searchKeyboardEnd > 0
+        ? math.max(searchKeyboard, searchKeyboardEnd)
+        : travel > 0 && travel < 1
+        ? math.max(searchKeyboard, searchKeyboard / travel)
+        : searchKeyboard;
+    final end = risenTop(settled);
+    final t = end < rowTop
+        ? ((rowTop - top) / (rowTop - end)).clamp(0.0, 1.0)
+        : 0.0;
     return (
-      left: lerpDouble(bar.left + (rtl ? inset : lead), risen, t)!,
-      right: lerpDouble(bar.right - (rtl ? lead : inset), risen + width, t)!,
-      centre: bar.center.dy,
+      left: lerpDouble(bar.left + (rtl ? trail : lead), risen, t)!,
+      right: lerpDouble(bar.right - (rtl ? lead : trail), risen + width, t)!,
+      top: top,
     );
   }
 
@@ -728,6 +736,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       keyboard != old.keyboard ||
       searchKeyboard != old.searchKeyboard ||
       searchRise != old.searchRise ||
+      searchActive != old.searchActive ||
+      searchKeyboardEnd != old.searchKeyboardEnd ||
       textDirection != old.textDirection ||
       iOS != old.iOS ||
       topBar != old.topBar ||

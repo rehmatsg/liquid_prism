@@ -533,10 +533,11 @@ At most one tab may have each role.
 - The circle shows the icon only; the label stays its accessible name. The
   sidebar lists the tab as an ordinary row.
 - The pill never travels to the circle, and a drag along the housing never
-  selects it. Selecting the circle fades the pill out where it is and pops the
-  glyph, which takes the selected colour; selecting a tab afterwards shows the
-  pill at that tab, lifted, and settles it. Reduce Motion skips the pop and the
-  fades.
+  selects it. Pressing the circle scales it like a glass button and dims its
+  glyph until the finger lifts; selecting it fades the pill out where it is
+  over 0.25 s, and the glyph takes the selected colour. Selecting a tab
+  afterwards fades the pill in at that tab, lifted, and settles it. Reduce
+  Motion skips the press scale and the fades.
 - `PrismTabRole.search` is laid out as an ordinary tab while the bar is at
   rest, and moves to the trailing circle while it is minimized. In a scaffold
   with `tabBarSearch` it is the circle at rest too (see
@@ -567,9 +568,12 @@ on the iPhone. The default, `never`, keeps the bar as it is.
   reaches the content's top edge. A scroll back that stops short of the top
   leaves it minimized. `onScrollUp` mirrors the trigger and restores at the
   bottom edge.
-- The housing contracts to a 48 point circle that shows only the selected
+- The housing morphs into a 48 point circle that shows only the selected
   tab's icon (its selected icon, in the selected colour) at the bar's leading
-  end, while the other tabs fade. A prominent tab's circle shrinks to 48
+  end, on the spring UIKit's morph uses, which passes the circle's size
+  slightly before settling; the other tabs shrink into it, fading and
+  blurring. Tapping the minimized tab presses it like a glass button, and the
+  bar grows back from the pressed size without a bounce. A prominent tab's circle shrinks to 48
   points at the trailing end. Both circles sit inside the resting bar, inset
   by (bar height - 48) / 2 from its ends, on its centre line; right-to-left
   layouts mirror them. The bar keeps its size, so the body's bottom inset does
@@ -634,7 +638,10 @@ a `PrismTabRole.search` tab in a `PrismTabBar` (a debug assert checks this).
   the bar's leading end and in the selected colour, and the housing and circle
   go away. The field and a 48 point close button start in the bar row after
   that circle and rise with the keyboard, following
-  `MediaQuery.viewInsets` frame by frame, to 8 points above it. Risen, field,
+  `MediaQuery.viewInsets` frame by frame, to 8 points above it, widening in
+  step with the rise. Closing drops them with the keyboard into the bar row,
+  beside the returning search circle, and removes them once the keyboard is
+  down. Risen, field,
   8 point gap and close button form one centred group as wide as the window
   less 8 point margins, at most 548.58 points: 8, 490, 330 x 48 plus the button
   at 346 on a 402 point iPhone window, and a centred 548.58 point group on the

@@ -424,8 +424,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
           setState(() {});
         }
       });
-  late final _searchRise = AnimationController(vsync: this);
+  late final _searchRise = AnimationController.unbounded(vsync: this);
   double? _searchRiseTarget;
+  double _searchKeyboard = 0;
+  double _searchKeyboardEnd = 0;
+  bool _searchKeyboardMoving = false;
   bool _searchOpen = false;
   int? _searchReturn;
 
@@ -450,12 +453,15 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final reduced = prismReducedMotionOf(context);
     if (active != _searchOpen) {
       _searchOpen = active;
-      springPrism(
-        _searchPresence,
-        active ? 1 : 0,
-        NativeMotion.liftIn,
-        immediate: reduced,
-      );
+      if (active) {
+        springPrism(
+          _searchPresence,
+          1,
+          NativeMotion.tabMorph,
+          velocity: NativeMotion.tabMorphVelocity,
+          immediate: reduced,
+        );
+      }
       final node = _searchFocus;
       SchedulerBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _searchOpen != active) return;
@@ -466,6 +472,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
         }
       });
     }
+    _searchKeyboardMoving = keyboard != _searchKeyboard;
+    _searchKeyboard = keyboard;
+    if (!_searchKeyboardMoving && keyboard > 0) _searchKeyboardEnd = keyboard;
+    if (!active && _searchPresence.value > 0 && (keyboard == 0 || reduced)) {
+      _searchPresence.value = 0;
+    }
     final rise = active && horizontal && keyboard > 0 ? 1.0 : 0.0;
     if (rise == _searchRiseTarget) return;
     final first = _searchRiseTarget == null;
@@ -473,7 +485,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     springPrism(
       _searchRise,
       rise,
-      NativeMotion.searchRise,
+      NativeMotion.keyboard,
       immediate: first || reduced,
     );
   }
@@ -1460,6 +1472,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
         keyboard: widget.resizeToAvoidBottomInset ? keyboard : 0,
         searchKeyboard: keyboard,
         searchRise: _searchRise,
+        searchActive: tabBarSearch?.active ?? false,
+        searchKeyboardEnd: _searchKeyboardMoving
+            ? _searchKeyboardEnd
+            : keyboard,
         textDirection: Directionality.of(context),
         iOS: defaultTargetPlatform == TargetPlatform.iOS,
         topBar: topBar,

@@ -508,11 +508,47 @@ abstract final class NativeMotion {
         bounce: 0.72,
       );
   static const Duration lensDwell = Duration(milliseconds: 220);
-  static const double prominentPop = 1.25;
-  static const Duration prominentPillOut = Duration(milliseconds: 230);
-  static const Duration prominentPillIn = Duration(milliseconds: 150);
-  static final SpringDescription searchRise =
-      SpringDescription.withDurationAndBounce();
+
+  /// Pill fade as the prominent tab takes or gives up the selection.
+  static const Duration prominentPill = Duration(milliseconds: 250);
+
+  /// Easing of [prominentPill].
+  static const Curve prominentPillCurve = Curves.easeInOut;
+
+  /// Opacity of a circle tab's glyph while a finger is down on it.
+  static const double pressedGlyphOpacity = 0.2;
+
+  /// Tab bar to minimized circle morph: size, items, trailing circle, press.
+  static final SpringDescription tabMorph =
+      SpringDescription.withDurationAndBounce(
+        duration: const Duration(milliseconds: 300),
+        bounce: 0.2,
+      );
+
+  /// Initial progress velocity, per second, of every [tabMorph] start.
+  static const double tabMorphVelocity = 7.05;
+
+  /// Centre of the tab bar shape while it minimizes.
+  static final SpringDescription tabMinimizeCentre = _responseRatio(
+    0.306,
+    0.845,
+  );
+
+  /// Initial progress velocity, per second, of [tabMinimizeCentre].
+  static const double tabMinimizeCentreVelocity = 7.35;
+
+  /// Blur sigma of the outgoing items at the end of a [tabMorph].
+  static const double tabMorphBlur = 4;
+
+  /// Keyboard travel that the tab bar search field rises and widens with.
+  static final SpringDescription keyboard = _responseRatio(0.318, 0.977);
+
+  static SpringDescription _responseRatio(double response, double ratio) =>
+      SpringDescription.withDampingRatio(
+        mass: 1,
+        stiffness: math.pow(2 * math.pi / response, 2).toDouble(),
+        ratio: ratio,
+      );
   static const double buttonGlowOpacity = 0.945;
   static final SpringDescription buttonGlowIn =
       SpringDescription.withDurationAndBounce(
