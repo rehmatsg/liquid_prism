@@ -112,6 +112,13 @@ final class PrismTab with Diagnosticable {
   int get hashCode => Object.hash(label, icon, selectedIcon, badge, role);
 }
 
+@internal
+bool prismMinimizedTrailing(List<PrismTab> tabs, int selectedIndex) {
+  if (tabs.any((tab) => tab.role == PrismTabRole.prominent)) return true;
+  final search = tabs.indexWhere((tab) => tab.role == PrismTabRole.search);
+  return search >= 0 && search != selectedIndex;
+}
+
 /// A controlled tab bar with a draggable glass selection lens.
 class PrismTabBar extends StatefulWidget {
   /// Creates a controlled tab bar with component-style appearance.
@@ -1537,7 +1544,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     final progress = driven ? searchProgress : _minimize.value;
     final centring = driven ? searchProgress : _minimizeCentre.value;
     const extent = TabBarMetrics.minimizedExtent;
-    final inset = (barHeight - extent) / 2;
+    final inset = TabBarMetrics.minimizedInset(barHeight);
     Rect place(Rect rect) => _rtl
         ? Rect.fromLTWH(
             groupWidth - rect.right,

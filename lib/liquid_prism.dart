@@ -139,6 +139,8 @@ export 'src/navigation/prism_toolbar_style.dart'
 export 'src/navigation/scaffold/chrome_placement.dart'
     show PrismChromePlacement;
 export 'src/navigation/scaffold/prism_scaffold.dart' show PrismScaffold;
+export 'src/navigation/scaffold/tab_bar_accessory.dart'
+    show PrismTabBarAccessoryPlacement;
 export 'src/navigation/toolbar_back_button.dart' show PrismBackButton;
 export 'src/rendering/edge_fade.dart' show PrismEdge;
 export 'src/rendering/glass_group.dart' show PrismGroup, PrismUnion;

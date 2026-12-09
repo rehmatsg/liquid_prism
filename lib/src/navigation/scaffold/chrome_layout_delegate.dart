@@ -52,6 +52,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.keyboard,
     required this.searchKeyboard,
     required this.searchProgress,
+    required this.accessory,
+    required this.accessoryKind,
+    required this.accessoryTrailing,
     required this.textDirection,
     required this.iOS,
     required this.topBar,
@@ -89,6 +92,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
            minimization,
            revealed,
            searchProgress,
+           accessory,
          ]),
        );
 
@@ -107,6 +111,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   final double keyboard;
   final double searchKeyboard;
   final ValueListenable<double> searchProgress;
+  final TabBarAccessoryMotion accessory;
+  final TabBarAccessoryKind? accessoryKind;
+  final bool accessoryTrailing;
   final double actionsTop;
   final double railBottom;
   final bool sheet;
@@ -565,6 +572,25 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       positionChild(_Slot.tabBarSearch, field.topLeft);
     }
 
+    if (hasChild(_Slot.tabBarAccessory)) {
+      final target = _accessoryRect(
+        size,
+        tabBarRect,
+        contentLeft: contentLeft,
+        contentRight: contentRight,
+        rtl: rtl,
+      );
+      final rect = accessory.place(target);
+      layoutChild(_Slot.tabBarAccessory, BoxConstraints.tight(rect.size));
+      positionChild(_Slot.tabBarAccessory, rect.topLeft);
+      final rail =
+          accessoryKind == TabBarAccessoryKind.rail && tabBarRect != null;
+      final clearance = accessory.state == TabBarAccessoryState.inline
+          ? 0.0
+          : size.height - target.top + (rail ? 0 : 3);
+      covered = covered.copyWith(bottom: math.max(covered.bottom, clearance));
+    }
+
     if (hasChild(_Slot.railBottom)) {
       final group = layoutChild(
         _Slot.railBottom,
@@ -645,6 +671,79 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     positionChild(_Slot.body, Offset.zero);
   }
 
+  Rect _accessoryRect(
+    Size size,
+    Rect? bar, {
+    required double contentLeft,
+    required double contentRight,
+    required bool rtl,
+  }) {
+    const height = TabBarMetrics.accessoryHeight;
+    const gap = TabBarMetrics.accessoryBarGap;
+    if (bar != null && accessoryKind == TabBarAccessoryKind.rail) {
+      final leftRail = placement == PrismChromePlacement.leftRail;
+      final row = accessory.state == TabBarAccessoryState.search
+          ? bar.bottom - height - gap - height
+          : bar.bottom - height;
+      return Rect.fromLTWH(
+        contentLeft +
+            (leftRail
+                ? TabBarMetrics.accessoryRailInner
+                : TabBarMetrics.accessoryRailOuter),
+        row,
+        math.max<double>(
+          0,
+          contentRight -
+              contentLeft -
+              TabBarMetrics.accessoryRailInner -
+              TabBarMetrics.accessoryRailOuter,
+        ),
+        height,
+      );
+    }
+    if (bar != null && accessoryKind == TabBarAccessoryKind.bar) {
+      final inset = TabBarMetrics.minimizedInset(bar.height);
+      final row = bar.center.dy - TabBarMetrics.minimizedExtent / 2;
+      switch (accessory.state) {
+        case TabBarAccessoryState.expanded:
+          return Rect.fromLTWH(
+            bar.left,
+            bar.top - gap - height,
+            bar.width,
+            height,
+          );
+        case TabBarAccessoryState.search:
+          return Rect.fromLTRB(
+            bar.left + inset,
+            row - gap - height,
+            bar.right - inset,
+            row - gap,
+          );
+        case TabBarAccessoryState.inline:
+          final lead =
+              inset +
+              TabBarMetrics.minimizedExtent +
+              TabBarMetrics.accessoryInlineGap;
+          final trail = accessoryTrailing ? lead : inset;
+          final left = bar.left + (rtl ? trail : lead);
+          return Rect.fromLTRB(
+            left,
+            row,
+            math.max(left, bar.right - (rtl ? lead : trail)),
+            row + height,
+          );
+      }
+    }
+    final bottom = iOS ? _tabBarMargin : viewPadding.bottom + 10;
+    final room = math.max<double>(
+      0,
+      contentRight - contentLeft - 2 * _tabBarMargin,
+    );
+    final width = math.min(room, style.tabBarMaxWidth ?? 440);
+    final left = contentLeft + _tabBarMargin + (room - width) / 2;
+    return Rect.fromLTWH(left, size.height - bottom - height, width, height);
+  }
+
   Rect _searchRect(
     Size size,
     Rect? bar, {
@@ -682,7 +781,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       risenLeft = rowLeft;
       risenRight = rowRight;
     } else {
-      final inset = (bar.height - extent) / 2;
+      final inset = TabBarMetrics.minimizedInset(bar.height);
       final lead = inset + extent + TabBarMetrics.searchTabGap;
       circle = rtl
           ? Rect.fromLTWH(bar.left, bar.top, bar.height, bar.height)
@@ -742,6 +841,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       keyboard != old.keyboard ||
       searchKeyboard != old.searchKeyboard ||
       searchProgress != old.searchProgress ||
+      accessory != old.accessory ||
+      accessoryKind != old.accessoryKind ||
+      accessoryTrailing != old.accessoryTrailing ||
       textDirection != old.textDirection ||
       iOS != old.iOS ||
       topBar != old.topBar ||

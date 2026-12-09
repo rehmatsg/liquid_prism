@@ -173,8 +173,17 @@ Minimize:
 
 Accessory:
 
-- The placement value and the body inset change in the frame minimize starts;
-  the capsule moves to its new frame in about 0.33 s with a small overshoot.
+- The placement value and the body inset change in the frame minimize starts.
+  The capsule moves on two springs of its own, started in the same frame as
+  the bar's morph: minimizing, its span first and its row 0.03 s later;
+  restoring, its row first and its span 0.05 s later
+  (`native_tab_roles_motion_spec.md`, "Bottom accessory"). It is drawn under
+  the bar.
+- While tab-bar search is open it stays `expanded`, 8 pt above the bar row
+  (bar) or above the circle's row (rail).
+- Sidebar, top and side docks, or no tab bar: not shown by native on the
+  captured devices. Prism places it at the bottom of the content column with
+  the bar's margins, `expanded`.
 
 ## Pitfalls from #138, and how the design avoids them
 

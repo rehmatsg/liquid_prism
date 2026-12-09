@@ -540,6 +540,25 @@ abstract final class NativeMotion {
   /// Blur sigma of the outgoing items at the end of a [tabMorph].
   static const double tabMorphBlur = 4;
 
+  /// Bottom accessory side that moves first: its width while the bar
+  /// minimizes, its row while the bar restores.
+  static final SpringDescription tabAccessoryLead = _responseRatio(0.3, 0.72);
+
+  /// Bottom accessory dropping into the bar row while the bar minimizes.
+  static final SpringDescription tabAccessoryDrop = _responseRatio(
+    0.475,
+    0.745,
+  );
+
+  /// Bottom accessory widening back over the bar while the bar restores.
+  static final SpringDescription tabAccessoryWiden = _responseRatio(0.36, 0.72);
+
+  /// Wait before [tabAccessoryDrop] starts.
+  static const Duration tabAccessoryDropDelay = Duration(milliseconds: 30);
+
+  /// Wait before [tabAccessoryWiden] starts.
+  static const Duration tabAccessoryWidenDelay = Duration(milliseconds: 50);
+
   /// Keyboard curve; drives the search field morph when no inset moves.
   static final SpringDescription keyboard = _responseRatio(0.318, 0.977);
 
