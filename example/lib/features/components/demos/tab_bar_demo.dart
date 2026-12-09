@@ -6,7 +6,8 @@ import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
-/// Tab bars: horizontal and rail, labels, sizing, badges and long press.
+/// Tab bars: horizontal and rail, labels, sizing, badges, a prominent tab and
+/// long press.
 class TabBarDemo extends StatefulWidget {
   /// Creates the page.
   const new({super.key});
@@ -20,9 +21,8 @@ class _TabBarDemoState extends State<TabBarDemo> {
   PrismTabLabelBehavior _labels = PrismTabLabelBehavior.always;
   var _fill = false;
   var _badge = true;
+  var _prominent = true;
   String? _held;
-
-  static const _names = ['Discover', 'Saved', 'Home'];
 
   List<PrismTab> get _tabs => [
     const PrismTab(
@@ -41,6 +41,12 @@ class _TabBarDemoState extends State<TabBarDemo> {
       icon: Icon(CupertinoIcons.house),
       selectedIcon: Icon(CupertinoIcons.house_fill),
     ),
+    if (_prominent)
+      const PrismTab(
+        label: 'New',
+        icon: Icon(CupertinoIcons.add),
+        role: PrismTabRole.prominent,
+      ),
   ];
 
   @override
@@ -53,14 +59,14 @@ class _TabBarDemoState extends State<TabBarDemo> {
         WallpaperCaption(
           _held == null
               ? 'Tap, drag or flick the pill.'
-              : 'Held $_held; ${_names[_tab]} stays selected.',
+              : 'Held $_held; ${_tabs[_tab].label} stays selected.',
         ),
         const SizedBox(height: Space.l),
         PrismTabBar(
           key: const ValueKey('tab-bar-preview'),
           selectedIndex: _tab,
           onSelected: (index) => setState(() => _tab = index),
-          onLongPressed: (index) => setState(() => _held = _names[index]),
+          onLongPressed: (index) => setState(() => _held = _tabs[index].label),
           style: PrismTabBarStyle(
             labelBehavior: _labels,
             sizing: _fill ? PrismTabBarSizing.fill : PrismTabBarSizing.compact,
@@ -74,7 +80,8 @@ class _TabBarDemoState extends State<TabBarDemo> {
         header: const Text('Variants'),
         footer: const Text(
           'Beside the iPhone Duo sensor bar the same tabs stack into an '
-          'icon-only rail; labels stay as accessible names.',
+          'icon-only rail; labels stay as accessible names. A prominent tab '
+          'sits in its own circle after the bar.',
         ),
         children: [
           VariantRow(
@@ -120,6 +127,14 @@ class _TabBarDemoState extends State<TabBarDemo> {
             label: 'Badge',
             value: _badge,
             onChanged: (value) => setState(() => _badge = value),
+          ),
+          SwitchRow(
+            label: 'Prominent Tab',
+            value: _prominent,
+            onChanged: (value) => setState(() {
+              _prominent = value;
+              if (!value && _tab == 3) _tab = 0;
+            }),
           ),
         ],
       ),

@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
+import 'package:liquid_prism/src/navigation/tab_bar_metrics.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 @internal
@@ -65,10 +66,18 @@ abstract final class ScaffoldToolbars {
     required double railGap,
   }) {
     final tabsLength = switch (tabs) {
-      PrismTabBar(:final tabs) => 50.0 * tabs.length + 12,
+      PrismTabBar(:final tabs) => _railTabsLength(tabs),
       _ => 0.0,
     };
     return railLength(context, content) + railGap + tabsLength <= height;
+  }
+
+  static double _railTabsLength(List<PrismTab> tabs) {
+    final rail = tabs.where((tab) => tab.role != PrismTabRole.prominent).length;
+    final circle = rail < tabs.length
+        ? TabBarMetrics.railProminentGap + 48
+        : 0.0;
+    return 50.0 * rail + 12 + circle;
   }
 
   static double railLength(

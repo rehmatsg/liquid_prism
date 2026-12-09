@@ -31,6 +31,34 @@ void main() {
     }
   });
 
+  testWidgets('the prominent Compose tab opens a new chat and keeps the tab', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openTab(tester, 'Components');
+    final bar = find.byKey(Shell.tabBarKey);
+    final compose = find.descendant(
+      of: bar,
+      matching: find.bySemanticsLabel('Compose'),
+    );
+    expect(compose, findsOneWidget);
+    expect(
+      find.descendant(of: bar, matching: find.text('Compose')),
+      findsNothing,
+      reason: 'the circle shows the icon only',
+    );
+    await tester.tap(compose);
+    await settle(tester);
+    expect(find.text('What’s on your mind?'), findsOneWidget);
+    Navigator.of(tester.element(find.text('What’s on your mind?'))).pop();
+    await settle(tester);
+    expect(find.byType(CatalogueList), findsOneWidget);
+    expect(
+      tester.widget<PrismTabBar>(bar).selectedIndex,
+      AppTab.components.index,
+    );
+  });
+
   testWidgets('settings change the theme across the app at once', (
     tester,
   ) async {
@@ -130,7 +158,10 @@ void main() {
       CupertinoIcons.line_horizontal_3_decrease_circle,
     );
     final photo = find.byIcon(CupertinoIcons.photo);
-    final compose = find.byIcon(CupertinoIcons.square_pencil);
+    final compose = find.descendant(
+      of: find.byType(PrismToolbar),
+      matching: find.byIcon(CupertinoIcons.square_pencil),
+    );
     final slot = tester.getCenter(filter);
     final secondSlot = tester.getCenter(compose);
 

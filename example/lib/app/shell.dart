@@ -55,6 +55,9 @@ class Shell extends StatefulWidget {
   /// The key of the tab bar, for tests and drivers.
   static const ValueKey<String> tabBarKey = ValueKey('app-tabs');
 
+  /// The tab bar index of the prominent Compose tab, after every [AppTab].
+  static final int composeIndex = AppTab.values.length;
+
   @override
   State<Shell> createState() => _ShellState();
 }
@@ -74,6 +77,10 @@ class _ShellState extends State<Shell> {
   }
 
   void _select(int index) {
+    if (index == Shell.composeIndex) {
+      openConversation(context, AppScope.of(context).chats.newAssistantChat());
+      return;
+    }
     final tab = AppTab.values[index];
     FocusManager.instance.primaryFocus?.unfocus();
     final controller = _scroll[tab]!;
@@ -162,6 +169,11 @@ class _ShellState extends State<Shell> {
                       ? PrismBadge.count(scope.chats.unread.value)
                       : null,
                 ),
+              const PrismTab(
+                label: 'Compose',
+                icon: Icon(CupertinoIcons.square_pencil),
+                role: PrismTabRole.prominent,
+              ),
             ],
           ),
           body: KeyedSubtree(key: ValueKey(_tab), child: page.body),

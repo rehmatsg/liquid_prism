@@ -306,6 +306,7 @@ final catalogue = <ComponentEntry>[
     symbols: [
       'PrismTabBar',
       'PrismTab',
+      'PrismTabRole',
       'PrismTabBarStyle',
       'PrismTabLabelBehavior',
       'PrismTabBarSizing',

@@ -12,6 +12,9 @@ import 'package:liquid_prism/src/theme/typography.dart';
 
 @internal
 abstract final class TabBarMetrics {
+  static const double prominentGap = 8;
+  static const double railProminentGap = 12;
+
   static ({
     EdgeInsets padding,
     PrismTabLabelBehavior labels,
@@ -21,6 +24,7 @@ abstract final class TabBarMetrics {
     PrismLensStyle lensStyle,
     PrismShape selectionShape,
     double mainPadding,
+    double slot,
     double preferredWidth,
   })
   of(
@@ -107,6 +111,7 @@ abstract final class TabBarMetrics {
       lensStyle: lensStyle,
       selectionShape: selectionShape,
       mainPadding: mainPadding,
+      slot: slot,
       preferredWidth: preferredWidth,
     );
   }
