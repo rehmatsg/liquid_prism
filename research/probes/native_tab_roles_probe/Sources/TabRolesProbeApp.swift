@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Launch options. `--prominent`, `--search`, `--searchOnTabView`, `--searchActivation`, `--accessory`, `--dark`, `--min <behavior>`, `--tabs <n>`, `--select <value>`, `--auto <script>`, `--duration <s>`.
+/// Launch options. `--motion` (spring and layer log instead of the view sampler), `--prominent`, `--search`, `--searchOnTabView`, `--searchActivation`, `--accessory`, `--dark`, `--min <behavior>`, `--tabs <n>`, `--select <value>`, `--auto <script>`, `--duration <s>`.
 enum Probe {
     static let args = ProcessInfo.processInfo.arguments
     static func value(_ key: String) -> String? {
@@ -24,6 +24,11 @@ enum Probe {
     static var searchPresented = false
     static var keyboard: [Double] = []
     static var events: [String] = []
+    static let motion = args.contains("--motion")
+    static func note(_ event: String) {
+        events.append(event)
+        MarkTabMotion(event)
+    }
 }
 
 struct TabSpec {
@@ -41,7 +46,9 @@ let ordinaryTabs = [
 
 @main
 struct TabRolesProbeApp: App {
-    init() { Sampler.shared.start() }
+    init() {
+        if Probe.motion { StartTabMotionLog(Probe.duration) } else { Sampler.shared.start() }
+    }
     var body: some Scene {
         WindowGroup { RootView() }
     }
@@ -54,8 +61,8 @@ struct RootView: View {
     var body: some View {
         configured
             .preferredColorScheme(Probe.dark ? .dark : .light)
-            .onChange(of: selection, initial: true) { _, value in Probe.selection = value; Probe.events.append("selection=\(value)") }
-            .onChange(of: searchPresented, initial: true) { _, value in Probe.searchPresented = value; Probe.events.append("searchPresented=\(value)") }
+            .onChange(of: selection, initial: true) { _, value in Probe.selection = value; Probe.note("selection=\(value)") }
+            .onChange(of: searchPresented, initial: true) { _, value in Probe.searchPresented = value; Probe.note("searchPresented=\(value)") }
             .task { await AutoScript.run(select: { selection = $0 }, search: { searchPresented = $0 }) }
     }
     @ViewBuilder var configured: some View {
@@ -122,7 +129,7 @@ struct AccessoryContent: View {
         }
         .padding(.horizontal, 16)
         .accessibilityIdentifier("accessory")
-        .onChange(of: placementName, initial: true) { _, value in Probe.placement = value; Probe.events.append("placement=\(value)") }
+        .onChange(of: placementName, initial: true) { _, value in Probe.placement = value; Probe.note("placement=\(value)") }
     }
     private var placementName: String {
         switch placement {
@@ -164,7 +171,7 @@ struct SafeAreaReporter: ViewModifier {
     func body(content: Content) -> some View {
         content.onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
             Probe.safeArea = ["top": insets.top, "bottom": insets.bottom, "leading": insets.leading, "trailing": insets.trailing]
-            Probe.events.append("safeArea[\(page)]=\(insets.top),\(insets.bottom),\(insets.leading),\(insets.trailing)")
+            Probe.note("safeArea[\(page)]=\(insets.top),\(insets.bottom),\(insets.leading),\(insets.trailing)")
         }
     }
 }
@@ -226,7 +233,7 @@ enum AutoScript {
         for (time, verb, argument) in steps {
             let wait = time - (ProcessInfo.processInfo.systemUptime - start)
             if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
-            Probe.events.append("auto \(verb):\(argument)")
+            Probe.note("auto \(verb):\(argument)")
             switch verb {
             case "select": select(Int(argument) ?? 0)
             case "search": search(argument == "on")
@@ -340,7 +347,7 @@ enum AutoScript {
         startUptime = ProcessInfo.processInfo.systemUptime
         NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: .main) { note in
             let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
-            MainActor.assumeIsolated { Probe.keyboard = Geometry.rect(frame); Probe.events.append("keyboard=\(Geometry.rect(frame))") }
+            MainActor.assumeIsolated { Probe.keyboard = Geometry.rect(frame); Probe.note("keyboard=\(Geometry.rect(frame))") }
         }
         let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
         link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)

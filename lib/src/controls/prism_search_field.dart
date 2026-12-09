@@ -645,11 +645,14 @@ class _PrismSearchFieldState extends State<PrismSearchField>
         Padding(
           padding:
               appearance.prefixPadding ??
-              const EdgeInsetsDirectional.only(start: 12, end: 8),
+              const EdgeInsetsDirectional.only(
+                start: SearchMetrics.iconStart,
+                end: SearchMetrics.iconEnd,
+              ),
           child: ExcludeSemantics(
             child: Icon(
               CupertinoIcons.search,
-              size: appearance.iconSize ?? 20 + 1 / 3,
+              size: appearance.iconSize ?? SearchMetrics.iconSize,
               color: appearance.iconColor ?? colors.label,
             ),
           ),

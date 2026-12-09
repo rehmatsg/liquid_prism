@@ -19,7 +19,10 @@ research/probes/native_tab_roles_probe/run.sh artifacts/native_tab_roles_probe/i
 App arguments are listed in the spec's Method table. Tests: `testRest`,
 `testProminentTap`, `testSearchTap`, `testMinimizeSteps`,
 `testMinimizeSlowLong`, `testMinimizeCycle`, `testMinimizeUp`,
-`testMinimizedTrailingTap`, `testAccessoryMinimize`. Test coordinates assume
+`testMinimizedTrailingTap`, `testAccessoryMinimize`, and the motion tests
+`testMotionMinimizeTap`, `testMotionMinimizeSlow`, `testMotionMinimizeTop`,
+`testMotionSearch` (`PROBE_ROUNDS` sets the open and close rounds) and
+`testMotionProminent`. Test coordinates assume
 the 402 × 874 iPhone; tab taps use labels and work on the Duo.
 
 Each run leaves `frames.jsonl` (one JSON line per display frame),
@@ -31,6 +34,19 @@ Each run leaves `frames.jsonl` (one JSON line per display frame),
 python3 research/probes/native_tab_roles_probe/summarize.py <dump.json>
 python3 research/probes/native_tab_roles_probe/track.py <frames.jsonl> c=_UILiquidLensView img=plus +offset --from <t> --to <t>
 python3 research/probes/native_tab_roles_probe/pixels.py <shot.png> <x> <y> <w> <h>
+```
+
+`--motion` replaces the view sampler with `Sources/MotionExtractor.m`, which
+intercepts Core Animation animations and UIKit spring constructors and samples
+every bottom-chrome layer each frame into `motion.jsonl`
+(`research/specs/native_tab_roles_motion_spec.md`, Method). Read and fit it
+with:
+
+```sh
+research/probes/native_tab_roles_probe/run.sh artifacts/native_tab_roles_probe/motion/iphone/min-tap-4tabs testMotionMinimizeTap --motion --min onScrollDown --duration 30
+python3 research/probes/native_tab_roles_probe/motion.py events <motion.jsonl> --from 7 --to 9
+python3 research/probes/native_tab_roles_probe/motion.py track <motion.jsonl> cls=CASDFElementLayer#2 --from 7 --to 9
+uv run research/probes/native_tab_roles_probe/fit.py <motion.jsonl> <layer id> bw --from 7.5 --to 8.4 --start 360 --end 48 --velocity
 ```
 
 `--auto "select:10@4;search:on@6;dump:label@8"` drives selection and search

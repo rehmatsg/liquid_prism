@@ -867,7 +867,7 @@ void main() {
   });
 
   group('transition', () {
-    testWidgets('one progress value drives the housing and both circles', (
+    testWidgets('one morph spring drives the housing and both circles', (
       tester,
     ) async {
       await tester.pumpWidget(_host(_Bar(tabs: _tabs(prominent: true))));
@@ -888,10 +888,10 @@ void main() {
         findsOneWidget,
         reason: 'the other items fade out',
       );
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 180));
       final contracted = _rect(tester, _minimizedKey);
-      expect(contracted.width, lessThan(48));
-      expect(contracted.width, greaterThanOrEqualTo(46));
+      expect(contracted.width, lessThan(48), reason: 'the morph overshoots');
+      expect(contracted.width, greaterThan(40));
       expect(
         find.byKey(const ValueKey('tab-minimizing-content')),
         findsNothing,
