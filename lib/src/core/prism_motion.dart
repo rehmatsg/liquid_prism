@@ -543,6 +543,12 @@ abstract final class NativeMotion {
   /// Keyboard curve; drives the search field morph when no inset moves.
   static final SpringDescription keyboard = _responseRatio(0.318, 0.977);
 
+  /// Sidebar section collapse and expand: rows, rows below and chevron.
+  static final SpringDescription sidebarSectionDisclosure = _responseRatio(
+    0.25,
+    1,
+  );
+
   static SpringDescription _responseRatio(double response, double ratio) =>
       SpringDescription.withDampingRatio(
         mass: 1,

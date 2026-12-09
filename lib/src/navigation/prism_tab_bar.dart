@@ -20,6 +20,7 @@ import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_reselection.dart';
+import 'package:liquid_prism/src/navigation/prism_tab_section.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/tab_bar_metrics.dart';
 import 'package:liquid_prism/src/navigation/tab_lens_halo.dart';
@@ -125,6 +126,7 @@ class PrismTabBar extends StatefulWidget {
     this.style,
     this.minimized = false,
     this.onExpand,
+    this.sections = const [],
   }) : assert(tabs.length > 1, 'At least two tabs are required.'),
        assert(
          selectedIndex >= 0 && selectedIndex < tabs.length,
@@ -154,6 +156,9 @@ class PrismTabBar extends StatefulWidget {
 
   /// Called when the collapsed tab is tapped, to restore the bar.
   final VoidCallback? onExpand;
+
+  /// Titled runs of [tabs] that only the sidebar groups under headers.
+  final List<PrismTabSection> sections;
   @override
   State<PrismTabBar> createState() => _PrismTabBarState();
   @override
@@ -166,7 +171,8 @@ class PrismTabBar extends StatefulWidget {
       ..add(EnumProperty<Axis>('axis', axis, defaultValue: null))
       ..add(FlagProperty('minimized', value: minimized, ifTrue: 'minimized'))
       ..add(ObjectFlagProperty<ValueChanged<int>>.has('onSelected', onSelected))
-      ..add(ObjectFlagProperty<VoidCallback>.has('onExpand', onExpand));
+      ..add(ObjectFlagProperty<VoidCallback>.has('onExpand', onExpand))
+      ..add(IterableProperty<PrismTabSection>('sections', sections));
   }
 }
 
@@ -1021,6 +1027,10 @@ class _PrismTabBarState extends State<PrismTabBar>
         (role) => widget.tabs.where((tab) => tab.role == role).length < 2,
       ),
       'At most one tab may have each role.',
+    );
+    assert(
+      debugCheckTabSections(widget.tabs.length, widget.sections),
+      'Sections must lie inside the tabs and not overlap.',
     );
     final colors = PrismTheme.colorsOf(context);
     final resolver = PrismColorResolver.of(context);

@@ -59,6 +59,13 @@ class Shell extends StatefulWidget {
   /// The key of the tab bar, for tests and drivers.
   static const ValueKey<String> tabBarKey = ValueKey('app-tabs');
 
+  /// The sidebar section that groups the playgrounds.
+  static const PrismTabSection playgrounds = PrismTabSection(
+    title: 'Playgrounds',
+    start: 1,
+    count: 2,
+  );
+
   @override
   State<Shell> createState() => _ShellState();
 }
@@ -170,6 +177,7 @@ class _ShellState extends State<Shell> {
             key: Shell.tabBarKey,
             selectedIndex: _tab.index,
             onSelected: _select,
+            sections: const [Shell.playgrounds],
             tabs: [
               for (final tab in AppTab.values)
                 PrismTab(

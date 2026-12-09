@@ -21,6 +21,14 @@ class _SidebarDemoState extends State<SidebarDemo> {
 
   static const _window = Size(900, 560);
 
+  static const _tabs = [
+    PrismTab(label: 'Library', icon: Icon(CupertinoIcons.photo_on_rectangle)),
+    PrismTab(label: 'Search', icon: Icon(CupertinoIcons.search)),
+    PrismTab(label: 'Albums', icon: Icon(CupertinoIcons.rectangle_stack)),
+    PrismTab(label: 'Artists', icon: Icon(CupertinoIcons.mic)),
+    PrismTab(label: 'Favourites', icon: Icon(CupertinoIcons.heart)),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final settings = AppScope.of(context).settings;
@@ -35,24 +43,17 @@ class _SidebarDemoState extends State<SidebarDemo> {
           key: const ValueKey('sidebar-preview'),
           automaticallyImplyLeading: false,
           backgroundColor: colors.systemGroupedBackground,
-          title: Text(['Library', 'Albums', 'Search'][_tab]),
-          largeTitle: Text(['Library', 'Albums', 'Search'][_tab]),
+          title: Text(_tabs[_tab].label),
+          largeTitle: Text(_tabs[_tab].label),
           tabBarPlacement: _sidebar
               ? PrismTabBarPlacement.sidebar
               : PrismTabBarPlacement.bottom,
           tabBar: PrismTabBar(
             selectedIndex: _tab,
             onSelected: (index) => setState(() => _tab = index),
-            tabs: const [
-              PrismTab(
-                label: 'Library',
-                icon: Icon(CupertinoIcons.photo_on_rectangle),
-              ),
-              PrismTab(
-                label: 'Albums',
-                icon: Icon(CupertinoIcons.rectangle_stack),
-              ),
-              PrismTab(label: 'Search', icon: Icon(CupertinoIcons.search)),
+            tabs: _tabs,
+            sections: const [
+              PrismTabSection(title: 'Collections', start: 2, count: 3),
             ],
           ),
           slivers: [
@@ -89,7 +90,8 @@ class _SidebarDemoState extends State<SidebarDemo> {
           footer: const Text(
             'The preview is a 900-point window. Wider than 700 points, or '
             'regular width on iOS, the tabs move into a frosted sidebar '
-            'with its own toggle.',
+            'with its own toggle. The sidebar groups the last three tabs '
+            'under a Collections header; tap it to collapse them.',
           ),
           children: [
             SwitchRow(

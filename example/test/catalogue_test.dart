@@ -210,6 +210,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the sidebar demo collapses its section', (tester) async {
+    await pumpApp(tester);
+    await openTab(tester, 'Components');
+    await tapVisible(tester, find.byKey(const ValueKey('catalogue-sidebar')));
+    final preview = find.byKey(const ValueKey('sidebar-preview'));
+    Finder inPreview(String label) =>
+        find.descendant(of: preview, matching: find.bySemanticsLabel(label));
+
+    expect(inPreview('Collections'), findsOneWidget);
+    expect(inPreview('Artists'), findsOneWidget);
+    await tester.tap(inPreview('Collections'));
+    await settle(tester);
+    expect(inPreview('Artists'), findsNothing);
+    expect(inPreview('Search'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the back button jumps back through the opened pages', (
     tester,
   ) async {

@@ -205,6 +205,10 @@ bottom tab bar while the keyboard is up.
 
 - `tabBarPlacement: PrismTabBarPlacement.sidebar` lists the tabs in a glass
   sidebar at regular width (unfolded iPhone Duo), with a toggle to hide it.
+- `PrismTabBar(sections: [PrismTabSection(title:, start:, count:)])` groups
+  runs of consecutive tabs under collapsible headers in the sidebar only;
+  `tabs` and `selectedIndex` stay one flat list, and bars and the rail draw
+  it as before. Sections must not overlap or run past `tabs`.
 - `top`, `bottom`, `leading` and `trailing` dock the tabs explicitly;
   `automatic` follows the system.
 - `PrismScaffoldStyle` sets `tabBarMargin`, `tabBarAlignment`,
