@@ -97,6 +97,8 @@ tab's position is not in the stored value).
 
 ## Not measured, to settle when built
 
-Sidebar and edit-mode animation timing, the drag visuals, and Reset were not
-captured. `customizationBehavior(.disabled, for:)` pinned a tab into the top
+Edit-mode animation timing, the drag visuals, and Reset were not captured.
+Section collapse and expand timing is now measured (one critically damped
+spring, 0.25 s response, driving rows, the rows below and the chevron; see the
+spec), and a selected tab inside a collapsed section leaves no row selected. `customizationBehavior(.disabled, for:)` pinned a tab into the top
 bar in the capture, which was unexpected and is not modelled.

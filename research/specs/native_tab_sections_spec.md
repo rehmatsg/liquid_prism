@@ -100,7 +100,48 @@ its layout; the top bar is hidden). Light-appearance values:
 Collapse: tapping a section header collapses it; its rows disappear, the
 chevron points right and the next header moves up (Playlists header row from y
 423 to y 291, keeping the 10 pt gap below the collapsed Library header, in the
-`sidebar-2` dump). The collapse animation was not timed.
+`sidebar-2` dump). The whole header row is the target: the tests tap its title
+at x 60.
+
+### Collapse and expand motion
+
+Measured on 2026-12-08 with `testCollapse` (scene `sections`, flag `--rows`,
+which also samples the sidebar list's rows and each view's rotation): three
+collapse and three expand taps on the Library header, every display frame
+(60 Hz in the simulator), plus a screen recording (`sections-video.mp4`).
+Evidence: `artifacts/native_bar_transition_probe/sections-collapse/`.
+
+| Element | Motion |
+| --- | --- |
+| Section rows | move as one block with everything below them, 132 pt (3 × 44) up on collapse and down on expand; they stay opaque and are clipped at the header's bottom edge, so they slide in and out from under the header (recording) |
+| Rows and headers below the section | move by the same distance on the same curve |
+| Chevron | rotates between 90° (down, expanded) and 0° (right, collapsed) on the same curve as the rows |
+| Opacity | no fade on any element |
+| Start | the first frame after the touch-up |
+
+Fit (`start + (end − start) · s(t − onset)`, unit spring, least squares over
+the 0.6 s after the touch-up) for the Playlists header's y and the chevron's
+angle, which agree on every tap:
+
+| Tap | Response | Damping ratio | RMS |
+| --- | --- | --- | --- |
+| Collapse 1 | 0.260 s | 0.98 | 0.21% |
+| Expand 1 | 0.250 s | 1.00 | 0.16% |
+| Collapse 2 | 0.250 s | 1.00 | 0.21% |
+| Expand 2 | 0.250 s | 1.00 | 0.04% |
+| Collapse 3 | 0.245 s | 1.00 | 0.25% |
+| Expand 3 | 0.250 s | 1.00 | 0.22% |
+
+Collapse and expand share one critically damped spring with a 0.25 s
+response that drives the rows, the content below and the chevron together.
+The rows reach rest 0.37 s after the tap. The taps were scripted (XCUITest);
+the curve after a tap is reliable, and a person tapping was not compared.
+
+Selected tab inside a collapsed section (`testCollapseSelected`): with Songs
+selected, collapsing Library hides the Songs row and nothing else in the
+sidebar shows a selection: the Library header keeps its plain appearance and
+no other row is highlighted. The Songs page stays on screen. Selecting Home
+then and expanding Library again shows Home selected and Songs plain.
 
 Without `.tabViewCustomization` (`sections`) the sidebar has no Edit button;
 headers still collapse; the top bar is identical.
@@ -203,8 +244,8 @@ After the edits above (`JSONEncoder`, `.sortedKeys`):
 
 ## Not measured
 
-- Sidebar show and hide timing on the iPad, header collapse and expand timing,
-  and edit-mode enter and exit motion.
+- Sidebar show and hide timing on the iPad and edit-mode enter and exit
+  motion.
 - Drag visuals: lifted row appearance, insertion indicators, drop targets in
   the bar.
 - Drags from the bar back into the sidebar, reordering items within the bar,

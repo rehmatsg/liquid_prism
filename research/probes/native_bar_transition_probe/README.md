@@ -30,7 +30,13 @@ Tab scenes: `sections` (no customization), `sectionsCustom` (with
 `tabViewCustomization`), `sectionsHidden` (`defaultVisibility(.hidden)` on one
 tab). Other flags: `--dark`, `--large` (large titles), `--lockSongs`
 (`customizationBehavior(.disabled)` on one tab), `--reset` (clears the stored
-customization), `--startB`.
+customization), `--startB`, `--rows` (also samples the rows of the sidebar
+list and appends each view's rotation in degrees to its frame row).
+
+`TabSectionsTests` steps: `Rest`, `Sidebar`, `Edit`, `EditFlow`, `Compact`,
+`Collapse` (three collapse and expand cycles of the Library header, for
+per-frame timing with `--rows`) and `CollapseSelected` (collapses a section
+that holds the selected tab).
 
 ## What the app records
 

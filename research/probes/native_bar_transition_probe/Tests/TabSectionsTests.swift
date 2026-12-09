@@ -56,6 +56,49 @@ final class TabSectionsTests: XCTestCase {
         app.terminate()
     }
 
+    private func header(_ title: String) -> XCUIElement {
+        let buttons = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", title)).allElementsBoundByIndex
+        if let button = buttons.first(where: { $0.isHittable && $0.frame.minX < 300 }) { return button }
+        return app.staticTexts[title].firstMatch
+    }
+
+    /// Collapses and expands the Library section three times, pausing between taps, for per-frame timing.
+    func testCollapse() {
+        launch("collapse")
+        _ = tapFirst(["Show Sidebar", "Sidebar"])
+        record("1-sidebar")
+        for cycle in 1...3 {
+            header("Library").tap()
+            sleep(2)
+            record("\(cycle)-collapsed")
+            header("Library").tap()
+            sleep(2)
+            record("\(cycle)-expanded")
+        }
+        app.terminate()
+    }
+
+    /// Selects a tab inside Library, then collapses and expands the section.
+    func testCollapseSelected() {
+        launch("collapseSelected")
+        _ = tapFirst(["Show Sidebar", "Sidebar"])
+        cell("Songs").tap()
+        sleep(2)
+        if !header("Library").exists { _ = tapFirst(["Show Sidebar", "Sidebar"]) }
+        record("1-songs-selected")
+        header("Library").tap()
+        sleep(2)
+        record("2-library-collapsed")
+        cell("Home").tap()
+        sleep(2)
+        if !header("Library").exists { _ = tapFirst(["Show Sidebar", "Sidebar"]) }
+        record("3-home-selected")
+        header("Library").tap()
+        sleep(2)
+        record("4-library-expanded")
+        app.terminate()
+    }
+
     func testEdit() {
         launch("edit")
         _ = tapFirst(["Show Sidebar", "Sidebar"])
