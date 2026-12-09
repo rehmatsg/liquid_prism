@@ -35,8 +35,10 @@ list and appends each view's rotation in degrees to its frame row).
 
 `TabSectionsTests` steps: `Rest`, `Sidebar`, `Edit`, `EditFlow`, `Compact`,
 `Collapse` (three collapse and expand cycles of the Library header, for
-per-frame timing with `--rows`) and `CollapseSelected` (collapses a section
-that holds the selected tab).
+per-frame timing with `--rows`), `CollapseSelected` (collapses a section
+that holds the selected tab), `EditMotion` (enters and leaves edit mode, then
+toggles, reorders and resets, pausing between steps) and `HideSelected`
+(unchecks the selected tab in edit mode).
 
 ## What the app records
 
