@@ -33,6 +33,7 @@ captures in `artifacts/native_tab_roles_probe/motion/` (git-ignored):
 | `duo-sim/search-activation`, `duo-sim/prominent` | rail | as above |
 | `iphone/min-tap-accessory`, `iphone/min-tap-accessory-prominent` | `--accessory` (+ `--prominent`), `--min onScrollDown` | `testMotionMinimizeTap` |
 | `iphone/min-slow-accessory-prominent` | same, 60 pt/s drag | `testMotionMinimizeSlow` |
+| `iphone/reduce-min-tap-accessory-prominent` | Reduce Motion on, `--accessory --prominent --min onScrollDown` | `testMotionMinimizeTap` |
 | `iphone/search-accessory`, `duo-sim/search-accessory` | `--accessory --search --searchOnTabView --searchActivation` | `testMotionSearch` (3 and 2 rounds) |
 
 ## Method
@@ -171,6 +172,16 @@ Blur radii are `CAFilter` `gaussianBlur` `inputRadius` values.
 same elements, on a faster, critically damped curve: minimize bounds fit
 **0.152 s / 0.996** (rms 0.013 pt), restore **0.150 s / 1.000** (rms
 0.004 pt); about 0.38 s to settle instead of 0.75 s.
+
+With a bottom accessory and a prominent tab
+(`iphone/reduce-min-tap-accessory-prominent`, captured 2026-12-09) the bar's
+restore morph fits 0.155 s / 0.987 (rms 0.08 pt), as above, but the
+accessory keeps its full springs: row 0.299 s / 0.721 and span
+0.360 s / 0.720, the span starting 0.04 s after the row (rms 0.05 pt and
+0.009 pt), with the same 3.8 % overshoot, and the same per-frame widths as
+without Reduce Motion. The minimize samples match the ones without Reduce
+Motion as well. So under Reduce Motion native shortens the bar's morph and
+leaves the accessory's motion unchanged; nothing switches without travel.
 
 ## Bottom accessory (iPhone)
 
@@ -327,7 +338,7 @@ this flex press and release of the whole circle, read from view frames.
   after touch up; the samples that exist are consistent with the shared morph
   spring but were not fitted.
 - The bottom accessory's move when search opens and closes (inside the
-  stall), and its curve under Reduce Motion.
+  stall).
 - Any spring constant behind the AnimationKit morph: the values above are
   fits, not intercepted constants.
 - Physical devices.
