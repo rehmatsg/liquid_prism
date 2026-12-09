@@ -738,7 +738,7 @@ void main() {
     });
   });
 
-  group('the selection pill stays visible through the morph', () {
+  group('the selection fill fades with the morph and never pops', () {
     for (final (name, tabs) in [
       ('four tabs', _tabs()),
       ('with a prominent tab', _tabs(prominent: true)),
@@ -748,36 +748,47 @@ void main() {
         tester,
       ) async {
         await tester.pumpWidget(_host(_Bar(tabs: tabs)));
+        final pill = find.byKey(const ValueKey('tab-selection'));
+        double opacity() {
+          if (pill.evaluate().isEmpty) return 0;
+          final selection = find.descendant(
+            of: pill,
+            matching: find.byType(PrismSelection),
+          );
+          return tester
+              .widgetList<Opacity>(
+                find.ancestor(of: selection, matching: find.byType(Opacity)),
+              )
+              .fold<double>(1, (value, layer) => value * layer.opacity);
+        }
+
         Future<void> frames(bool minimized) async {
+          var last = opacity();
           _bar(tester).minimize(minimized);
           for (var i = 0; i < 45; i++) {
             await tester.pump(
               i == 0 ? Duration.zero : const Duration(microseconds: 16667),
             );
-            final pill = find.byKey(const ValueKey('tab-selection'));
-            expect(pill, findsOneWidget, reason: 'frame $i');
-            final selection = find.descendant(
-              of: pill,
-              matching: find.byType(PrismSelection),
+            final now = opacity();
+            expect(
+              (now - last).abs(),
+              lessThan(.3),
+              reason: 'frame $i: the fill must not pop',
             );
-            final opacity = tester
-                .widgetList<Opacity>(
-                  find.ancestor(of: selection, matching: find.byType(Opacity)),
-                )
-                .fold<double>(1, (value, layer) => value * layer.opacity);
-            expect(opacity, greaterThan(.5), reason: 'frame $i');
-            expect(tester.getRect(pill).isEmpty, isFalse, reason: 'frame $i');
+            last = now;
           }
           await tester.pumpAndSettle();
         }
 
+        expect(opacity(), 1);
         await frames(true);
         expect(
-          tester.getRect(find.byKey(const ValueKey('tab-selection'))),
-          tester.getRect(find.byKey(_minimizedKey)).deflate(4),
-          reason: 'the selection fills the minimized circle inside its glass',
+          opacity(),
+          0,
+          reason: 'the minimized circle is plain glass with no selection fill',
         );
         await frames(false);
+        expect(opacity(), 1);
       });
     }
   });

@@ -1581,8 +1581,8 @@ class _PrismTabBarState extends State<PrismTabBar>
       target.center,
       centring,
     )!;
-    final pill = prominent == null ? 1.0 : _pill.value;
     final faded = (1 - progress).clamp(0.0, 1.0);
+    final pill = (prominent == null ? 1.0 : _pill.value) * faded;
     final blur = NativeMotion.tabMorphBlur * progress.clamp(0.0, 1.0);
     final contentScale = housing.height / barHeight;
     final contentShift = housing.center - rest.center;
@@ -1613,7 +1613,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                   width: width + 8,
                   height: height,
                 ),
-                target.deflate(TabBarMetrics.minimizedPillInset),
+                target,
               ).shift(-housing.topLeft),
               child: IgnorePointer(
                 child: Opacity(

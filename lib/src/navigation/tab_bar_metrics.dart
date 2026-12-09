@@ -15,9 +15,6 @@ abstract final class TabBarMetrics {
   static const double prominentGap = 8;
   static const double railProminentGap = 12;
   static const double minimizedExtent = 48;
-
-  /// Glass left around the selection fill inside the minimized circle.
-  static const minimizedPillInset = 4.0;
   static const double searchTabGap = 12;
   static const double searchFieldGap = 8;
   static const double searchKeyboardGap = 8;
