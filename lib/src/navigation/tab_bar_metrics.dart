@@ -14,6 +14,9 @@ import 'package:liquid_prism/src/theme/typography.dart';
 abstract final class TabBarMetrics {
   static const double prominentGap = 8;
   static const double railProminentGap = 12;
+  static const double minimizedExtent = 48;
+  static const double minimizedEntryExtent = 46;
+  static const double minimizeContraction = .7;
 
   static ({
     EdgeInsets padding,
@@ -26,6 +29,7 @@ abstract final class TabBarMetrics {
     double mainPadding,
     double slot,
     double preferredWidth,
+    double textHeight,
   })
   of(
     BuildContext context,
@@ -113,6 +117,7 @@ abstract final class TabBarMetrics {
       mainPadding: mainPadding,
       slot: slot,
       preferredWidth: preferredWidth,
+      textHeight: textHeight,
     );
   }
 }

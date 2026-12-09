@@ -307,6 +307,7 @@ final catalogue = <ComponentEntry>[
       'PrismTabBar',
       'PrismTab',
       'PrismTabRole',
+      'PrismTabBarMinimizeBehavior',
       'PrismTabBarStyle',
       'PrismTabLabelBehavior',
       'PrismTabBarSizing',

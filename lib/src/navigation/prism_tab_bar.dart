@@ -14,6 +14,7 @@ import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
+import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
@@ -35,8 +36,21 @@ enum PrismTabRole {
   /// Draws the tab as a separate glass circle after the bar's housing.
   prominent,
 
-  /// Marks the search destination; it is laid out as an ordinary tab.
+  /// Marks the search destination; it is an ordinary tab until the bar is
+  /// minimized, when it moves to the trailing circle.
   search,
+}
+
+/// When a scaffold's bottom tab bar collapses to its selected tab.
+enum PrismTabBarMinimizeBehavior {
+  /// Never collapses the bar.
+  never,
+
+  /// Collapses after 65 points of downward scroll in one drag.
+  onScrollDown,
+
+  /// Collapses after 65 points of upward scroll in one drag.
+  onScrollUp,
 }
 
 /// A destination with a label, icons, and optional badge.
@@ -108,6 +122,8 @@ class PrismTabBar extends StatefulWidget {
     this.onLongPressed,
     this.axis,
     this.style,
+    this.minimized = false,
+    this.onExpand,
   }) : assert(tabs.length > 1, 'At least two tabs are required.'),
        assert(
          selectedIndex >= 0 && selectedIndex < tabs.length,
@@ -131,6 +147,12 @@ class PrismTabBar extends StatefulWidget {
 
   /// Bar axis; null inherits the scaffold axis, then horizontal.
   final Axis? axis;
+
+  /// Whether a horizontal bar is collapsed to its selected tab.
+  final bool minimized;
+
+  /// Called when the collapsed tab is tapped, to restore the bar.
+  final VoidCallback? onExpand;
   @override
   State<PrismTabBar> createState() => _PrismTabBarState();
   @override
@@ -141,9 +163,9 @@ class PrismTabBar extends StatefulWidget {
       ..add(IntProperty('selectedIndex', selectedIndex))
       ..add(DiagnosticsProperty<PrismTabBarStyle>('style', style))
       ..add(EnumProperty<Axis>('axis', axis, defaultValue: null))
-      ..add(
-        ObjectFlagProperty<ValueChanged<int>>.has('onSelected', onSelected),
-      );
+      ..add(FlagProperty('minimized', value: minimized, ifTrue: 'minimized'))
+      ..add(ObjectFlagProperty<ValueChanged<int>>.has('onSelected', onSelected))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onExpand', onExpand));
   }
 }
 
@@ -172,6 +194,11 @@ class _PrismTabBarState extends State<PrismTabBar>
   late final _pill = AnimationController(vsync: this, value: 1);
   late final _pop = AnimationController.unbounded(vsync: this, value: 1);
   double _pillTarget = 1;
+  late final _minimize = AnimationController(vsync: this);
+  late final Animation<double> _contraction = _minimize.drive(
+    CurveTween(curve: const Interval(0, TabBarMetrics.minimizeContraction)),
+  );
+  double? _minimizeTarget;
   int? _prominent;
   List<int> _slots = const [];
   int _parked = 0;
@@ -273,6 +300,38 @@ class _PrismTabBarState extends State<PrismTabBar>
       _lift.value = 1;
       _dropLens(delay: NativeMotion.prominentPillIn);
     }
+  }
+
+  bool get _minimizeRequested =>
+      !_vertical &&
+      (widget.minimized ||
+          (PrismChrome.maybeOf(context)?.tabBarMinimized ?? false));
+
+  bool get _collapsing => (_minimizeTarget ?? 0) > 0 || _minimize.value > 0;
+
+  int get _leading => _prominentSelected ? _parked : widget.selectedIndex;
+
+  void _syncMinimize() {
+    final target = _minimizeRequested ? 1.0 : 0.0;
+    final first = _minimizeTarget == null;
+    if (target == _minimizeTarget) return;
+    _minimizeTarget = target;
+    if (!first && target == 1) _reset();
+    springPrism(
+      _minimize,
+      target,
+      NativeMotion.liftIn,
+      immediate: first || _reduceMotion,
+      precision: PrismSettle.precision(pixelsPerUnit: _barWidth * _pixelRatio),
+    );
+  }
+
+  void _expand() {
+    widget.onExpand?.call();
+    context
+        .getInheritedWidgetOfExactType<PrismChrome>()
+        ?.onTabBarExpand
+        ?.call();
   }
 
   List<int> get _order => [..._slots, ?_prominent];
@@ -442,7 +501,9 @@ class _PrismTabBarState extends State<PrismTabBar>
       _pop.value = 1;
       _syncPill();
       _cancelLensDwell();
+      if (_minimizeTarget case final target?) _minimize.value = target;
     }
+    _syncMinimize();
   }
 
   bool _resolveVertical() =>
@@ -474,6 +535,7 @@ class _PrismTabBarState extends State<PrismTabBar>
       }
       _settle();
     }
+    _syncMinimize();
     _updateWindow();
   }
 
@@ -832,6 +894,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     _halo,
     _pill,
     _pop,
+    _minimize,
   ];
 
   @override
@@ -872,6 +935,7 @@ class _PrismTabBarState extends State<PrismTabBar>
       :mainPadding,
       :slot,
       :preferredWidth,
+      :textHeight,
     ) = TabBarMetrics.of(
       context,
       style,
@@ -1249,33 +1313,338 @@ class _PrismTabBarState extends State<PrismTabBar>
           ),
         );
         final housing = SizedBox.fromSize(size: barSize, child: surface);
+        final resting = prominent == null
+            ? housing
+            : Flex(
+                direction: vertical ? Axis.vertical : Axis.horizontal,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  housing,
+                  SizedBox(
+                    width: vertical ? null : gap,
+                    height: vertical ? gap : null,
+                  ),
+                  _circle(
+                    prominent,
+                    circle,
+                    iconSize,
+                    colors,
+                    selectedAccent,
+                    style,
+                    vertical: vertical,
+                  ),
+                ],
+              );
+        if (vertical) {
+          return Align(widthFactor: 1, heightFactor: 1, child: resting);
+        }
+        Widget row({required bool badgeLayer}) => Flex(
+          direction: Axis.horizontal,
+          children: [
+            for (final index in _slots)
+              Expanded(
+                child: _tab(
+                  index,
+                  height,
+                  iconSize,
+                  textStyle,
+                  labels,
+                  colors,
+                  selectedAccent,
+                  style,
+                  window: false,
+                  vertical: false,
+                  badgeLayer: badgeLayer,
+                  decorative: true,
+                  hideIcon: !badgeLayer && index == _leading,
+                ),
+              ),
+          ],
+        );
         return Align(
           widthFactor: 1,
           heightFactor: 1,
-          child: prominent == null
-              ? housing
-              : Flex(
-                  direction: vertical ? Axis.vertical : Axis.horizontal,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    housing,
-                    SizedBox(
-                      width: vertical ? null : gap,
-                      height: vertical ? gap : null,
+          child: AnimatedBuilder(
+            animation: _minimize,
+            builder: (context, _) => _collapsing
+                ? _collapsed(
+                    barSize: barSize,
+                    gap: gap,
+                    circle: circle,
+                    height: height,
+                    width: width,
+                    padding: padding,
+                    iconSize: iconSize,
+                    labelShift:
+                        labels == PrismTabLabelBehavior.always ||
+                            (labels == PrismTabLabelBehavior.selected &&
+                                _leading == widget.selectedIndex)
+                        ? (textHeight + 2) / 2
+                        : 0,
+                    colors: colors,
+                    selectedAccent: selectedAccent,
+                    style: style,
+                    selectionShape: selectionShape,
+                    row: row(badgeLayer: false),
+                    badges: badges == null ? null : row(badgeLayer: true),
+                  )
+                : resting,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _collapsed({
+    required Size barSize,
+    required double gap,
+    required double circle,
+    required double height,
+    required double width,
+    required EdgeInsets padding,
+    required double iconSize,
+    required double labelShift,
+    required PrismColors colors,
+    required Color selectedAccent,
+    required PrismTabBarStyle style,
+    required PrismShape selectionShape,
+    required Widget row,
+    required Widget? badges,
+  }) {
+    final prominent = _prominent;
+    final barHeight = barSize.height;
+    final groupWidth = barSize.width + (prominent == null ? 0 : gap + circle);
+    final progress = _minimize.value.clamp(0.0, 1.0);
+    final contraction = _contraction.value.clamp(0.0, 1.0);
+    const extent = TabBarMetrics.minimizedExtent;
+    final grown =
+        TabBarMetrics.minimizedEntryExtent +
+        (extent - TabBarMetrics.minimizedEntryExtent) * progress;
+    final inset = (barHeight - extent) / 2;
+    Rect place(Rect rect) => _rtl
+        ? Rect.fromLTWH(
+            groupWidth - rect.right,
+            rect.top,
+            rect.width,
+            rect.height,
+          )
+        : rect;
+    Rect circleAt(double x) => Rect.fromCenter(
+      center: Offset(x, barHeight / 2),
+      width: grown,
+      height: grown,
+    );
+    final rest = place(Offset.zero & barSize);
+    final housing = place(
+      Rect.lerp(
+        Offset.zero & barSize,
+        circleAt(inset + extent / 2),
+        contraction,
+      )!,
+    );
+    Offset slotCentre(int index) =>
+        rest.topLeft +
+        Offset(
+          padding.left + width * (_physical(index) + .5),
+          padding.top + height / 2,
+        );
+
+    final leading = _leading;
+    final tab = widget.tabs[leading];
+    final selected = leading == widget.selectedIndex;
+    final color = widget.onSelected == null
+        ? colors.disabledLabel
+        : selected
+        ? selectedAccent
+        : style.unselectedColor ?? colors.label;
+    final glyph = Offset.lerp(
+      slotCentre(leading) - Offset(0, labelShift),
+      housing.center,
+      contraction,
+    )!;
+    final pill = prominent == null ? 1.0 : _pill.value;
+    final faded = 1 - contraction;
+    final body = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        RawPrismSurface(
+          glass: style.glass,
+          optics: style.optics,
+          blur: style.blur,
+          shape: style.shape,
+          role: PrismRole.tabBar,
+          child: SizedBox.fromSize(size: housing.size),
+        ),
+        if (faded > 0)
+          Positioned.fill(
+            key: const ValueKey('tab-minimizing-content'),
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: ClipPath(
+                  clipper: _ShapeClipper(style.shape ?? PrismShape.capsule),
+                  child: Opacity(
+                    opacity: faded,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        if (pill > 0)
+                          Positioned.fromRect(
+                            rect: Rect.fromCenter(
+                              center:
+                                  slotCentre(widget.selectedIndex) -
+                                  housing.topLeft,
+                              width: width + 8,
+                              height: height,
+                            ),
+                            child: Opacity(
+                              opacity: pill,
+                              child: PrismSelection(
+                                selected: true,
+                                shape: selectionShape,
+                                color: style.selectionColor,
+                                blur:
+                                    style.selectionBlur ??
+                                    selectionBlur(
+                                      context,
+                                      blur: style.blur,
+                                      optics: style.optics,
+                                      glass: style.glass,
+                                    ),
+                                child: const SizedBox.expand(),
+                              ),
+                            ),
+                          ),
+                        Positioned.fromRect(
+                          rect: rest.shift(-housing.topLeft),
+                          child: Padding(
+                            padding: padding,
+                            child: Stack(children: [row, ?badges]),
+                          ),
+                        ),
+                      ],
                     ),
-                    _circle(
-                      prominent,
-                      circle,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        Positioned.fromRect(
+          rect: Rect.fromCenter(
+            center: glyph - housing.topLeft,
+            width: extent,
+            height: extent,
+          ),
+          child: IgnorePointer(
+            child: ExcludeSemantics(
+              child: Center(
+                child: IconTheme.merge(
+                  data: IconThemeData(size: iconSize, color: color),
+                  child: KeyedSubtree(
+                    key: const ValueKey('tab-minimized-icon'),
+                    child: selected ? tab.selectedIcon ?? tab.icon : tab.icon,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    final expandable =
+        widget.onExpand != null ||
+        PrismChrome.maybeOf(context)?.onTabBarExpand != null;
+    final search = prominent == null
+        ? widget.tabs.indexWhere((tab) => tab.role == PrismTabRole.search)
+        : -1;
+    final trailing =
+        prominent ?? (search < 0 || search == leading ? null : search);
+    final trailingRect = trailing == null
+        ? null
+        : place(
+            prominent == null
+                ? circleAt(groupWidth - inset - extent / 2)
+                : Rect.lerp(
+                    Rect.fromLTWH(barSize.width + gap, 0, circle, circle),
+                    circleAt(groupWidth - inset - extent / 2),
+                    contraction,
+                  )!,
+          );
+    return SizedBox(
+      width: groupWidth,
+      height: barHeight,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fromRect(
+            rect: housing,
+            child: Semantics(
+              key: const ValueKey('tab-minimized'),
+              container: true,
+              button: true,
+              selected: selected,
+              enabled: expandable,
+              label: tab.label,
+              value: PrismLocalizations.of(context).collapsedTabBarValue,
+              sortKey: const OrdinalSortKey(0, name: _semanticOrder),
+              excludeSemantics: true,
+              onTap: expandable ? _expand : null,
+              child: FocusableActionDetector(
+                focusNode: _focusNodes[leading],
+                enabled: expandable,
+                actions: {
+                  ActivateIntent: CallbackAction<ActivateIntent>(
+                    onInvoke: (_) {
+                      _expand();
+                      return null;
+                    },
+                  ),
+                },
+                child: expandable
+                    ? PrismPressable.feedback(
+                        motion: style.motion,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          excludeFromSemantics: true,
+                          onTap: _expand,
+                          child: body,
+                        ),
+                      )
+                    : body,
+              ),
+            ),
+          ),
+          if (trailing != null && trailingRect != null)
+            Positioned.fromRect(
+              rect: trailingRect,
+              child: prominent == null
+                  ? PrismPresence(
+                      progress: _contraction,
+                      contentBlur: 0,
+                      materialize: false,
+                      child: _circle(
+                        trailing,
+                        trailingRect.width,
+                        iconSize,
+                        colors,
+                        selectedAccent,
+                        style,
+                        vertical: false,
+                        collapsed: true,
+                      ),
+                    )
+                  : _circle(
+                      trailing,
+                      trailingRect.width,
                       iconSize,
                       colors,
                       selectedAccent,
                       style,
-                      vertical: vertical,
+                      vertical: false,
+                      collapsed: true,
                     ),
-                  ],
-                ),
-        );
-      },
+            ),
+        ],
+      ),
     );
   }
 
@@ -1296,11 +1665,17 @@ class _PrismTabBarState extends State<PrismTabBar>
     Color selectedAccent,
     PrismTabBarStyle style, {
     required bool vertical,
+    bool collapsed = false,
   }) {
     final tab = widget.tabs[index];
     final enabled = widget.onSelected != null;
     final selected = widget.selectedIndex == index;
     final icon = selected ? tab.selectedIcon ?? tab.icon : tab.icon;
+    void activate() {
+      _commit(index);
+      if (collapsed) _expand();
+    }
+
     final color = !enabled
         ? colors.disabledLabel
         : selected
@@ -1361,50 +1736,58 @@ class _PrismTabBarState extends State<PrismTabBar>
     }
 
     final hold = enabled && widget.onLongPressed != null ? longPress : null;
+    final focusable = FocusableActionDetector(
+      focusNode: _focusNodes[index],
+      enabled: enabled,
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            activate();
+            return null;
+          },
+        ),
+      },
+      child: SizedBox.square(
+        dimension: extent,
+        child: enabled
+            ? PrismPressable.feedback(
+                motion: style.motion,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  excludeFromSemantics: true,
+                  onTap: activate,
+                  onLongPress: hold,
+                  child: body,
+                ),
+              )
+            : body,
+      ),
+    );
     return Semantics(
-      key: const ValueKey('tab-prominent'),
+      key: ValueKey(
+        tab.role == PrismTabRole.search ? 'tab-search' : 'tab-prominent',
+      ),
       container: true,
       button: true,
       selected: selected,
       enabled: enabled,
       label: tab.label,
       value: tab.badge?.semanticLabelOf(context),
-      sortKey: OrdinalSortKey(index.toDouble(), name: _semanticOrder),
-      excludeSemantics: true,
-      onTap: enabled ? () => _commit(index) : null,
-      onLongPress: hold,
-      child: _arrows(
-        index,
-        enabled: enabled,
-        vertical: vertical,
-        child: FocusableActionDetector(
-          focusNode: _focusNodes[index],
-          enabled: enabled,
-          actions: {
-            ActivateIntent: CallbackAction<ActivateIntent>(
-              onInvoke: (_) {
-                _commit(index);
-                return null;
-              },
-            ),
-          },
-          child: SizedBox.square(
-            dimension: extent,
-            child: enabled
-                ? PrismPressable.feedback(
-                    motion: style.motion,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      excludeFromSemantics: true,
-                      onTap: () => _commit(index),
-                      onLongPress: hold,
-                      child: body,
-                    ),
-                  )
-                : body,
-          ),
-        ),
+      sortKey: OrdinalSortKey(
+        collapsed ? 1 : index.toDouble(),
+        name: _semanticOrder,
       ),
+      excludeSemantics: true,
+      onTap: enabled ? activate : null,
+      onLongPress: hold,
+      child: collapsed
+          ? focusable
+          : _arrows(
+              index,
+              enabled: enabled,
+              vertical: vertical,
+              child: focusable,
+            ),
     );
   }
 
@@ -1444,6 +1827,8 @@ class _PrismTabBarState extends State<PrismTabBar>
     required bool vertical,
     bool badgeLayer = false,
     bool selectedCopy = false,
+    bool decorative = false,
+    bool hideIcon = false,
     double magnify = 1,
   }) {
     final committed = widget.selectedIndex == index;
@@ -1457,7 +1842,7 @@ class _PrismTabBarState extends State<PrismTabBar>
         ? selectedAccent
         : style.unselectedColor ?? colors.label;
 
-    Widget hidden(Widget child) => badgeLayer
+    Widget hidden(Widget child) => badgeLayer || hideIcon
         ? Visibility(
             visible: false,
             maintainSize: true,
@@ -1509,7 +1894,7 @@ class _PrismTabBarState extends State<PrismTabBar>
         ],
       ],
     );
-    if (badgeLayer || selectedCopy) {
+    if (badgeLayer || selectedCopy || decorative) {
       return SizedBox(
         width: vertical ? height : null,
         height: vertical ? null : height,
@@ -1562,4 +1947,16 @@ class _PrismTabBarState extends State<PrismTabBar>
       ),
     );
   }
+}
+
+class _ShapeClipper extends CustomClipper<Path> {
+  const new(this.shape);
+
+  final PrismShape shape;
+
+  @override
+  Path getClip(Size size) => shape.path(size);
+
+  @override
+  bool shouldReclip(_ShapeClipper oldClipper) => shape != oldClipper.shape;
 }

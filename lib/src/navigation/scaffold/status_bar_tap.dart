@@ -5,10 +5,11 @@ import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
 
 @internal
 final class ScaffoldStatusBarTap with WidgetsBindingObserver {
-  new(this._scrollController, this._viewId);
+  new(this._scrollController, this._viewId, {this.onScrollToTop});
 
   final ScrollController? Function() _scrollController;
   final int Function() _viewId;
+  final VoidCallback? onScrollToTop;
   final GlobalKey<State<StatefulWidget>> key = GlobalKey();
   final _appPointers = <int>{};
   bool _pointerEndedThisFrame = false;
@@ -34,6 +35,7 @@ final class ScaffoldStatusBarTap with WidgetsBindingObserver {
     final result = HitTestResult();
     WidgetsBinding.instance.hitTestInView(result, Offset.zero, _viewId());
     if (!result.path.any((entry) => entry.target == box)) return;
+    onScrollToTop?.call();
     for (final position in controller.positions) {
       position.animateTo(
         position.topPixels,

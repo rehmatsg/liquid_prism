@@ -214,6 +214,14 @@ bottom tab bar while the keyboard is up.
   its index and selects through `onSelected` like any tab; an action such as
   Compose can open a page and keep the current tab selected. At most one tab
   per role; `PrismTabRole.search` is laid out as an ordinary tab.
+- `tabBarMinimizeBehavior: PrismTabBarMinimizeBehavior.onScrollDown`
+  collapses the bottom tab bar to its selected tab after 65 points of scroll
+  in one drag, as on the iPhone; tapping that tab, the status bar or
+  scrolling back to the top restores it. A prominent tab stays as the
+  trailing circle, and a search tab takes that circle when there is none.
+  The default is `never`; the rail and sidebar never minimize. Outside a
+  scaffold, drive `PrismTabBar(minimized:, onExpand:)` yourself. Do not hide
+  or shrink the tab bar on scroll by hand.
 - A `slivers` page scrolls to the top when its tab is tapped again and when
   the iOS status bar is tapped. `PrismTabReselection.maybeOf(context)` (from
   `primitives.dart`) reports reselection for other uses.

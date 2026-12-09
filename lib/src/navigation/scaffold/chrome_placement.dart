@@ -77,13 +77,17 @@ class PrismChrome extends InheritedWidget {
     required super.child,
     this.axis,
     this.systemTabRail = false,
+    this.tabBarMinimized = false,
+    this.onTabBarExpand,
   });
 
   const new window({super.key, required super.child})
     : placement = null,
       viewPadding = null,
       axis = null,
-      systemTabRail = false;
+      systemTabRail = false,
+      tabBarMinimized = false,
+      onTabBarExpand = null;
 
   final PrismChromePlacement? placement;
 
@@ -91,6 +95,8 @@ class PrismChrome extends InheritedWidget {
 
   final Axis? axis;
   final bool systemTabRail;
+  final bool tabBarMinimized;
+  final VoidCallback? onTabBarExpand;
 
   static PrismChrome? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<PrismChrome>();
@@ -103,5 +109,7 @@ class PrismChrome extends InheritedWidget {
       placement != oldWidget.placement ||
       viewPadding != oldWidget.viewPadding ||
       axis != oldWidget.axis ||
-      systemTabRail != oldWidget.systemTabRail;
+      systemTabRail != oldWidget.systemTabRail ||
+      tabBarMinimized != oldWidget.tabBarMinimized ||
+      onTabBarExpand != oldWidget.onTabBarExpand;
 }

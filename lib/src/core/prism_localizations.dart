@@ -67,6 +67,9 @@ abstract class PrismLocalizations {
   /// Accessible value of a dot badge.
   String get newActivityBadgeLabel;
 
+  /// Accessible value of a minimized tab bar's tab.
+  String get collapsedTabBarValue => 'Collapsed';
+
   /// Accessible value of a color well: its sRGB hex code and any opacity.
   String colorWellValue(Color color) {
     final srgb = color.withValues(colorSpace: ColorSpace.sRGB);
@@ -216,6 +219,9 @@ class _PrismLocaleLocalizations extends PrismLocalizations {
 
   @override
   String get newActivityBadgeLabel => _unbound.newActivityBadgeLabel;
+
+  @override
+  String get collapsedTabBarValue => _unbound.collapsedTabBarValue;
 
   @override
   String colorWellValue(Color color) => _unbound.colorWellValue(color);
