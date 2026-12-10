@@ -198,10 +198,18 @@ void main() {
     });
   }
 
-  for (final name in ['a plain transform', 'a plain clip', 'a full opacity']) {
+  for (final name in [
+    'a plain transform',
+    'a plain clip',
+    'a full opacity',
+    'a surface content fade',
+  ]) {
     testWidgets('glass under $name keeps the optical pass', (tester) async {
       await pumpOnScreen(tester, clear[name]!(glass()));
-      expect(surfaces(tester).single.debugIsolated, isFalse);
+      expect(
+        surfaces(tester).every((surface) => !surface.debugIsolated),
+        isTrue,
+      );
     });
   }
 
@@ -249,4 +257,86 @@ void main() {
     expect(members, hasLength(3));
     expect(members.every((member) => member.debugIsolated), isTrue);
   });
+
+  Widget page(Widget glass) => Stack(
+    fit: StackFit.expand,
+    children: [
+      const ColoredBox(color: Color(0xFF204060)),
+      Center(child: glass),
+    ],
+  );
+
+  final backed = <String, Widget Function(Widget)>{
+    'a fading page': (child) => Opacity(opacity: .5, child: page(child)),
+    'a masked page': (child) => ShaderMask(
+      shaderCallback: (bounds) =>
+          const LinearGradient(colors: [Color(0xFFFFFFFF), Color(0x80FFFFFF)])
+              .createShader(bounds),
+      child: page(child),
+    ),
+    'a page in a filtered transform at rest': (child) => Transform.scale(
+      scale: 1,
+      filterQuality: FilterQuality.medium,
+      child: page(child),
+    ),
+    'a sheet page in a filtered transform at rest': (child) => Padding(
+      padding: const EdgeInsets.fromLTRB(8, 70, 8, 0),
+      child: Transform.scale(
+        scale: 1,
+        filterQuality: FilterQuality.medium,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(38),
+          child: page(child),
+        ),
+      ),
+    ),
+  };
+
+  Future<void> pumpPage(WidgetTester tester, Widget child) => quietly(() async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(400, 800);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      Directionality(textDirection: TextDirection.ltr, child: child),
+    );
+    await tester.pump();
+  });
+
+  for (final MapEntry(key: name, value: wrap) in backed.entries) {
+    testWidgets('glass on $name keeps the optical pass', (tester) async {
+      await pumpPage(tester, wrap(glass()));
+      expect(surfaces(tester).single.debugIsolated, isFalse);
+    });
+  }
+
+  final cutOff = <String, Widget Function(Widget)>{
+    'a page scaled by a filtered transform': (child) => Transform.scale(
+      scale: .92,
+      alignment: Alignment.topCenter,
+      filterQuality: FilterQuality.medium,
+      child: page(child),
+    ),
+    'a fading panel smaller than the screen': (child) => Center(
+      child: SizedBox(
+        width: 300,
+        height: 200,
+        child: Opacity(opacity: .5, child: page(child)),
+      ),
+    ),
+    'a fade around the glass on a page': (child) =>
+        page(Opacity(opacity: .5, child: child)),
+    'a fade inside a sheet page': (child) => Transform.scale(
+      scale: 1,
+      filterQuality: FilterQuality.medium,
+      child: page(Opacity(opacity: .5, child: child)),
+    ),
+  };
+
+  for (final MapEntry(key: name, value: wrap) in cutOff.entries) {
+    testWidgets('glass under $name draws its flat face', (tester) async {
+      await pumpPage(tester, wrap(glass()));
+      expect(surfaces(tester).single.debugIsolated, isTrue);
+    });
+  }
 }

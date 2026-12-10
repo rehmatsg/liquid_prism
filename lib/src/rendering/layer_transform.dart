@@ -60,6 +60,85 @@ Layer? isolatingAncestor(Layer layer) {
   return null;
 }
 
+/// Whether glass at [layer] has no usable backdrop in the pass it draws into.
+///
+/// A layer that opens its own pass still gives glass a backdrop when the
+/// page behind the glass is painted inside that pass first. The glass is cut
+/// off only when nothing is painted before it there, or when the pass is
+/// moved after it is drawn ([movedAfterRaster]). A fade that another glass
+/// surface puts around its own content never cuts glass off.
+@internal
+bool isolatedFromBackdrop(
+  Layer layer, {
+  required Rect root,
+  required bool movedAfterRaster,
+  required bool Function(Layer layer) isGlass,
+  required bool Function(Layer layer) isGlassContent,
+}) {
+  for (
+    Layer? ancestor = layer.parent;
+    ancestor != null;
+    ancestor = ancestor.parent
+  ) {
+    if (!_isolates(ancestor)) continue;
+    for (var above = ancestor.parent; above != null; above = above.parent) {
+      if (isGlassContent(above)) return false;
+    }
+    if (movedAfterRaster) return true;
+    final painted = _paintedBefore(layer, ancestor as ContainerLayer, isGlass);
+    if (painted == null) return true;
+    if (ancestor is! ImageFilterLayer && !_covers(painted, root)) return true;
+  }
+  return false;
+}
+
+bool _covers(Rect painted, Rect root) =>
+    painted.left <= root.left + 1 &&
+    painted.top <= root.top + 1 &&
+    painted.right >= root.right - 1 &&
+    painted.bottom >= root.bottom - 1;
+
+Rect? _paintedBefore(
+  Layer target,
+  ContainerLayer within,
+  bool Function(Layer layer) isGlass,
+) {
+  Rect? bounds;
+  void collect(Layer layer) {
+    if (isGlass(layer)) return;
+    if (layer is PictureLayer) {
+      final rect = MatrixUtils.transformRect(
+        compositedTransform(layer),
+        layer.canvasBounds,
+      );
+      bounds = bounds?.expandToInclude(rect) ?? rect;
+    } else if (layer is ContainerLayer) {
+      for (
+        var child = layer.firstChild;
+        child != null;
+        child = child.nextSibling
+      ) {
+        collect(child);
+      }
+    }
+  }
+
+  var node = target;
+  while (node != within) {
+    for (
+      var sibling = node.previousSibling;
+      sibling != null;
+      sibling = sibling.previousSibling
+    ) {
+      collect(sibling);
+    }
+    final parent = node.parent;
+    if (parent == null) break;
+    node = parent;
+  }
+  return bounds;
+}
+
 bool _isolates(Layer layer) => switch (layer) {
   OpacityLayer(:final alpha) => alpha != null && alpha < 255,
   ImageFilterLayer() ||

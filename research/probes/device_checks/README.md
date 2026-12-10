@@ -30,5 +30,14 @@ finger still down where the check needs a held gesture.
 | `sheetRest` | `showCupertinoSheet` open over the feed, which Flutter scales through a filtered transform | The covered page's toolbar and tab bar rims must sit on their icons and labels (#125) |
 | `sheetDrag`, `sheetSlow` | The sheet held a quarter of the screen down, and eight frames of a slow drag | The same, while the covered page's scale changes |
 
+Two more checks have no entry in `run.py` and are launched by hand with
+`--check <name>`: `ancestorsBacked` repeats `ancestors` with a position-coded
+panel painted under the glass inside each ancestor, and `ancestorsPage
+--wrapper <name>` puts a whole page (backdrop and five glass capsules) inside
+one ancestor: `opacity`, `shaderMask`, `imageBlur`, `colorFilter`,
+`backdropFilter`, `clipSave`, `matrixIdentity`, `matrixSheet`, `matrixScaled`
+and inset variants (`AncestorsPageCheck.wrappers`). They show where glass
+keeps a usable backdrop inside a layer with its own pass.
+
 Compare a check before and after a change by running it on both commits with
 the same phone orientation and appearance.

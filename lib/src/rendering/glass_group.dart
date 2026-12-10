@@ -763,7 +763,12 @@ class PrismGroupData {
     shared.clear();
     _clips.clear();
     hoistHost = null;
-    if (_disposed || isolatingAncestor(groupLayer) != null) return;
+    if (_disposed) return;
+    if (isolatingAncestor(groupLayer) != null) {
+      final probe = members.where((m) => m.attached && m.hasSize).firstOrNull;
+      final layer = probe?.clipLayer;
+      if (probe == null || layer == null || probe.isolatedAt(layer)) return;
+    }
     final canBatch = PrismShaderCache.batchProgram != null;
     final surfaces = members
         .where(

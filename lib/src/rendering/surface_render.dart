@@ -535,6 +535,30 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
 
   static const double _baseTaper = .8;
 
+  /// Whether glass composited at [layer] has no usable backdrop.
+  bool isolatedAt(Layer layer) {
+    final root = owner?.rootNode;
+    if (!attached || !hasSize || root is! RenderView) return false;
+    if (isolatingAncestor(layer) == null) return false;
+    return isolatedFromBackdrop(
+      layer,
+      root: root.paintBounds,
+      movedAfterRaster: transformedAfterRaster(
+        composited: compositedTransform(layer),
+        paintOffset: _paintOffset,
+        global: getTransformTo(null),
+        pixelRatio: pixelRatio,
+        bounds: Offset.zero & size,
+      ),
+      isGlass: (layer) =>
+          layer is PrismSurfaceLayer ||
+          layer is PrismSurfaceShadowLayer ||
+          layer is PrismFrostLayer ||
+          layer is PrismSurfaceContentLayer,
+      isGlassContent: (layer) => layer is PrismSurfaceContentLayer,
+    );
+  }
+
   bool onScreen(Layer layer) {
     final root = owner?.rootNode;
     if (!attached || !hasSize || root is! RenderView) return true;
@@ -794,10 +818,7 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
 
   void _debugCheckIsolation(Layer layer) {
     final isolating = _debugReportedIsolation ? null : isolatingAncestor(layer);
-    if (isolating == null) return;
-    for (var above = isolating.parent; above != null; above = above.parent) {
-      if (above is PrismSurfaceContentLayer) return;
-    }
+    if (isolating == null || !isolatedAt(layer)) return;
     _debugReportedIsolation = true;
     FlutterError.reportError(
       FlutterErrorDetails(
@@ -1081,7 +1102,7 @@ class PrismSurfaceLayer extends ContainerLayer {
     final group = owner._group;
     if (group == null && !owner.onScreen(this)) return;
     if (group != null && group.merged.containsKey(owner)) return;
-    if (isolatingAncestor(this) != null) {
+    if (owner.isolatedAt(this)) {
       owner._addIsolatedFace(builder);
       return;
     }
@@ -1189,7 +1210,7 @@ class PrismFrostLayer extends ContainerLayer {
             group.shared.contains(owner))) {
       return;
     }
-    if (!owner.onScreen(this) || isolatingAncestor(this) != null) return;
+    if (!owner.onScreen(this) || owner.isolatedAt(this)) return;
     final pass = owner.blurPass;
     if (pass != null) configureBlur(pass);
     final sigma = owner.fillSigma;
