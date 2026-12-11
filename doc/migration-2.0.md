@@ -263,6 +263,11 @@ Each change lists how to keep the 1.3.0 behaviour where there is a way.
   capsule and Back button stay at the leading edge, and bottom toolbar items
   stay in place. To keep a page's toolbars sliding with the page, wrap the
   page in `HeroMode(enabled: false)`.
+- Items whose glyph is a custom widget fly too, and so does a Close button.
+  A custom glyph counts as the same glyph on two pages when its type and key
+  match, or, without a key, when its type matches on the same item. Key custom
+  glyphs by what they show, so a glyph that changes on one item swaps instead
+  of switching halfway through the flight.
 - During an interactive back swipe the bar items follow the native held
   motion instead of the whole swipe, and finish their morph after release.
 - Under Reduce Motion bar items no longer slide with their page; they stay in
