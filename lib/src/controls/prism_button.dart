@@ -256,6 +256,8 @@ class PrismButton extends StatefulWidget {
   final PrismMenu? menu;
 
   /// Callback with the native menu result after dismissal.
+  ///
+  /// The value is `Object?` by design: a menu mixes action value types.
   final ValueChanged<Object?>? onSelected;
   final bool _iconOnly;
   final bool _toggle;

@@ -41,6 +41,9 @@ sealed class PrismMenuElement with Diagnosticable {
 }
 
 /// A selectable menu row with an optional result and callback.
+///
+/// [T] types [value] for this action only; menus mix actions of any value
+/// type, so menu callbacks receive the value as `Object?`.
 @immutable
 final class PrismMenuAction<T> extends PrismMenuElement {
   /// Creates a PrismMenuAction.

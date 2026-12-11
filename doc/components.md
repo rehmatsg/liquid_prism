@@ -2121,8 +2121,29 @@ Use `PrismToolbarItem.menu` inside a toolbar or `PrismMenuRegion` for custom
 triggers. Pass `primaryAction` to either menu constructor to run it on tap and
 open the menu on long press; VoiceOver then offers a "Show menu" action. UIKit owns the iOS popup; customize its model (symbols, subtitles,
 sections, submenus, selected/disabled/destructive items and deferred actions),
-not its renderer. For typed imperative results use `prismMenus.show<T>`. See the
-[menu guide](native_menus.md) for setup and callback/dismissal semantics.
+not its renderer. See the [menu guide](native_menus.md) for setup and
+callback/dismissal semantics.
+
+Menus do not carry a result type, by design: one menu can mix actions whose
+values have different types, so `PrismMenuAction<T>` types only its own
+`value` and every menu `onSelected` callback receives an `Object?`. Match the
+value to a type in the callback, or await `prismMenus.show<T>`, which casts the
+selected value to `T` and throws a `TypeError` when it is not one.
+
+```dart
+PrismButton.menu(
+  label: 'Sort',
+  menu: const PrismMenu(children: [
+    PrismMenuAction<SortOrder>(title: 'Newest', value: SortOrder.newest),
+    PrismMenuAction<SortOrder>(title: 'Oldest', value: SortOrder.oldest),
+  ]),
+  onSelected: (value) {
+    if (value case final SortOrder order) setOrder(order);
+  },
+)
+
+final action = await prismMenus.show<String>(context: context, menu: shareMenu);
+```
 
 ## Tab actions, feedback, badges and navigation titles
 

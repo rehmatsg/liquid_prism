@@ -8,6 +8,7 @@ import 'package:liquid_prism/src/menu/menu_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double _iconSize = 18;
+const double _iconGap = 12;
 
 /// Presents menu models with Flutter when native menus are unavailable.
 final class FallbackMenu {
@@ -196,7 +197,7 @@ final class FallbackMenu {
         inMutuallyExclusiveGroup: exclusive,
         child: Row(
           children: [
-            if (icon != null) ...[icon, const SizedBox(width: 12)],
+            if (icon != null) ...[icon, const SizedBox(width: _iconGap)],
             Expanded(
               child: _label(
                 action.title,
@@ -206,7 +207,7 @@ final class FallbackMenu {
               ),
             ),
             if (action.state != .off) ...[
-              const SizedBox(width: 12),
+              const SizedBox(width: _iconGap),
               Icon(Icons.check, size: _iconSize, color: color),
             ],
           ],
@@ -234,7 +235,7 @@ final class FallbackMenu {
       value: _SubmenuJump(submenu),
       child: Row(
         children: [
-          if (icon != null) ...[icon, const SizedBox(width: 12)],
+          if (icon != null) ...[icon, const SizedBox(width: _iconGap)],
           Expanded(
             child: _label(
               submenu.title,
