@@ -70,6 +70,9 @@ abstract class PrismLocalizations {
   /// Accessible value of a minimized tab bar's tab.
   String get collapsedTabBarValue => 'Collapsed';
 
+  /// Accessible name of a color well that has no title or label.
+  String get colorWellLabel;
+
   /// Accessible value of a color well: its sRGB hex code and any opacity.
   String colorWellValue(Color color) {
     final srgb = color.withValues(colorSpace: ColorSpace.sRGB);
@@ -136,6 +139,9 @@ class PrismDefaultLocalizations extends PrismLocalizations {
 
   @override
   String get newActivityBadgeLabel => 'New activity';
+
+  @override
+  String get colorWellLabel => 'Color';
 }
 
 /// Registers app [PrismLocalizations] built per locale with Flutter's strings.
@@ -222,6 +228,9 @@ class _PrismLocaleLocalizations extends PrismLocalizations {
 
   @override
   String get collapsedTabBarValue => _unbound.collapsedTabBarValue;
+
+  @override
+  String get colorWellLabel => _unbound.colorWellLabel;
 
   @override
   String colorWellValue(Color color) => _unbound.colorWellValue(color);

@@ -1986,20 +1986,23 @@ closes. Opening another well's picker ends the first one's session with its
 last color. Removing the well, or setting `onChanged` to null, closes its
 picker without further callbacks. `supportsAlpha: false` hides the opacity
 slider, and `title` heads the picker. The well is one button: its label is
-`label`, else `title`, and its value is the color's sRGB hex code with any
-opacity (`PrismLocalizations.colorWellValue`). Colors outside sRGB come back as
+`label`, else `title`, else `PrismLocalizations.colorWellLabel`, and its value
+is the color's sRGB hex code with any opacity
+(`PrismLocalizations.colorWellValue`). Its hit area is at least 44 points
+square around the smaller swatch. Colors outside sRGB come back as
 `ColorSpace.extendedSRGB`.
 
 There is no native picker off iOS, so a tap there runs `fallback`, where an app
-can open a picker of its own and update `color`; with no `fallback` the tap does
-nothing. `fallback` also runs on iOS if the plugin cannot present, for example
+can open a picker of its own and update `color`; with no `fallback` the well is
+disabled there. `fallback` also runs on iOS if the plugin cannot present, for example
 before the app has a window. Size the well, its ring and the gap inside it with
 `PrismColorWellStyle` through `style` or theme `colorWell`.
 
 ## Tooltips
 
 `PrismTooltip` shows a glass bubble after a hold, or a pointer hover, and
-reports its message to assistive technology.
+reports its message to assistive technology. With `enabled: false` it does
+neither.
 
 ```dart
 PrismTooltip(
@@ -2086,9 +2089,9 @@ Set theme `haptics: PrismHaptics((context, event) { ... })` for a shared app
 feedback policy. Component `haptics: false` still silences feedback. Null retains
 existing native calls. Segmented controls do not generate package haptics.
 
-Text/RichText segments can opt into
+Text, RichText and Icon segments can opt into
 `PrismSegmentedStyle(sizing: PrismSegmentedSizing.fitLabels)`; equal widths fit
-the widest label and text scaling. Custom widget labels need explicit width.
+the widest label and text scaling. Other widget labels need explicit width.
 
 Add `badge: PrismBadge.count(7)`, `PrismBadge.text('New')` or an empty
 `PrismBadge.dot()` to a tab or toolbar item. As on iOS 27, counts are never
@@ -2116,7 +2119,7 @@ Prism speaks a few strings of its own: the back and close buttons, the search
 placeholder and minimized button, the clear and cancel actions, the search
 token Delete action, the toolbar overflow menu, the Show menu action, the
 sidebar toggles, the refresh announcement, a dot badge, a minimized tab
-bar's "Collapsed" value and a color well's value. They come from `PrismLocalizations` and follow the app locale at three
+bar's "Collapsed" value and a color well's name and value. They come from `PrismLocalizations` and follow the app locale at three
 levels.
 
 1. With no setup, the back label, search placeholder, clear and cancel actions

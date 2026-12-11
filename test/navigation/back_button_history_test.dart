@@ -289,6 +289,65 @@ void main() {
     expect(shownItems().map((item) => item['title']), ['Library', 'Inbox']);
   });
 
+  testWidgets('a history title set back to null names the page no more', (
+    tester,
+  ) async {
+    final title = ValueNotifier<String?>('Thread');
+    addTearDown(title.dispose);
+    await tester.pumpWidget(app());
+    await push(
+      tester,
+      ValueListenableBuilder<String?>(
+        valueListenable: title,
+        builder: (context, value, _) => PrismScaffold(
+          historyTitle: value,
+          body: const Center(child: Text('Thread')),
+        ),
+      ),
+    );
+    title.value = null;
+    await tester.pump();
+    await push(
+      tester,
+      const PrismScaffold(body: Center(child: Text('Message'))),
+    );
+    await tester.longPress(find.bySemanticsLabel('Back'));
+    await tester.pump();
+    expect(shownItems().map((item) => item['title']), ['Inbox']);
+  });
+
+  testWidgets('an untitled scaffold keeps its sliver app bar title', (
+    tester,
+  ) async {
+    final revision = ValueNotifier<int>(0);
+    addTearDown(revision.dispose);
+    await tester.pumpWidget(app());
+    await push(
+      tester,
+      ValueListenableBuilder<int>(
+        valueListenable: revision,
+        builder: (context, value, _) => PrismScaffold(
+          body: const CustomScrollView(
+            slivers: [
+              PrismSliverAppBar(
+                historyTitle: 'Library',
+                title: Text('Library'),
+              ),
+              SliverToBoxAdapter(child: Text('Shelf')),
+            ],
+          ),
+          bottomBar: Text('Revision $value'),
+        ),
+      ),
+    );
+    revision.value++;
+    await tester.pump();
+    await push(tester, const PrismScaffold(body: Center(child: Text('Book'))));
+    await tester.longPress(find.bySemanticsLabel('Back'));
+    await tester.pump();
+    expect(shownItems().map((item) => item['title']), ['Library', 'Inbox']);
+  });
+
   testWidgets('without native menus the history opens the fallback popup', (
     tester,
   ) async {
