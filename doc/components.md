@@ -14,17 +14,32 @@ Keep semantic and behavioral inputs on widgets. Put visual, optical, geometry,
 motion and haptic overrides in immutable `Prism*Style` objects, and use
 `PrismThemeData` for shared defaults.
 
-| Widget | Local style | Theme field |
-| --- | --- | --- |
-| Button | `style: PrismButtonStyle` | `button` |
-| Switch | `style: PrismSwitchStyle` | `switchStyle` |
-| Slider | `style: PrismSliderStyle` | `slider` |
-| Segmented control | `style: PrismSegmentedStyle` | `segmentedControl` |
-| Tab bar | `style: PrismTabBarStyle` | `tabBar` |
-| Toolbar | `style: PrismToolbarStyle` | `toolbar` |
-| Search | `style: PrismSearchStyle` | `search` |
-| Every lifted lens | component style's `lens` | `lens` |
-| Small-control motion | component style's `motion: PrismControlMotion` | `controlMotion` |
+| Theme field | Style class | Styles | Local override |
+| --- | --- | --- | --- |
+| `button` | `PrismButtonStyle` | `PrismButton` | `style:` |
+| `switchStyle` | `PrismSwitchStyle` | `PrismSwitch` | `style:` |
+| `slider` | `PrismSliderStyle` | `PrismSlider` | `style:` |
+| `segmentedControl` | `PrismSegmentedStyle` | `PrismSegmentedControl` | `style:` |
+| `tabBar` | `PrismTabBarStyle` | `PrismTabBar`, including the scaffold's tab bar and sidebar | `style:` |
+| `toolbar` | `PrismToolbarStyle` | `PrismToolbar`, `PrismToolbarGroup`, `PrismBackButton` and the scaffold's toolbars | `style:` |
+| `search` | `PrismSearchStyle` | `PrismSearchField`, `PrismTabBarSearch` | `style:` |
+| `textField` | `PrismTextFieldStyle` | `PrismTextField` | `style:` |
+| `form` | `PrismFormStyle` | `PrismFormSection`, `PrismSliverFormSection`, `PrismFormRow` | `style:` |
+| `tooltip` | `PrismTooltipStyle` | `PrismTooltip` | `style:` |
+| `colorWell` | `PrismColorWellStyle` | `PrismColorWell` | `style:` |
+| `navigationBar` | `PrismNavigationBarStyle` | Titles, layout and minimization of `PrismScaffold` and `PrismSliverAppBar` | `navigationBarStyle:` |
+| `navigationBar.titleCapsule` | `PrismTitleStyle` | `PrismTitle` | `style:` |
+| `scaffold` | `PrismScaffoldStyle` | `PrismScaffold` docks, background and status bar | `style:` |
+| `scrollEdge` | `PrismScrollEdgeStyle` | `PrismScrollEdge`, and the scroll edges of `PrismScaffold` and `PrismSliverAppBar` | `style:`, or `scrollEdgeStyle:` on the scaffold and app bar |
+| `transition` | `PrismTransitionStyle` | `PrismVisibility` | `style:` |
+| `lens` | `PrismLensStyle` | Every lifted lens: switch and slider thumbs, segment and tab pills | The component style's `lens` |
+| `controlMotion` | `PrismControlMotion` | `PrismSwitch`, `PrismSlider`, `PrismSegmentedControl` | The component style's `motion` |
+
+The theme's other fields are shared defaults rather than component styles:
+`brightness`, `materialBrightness`, `tint`, `foregroundColor`, `textStyle`,
+`glass`, `optics`, `blur`, `refraction`, `glassTint`, `reduceTransparency`,
+`renderMode`, `shadow`, `shape`, `motion` (`PrismMotion` for buttons, toolbars
+and tab travel) and `haptics`.
 
 See [all style fields and defaults](style_reference.md),
 [customization](customization.md) for precedence and [motion/lenses](motion_and_lenses.md)
@@ -192,7 +207,6 @@ PrismButton(
     minimumSize: Size(120, 48),
     padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
   ),
-  child: const Text('Save'),
 )
 
 PrismButton.icon(
@@ -234,12 +248,13 @@ the regular look; `destructive` draws the system red as a regular button's
 foreground and a prominent button's tint, over a component theme's foreground
 (the local style's `foregroundColor` still wins). Flutter's semantics have no
 role for these, so a role changes the look only, not what assistive
-technologies hear. The `destructive` flag is deprecated in favour of
-`role: PrismButtonRole.destructive`. Style `tintColor` tints the glass directly. `icon`
+technologies hear. Style `tintColor` tints the glass directly. `icon`
 sits beside the label at the style's `labelPlacement` and `trailingIcon`
 follows both. `onLongPress` plays the theme's long-press haptic
 (`PrismHapticComponent.button`) and wins over the tap once recognized.
-`semanticLabel` replaces the accessible name. Every button keeps a 44-point
+`semanticLabel` replaces the accessible name; a button whose `child` replaces
+the generated content can drop `label` and name itself with `semanticLabel`
+alone. Every button keeps a 44-point
 hit area, so `PrismControlSize.small` (28 points) suits text actions in a
 bar's `trailing` slot.
 
@@ -987,7 +1002,7 @@ interactive at the top. The Duo keeps 16 points between a top accessory and the
 body by default, which `contentSpacing` can override. A top-docked tab bar follows the
 navigation bar. Other docks remain independent. Minimization is scroll-driven
 and also works with `scrollEdge: false`. Use `header` for custom page content
-that scrolls away below the navigation bar. See [the measurements](../research/specs/navigation_bar_spec.json).
+that scrolls away below the navigation bar. See [the measurements](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/navigation_bar_spec.json).
 
 `trailing:` places a widget of your own before the action capsules, such as a
 credits pill or a counter, centred on the control row 8 points from the first
@@ -1061,7 +1076,7 @@ PrismScaffold(
     leading: ClipOval(child: Image.asset('spacy.png')),
     child: const Text('Spacy'),
   ),
-  trailing: PrismButton(label: 'Invite', onPressed: invite, child: const Text('Invite')),
+  trailing: PrismButton(label: 'Invite', onPressed: invite),
   body: conversation,
 )
 ```
@@ -1208,7 +1223,8 @@ PrismScaffold(
 )
 ```
 
-Pass `PrismBackButton(menu: ...)` to show your own menu instead, or set
+Pass `PrismBackButton(menu: ..., onSelected: ...)` to show your own menu
+instead, with `onSelected` receiving the chosen action's value, or set
 `PrismToolbarStyle(showsBackHistory: false)` in the theme to turn the history
 off.
 
@@ -1240,7 +1256,7 @@ bars on the inner display in portrait), and the status bar's reserved region
 sets where the rail's actions begin. Elsewhere, `PrismChromePlacement.resolve`
 picks the rail when one side's safe area is at least 48 pt deeper than the
 other. Pass `placement` to force one. The [adaptive layout
-measurements](../research/specs/native_adaptive_layout.md) record the native frames this follows.
+measurements](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_adaptive_layout.md) record the native frames this follows.
 
 The body receives `MediaQuery.padding` that includes the space the chrome
 covers plus 12 points below the top bar's capsules (16 beside a rail or
@@ -1423,8 +1439,10 @@ bottom.
 Consecutive loose actions share one capsule. `PrismToolbarGroup(items: [...])`
 starts a separate capsule, with an optional local `style`. A
 `PrismToolbarItem(prominent: true)` action, such as Done or Add, always stands
-alone in a capsule of tinted glass, like a native `.glassProminent` bar button:
-`role: PrismButtonRole.confirm` does the same. It splits the loose run or
+alone in a capsule of tinted glass, like a native `.glassProminent` bar button.
+`role: PrismButtonRole.confirm` gives an item that look by meaning; `prominent`
+is the look alone, so `prominent: true, role: PrismButtonRole.destructive`
+makes a prominent red action. It splits the loose run or
 group it is declared in, and the items before and
 after it form their own capsules, in every placement including the rail. It is
 tinted with the theme accent and draws a white glyph, as a prominent
@@ -1620,7 +1638,7 @@ transparent one blurs only). `scrollEdge: false` turns it off and
 `scrollEdgeStyle`, or the theme's `scrollEdge`, tunes it. A scaffold bottom bar
 always uses the soft variant, including when its top edge is hard;
 `scrollEdge: false` disables both edges. The defaults are
-measured from iOS 27's own effect ([spec](../research/specs/native_scroll_edge_spec.md)): a
+measured from iOS 27's own effect ([spec](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_scroll_edge_spec.md)): a
 3-point variable blur and a half-opacity fade held over the top third of the
 strip and falling along a smoothstep over its last 98 points, a 32-point haze
 blended in at half opacity, 50 points of reach below the bar, and a 16-point
@@ -1676,8 +1694,19 @@ first; it keeps its own passes, and the capsules refract its output. See
 [rendering](rendering.md#shared-captures-and-edge-effects).
 
 `PrismScrollEdge.fade` wraps a scroll view and springs the same blur and fade
-in at each edge while content extends past it, with `extent`, `sigma`,
-`fadeOpacity` and `plateau` to tune. Both build on the primitive `PrismEdgeBlur`, which
+in at each edge while content extends past it; its `PrismScrollEdgeStyle`
+tunes `extent`, `endExtent`, `sigma`, `fadeColor`, `fadeOpacity` and
+`plateau`:
+
+```dart
+PrismScrollEdge.fade(
+  axis: Axis.horizontal,
+  style: const PrismScrollEdgeStyle(extent: 48, sigma: 3),
+  child: ListView(scrollDirection: Axis.horizontal, children: chips),
+)
+```
+
+Both build on the primitive `PrismEdgeBlur`, which
 blurs and fades up to two opposite edges of any child per pixel along
 `PrismEdgeFade.curve`, a smoothstep fade:
 
@@ -2041,8 +2070,9 @@ ValueListenableBuilder<PrismOSVersion?>(
 )
 ```
 
-- `iosVersion`, `isIOSAtLeast`, `hasNativeLiquidGlass`, `supportsVerticalBars`
-  and `supportsShaders` answer capability questions.
+- `iosVersion`, `isIOSAtLeast`, `hasNativeLiquidGlass` and
+  `supportsVerticalBars` answer capability questions; `Prism.isShaderSupported`
+  says whether the renderer can run the glass shaders.
 - `systemChrome` is the live `PrismSystemChromeData`: size classes, vertical
   bar edge, reserved regions, `hasHinge` and `posture`.
 - `hingeAngle` is a separate listenable in degrees, 0 closed and 180 flat. Use
@@ -2065,7 +2095,6 @@ PrismButton.menu(
     PrismMenuAction<String>(title: 'Delete', value: 'delete', destructive: true),
   ]),
   onSelected: handleMenuValue,
-  child: const Text('More'),
 )
 ```
 
@@ -2107,7 +2136,7 @@ below the title rows. Keyboard height enters body padding once; the body's
 bottom viewInset is consumed. Set `resizeToAvoidBottomInset: false` to delegate
 keyboard avoidance to descendants.
 
-See [feature contracts and adoption](../research/specs/package_features_spec.md) for per-item
+See [feature contracts and adoption](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/package_features_spec.md) for per-item
 changes, native measurements and remaining gaps.
 
 ## Spoken labels and localization
@@ -2244,5 +2273,6 @@ Large navigation titles scroll with the content and fade out over 200 ms with
 ease-in-out when replaced. They do not receive the compact title’s blur or
 15-point translation. The compact title uses its separate reveal/hide motion.
 A custom `header` is ordinary scrolling content and has no added exit animation;
-its disappearance triggers the compact title. See `research/specs/navigation_bar_spec.json`
+its disappearance triggers the compact title. See
+[the navigation bar spec](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/navigation_bar_spec.json)
 for native capture details.

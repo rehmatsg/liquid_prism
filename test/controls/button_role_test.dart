@@ -74,39 +74,31 @@ void main() {
       expect(cancel, (_surface(tester).glass, _textColor(tester, 'Cancel')));
     });
 
-    testWidgets(
-      'the deprecated destructive flag maps to the destructive role',
-      (tester) async {
-        final flagged = PrismButton(
-          label: 'Delete',
-          destructive: true,
-          onPressed: () {},
-        );
-        expect(flagged.role, PrismButtonRole.destructive);
-        expect(flagged.destructive, isTrue);
-        expect(
+    testWidgets('destructive uses the system red label and prominent tint', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
           PrismButton(
-            label: 'Done',
-            role: PrismButtonRole.confirm,
+            label: 'Delete',
+            role: PrismButtonRole.destructive,
             onPressed: () {},
-          ).destructive,
-          isFalse,
-        );
-        await tester.pumpWidget(_app(flagged));
-        expect(_textColor(tester, 'Delete'), PrismColors.light.red);
-        await tester.pumpWidget(
-          _app(
-            PrismButton(
-              label: 'Delete',
-              role: PrismButtonRole.destructive,
-              variant: PrismButtonVariant.prominent,
-              onPressed: () {},
-            ),
           ),
-        );
-        expect(_surface(tester).glass?.tintColor, PrismColors.light.red);
-      },
-    );
+        ),
+      );
+      expect(_textColor(tester, 'Delete'), PrismColors.light.red);
+      await tester.pumpWidget(
+        _app(
+          PrismButton(
+            label: 'Delete',
+            role: PrismButtonRole.destructive,
+            variant: PrismButtonVariant.prominent,
+            onPressed: () {},
+          ),
+        ),
+      );
+      expect(_surface(tester).glass?.tintColor, PrismColors.light.red);
+    });
 
     testWidgets('close supplies the system close glyph when no icon is given', (
       tester,

@@ -1,7 +1,7 @@
-import Flutter
+@preconcurrency import Flutter
 import UIKit
 
-
+@MainActor let methodNotImplemented: NSObject = FlutterMethodNotImplemented
 
 extension UIColor {
   convenience init(argb: Int) {
@@ -12,7 +12,6 @@ extension UIColor {
     self.init(red: r, green: g, blue: b, alpha: a)
   }
 }
-
 
 extension MenuIcon {
   init?(wire value: Any?) {
@@ -40,7 +39,6 @@ extension MenuIcon {
     }
   }
 }
-
 
 extension MenuOptions {
   init(wire map: [String: Any]) {

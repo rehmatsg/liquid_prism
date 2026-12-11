@@ -79,6 +79,8 @@ jobs:
       - run: flutter analyze --fatal-infos
       - run: flutter analyze --fatal-infos
         working-directory: example
+      - run: dart fix --compare-to-golden
+        working-directory: test_fixes
       - run: python3 -m unittest discover -s test/tooling -p 'test_*.py'
       - run: python3 tool/release.py check > /dev/null
       - run: python3 tool/check_doc_links.py

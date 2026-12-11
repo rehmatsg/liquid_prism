@@ -1,0 +1,172 @@
+# Data-driven fixes that `dart fix --apply` runs on apps upgrading to 2.0.
+# Format: https://dart.dev/go/data-driven-fixes
+# Every transform is exercised by test_fixes/; run
+# `dart fix --compare-to-golden` there after changing this file.
+
+version: 1
+transforms:
+  - title: "Replace 'destructive: true' with 'role: PrismButtonRole.destructive'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      constructor: ''
+      inClass: 'PrismButton'
+    oneOf:
+      - if: "destructive == 'true'"
+        changes:
+          - kind: 'addParameter'
+            index: 0
+            name: 'role'
+            style: optional_named
+            argumentValue:
+              expression: '{% role %}.destructive'
+              requiredIf: "destructive == 'true'"
+              variables:
+                role:
+                  kind: 'import'
+                  uris: ['package:liquid_prism/liquid_prism.dart']
+                  name: 'PrismButtonRole'
+          - kind: 'removeParameter'
+            name: 'destructive'
+      - if: "destructive == 'false'"
+        changes:
+          - kind: 'removeParameter'
+            name: 'destructive'
+    variables:
+      destructive:
+        kind: 'fragment'
+        value: 'arguments[destructive]'
+
+  - title: "Replace 'destructive: true' with 'role: PrismButtonRole.destructive'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      constructor: 'icon'
+      inClass: 'PrismButton'
+    oneOf:
+      - if: "destructive == 'true'"
+        changes:
+          - kind: 'addParameter'
+            index: 0
+            name: 'role'
+            style: optional_named
+            argumentValue:
+              expression: '{% role %}.destructive'
+              requiredIf: "destructive == 'true'"
+              variables:
+                role:
+                  kind: 'import'
+                  uris: ['package:liquid_prism/liquid_prism.dart']
+                  name: 'PrismButtonRole'
+          - kind: 'removeParameter'
+            name: 'destructive'
+      - if: "destructive == 'false'"
+        changes:
+          - kind: 'removeParameter'
+            name: 'destructive'
+    variables:
+      destructive:
+        kind: 'fragment'
+        value: 'arguments[destructive]'
+
+  - title: "Replace 'destructive: true' with 'role: PrismButtonRole.destructive'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      constructor: 'menu'
+      inClass: 'PrismButton'
+    oneOf:
+      - if: "destructive == 'true'"
+        changes:
+          - kind: 'addParameter'
+            index: 0
+            name: 'role'
+            style: optional_named
+            argumentValue:
+              expression: '{% role %}.destructive'
+              requiredIf: "destructive == 'true'"
+              variables:
+                role:
+                  kind: 'import'
+                  uris: ['package:liquid_prism/liquid_prism.dart']
+                  name: 'PrismButtonRole'
+          - kind: 'removeParameter'
+            name: 'destructive'
+      - if: "destructive == 'false'"
+        changes:
+          - kind: 'removeParameter'
+            name: 'destructive'
+    variables:
+      destructive:
+        kind: 'fragment'
+        value: 'arguments[destructive]'
+
+  - title: "Rename to 'onSelected'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      field: 'onMenuSelected'
+      inClass: 'PrismButton'
+    changes:
+      - kind: 'rename'
+        newName: 'onSelected'
+
+  - title: "Rename to 'onSelected'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      field: 'onMenuSelected'
+      inClass: 'PrismToolbarItem'
+    changes:
+      - kind: 'rename'
+        newName: 'onSelected'
+
+  - title: "Remove 'chromaticAberration' and 'chromaticBand'"
+    date: 2026-12-11
+    element:
+      uris: ['primitives.dart']
+      constructor: ''
+      inClass: 'PrismLensStyle'
+    changes:
+      - kind: 'removeParameter'
+        name: 'chromaticAberration'
+      - kind: 'removeParameter'
+        name: 'chromaticBand'
+
+  - title: "Remove 'chromaticAberration' and 'chromaticBand'"
+    date: 2026-12-11
+    element:
+      uris: ['primitives.dart']
+      method: 'copyWith'
+      inClass: 'PrismLensStyle'
+    changes:
+      - kind: 'removeParameter'
+        name: 'chromaticAberration'
+      - kind: 'removeParameter'
+        name: 'chromaticBand'
+
+  - title: "Replace with 'Prism.isShaderSupported'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      getter: 'supportsShaders'
+      inClass: 'PrismPlatform'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['liquid_prism.dart']
+          getter: 'isShaderSupported'
+          inClass: 'Prism'
+
+  - title: "Replace with 'Prism.initialize'"
+    date: 2026-12-11
+    element:
+      uris: ['primitives.dart']
+      method: 'preload'
+      inClass: 'PrismEdgeBlur'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['liquid_prism.dart']
+          method: 'initialize'
+          inClass: 'Prism'

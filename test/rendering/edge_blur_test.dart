@@ -292,8 +292,10 @@ void main() {
     await tester.pumpWidget(
       CupertinoApp(
         home: PrismScrollEdge.fade(
-          color: const Color(0xFF000000),
-          sigma: 0,
+          style: const PrismScrollEdgeStyle(
+            fadeColor: Color(0xFF000000),
+            sigma: 0,
+          ),
           child: ListView.builder(
             controller: controller,
             itemCount: 50,
@@ -319,5 +321,54 @@ void main() {
     controller.jumpTo(controller.position.maxScrollExtent);
     await tester.pumpAndSettle();
     expect(edges().map((e) => e.edge), [PrismEdge.top]);
+  });
+
+  testWidgets('scroll fade shape resolves local over theme over native', (
+    tester,
+  ) async {
+    final controller = ScrollController(initialScrollOffset: 200);
+    addTearDown(controller.dispose);
+    Future<List<PrismEdgeBlurStrip>> strips({
+      PrismScrollEdgeStyle? theme,
+      PrismScrollEdgeStyle? local,
+    }) async {
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: PrismTheme(
+            data: PrismThemeData(scrollEdge: theme),
+            child: PrismScrollEdge.fade(
+              style: local,
+              child: ListView.builder(
+                controller: controller,
+                itemCount: 50,
+                itemBuilder: (context, index) =>
+                    SizedBox(height: 40, child: Text('Row $index')),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return tester.widget<PrismEdgeBlur>(find.byType(PrismEdgeBlur)).edges;
+    }
+
+    final native = await strips();
+    expect(native.map((e) => e.extent).toSet(), hasLength(1));
+    expect(native.map((e) => e.fadeOpacity), [1, 1]);
+
+    final themed = await strips(
+      theme: const PrismScrollEdgeStyle(extent: 30, fadeOpacity: .4),
+      local: const PrismScrollEdgeStyle(endExtent: 20, plateau: .5),
+    );
+    final top = themed.firstWhere((e) => e.edge == PrismEdge.top);
+    final bottom = themed.firstWhere((e) => e.edge == PrismEdge.bottom);
+    expect((top.extent, bottom.extent), (30, 20));
+    expect(themed.map((e) => (e.fadeOpacity, e.plateau)), [(.4, .5), (.4, .5)]);
+
+    final local = await strips(
+      theme: const PrismScrollEdgeStyle(sigma: 8),
+      local: const PrismScrollEdgeStyle(sigma: 0),
+    );
+    expect(local.map((e) => e.sigma), [0, 0]);
   });
 }

@@ -13,7 +13,7 @@ Pod::Spec.new do |s|
   s.source_files     = 'liquid_prism/Sources/liquid_prism/**/*.swift'
   s.dependency 'Flutter'
   s.platform         = :ios, '15.0'
-  s.swift_version    = '5.9'
+  s.swift_version    = '6.0'
   s.resource_bundles = { 'liquid_prism_privacy' => ['liquid_prism/Sources/liquid_prism/PrivacyInfo.xcprivacy'] }
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
 end

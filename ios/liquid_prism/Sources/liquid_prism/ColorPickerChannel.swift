@@ -1,11 +1,11 @@
 import Flutter
 import UIKit
 
-final class ColorPickerChannel: NSObject, FlutterStreamHandler {
+@MainActor
+final class ColorPickerChannel: NSObject, @preconcurrency FlutterStreamHandler {
   private var sink: FlutterEventSink?
   private var _presenter: ColorPickerPresenter?
 
-  @MainActor
   private var presenter: ColorPickerPresenter {
     if let _presenter { return _presenter }
     let created = ColorPickerPresenter()
@@ -13,7 +13,6 @@ final class ColorPickerChannel: NSObject, FlutterStreamHandler {
     return created
   }
 
-  @MainActor
   func handle(_ call: FlutterMethodCall, result: FlutterResult) {
     let args = call.arguments as? [String: Any]
     switch call.method {
@@ -44,11 +43,10 @@ final class ColorPickerChannel: NSObject, FlutterStreamHandler {
       result(["dismissed": presenter.dismiss(pickerId: pickerId)])
 
     default:
-      result(FlutterMethodNotImplemented)
+      result(methodNotImplemented)
     }
   }
 
-  @MainActor
   func detach() {
     _presenter?.dismiss()
     sink = nil

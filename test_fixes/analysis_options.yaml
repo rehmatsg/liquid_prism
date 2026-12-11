@@ -1,0 +1,2 @@
+# Keeps the package's lints away from these 1.x call sites, which only need to
+# trigger the fixes in lib/fix_data.yaml.

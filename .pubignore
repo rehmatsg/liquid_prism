@@ -13,6 +13,7 @@
 /example/lib/*
 !/example/lib/main.dart
 /test/
+/test_fixes/
 /tool/
 /coverage/
 **/build/

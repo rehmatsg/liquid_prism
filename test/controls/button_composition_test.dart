@@ -61,6 +61,31 @@ void main() {
     expect(taps, 2);
   });
 
+  testWidgets('custom content takes its name from semanticLabel alone', (
+    tester,
+  ) async {
+    var taps = 0;
+    await show(
+      tester,
+      PrismButton(
+        semanticLabel: 'Share',
+        onPressed: () => taps++,
+        child: const Icon(CupertinoIcons.share),
+      ),
+    );
+    expect(find.bySemanticsLabel('Share'), findsOneWidget);
+    tester.semantics.tap(find.semantics.byLabel('Share'));
+    await tester.pump();
+    expect(taps, 1);
+    expect(
+      () => PrismButton(
+        onPressed: () {},
+        child: const Icon(CupertinoIcons.share),
+      ),
+      throwsAssertionError,
+    );
+  });
+
   testWidgets('custom content keeps ambient icon sizing unless overridden', (
     tester,
   ) async {
