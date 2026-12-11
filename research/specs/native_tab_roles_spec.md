@@ -271,6 +271,11 @@ writes a variable frame rate):
   bar; the accessory returns to 21, 735, 360 × 48 and `expanded`.
 - Dark: the accessory text and `music.note` are white; the play button is the
   tint.
+- With search activation (`--accessory --search --searchOnTabView
+  --searchActivation`, captured later the same day): opening search keeps the
+  accessory `expanded` and moves it to 28, 742, 346 × 48, 8 pt above the
+  48 pt bar row, under the keyboard; safe area bottom 132 until the keyboard
+  takes over. See `native_tab_roles_motion_spec.md`, "Bottom accessory".
 
 ## iPhone Duo (folded simulator)
 
@@ -300,7 +305,9 @@ at a 50 pt pitch, labels not shown.
   rail and circle unchanged and the accessory `expanded`.
 - Bottom accessory: 50, 606, 290 × 48 in the content column at the circle's
   row, placement `expanded`, content safe area bottom 72 (the accessory's top).
-  It never became `inline`.
+  It never became `inline`. With search activation, opening search moves it
+  up to 50, 550, 290 × 48, 8 pt above the circle's row, still `expanded`;
+  safe area bottom 128 until the keyboard's 304.
 
 ## iPhone Duo, physical (folded during capture)
 

@@ -48,6 +48,8 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
   var _refresh = true;
   var _subtitle = false;
   var _search = false;
+  var _miniPlayer = false;
+  var _minimizeTabs = false;
   var _segment = 0;
   var _refreshed = 0;
 
@@ -162,11 +164,18 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
                 _toggle('Badges', _badges, (v) => _badges = v),
                 _toggle('Pull to refresh', _refresh, (v) => _refresh = v),
                 _toggle('Subtitle', _subtitle, (v) => _subtitle = v),
-                if (_options.tabs)
+                if (_options.tabs) ...[
                   _toggle('Search activation', _search, (v) {
                     _search = v;
                     if (_tab > 2) _tab = 0;
                   }),
+                  _toggle('Mini player', _miniPlayer, (v) => _miniPlayer = v),
+                  _toggle(
+                    'Minimize tab bar',
+                    _minimizeTabs,
+                    (v) => _minimizeTabs = v,
+                  ),
+                ],
               ],
             ),
             _options.controls(
@@ -276,6 +285,12 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
       tabBarSearch: _options.tabs && _search
           ? const PrismTabBarSearch(placeholder: 'Search the lab')
           : null,
+      tabBarAccessory: _options.tabs && _miniPlayer
+          ? const _MiniPlayer()
+          : null,
+      tabBarMinimizeBehavior: _options.tabs && _minimizeTabs
+          ? PrismTabBarMinimizeBehavior.onScrollDown
+          : PrismTabBarMinimizeBehavior.never,
       tabBar: _options.tabs
           ? PrismTabBar(
               tabs: [
@@ -452,6 +467,8 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
             bottomBar: scaffold.bottomBar,
             tabBar: scaffold.tabBar,
             tabBarSearch: scaffold.tabBarSearch,
+            tabBarAccessory: scaffold.tabBarAccessory,
+            tabBarMinimizeBehavior: scaffold.tabBarMinimizeBehavior,
             tabBarPlacement: scaffold.tabBarPlacement,
             resizeToAvoidBottomInset: scaffold.resizeToAvoidBottomInset,
             automaticallyImplyLeading: false,
@@ -513,4 +530,86 @@ class _LabAvatar extends StatelessWidget {
       child: Text('L', style: TextStyle(color: Color(0xFFFFFFFF))),
     ),
   );
+}
+
+class _MiniPlayer extends StatefulWidget {
+  const new();
+
+  @override
+  State<_MiniPlayer> createState() => _MiniPlayerState();
+}
+
+class _MiniPlayerState extends State<_MiniPlayer> {
+  var _playing = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = PrismColors.of(context);
+    final inline =
+        PrismTabBarAccessoryPlacement.of(context) ==
+        PrismTabBarAccessoryPlacement.inline;
+    return Padding(
+      key: const ValueKey('lab-mini-player'),
+      padding: const EdgeInsetsDirectional.only(start: 6, end: 4),
+      child: Row(
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.pink,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const SizedBox.square(
+              dimension: 36,
+              child: Icon(
+                CupertinoIcons.music_note,
+                size: 18,
+                color: Color(0xFFFFFFFF),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Glass Horizons',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                ),
+                if (!inline)
+                  Text(
+                    'The Refractions',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: colors.secondaryLabel,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          PrismButton(
+            key: const ValueKey('lab-mini-player-play'),
+            variant: PrismButtonVariant.borderless,
+            label: _playing ? 'Pause' : 'Play',
+            onPressed: () => setState(() => _playing = !_playing),
+            child: Icon(
+              _playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
+            ),
+          ),
+          if (!inline)
+            PrismButton(
+              variant: PrismButtonVariant.borderless,
+              label: 'Next',
+              onPressed: () {},
+              child: const Icon(CupertinoIcons.forward_fill),
+            ),
+        ],
+      ),
+    );
+  }
 }

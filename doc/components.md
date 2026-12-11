@@ -686,6 +686,81 @@ Not supported yet: on the open iPhone Duo in landscape a code-driven selection
 of the native search tab showed no bottom field and kept the field in the
 navigation bar; Prism uses the folded rail behaviour in every rail posture.
 
+### Tab bar accessory
+
+```dart
+PrismScaffold(
+  tabBarMinimizeBehavior: PrismTabBarMinimizeBehavior.onScrollDown,
+  tabBarAccessory: Builder(
+    builder: (context) => Row(
+      children: [
+        const Icon(CupertinoIcons.music_note),
+        Expanded(
+          child: Text(
+            PrismTabBarAccessoryPlacement.of(context) ==
+                    PrismTabBarAccessoryPlacement.inline
+                ? 'Song'
+                : 'Song by Artist',
+          ),
+        ),
+        PrismButton(
+          variant: PrismButtonVariant.borderless,
+          label: 'Play',
+          onPressed: play,
+          child: const Icon(CupertinoIcons.play_fill),
+        ),
+      ],
+    ),
+  ),
+  tabBar: PrismTabBar(
+    tabs: tabs,
+    selectedIndex: selected,
+    onSelected: select,
+  ),
+  slivers: slivers,
+)
+```
+
+`tabBarAccessory` shows any widget in a 48 point glass capsule that belongs
+to the tab bar, as UIKit's tab view bottom accessory does on iOS 27, for
+content such as a mini player. The scaffold draws the capsule with the tab
+bar's glass and gives the child its bounds, label-coloured icons and text.
+The child reads `PrismTabBarAccessoryPlacement.of(context)` to switch layouts
+(`maybeOf` is null outside an accessory).
+
+- On a bottom bar it is `expanded`: 8 points above the bar, as wide as the
+  bar with its trailing circle (21, 735, 360 x 48 on a 402 point iPhone
+  window; 400 points wide on the open iPhone Duo). The body's bottom inset
+  grows by 56 points.
+- While the bar is minimized it is `inline`: in the bar's row between the
+  minimized tab circle and the trailing circle, 14 points from each, or
+  ending at the trailing circle's outer edge when there is none (90, 798,
+  284 x 48 with four tabs; 222 wide with a prominent tab). The body's bottom
+  inset returns to the bar's own.
+- The placement and the inset change in the frame the bar starts to
+  minimize or restore. The capsule moves on its own native springs, started
+  in the same frame as the bar's morph: minimizing, its width first and its
+  drop into the row 0.03 s later; restoring, its rise first and its width
+  0.05 s later. It is drawn under the tab bar, so where the two meet during
+  a restore the bar's tabs stay on top, and it never touches the circles.
+- While `tabBarSearch` is open it stays `expanded`, 8 points above the bar's
+  row and inset to the minimized circles' edges (28, 742, 346 x 48 on the
+  iPhone), under the keyboard.
+- On the rail (the iPhone Duo's vertical bar) it is always `expanded`, in the
+  content column at the row of the rail's bottom circle, 50 points from the
+  content's outer edge and 42 from its edge at the rail (50, 606, 290 x 48
+  folded; 50, 597, 775 x 48 open in landscape), and the body's bottom inset
+  is 72. While search is open it sits 56 points higher, above the field's
+  starting row.
+- With the tabs in the sidebar, in a top or side dock, or without a tab bar,
+  it sits at the bottom of the content column with the bottom bar's margins,
+  at most `PrismScaffoldStyle.tabBarMaxWidth` wide. Native does not show
+  this case on the iPhone or the iPhone Duo; the layout is Prism's choice.
+- It hides with the bottom bar while a software keyboard is up.
+- Reduce Motion switches between the placements without the travel.
+
+Scaffolds without `tabBarAccessory` lay out exactly as before.
+
 ## Scrolling pages
 
 Pass `slivers:` instead of `body:` and the scaffold builds the scroll view:

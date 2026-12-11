@@ -42,6 +42,7 @@ import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/scaffold/scaffold_toolbars.dart';
 import 'package:liquid_prism/src/navigation/scaffold/status_bar_tap.dart';
+import 'package:liquid_prism/src/navigation/scaffold/tab_bar_accessory.dart';
 import 'package:liquid_prism/src/navigation/scaffold/tab_bar_minimization.dart';
 import 'package:liquid_prism/src/navigation/tab_bar_metrics.dart';
 import 'package:liquid_prism/src/navigation/toolbar_back_button.dart';
@@ -92,6 +93,7 @@ class PrismScaffold extends StatefulWidget {
     this.tabBarPlacement = PrismTabBarPlacement.automatic,
     this.tabBarMinimizeBehavior = PrismTabBarMinimizeBehavior.never,
     this.tabBarSearch,
+    this.tabBarAccessory,
     this.showSidebarLabel,
     this.hideSidebarLabel,
     this.resizeToAvoidBottomInset = true,
@@ -218,6 +220,10 @@ class PrismScaffold extends StatefulWidget {
   /// Field shown above the keyboard while the [PrismTabRole.search] tab is
   /// selected; needs a search tab and no prominent tab.
   final PrismTabBarSearch? tabBarSearch;
+
+  /// Content in a glass capsule above the tab bar, or in its row while the
+  /// bar is minimized; read [PrismTabBarAccessoryPlacement.of] to adapt.
+  final Widget? tabBarAccessory;
 
   /// Name of the show-sidebar toggle; null uses [PrismLocalizations].
   final String? showSidebarLabel;
@@ -371,6 +377,13 @@ class PrismScaffold extends StatefulWidget {
         ),
       )
       ..add(
+        DiagnosticsProperty<Widget>(
+          'tabBarAccessory',
+          tabBarAccessory,
+          defaultValue: null,
+        ),
+      )
+      ..add(
         StringProperty(
           'showSidebarLabel',
           showSidebarLabel,
@@ -415,6 +428,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
   final _reselection = PrismTabReselection();
   late final _minimization = NavigationBarMinimization(vsync: this);
   final _tabBarMinimization = TabBarMinimization();
+  late final _accessory = TabBarAccessoryMotion(vsync: this);
   final _ownedSearchFocus = FocusNode(debugLabel: 'Prism tab bar search');
   late final _searchCurve = AnimationController.unbounded(vsync: this);
   late final _searchProgress = TabBarSearchProgress(_searchCurve);
@@ -833,6 +847,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     _layoutOffset.dispose();
     _minimization.dispose();
     _tabBarMinimization.dispose();
+    _accessory.dispose();
     _searchProgress.dispose();
     _searchCurve.dispose();
     _ownedSearchFocus.dispose();
@@ -1032,6 +1047,22 @@ class _PrismScaffoldState extends State<PrismScaffold>
             progress: _searchProgress,
           )
         : null;
+    final accessoryKind = widget.tabBarAccessory == null
+        ? null
+        : tabBar == null ||
+              sidebarTabs != null ||
+              (explicitDock != null &&
+                  explicitDock != PrismTabBarPlacement.bottom)
+        ? TabBarAccessoryKind.detached
+        : verticalTabs
+        ? TabBarAccessoryKind.rail
+        : TabBarAccessoryKind.bar;
+    final accessoryShown = switch (accessoryKind) {
+      null => false,
+      TabBarAccessoryKind.bar || TabBarAccessoryKind.rail => showTabBar,
+      TabBarAccessoryKind.detached => keyboard == 0,
+    };
+    final accessoryBar = tabBar is PrismTabBar ? tabBar : null;
 
     final leadingSplit = ScaffoldToolbars.byAxis(
       prismToolbarAt(widget.toolbar, PrismToolbarPlacement.topLeading),
@@ -1560,6 +1591,14 @@ class _PrismScaffoldState extends State<PrismScaffold>
         keyboard: widget.resizeToAvoidBottomInset ? keyboard : 0,
         searchKeyboard: keyboard,
         searchProgress: _searchProgress,
+        accessory: _accessory,
+        accessoryKind: accessoryShown ? accessoryKind : null,
+        accessoryTrailing:
+            accessoryBar != null &&
+            prismMinimizedTrailing(
+              accessoryBar.tabs,
+              accessoryBar.selectedIndex,
+            ),
         textDirection: Directionality.of(context),
         iOS: defaultTargetPlatform == TargetPlatform.iOS,
         topBar: topBar,
@@ -1905,6 +1944,45 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 id: _Slot.trailing,
                 child: PrismGroupMembers(child: trailing),
               ),
+            if (widget.tabBarAccessory case final accessory?
+                when accessoryShown)
+              LayoutId(
+                id: _Slot.tabBarAccessory,
+                child: PrismGroupMembers(
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: _tabBarMinimization.minimized,
+                    builder: (context, minimized, child) {
+                      final state =
+                          accessoryKind == TabBarAccessoryKind.detached ||
+                              accessoryBar == null
+                          ? TabBarAccessoryState.expanded
+                          : searchActive
+                          ? TabBarAccessoryState.search
+                          : accessoryKind == TabBarAccessoryKind.bar &&
+                                (accessoryBar.minimized ||
+                                    (minimizesTabBar && minimized))
+                          ? TabBarAccessoryState.inline
+                          : TabBarAccessoryState.expanded;
+                      _accessory.move(
+                        state,
+                        immediate: prismReducedMotionOf(context),
+                      );
+                      return TabBarAccessory(
+                        placement: state == TabBarAccessoryState.inline
+                            ? PrismTabBarAccessoryPlacement.inline
+                            : PrismTabBarAccessoryPlacement.expanded,
+                        style:
+                            (PrismTheme.of(context).tabBar ??
+                                    const PrismTabBarStyle())
+                                .merge(accessoryBar?.style)
+                                .resolve(PrismColorResolver.of(context)),
+                        child: child!,
+                      );
+                    },
+                    child: accessory,
+                  ),
+                ),
+              ),
             if (showTabBar)
               LayoutId(
                 id: _Slot.tabBar,
@@ -2153,6 +2231,7 @@ enum _Slot {
   barActions,
   railBottom,
   trailing,
+  tabBarAccessory,
   tabBar,
   tabBarSearch,
 }
