@@ -55,8 +55,8 @@ class PrismStretch extends StatefulWidget {
   /// Physics model evaluating scales, drift, and springs.
   final PrismStretchPhysics physics;
 
-  /// Anchor point that remains fixed while scaling.
-  final Alignment alignment;
+  /// Anchor point that remains fixed while scaling, resolved for the text.
+  final AlignmentGeometry alignment;
 
   /// Whether stretch deformation is active.
   final bool enabled;
@@ -64,10 +64,13 @@ class PrismStretch extends StatefulWidget {
   /// Whether initial pointer contact applies press scale growth.
   final bool pressGrowth;
 
-  /// Whether leftward drag stretches the child.
+  /// Whether a drag toward the physical left stretches the child.
+  ///
+  /// The stretch follows the finger on screen, so [allowLeft] and
+  /// [allowRight] name physical sides in every text direction.
   final bool allowLeft;
 
-  /// Whether rightward drag stretches the child.
+  /// Whether a drag toward the physical right stretches the child.
   final bool allowRight;
 
   /// Whether upward drag stretches the child.
@@ -98,7 +101,7 @@ class PrismStretch extends StatefulWidget {
     super.debugFillProperties(properties);
     properties
       ..add(DiagnosticsProperty<PrismStretchPhysics>('physics', physics))
-      ..add(DiagnosticsProperty<Alignment>('alignment', alignment))
+      ..add(DiagnosticsProperty<AlignmentGeometry>('alignment', alignment))
       ..add(FlagProperty('enabled', value: enabled, ifFalse: 'disabled'))
       ..add(DiagnosticsProperty<Offset>('drag', drag, defaultValue: null));
   }
@@ -368,13 +371,16 @@ class _PrismStretchState extends State<PrismStretch>
           return builder(context, transform, child);
         }
         if (transform.isIdentity) return child!;
+        final alignment = widget.alignment.resolve(
+          Directionality.maybeOf(context),
+        );
         final box = context.findRenderObject();
         final size = box is RenderBox && box.hasSize ? box.size : _lastSize;
         if (size.isEmpty) {
           return Transform.translate(
             offset: transform.offset,
             child: Transform(
-              alignment: widget.alignment,
+              alignment: alignment,
               transform: Matrix4.diagonal3Values(
                 transform.scaleX,
                 transform.scaleY,
@@ -385,7 +391,7 @@ class _PrismStretchState extends State<PrismStretch>
           );
         }
         return Transform(
-          transform: transform.matrixFor(size, alignment: widget.alignment),
+          transform: transform.matrixFor(size, alignment: alignment),
           child: child,
         );
       },

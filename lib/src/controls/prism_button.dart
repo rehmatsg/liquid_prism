@@ -8,6 +8,7 @@ import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
+import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_region.dart';
@@ -502,6 +503,9 @@ class _PrismButtonState extends State<PrismButton> {
       double? fillWidth,
     ]) => PrismPressable.glass(
       label: widget.semanticLabel ?? widget.label,
+      semanticValue: loading
+          ? PrismLocalizations.of(context).loadingButtonValue
+          : null,
       motion: appearance.motion,
       selected: widget.selected,
       toggled: widget._toggle ? widget.selected : null,

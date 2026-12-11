@@ -47,6 +47,9 @@ class PrismTextField extends StatefulWidget {
     this.prefix,
     this.suffix,
     this.clearLabel,
+    this.groupId = EditableText,
+    this.keyboardAppearance,
+    this.contextMenuBuilder = prismTextFieldContextMenu,
     this.style,
   }) : assert(maxLines == null || maxLines > 0, 'maxLines must be positive.'),
        assert(minLines == null || minLines > 0, 'minLines must be positive.'),
@@ -146,6 +149,15 @@ class PrismTextField extends StatefulWidget {
 
   /// Accessible name for the clear action; null uses [PrismLocalizations].
   final String? clearLabel;
+
+  /// Tap region group whose taps do not count as taps outside the field.
+  final Object groupId;
+
+  /// Keyboard brightness on iOS; null follows the ambient brightness.
+  final Brightness? keyboardAppearance;
+
+  /// Builds the selection context menu; null shows none.
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   /// Visual overrides merged over the text field theme.
   final PrismTextFieldStyle? style;
@@ -264,6 +276,26 @@ class PrismTextField extends StatefulWidget {
         ),
       )
       ..add(StringProperty('clearLabel', clearLabel, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<Object>(
+          'groupId',
+          groupId,
+          defaultValue: EditableText,
+        ),
+      )
+      ..add(
+        EnumProperty<Brightness>(
+          'keyboardAppearance',
+          keyboardAppearance,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<EditableTextContextMenuBuilder>.has(
+          'contextMenuBuilder',
+          contextMenuBuilder,
+        ),
+      )
       ..add(
         DiagnosticsProperty<PrismTextFieldStyle>(
           'style',
@@ -402,6 +434,9 @@ class _PrismTextFieldState extends State<PrismTextField> {
       onEditingComplete: widget.onEditingComplete,
       onTap: widget.onTap,
       onTapOutside: widget.onTapOutside,
+      groupId: widget.groupId,
+      keyboardAppearance: widget.keyboardAppearance,
+      contextMenuBuilder: widget.contextMenuBuilder,
       placeholder: widget.placeholder,
       placeholderStyle: style
           .copyWith(color: colors.tertiaryLabel)
@@ -451,3 +486,13 @@ class _PrismTextFieldState extends State<PrismTextField> {
     );
   }
 }
+
+@internal
+Widget prismTextFieldContextMenu(
+  BuildContext context,
+  EditableTextState editableTextState,
+) => SystemContextMenu.isSupportedByField(editableTextState)
+    ? SystemContextMenu.editableText(editableTextState: editableTextState)
+    : CupertinoAdaptiveTextSelectionToolbar.editableText(
+        editableTextState: editableTextState,
+      );

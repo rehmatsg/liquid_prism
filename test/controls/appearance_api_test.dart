@@ -62,6 +62,12 @@ void main() {
       physical.copyWith(response: const Duration(milliseconds: 500)).physics,
       isNull,
     );
+    const stiffer = SpringDescription(mass: 1, stiffness: 600, damping: 40);
+    expect(
+      const PrismSpring().copyWith(physics: stiffer),
+      const PrismSpring.physical(stiffer),
+    );
+    expect(physical.copyWith(physics: stiffer).description.stiffness, 600);
   });
 
   testWidgets('switch scale and local colors override the component theme', (
@@ -640,5 +646,21 @@ void main() {
       const Color(0xFF00FF00),
     );
     expect(ticks.copyWith(showTicks: true).showTicks, true);
+  });
+
+  test('a tab bar search copies with the fields it is given', () {
+    const style = PrismSearchStyle(
+      cancelVisibility: PrismSearchCancelVisibility.always,
+    );
+    const search = PrismTabBarSearch(placeholder: 'Find');
+    expect(search.copyWith(), search);
+    expect(
+      search.copyWith(style: style),
+      const PrismTabBarSearch(placeholder: 'Find', style: style),
+    );
+    expect(
+      search.copyWith(style: style).copyWith(placeholder: 'Search'),
+      const PrismTabBarSearch(placeholder: 'Search', style: style),
+    );
   });
 }

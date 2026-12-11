@@ -360,11 +360,19 @@ void main() {
       t.getSemantics(find.byType(Column)),
       isSemantics(
         children: [
-          matchesSemantics(label: 'More', isButton: true, hasTapAction: true),
+          matchesSemantics(
+            label: 'More',
+            isButton: true,
+            isFocusable: true,
+            hasTapAction: true,
+            hasFocusAction: true,
+          ),
           matchesSemantics(
             label: 'Sunset',
             isImage: true,
+            isFocusable: true,
             hasLongPressAction: true,
+            hasFocusAction: true,
             customActions: showMenu,
           ),
           control('Share'),

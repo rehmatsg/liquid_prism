@@ -85,6 +85,10 @@ class PrismTitle extends StatefulWidget {
     this.onPressed,
     this.semanticLabel,
     this.style,
+    this.focusNode,
+    this.autofocus = false,
+    this.onFocusChange,
+    this.mouseCursor,
   });
 
   /// Content displayed inside this widget.
@@ -104,6 +108,18 @@ class PrismTitle extends StatefulWidget {
 
   /// Local appearance overrides merged over the component theme.
   final PrismTitleStyle? style;
+
+  /// Optional focus node for keyboard focus while [onPressed] is set.
+  final FocusNode? focusNode;
+
+  /// Whether a tappable title requests focus on mount.
+  final bool autofocus;
+
+  /// Called when keyboard focus changes.
+  final ValueChanged<bool>? onFocusChange;
+
+  /// Pointer cursor while [onPressed] is set; null defers to the region behind.
+  final MouseCursor? mouseCursor;
 
   /// Resolves the inherited title capsule style with local overrides.
   PrismTitleStyle resolve(BuildContext context) =>
@@ -161,6 +177,27 @@ class PrismTitle extends StatefulWidget {
         DiagnosticsProperty<PrismTitleStyle>(
           'style',
           style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(
+        ObjectFlagProperty<ValueChanged<bool>>.has(
+          'onFocusChange',
+          onFocusChange,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MouseCursor>(
+          'mouseCursor',
+          mouseCursor,
           defaultValue: null,
         ),
       );
@@ -389,6 +426,10 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
           )
         : PrismPressable.glass(
             onPressed: widget.onPressed,
+            focusNode: widget.focusNode,
+            autofocus: widget.autofocus,
+            onFocusChange: widget.onFocusChange,
+            mouseCursor: widget.mouseCursor,
             label:
                 widget.semanticLabel ??
                 switch (widget.child) {

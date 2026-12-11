@@ -33,6 +33,23 @@ final class PrismTabBarSearch with Diagnosticable {
   /// Visual overrides merged over the search theme.
   final PrismSearchStyle? style;
 
+  /// Returns a copy with the given fields replaced.
+  PrismTabBarSearch copyWith({
+    TextEditingController? controller,
+    FocusNode? focusNode,
+    String? placeholder,
+    ValueChanged<String>? onChanged,
+    ValueChanged<String>? onSubmitted,
+    PrismSearchStyle? style,
+  }) => PrismTabBarSearch(
+    controller: controller ?? this.controller,
+    focusNode: focusNode ?? this.focusNode,
+    placeholder: placeholder ?? this.placeholder,
+    onChanged: onChanged ?? this.onChanged,
+    onSubmitted: onSubmitted ?? this.onSubmitted,
+    style: style ?? this.style,
+  );
+
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);

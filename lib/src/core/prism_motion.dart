@@ -37,14 +37,24 @@ class PrismSpring with Diagnosticable {
         bounce: bounce,
       );
 
-  /// Returns a copy with specified fields replaced.
-  PrismSpring copyWith({Duration? response, double? bounce}) =>
-      response == null && bounce == null
-      ? this
-      : PrismSpring(
-          response: response ?? this.response,
-          bounce: bounce ?? this.bounce,
-        );
+  /// Returns a copy: physical with [physics], else from [response], [bounce].
+  PrismSpring copyWith({
+    Duration? response,
+    double? bounce,
+    SpringDescription? physics,
+  }) {
+    assert(
+      physics == null || (response == null && bounce == null),
+      'Pass physics or response and bounce, not both.',
+    );
+    if (physics != null) return PrismSpring.physical(physics);
+    return response == null && bounce == null
+        ? this
+        : PrismSpring(
+            response: response ?? this.response,
+            bounce: bounce ?? this.bounce,
+          );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
