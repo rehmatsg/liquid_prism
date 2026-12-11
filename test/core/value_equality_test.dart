@@ -238,6 +238,17 @@ void main() {
         const PrismScrollEdgeStyle(sigma: 4, hairline: true),
         equals(const PrismScrollEdgeStyle(sigma: 4, hairline: true)),
       );
+      expect(
+        const PrismScrollEdgeStyle(extent: 30),
+        isNot(const PrismScrollEdgeStyle(endExtent: 30)),
+      );
+      expect(
+        const PrismScrollEdgeStyle(
+          extent: 30,
+          plateau: .5,
+        ).merge(const PrismScrollEdgeStyle(endExtent: 20, plateau: 0)),
+        const PrismScrollEdgeStyle(extent: 30, endExtent: 20, plateau: 0),
+      );
       expect(const PrismBadge.count(42), equals(const PrismBadge.count(42)));
       expect(PrismColors.dark, equals(PrismColors.dark));
       expect(
@@ -266,6 +277,7 @@ void main() {
       expect(a, equals(b));
       expect(a.hashCode, equals(b.hashCode));
       expect(a.merge(const PrismThemeData()), equals(a));
+      expect(a.merge(null), same(a));
     },
   );
 

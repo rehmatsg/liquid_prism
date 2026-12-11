@@ -38,6 +38,8 @@ class DeveloperScriptsTest(unittest.TestCase):
         self.checkout = self.base / "checkout with spaces"
         self.example = self.checkout / "example"
         self.example.mkdir(parents=True)
+        self.fixes = self.checkout / "test_fixes"
+        self.fixes.mkdir()
         scripts = self.checkout / "tool"
         scripts.mkdir()
         for name in ["check.sh", "run_example.sh"]:
@@ -101,7 +103,10 @@ class DeveloperScriptsTest(unittest.TestCase):
             "args": ["pub", "get"],
             "cwd": str(self.checkout),
         })
-        formatting = [call for call in success if call["tool"] == "dart"]
+        formatting = [
+            call for call in success
+            if call["tool"] == "dart" and call["args"][0] == "format"
+        ]
         self.assertEqual(len(formatting), 1)
         self.assertEqual(formatting[0]["cwd"], str(self.checkout))
         self.assertEqual(
@@ -128,6 +133,15 @@ class DeveloperScriptsTest(unittest.TestCase):
                 "cwd": str(self.example),
             },
         ])
+        fixes = [
+            call for call in success
+            if call["tool"] == "dart" and call["args"][0] == "fix"
+        ]
+        self.assertEqual(fixes, [{
+            "tool": "dart",
+            "args": ["fix", "--compare-to-golden"],
+            "cwd": str(self.fixes),
+        }])
         tests = [
             call for call in success
             if call["tool"] == "flutter" and call["args"][0] == "test"
