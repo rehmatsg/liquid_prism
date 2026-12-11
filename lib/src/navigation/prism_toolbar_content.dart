@@ -258,6 +258,10 @@ final class PrismToolbarItem extends PrismToolbarContent {
   @internal
   bool get standsAlone => surface != PrismToolbarSurface.shared;
 
+  /// Identity that matches this item across updates: its key, else its label.
+  @internal
+  Key get identity => key ?? ValueKey<String>(label);
+
   /// The row this item becomes in an overflow menu.
   ///
   /// An enabled native menu becomes a submenu whose selections reach
@@ -686,19 +690,25 @@ TextStyle prismToolbarTextStyle(
   const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
 ).merge(style.textStyle);
 
+/// Main-axis extent of a shared glyph item and the minimum of a label item.
+@internal
+const double prismToolbarItemExtentMin = 38;
+
 @internal
 double prismToolbarItemExtent(
   BuildContext context,
   PrismToolbarItem item,
   PrismToolbarStyle style, {
-  bool lone = false,
-  double height = 48,
-  double inset = 5,
-  bool vertical = false,
+  required bool lone,
+  required double height,
+  required double inset,
+  required bool vertical,
 }) {
   if (item.width != null) return item.width!;
   if (item.icon != null || item.child != null || vertical) {
-    return lone ? math.max<double>(height - inset * 2, 0) : 38;
+    return lone
+        ? math.max<double>(height - inset * 2, 0)
+        : prismToolbarItemExtentMin;
   }
   final painter = TextPainter(
     text: TextSpan(
@@ -709,20 +719,19 @@ double prismToolbarItemExtent(
     textScaler: MediaQuery.textScalerOf(context),
     maxLines: 1,
   )..layout();
-  final width = math.max<double>(38, painter.width + 16);
+  final width = math.max<double>(prismToolbarItemExtentMin, painter.width + 16);
   painter.dispose();
   return width;
 }
 
-@internal
-bool prismToolbarIsVertical(PrismToolbarContent entry) => switch (entry) {
+bool _isVertical(PrismToolbarContent entry) => switch (entry) {
   PrismToolbarItem(:final axisBehavior) => switch (axisBehavior) {
     PrismToolbarAxisBehavior.horizontalOnly => false,
     PrismToolbarAxisBehavior.verticalPreferred => true,
     PrismToolbarAxisBehavior.automatic =>
       entry.icon != null && entry.child == null,
   },
-  PrismToolbarGroup(:final items) => items.every(prismToolbarIsVertical),
+  PrismToolbarGroup(:final items) => items.every(_isVertical),
   PrismToolbarSpacer() => true,
 };
 
@@ -734,7 +743,7 @@ prismToolbarSplitByAxis(List<PrismToolbarContent> content) {
   for (final entry in content) {
     if (entry is PrismToolbarSpacer) {
       if (entry.extent != null) vertical.add(entry);
-    } else if (prismToolbarIsVertical(entry)) {
+    } else if (_isVertical(entry)) {
       vertical.add(entry);
     } else {
       horizontal.add(entry);

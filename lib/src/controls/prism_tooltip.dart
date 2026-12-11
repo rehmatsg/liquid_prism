@@ -195,9 +195,10 @@ class PrismTooltipState extends State<PrismTooltip> {
     final below = appearance.preferBelow ?? false;
     final spaceAbove = rect.top - bounds.top - margin;
     final spaceBelow = bounds.bottom - margin - rect.bottom;
+    const enoughRoom = 44.0;
     final placeBelow = below
-        ? spaceBelow >= 44 || spaceBelow >= spaceAbove
-        : !(spaceAbove >= 44 || spaceAbove >= spaceBelow);
+        ? spaceBelow >= enoughRoom || spaceBelow >= spaceAbove
+        : !(spaceAbove >= enoughRoom || spaceAbove >= spaceBelow);
     final content = DefaultTextStyle.merge(
       style: prismTextStyle(
         context,
