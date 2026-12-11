@@ -81,6 +81,9 @@ abstract class PrismLocalizations {
   /// Accessible value of a button while it shows its loading indicator.
   String get loadingButtonValue;
 
+  /// Accessible name of a color well that has no title or label.
+  String get colorWellLabel;
+
   /// Accessible value of a color well: its sRGB hex code and any opacity.
   String colorWellValue(Color color);
 
@@ -183,6 +186,9 @@ class PrismDefaultLocalizations extends PrismLocalizations {
     }
     return grouped.toString();
   }
+
+  @override
+  String get colorWellLabel => 'Color';
 }
 
 /// Registers app [PrismLocalizations] built per locale with Flutter's strings.
@@ -293,6 +299,9 @@ class _PrismLocaleLocalizations extends PrismLocalizations {
 
   @override
   String get loadingButtonValue => _unbound.loadingButtonValue;
+
+  @override
+  String get colorWellLabel => _unbound.colorWellLabel;
 
   @override
   String colorWellValue(Color color) => _unbound.colorWellValue(color);

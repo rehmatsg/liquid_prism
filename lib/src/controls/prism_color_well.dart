@@ -17,6 +17,7 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 @internal
 abstract final class NativeColorWell {
   static const double size = 28;
+  static const double hitSize = 44;
   static const double ringWidth = 3;
   static const double ringGap = 2;
   static const double checkerSquare = 4;
@@ -67,10 +68,10 @@ class PrismColorWell extends StatefulWidget {
   /// Title shown at the top of the picker.
   final String? title;
 
-  /// Accessible name; defaults to [title].
+  /// Accessible name; defaults to [title], then a localized generic name.
   final String? label;
 
-  /// Runs on tap where the native picker is unavailable; null does nothing.
+  /// Runs on tap without the native picker; off iOS, null disables the well.
   final VoidCallback? fallback;
 
   /// Local geometry overrides merged over the theme's.
@@ -132,6 +133,8 @@ class PrismColorWell extends StatefulWidget {
 class _PrismColorWellState extends State<PrismColorWell> {
   ColorPickerEngine get _picker => ColorPickerEngine.instance;
 
+  final GlobalKey _swatch = GlobalKey();
+
   Future<void> _present() async {
     final presented =
         PrismPlatform.isIOS &&
@@ -140,7 +143,7 @@ class _PrismColorWellState extends State<PrismColorWell> {
           color: widget.color,
           supportsAlpha: widget.supportsAlpha,
           title: widget.title,
-          anchor: .rect(globalBoundsOf(context) ?? Rect.zero),
+          anchor: .rect(globalBoundsOf(_swatch.currentContext!) ?? Rect.zero),
           appearance: PrismTheme.brightnessOf(context),
           onChanged: _changed,
           onDismissed: _dismissed,
@@ -174,26 +177,40 @@ class _PrismColorWellState extends State<PrismColorWell> {
         (PrismTheme.of(context).colorWell ?? const PrismColorWellStyle()).merge(
           widget.style,
         );
-    final enabled = widget.onChanged != null;
+    final enabled =
+        widget.onChanged != null &&
+        (PrismPlatform.isIOS || widget.fallback != null);
+    final localizations = PrismLocalizations.of(context);
     return MergeSemantics(
       child: Semantics(
-        value: PrismLocalizations.of(context).colorWellValue(widget.color),
+        value: localizations.colorWellValue(widget.color),
         child: PrismPressable(
-          label: widget.label ?? widget.title ?? '',
+          label: widget.label ?? widget.title ?? localizations.colorWellLabel,
           onPressed: enabled ? _present : null,
           focusNode: widget.focusNode,
           autofocus: widget.autofocus,
           onFocusChange: widget.onFocusChange,
           mouseCursor: widget.mouseCursor,
-          child: ControlDisabled(
-            enabled: enabled,
-            child: SizedBox.square(
-              dimension: style.size ?? NativeColorWell.size,
-              child: CustomPaint(
-                painter: ColorWellPainter(
-                  color: widget.color,
-                  ringWidth: style.ringWidth ?? NativeColorWell.ringWidth,
-                  ringGap: style.ringGap ?? NativeColorWell.ringGap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: NativeColorWell.hitSize,
+              minHeight: NativeColorWell.hitSize,
+            ),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: ControlDisabled(
+                enabled: enabled,
+                child: SizedBox.square(
+                  key: _swatch,
+                  dimension: style.size ?? NativeColorWell.size,
+                  child: CustomPaint(
+                    painter: ColorWellPainter(
+                      color: widget.color,
+                      ringWidth: style.ringWidth ?? NativeColorWell.ringWidth,
+                      ringGap: style.ringGap ?? NativeColorWell.ringGap,
+                    ),
+                  ),
                 ),
               ),
             ),

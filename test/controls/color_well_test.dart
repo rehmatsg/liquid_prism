@@ -144,7 +144,12 @@ void main() {
 
       expect(picker.presents, hasLength(1));
       final request = picker.presents.single.request;
-      final bounds = tester.getRect(find.byType(PrismColorWell));
+      final bounds = tester.getRect(
+        find.descendant(
+          of: find.byType(PrismColorWell),
+          matching: find.byType(CustomPaint),
+        ),
+      );
       expect(request, {
         'color': colorToWire(blue),
         'supportsAlpha': false,
@@ -309,6 +314,53 @@ void main() {
     expect(picker.presents, isEmpty);
   });
 
+  testWidgets('off iOS without a fallback the well is disabled', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      app(PrismColorWell(color: blue, title: 'Accent', onChanged: (_) {})),
+    );
+    final data = tester
+        .getSemantics(find.byType(PrismColorWell))
+        .getSemanticsData();
+    expect(data.flagsCollection.isEnabled, ui.Tristate.isFalse);
+    expect(data.hasAction(SemanticsAction.tap), isFalse);
+    handle.dispose();
+  });
+
+  testWidgets('a tap just outside the swatch still opens the picker', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(PrismColorWell(color: blue, onChanged: (_) {})),
+    );
+    final swatch = tester.getRect(
+      find.descendant(
+        of: find.byType(PrismColorWell),
+        matching: find.byType(CustomPaint),
+      ),
+    );
+    await tester.tapAt(swatch.centerRight + const Offset(6, 0));
+    await tester.pump();
+    expect(picker.presents, hasLength(1));
+  }, variant: ios);
+
+  testWidgets('without a title or label the well still has a name', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      app(PrismColorWell(color: blue, onChanged: (_) {})),
+    );
+    final label = tester
+        .getSemantics(find.byType(PrismColorWell))
+        .getSemanticsData()
+        .label;
+    expect(label, isNotEmpty);
+    handle.dispose();
+  });
+
   testWidgets('is one button whose value describes the color', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
@@ -335,7 +387,7 @@ void main() {
     expect(semantics().value, '#0088FF, 50% opacity');
     expect(semantics().hasAction(SemanticsAction.tap), isFalse);
     handle.dispose();
-  });
+  }, variant: ios);
 
   testWidgets('takes its geometry from the theme and its own style', (
     tester,
@@ -365,14 +417,14 @@ void main() {
         ),
       ),
     );
-    expect(
-      tester.getSize(find.byKey(const ValueKey('themed'))),
-      const Size.square(36),
+    Size swatch(String key) => tester.getSize(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(CustomPaint),
+      ),
     );
-    expect(
-      tester.getSize(find.byKey(const ValueKey('local'))),
-      const Size.square(44),
-    );
+    expect(swatch('themed'), const Size.square(36));
+    expect(swatch('local'), const Size.square(44));
   });
 
   test('PrismColorWellStyle merges, copies and compares by value', () {
@@ -413,6 +465,7 @@ void main() {
           child: PrismColorWell(
             color: color,
             onChanged: (_) {},
+            fallback: () {},
             style: const PrismColorWellStyle(size: 40),
           ),
         ),

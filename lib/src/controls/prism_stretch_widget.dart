@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
@@ -141,6 +142,7 @@ class _PrismStretchState extends State<PrismStretch>
   void initState() {
     super.initState();
     _animation.addListener(_notify);
+    _applyDrivenAfterLayout();
   }
 
   @override
@@ -257,7 +259,16 @@ class _PrismStretchState extends State<PrismStretch>
     );
   }
 
-  void _applyDriven() {
+  void _applyDrivenAfterLayout() {
+    if (!widget._driven) return;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.enabled && !_reduceMotion) {
+        _applyDriven(immediate: true);
+      }
+    });
+  }
+
+  void _applyDriven({bool immediate = false}) {
     final size = _measureSize();
     if (size.isEmpty) return;
     final filtered = _filterDirection(widget.drag ?? Offset.zero);
@@ -267,7 +278,11 @@ class _PrismStretchState extends State<PrismStretch>
       filtered,
       pressed: widget.pressed,
     );
-    _animateTo(target, tracking: active, size: size);
+    if (immediate) {
+      _setImmediate(target);
+    } else {
+      _animateTo(target, tracking: active, size: size);
+    }
   }
 
   void _onDown(PointerDownEvent event) {
@@ -349,6 +364,7 @@ class _PrismStretchState extends State<PrismStretch>
   void activate() {
     super.activate();
     _resetImmediate();
+    _applyDrivenAfterLayout();
   }
 
   @override

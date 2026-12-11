@@ -8,6 +8,7 @@ import 'package:liquid_prism/src/controls/prism_switch_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/core/prism_platform.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
@@ -109,9 +110,7 @@ class PrismSwitch extends StatelessWidget {
             : (v) => onChangeStart!(v >= .5),
         onChangeEnd: onChangeEnd == null ? null : (v) => onChangeEnd!(v >= .5),
         onSelectionFeedback:
-            feedback &&
-                (theme.haptics != null ||
-                    defaultTargetPlatform == TargetPlatform.iOS)
+            feedback && (theme.haptics != null || PrismPlatform.isIOS)
             ? () => dispatchPrismHaptic(
                 context,
                 const PrismHapticEvent(

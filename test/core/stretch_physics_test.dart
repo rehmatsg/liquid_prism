@@ -258,6 +258,44 @@ void main() {
       expect(tester.getRect(find.byKey(cardKey)).top, closeTo(restTop, 0.5));
     });
 
+    testWidgets('driven mode applies the drag and press it mounts with', (
+      tester,
+    ) async {
+      const cardKey = ValueKey('driven-card');
+      Widget build({
+        Offset drag = Offset.zero,
+        bool pressed = false,
+        PrismStretchPhysics physics = PrismStretchPhysics.sheet,
+      }) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: PrismStretch.driven(
+            key: UniqueKey(),
+            drag: drag,
+            pressed: pressed,
+            physics: physics,
+            alignment: Alignment.bottomCenter,
+            child: const SizedBox(key: cardKey, width: 200, height: 200),
+          ),
+        ),
+      );
+      await tester.pumpWidget(build());
+      final rest = tester.getRect(find.byKey(cardKey));
+
+      await tester.pumpWidget(build(drag: const Offset(0, -100)));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(cardKey)).top, lessThan(rest.top - 5));
+
+      await tester.pumpWidget(
+        build(pressed: true, physics: PrismStretchPhysics.native),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.byKey(cardKey)).width,
+        greaterThan(rest.width + 1),
+      );
+    });
+
     testWidgets(
       'interactive glass stretches along drag and compresses cross-axis',
       (tester) async {
