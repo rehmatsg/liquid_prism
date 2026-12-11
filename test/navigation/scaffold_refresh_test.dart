@@ -379,6 +379,114 @@ void main() {
     expect(states, [true, false]);
   });
 
+  testWidgets('a replaced controller reports the refresh ended', (
+    tester,
+  ) async {
+    phone(tester);
+    final pending = Completer<void>();
+    final first = PrismRefreshController();
+    final second = PrismRefreshController();
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    final states = <bool>[];
+    first.addListener(() => states.add(first.isRefreshing));
+    Widget page(PrismRefreshController controller) => CupertinoApp(
+      home: PrismScaffold(
+        title: ListenableBuilder(
+          listenable: first,
+          builder: (context, _) => Text('Feed ${first.isRefreshing}'),
+        ),
+        refreshController: controller,
+        onRefresh: () => pending.future,
+        slivers: rows(),
+      ),
+    );
+    await tester.pumpWidget(page(first));
+    unawaited(first.refresh());
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(states, [true]);
+
+    await tester.pumpWidget(page(second));
+    expect(tester.takeException(), isNull);
+    expect(states, [true, false]);
+    expect(first.isRefreshing, isFalse);
+    expect(second.isRefreshing, isTrue);
+
+    pending.complete();
+    await finish(tester);
+    expect(second.isRefreshing, isFalse);
+  });
+
+  testWidgets('removing the scaffold reports the refresh ended', (
+    tester,
+  ) async {
+    phone(tester);
+    final pending = Completer<void>();
+    final controller = PrismRefreshController();
+    addTearDown(controller.dispose);
+    final states = <bool>[];
+    controller.addListener(() => states.add(controller.isRefreshing));
+    final status = ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => Text('Refreshing ${controller.isRefreshing}'),
+    );
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Column(
+          children: [
+            status,
+            Expanded(
+              child: PrismScaffold(
+                title: const Text('Feed'),
+                refreshController: controller,
+                onRefresh: () => pending.future,
+                slivers: rows(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    unawaited(controller.refresh());
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Refreshing true'), findsOneWidget);
+
+    await tester.pumpWidget(CupertinoApp(home: Column(children: [status])));
+    expect(tester.takeException(), isNull);
+    await tester.pump();
+    expect(states, [true, false]);
+    expect(find.text('Refreshing false'), findsOneWidget);
+
+    pending.complete();
+    await finish(tester);
+    expect(states, [true, false]);
+  });
+
+  testWidgets('disposing the controller during a refresh is safe', (
+    tester,
+  ) async {
+    phone(tester);
+    final pending = Completer<void>();
+    final controller = PrismRefreshController();
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: PrismScaffold(
+          title: const Text('Feed'),
+          refreshController: controller,
+          onRefresh: () => pending.future,
+          slivers: rows(),
+        ),
+      ),
+    );
+    unawaited(controller.refresh());
+    await tester.pump(const Duration(milliseconds: 400));
+    controller.dispose();
+
+    pending.complete();
+    await finish(tester);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a controller does nothing without onRefresh', (tester) async {
     phone(tester);
     final controller = PrismRefreshController();

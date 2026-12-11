@@ -175,7 +175,7 @@ Map order is display order; use two or more unique keys and a
 glass variant, `PrismSegmentedStyle(variant: PrismSegmentedVariant.glass)`,
 44 points tall; in a 48-point bar (bottom toolbar, iPhone Duo rail) also set
 `trackHeight: 48, thumbHeight: 40`. `sizing: PrismSegmentedSizing.fitLabels`
-sizes text segments to the widest label.
+sizes text and icon segments to the widest label.
 
 ## Search field
 
@@ -283,7 +283,7 @@ PrismColorWell(
 
 `onChanged` streams selections, `onChangeEnd` gets the final colour when the
 picker closes, `supportsAlpha: false` hides opacity. Off iOS there is no
-picker: a tap runs `fallback`, or does nothing without it.
+picker: a tap runs `fallback`, and without one the well is disabled.
 
 ## Tooltip and badges
 
