@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -6,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
+
+import '../support/rendering.dart';
 
 late ui.FragmentProgram _program;
 
@@ -32,19 +33,6 @@ List<double> _packet(
     null,
   )..layout(BoxConstraints.tight(size));
   return surface.uniforms(Matrix4.translationValues(12, 20, 0));
-}
-
-String _digest(Iterable<List<double>> packets) {
-  var hash = 0x811c9dc5;
-  for (final packet in packets) {
-    final rounded = Float64List.fromList([
-      for (final value in packet) (value * 1e6).roundToDouble() + 0.0,
-    ]);
-    for (final byte in rounded.buffer.asUint8List()) {
-      hash = ((hash ^ byte) * 0x01000193) & 0xffffffff;
-    }
-  }
-  return hash.toRadixString(16).padLeft(8, '0');
 }
 
 const _sizes = [Size(60, 48), Size(160, 80), Size(44, 44), Size(300, 120)];
@@ -84,7 +72,7 @@ void main() {
     expect(
       {
         for (final MapEntry(:key, :value) in shapes.entries)
-          key: _digest([
+          key: uniformDigest([
             for (final size in _sizes)
               for (final recipe in _recipes) _packet(value, size, recipe),
           ]),

@@ -7,6 +7,8 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/controls/control_material.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
+import '../support/view.dart';
+
 Widget host(Widget child, {bool rtl = false, bool reduced = false}) =>
     Directionality(
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
@@ -228,7 +230,7 @@ void main() {
     expect(value, isTrue);
     expect(impacts, hasLength(5));
     expect(impacts.toSet(), {'HapticFeedbackType.lightImpact'});
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   testWidgets('switch tap, drag, controlled rejection and keyboard', (
     tester,
@@ -811,7 +813,7 @@ void main() {
     expect(value, 90);
     expect(impacts, hasLength(4));
     expect(impacts.toSet(), {'HapticFeedbackType.lightImpact'});
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   testWidgets('theme slider haptics false is respected', (tester) async {
     final impacts = <Object?>[];
@@ -844,5 +846,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(value, 1);
     expect(impacts, isEmpty);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 }

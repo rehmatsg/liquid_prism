@@ -6,6 +6,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/controls/control_material.dart';
 
 import '../support/rendering.dart';
+import '../support/view.dart';
 
 Widget host(Widget child, {bool rtl = false}) => Directionality(
   textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
@@ -323,7 +324,7 @@ void main() {
       await press(tester, LogicalKeyboardKey.home);
       expect(value, 20);
       expect(impacts, hasLength(2));
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     for (final rtl in [false, true]) {
       testWidgets('dims the inert track and ticks, RTL=$rtl', (tester) async {

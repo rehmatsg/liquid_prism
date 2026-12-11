@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/rendering/surface.dart' show RawPrismSurface;
 
+import '../support/view.dart';
+
 PrismToolbarItem _item(String label) => PrismToolbarItem(
   icon: const Icon(CupertinoIcons.star),
   label: label,
@@ -10,15 +12,6 @@ PrismToolbarItem _item(String label) => PrismToolbarItem(
 );
 
 void main() {
-  void phone(WidgetTester tester) {
-    tester.view
-      ..devicePixelRatio = 1
-      ..physicalSize = const Size(402, 874)
-      ..padding = const FakeViewPadding(top: 62, bottom: 34)
-      ..viewPadding = const FakeViewPadding(top: 62, bottom: 34);
-    addTearDown(tester.view.reset);
-  }
-
   Widget page({
     ScrollController? controller,
     TextDirection direction = TextDirection.ltr,

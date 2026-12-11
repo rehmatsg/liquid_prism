@@ -5,6 +5,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 
 import '../support/rendering.dart';
+import '../support/view.dart';
 
 void main() {
   testWidgets(
@@ -39,7 +40,7 @@ void main() {
       expect(calls, isEmpty);
       expect(tester.takeException(), isNull);
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    variant: iOS,
   );
 
   testWidgets(

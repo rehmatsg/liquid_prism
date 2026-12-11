@@ -11,6 +11,8 @@ import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
 import 'package:liquid_prism/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/view.dart';
+
 void main() {
   setUp(() {
     PrismTesting.reset();
@@ -73,7 +75,7 @@ void main() {
     expect(selected, 'works');
     expect(eventSubscriptions, 0);
     expect(t.takeException(), isNull);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   testWidgets(
     'fallback opens in a CupertinoApp without Material localizations',

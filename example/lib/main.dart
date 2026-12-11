@@ -156,7 +156,6 @@ class _ApiExampleState extends State<ApiExample> {
                   semanticFormatterCallback: (value) =>
                       '${(value * 100).round()} percent',
                   onChanged: (value) => setState(() => _level = value),
-
                   style: const PrismSliderStyle(
                     thumbSize: Size(40, 26),
                     heldScale: 1.6,
@@ -217,7 +216,6 @@ class _ApiExampleState extends State<ApiExample> {
                     icon: const Icon(CupertinoIcons.heart),
                     label: 'Add favorite',
                     onPressed: () => setState(() => _favorites++),
-
                     style: const PrismButtonStyle(padding: EdgeInsets.all(12)),
                   ),
                   PrismToolbar.group(

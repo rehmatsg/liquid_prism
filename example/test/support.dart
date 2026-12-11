@@ -15,21 +15,17 @@ const phone = Size(402, 874);
 
 /// Lays the test window out at [size] points.
 void useWindow(WidgetTester tester, Size size, {EdgeInsets padding = .zero}) {
+  final inset = FakeViewPadding(
+    left: padding.left,
+    top: padding.top,
+    right: padding.right,
+    bottom: padding.bottom,
+  );
   tester.view
     ..devicePixelRatio = 1
     ..physicalSize = size
-    ..padding = FakeViewPadding(
-      left: padding.left,
-      top: padding.top,
-      right: padding.right,
-      bottom: padding.bottom,
-    )
-    ..viewPadding = FakeViewPadding(
-      left: padding.left,
-      top: padding.top,
-      right: padding.right,
-      bottom: padding.bottom,
-    );
+    ..padding = inset
+    ..viewPadding = inset;
   addTearDown(tester.view.reset);
 }
 

@@ -5,7 +5,7 @@ import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
-import 'scaffold_slivers_test.dart' show phone;
+import '../support/view.dart';
 
 PrismToolbarGroup _action(String label, IconData symbol) => PrismToolbarGroup(
   items: [PrismToolbarItem(label: label, icon: Icon(symbol), onPressed: () {})],
@@ -249,10 +249,7 @@ void main() {
 
   testWidgets('Back anchors a new action on the Duo rail', (tester) async {
     phone(tester);
-    tester.view
-      ..physicalSize = const Size(466, 678)
-      ..padding = const FakeViewPadding(right: 84, bottom: 34)
-      ..viewPadding = const FakeViewPadding(right: 84, bottom: 34);
+    window(tester, duo);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       CupertinoApp(navigatorKey: navigator, home: _page([])),

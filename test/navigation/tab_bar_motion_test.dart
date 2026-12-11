@@ -11,13 +11,9 @@ import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
-final _iOS = TargetPlatformVariant.only(TargetPlatform.iOS);
-const _labels = ['Home', 'Library', 'Browse', 'Settings'];
-const _minimizedKey = ValueKey<String>('tab-minimized');
-const _prominentKey = ValueKey<String>('tab-prominent');
-const _searchKey = ValueKey<String>('tab-search');
-const _fieldKey = ValueKey<String>('tab-search-field');
-const _closeKey = ValueKey<String>('tab-search-close');
+import '../support/navigation.dart';
+import '../support/view.dart';
+
 const _report = bool.fromEnvironment('PRISM_MOTION_REPORT');
 
 const _minimizeSize = <(double, double)>[
@@ -297,25 +293,6 @@ const _pillOut = <(double, double)>[
   (0.2495, 0.0000),
 ];
 
-PrismTab _tab(String label, {PrismTabRole? role}) => PrismTab(
-  label: label,
-  icon: SizedBox(key: ValueKey('icon-$label'), width: 25, height: 25),
-  role: role,
-);
-
-List<PrismTab> _tabs({bool prominent = false, bool search = false}) => [
-  for (final label in _labels) _tab(label),
-  if (search) _tab('Search', role: PrismTabRole.search),
-  if (prominent) _tab('Add', role: PrismTabRole.prominent),
-];
-
-Finder _housing() => find.byWidgetPredicate(
-  (w) =>
-      w is RawPrismSurface &&
-      w.role == PrismRole.tabBar &&
-      w.shape != PrismShape.circle,
-);
-
 class _Bar extends StatefulWidget {
   const new({required this.tabs, super.key});
 
@@ -392,11 +369,6 @@ double _compare(
     }
   }
   if (_report) {
-    for (var i = 0; i < native.length && i < 0; i++) {
-      stdout.writeln(
-        '  ${native[i].$1} native ${native[i].$2} prism ${prism[i]}',
-      );
-    }
     stdout.writeln(
       '$name: worst ${worst.toStringAsFixed(4)} at '
       '${(at * 1000).toStringAsFixed(0)} ms (tolerance $tolerance)',
@@ -415,24 +387,6 @@ Future<void> _startMorph(WidgetTester tester) async {
   await tester.pump();
 }
 
-void _iPhoneWindow(WidgetTester tester) {
-  tester.view
-    ..devicePixelRatio = 1
-    ..physicalSize = const Size(402, 874)
-    ..padding = const FakeViewPadding(top: 62, bottom: 34)
-    ..viewPadding = const FakeViewPadding(top: 62, bottom: 34);
-  addTearDown(tester.view.reset);
-}
-
-void _foldedWindow(WidgetTester tester) {
-  tester.view
-    ..devicePixelRatio = 1
-    ..physicalSize = const Size(466, 678)
-    ..padding = const FakeViewPadding(right: 84, bottom: 34)
-    ..viewPadding = const FakeViewPadding(right: 84, bottom: 34);
-  addTearDown(tester.view.reset);
-}
-
 typedef _Frame = ({
   double keyboard,
   Rect? field,
@@ -444,11 +398,11 @@ typedef _Frame = ({
 });
 
 _Frame _frame(WidgetTester tester, double keyboard) {
-  final field = find.byKey(_fieldKey);
+  final field = find.byKey(tabSearchFieldKey);
   final present = field.evaluate().isNotEmpty;
-  final close = find.byKey(_closeKey);
+  final close = find.byKey(tabSearchCloseKey);
   final content = find.byKey(const ValueKey('tab-minimizing-content'));
-  final collapsed = find.byKey(_minimizedKey).evaluate().isNotEmpty;
+  final collapsed = find.byKey(minimizedTabKey).evaluate().isNotEmpty;
   final double items;
   if (content.evaluate().isNotEmpty) {
     items = tester
@@ -463,7 +417,7 @@ _Frame _frame(WidgetTester tester, double keyboard) {
     (w) =>
         w is RawPrismSurface && w.role == PrismRole.tabBar && w.shape == null,
   );
-  final circle = find.byKey(_searchKey);
+  final circle = find.byKey(searchTabKey);
   final fieldRect = present ? tester.getRect(field) : null;
   var group = fieldRect;
   var shown = 0.0;
@@ -566,11 +520,11 @@ void _expectFrames(
 void main() {
   group('minimize and restore follow the native morph', () {
     testWidgets('minimize: size, centre and item fade', (tester) async {
-      await tester.pumpWidget(_host(_Bar(tabs: _tabs(prominent: true))));
-      final rest = tester.getRect(_housing());
+      await tester.pumpWidget(_host(_Bar(tabs: sizedTabs(prominent: true))));
+      final rest = tester.getRect(tabBarHousing());
       final group = tester.getRect(find.byType(PrismTabBar));
       final target = Rect.fromLTWH(group.left + 7, group.top + 7, 48, 48);
-      final circle = tester.getRect(find.byKey(_prominentKey));
+      final circle = tester.getRect(find.byKey(prominentTabKey));
       final circleTarget = Rect.fromLTWH(
         group.right - 55,
         group.top + 7,
@@ -583,8 +537,8 @@ void main() {
       final centres = <double>[];
       final circles = <double>[];
       await _sample(tester, _minimizeSize.map((row) => row.$1), () {
-        final housing = tester.getRect(find.byKey(_minimizedKey));
-        final trailing = tester.getRect(find.byKey(_prominentKey));
+        final housing = tester.getRect(find.byKey(minimizedTabKey));
+        final trailing = tester.getRect(find.byKey(prominentTabKey));
         sizes.add((rest.width - housing.width) / (rest.width - 48));
         centres.add(
           (rest.center.dx - housing.center.dx) /
@@ -619,7 +573,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        tester.getRect(find.byKey(_minimizedKey)),
+        tester.getRect(find.byKey(minimizedTabKey)),
         target,
         reason: 'resting geometry unchanged',
       );
@@ -628,7 +582,7 @@ void main() {
     testWidgets('minimize: the items cross-fade on the size spring', (
       tester,
     ) async {
-      await tester.pumpWidget(_host(_Bar(tabs: _tabs())));
+      await tester.pumpWidget(_host(_Bar(tabs: sizedTabs())));
       _bar(tester).minimize(true);
       await _startMorph(tester);
       final opacity = await _sample(
@@ -652,8 +606,8 @@ void main() {
     });
 
     testWidgets('restore: size and centre share one spring', (tester) async {
-      await tester.pumpWidget(_host(_Bar(tabs: _tabs(prominent: true))));
-      final rest = tester.getRect(_housing());
+      await tester.pumpWidget(_host(_Bar(tabs: sizedTabs(prominent: true))));
+      final rest = tester.getRect(tabBarHousing());
       final group = tester.getRect(find.byType(PrismTabBar));
       final target = Rect.fromLTWH(group.left + 7, group.top + 7, 48, 48);
       _bar(tester).minimize(true);
@@ -663,9 +617,9 @@ void main() {
       final sizes = <double>[];
       final centres = <double>[];
       await _sample(tester, _restoreSize.map((row) => row.$1), () {
-        final collapsed = find.byKey(_minimizedKey);
+        final collapsed = find.byKey(minimizedTabKey);
         final housing = collapsed.evaluate().isEmpty
-            ? tester.getRect(_housing())
+            ? tester.getRect(tabBarHousing())
             : tester.getRect(collapsed);
         sizes.add((housing.width - 48) / (rest.width - 48));
         centres.add(
@@ -689,15 +643,15 @@ void main() {
         scale: 149,
       );
       await tester.pumpAndSettle();
-      expect(tester.getRect(_housing()), rest);
+      expect(tester.getRect(tabBarHousing()), rest);
     });
 
     testWidgets('a held press restores without a bounce', (tester) async {
-      await tester.pumpWidget(_host(_Bar(tabs: _tabs())));
+      await tester.pumpWidget(_host(_Bar(tabs: sizedTabs())));
       _bar(tester).minimize(true);
       await tester.pumpAndSettle();
       double scale() {
-        final collapsed = find.byKey(_minimizedKey);
+        final collapsed = find.byKey(minimizedTabKey);
         if (collapsed.evaluate().isEmpty) return 1;
         return tester
             .widget<PrismPressFeedback>(
@@ -712,7 +666,7 @@ void main() {
       }
 
       final gesture = await tester.startGesture(
-        tester.getCenter(find.byKey(_minimizedKey)),
+        tester.getCenter(find.byKey(minimizedTabKey)),
       );
       await tester.pump();
       final press = await _sample(tester, _press.map((row) => row.$1), scale);
@@ -734,15 +688,15 @@ void main() {
       );
       expect(carry.reduce(math.min), greaterThan(.99), reason: 'no bounce');
       await tester.pumpAndSettle();
-      expect(find.byKey(_minimizedKey), findsNothing);
+      expect(find.byKey(minimizedTabKey), findsNothing);
     });
   });
 
   group('the selection fill fades with the morph and never pops', () {
     for (final (name, tabs) in [
-      ('four tabs', _tabs()),
-      ('with a prominent tab', _tabs(prominent: true)),
-      ('with a search tab', _tabs(search: true)),
+      ('four tabs', sizedTabs()),
+      ('with a prominent tab', sizedTabs(prominent: true)),
+      ('with a search tab', sizedTabs(search: true)),
     ]) {
       testWidgets('$name: on every frame of minimize and expand', (
         tester,
@@ -796,12 +750,12 @@ void main() {
   group('prominent tab follows native', () {
     testWidgets('the circle presses and releases on the flex springs and the '
         'pill fades over 0.25 s', (tester) async {
-      await tester.pumpWidget(_host(_Bar(tabs: _tabs(prominent: true))));
+      await tester.pumpWidget(_host(_Bar(tabs: sizedTabs(prominent: true))));
       double scale() => tester
           .widget<PrismPressFeedback>(
             find
                 .descendant(
-                  of: find.byKey(_prominentKey),
+                  of: find.byKey(prominentTabKey),
                   matching: find.byType(PrismPressFeedback),
                 )
                 .first,
@@ -816,7 +770,7 @@ void main() {
                 )
                 .opacity;
       final gesture = await tester.startGesture(
-        tester.getCenter(find.byKey(_prominentKey)),
+        tester.getCenter(find.byKey(prominentTabKey)),
       );
       await tester.pump();
       const release = 0.0918;
@@ -841,9 +795,9 @@ void main() {
       expect(pill, findsNothing);
 
       await tester.pumpWidget(
-        _host(_Bar(key: UniqueKey(), tabs: _tabs(prominent: true))),
+        _host(_Bar(key: UniqueKey(), tabs: sizedTabs(prominent: true))),
       );
-      await tester.tap(find.byKey(_prominentKey));
+      await tester.tap(find.byKey(prominentTabKey));
       await tester.pump();
       final fade = await _sample(
         tester,
@@ -854,7 +808,7 @@ void main() {
     });
 
     testWidgets('the circle glyph dims while pressed', (tester) async {
-      await tester.pumpWidget(_host(_Bar(tabs: _tabs(prominent: true))));
+      await tester.pumpWidget(_host(_Bar(tabs: sizedTabs(prominent: true))));
       double glyph() => tester
           .widget<Opacity>(
             find
@@ -867,7 +821,7 @@ void main() {
           .opacity;
       expect(glyph(), 1);
       final gesture = await tester.startGesture(
-        tester.getCenter(find.byKey(_prominentKey)),
+        tester.getCenter(find.byKey(prominentTabKey)),
       );
       await tester.pump();
       expect(glyph(), .2);
@@ -879,24 +833,24 @@ void main() {
 
   group('the search circle becomes the field, in step with the keyboard', () {
     Future<void> open(WidgetTester tester) async {
-      await tester.tap(find.byKey(_searchKey));
+      await tester.tap(find.byKey(searchTabKey));
       await tester.pump();
     }
 
     Future<void> close(WidgetTester tester) async {
-      await tester.tap(find.byKey(_closeKey));
+      await tester.tap(find.byKey(tabSearchCloseKey));
       await tester.pump();
     }
 
     testWidgets('bar, with a keyboard: open grows the circle into the risen '
         'field and close shrinks it back', (tester) async {
-      _iPhoneWindow(tester);
+      window(tester, iPhone);
       await tester.pumpWidget(const _SearchApp());
       await tester.pumpAndSettle();
-      final circle = tester.getRect(find.byKey(_searchKey));
+      final circle = tester.getRect(find.byKey(searchTabKey));
       await open(tester);
-      expect(tester.getRect(find.byKey(_fieldKey)), circle);
-      expect(find.byKey(_searchKey), findsNothing);
+      expect(tester.getRect(find.byKey(tabSearchFieldKey)), circle);
+      expect(find.byKey(searchTabKey), findsNothing);
       final opening = await _frames(tester, from: 0, to: 328);
       _expectFrames(opening, height: 874, rowCentre: 822, opening: true);
       final middle = opening.firstWhere(
@@ -905,11 +859,11 @@ void main() {
       expect(middle.items, inExclusiveRange(.05, .95), reason: 'in step');
       await tester.pumpAndSettle();
       expect(
-        tester.getRect(find.byKey(_fieldKey)),
+        tester.getRect(find.byKey(tabSearchFieldKey)),
         const Rect.fromLTWH(8, 490, 330, 48),
       );
       expect(
-        tester.getRect(find.byKey(_closeKey)),
+        tester.getRect(find.byKey(tabSearchCloseKey)),
         const Rect.fromLTWH(346, 490, 48, 48),
       );
       await close(tester);
@@ -923,24 +877,24 @@ void main() {
       }
       final halfway = closing.firstWhere((frame) => frame.keyboard < 164);
       expect(halfway.items, inExclusiveRange(.05, .95), reason: 'in step');
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('bar, without a keyboard: the same morph on the keyboard '
         'curve, ending in the bar row', (tester) async {
-      _iPhoneWindow(tester);
+      window(tester, iPhone);
       await tester.pumpWidget(const _SearchApp());
       await tester.pumpAndSettle();
-      final circle = tester.getRect(find.byKey(_searchKey));
+      final circle = tester.getRect(find.byKey(searchTabKey));
       await open(tester);
       final opening = await _frames(tester, from: 0, to: 0);
       _expectFrames(opening, height: 874, rowCentre: 822, opening: true);
       await tester.pumpAndSettle();
       expect(
-        tester.getRect(find.byKey(_fieldKey)),
+        tester.getRect(find.byKey(tabSearchFieldKey)),
         const Rect.fromLTWH(88, 798, 230, 48),
       );
       expect(
-        tester.getRect(find.byKey(_minimizedKey)),
+        tester.getRect(find.byKey(minimizedTabKey)),
         const Rect.fromLTWH(28, 798, 48, 48),
         reason: 'the tab circle stays as the way back',
       );
@@ -949,18 +903,18 @@ void main() {
       _expectFrames(closing, height: 874, rowCentre: 822, opening: false);
       expect(closing.last.field, isNull);
       expect(closing.last.circle, circle);
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('rail: the circle under the rail becomes the field and back', (
       tester,
     ) async {
-      _foldedWindow(tester);
+      window(tester, duo);
       await tester.pumpWidget(const _SearchApp());
       await tester.pumpAndSettle();
-      final circle = tester.getRect(find.byKey(_searchKey));
+      final circle = tester.getRect(find.byKey(searchTabKey));
       expect(circle, const Rect.fromLTWH(394, 606, 48, 48));
       await open(tester);
-      expect(tester.getRect(find.byKey(_fieldKey)), circle);
+      expect(tester.getRect(find.byKey(tabSearchFieldKey)), circle);
       final opening = await _frames(tester, from: 0, to: 304);
       _expectFrames(
         opening,
@@ -971,11 +925,11 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        tester.getRect(find.byKey(_fieldKey)),
+        tester.getRect(find.byKey(tabSearchFieldKey)),
         const Rect.fromLTWH(24, 318, 362, 48),
       );
       expect(
-        tester.getRect(find.byKey(_closeKey)),
+        tester.getRect(find.byKey(tabSearchCloseKey)),
         const Rect.fromLTWH(394, 318, 48, 48),
       );
       await close(tester);
@@ -990,10 +944,10 @@ void main() {
       final down = closing.indexWhere((frame) => frame.keyboard == 0);
       expect(closing[down].field, isNull);
       expect(closing[down].circle, circle);
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('every open focuses the field', (tester) async {
-      _iPhoneWindow(tester);
+      window(tester, iPhone);
       await tester.pumpWidget(const _SearchApp());
       await tester.pumpAndSettle();
       bool focused() => tester
@@ -1001,16 +955,16 @@ void main() {
           .focusNode!
           .hasFocus;
       for (var round = 0; round < 2; round++) {
-        await tester.tap(find.byKey(_searchKey));
+        await tester.tap(find.byKey(searchTabKey));
         await tester.pumpAndSettle();
         expect(focused(), isTrue, reason: 'round $round');
-        await tester.tap(find.byKey(_closeKey));
+        await tester.tap(find.byKey(tabSearchCloseKey));
         await tester.pumpAndSettle();
       }
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('Reduce Motion switches in one frame', (tester) async {
-      _iPhoneWindow(tester);
+      window(tester, iPhone);
       await tester.pumpWidget(
         const MediaQuery(
           data: MediaQueryData(disableAnimations: true),
@@ -1018,17 +972,17 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final circle = tester.getRect(find.byKey(_searchKey));
+      final circle = tester.getRect(find.byKey(searchTabKey));
       await open(tester);
       expect(
-        tester.getRect(find.byKey(_fieldKey)),
+        tester.getRect(find.byKey(tabSearchFieldKey)),
         const Rect.fromLTWH(88, 798, 230, 48),
       );
-      expect(find.byKey(_searchKey), findsNothing);
+      expect(find.byKey(searchTabKey), findsNothing);
       await close(tester);
-      expect(find.byKey(_fieldKey), findsNothing);
-      expect(tester.getRect(find.byKey(_searchKey)), circle);
-    }, variant: _iOS);
+      expect(find.byKey(tabSearchFieldKey), findsNothing);
+      expect(tester.getRect(find.byKey(searchTabKey)), circle);
+    }, variant: iOS);
   });
 
   group('the pill returns at rest after search', () {
@@ -1038,13 +992,13 @@ void main() {
     testWidgets('bar: carried by the growing tab circle, never lifted', (
       tester,
     ) async {
-      _iPhoneWindow(tester);
+      window(tester, iPhone);
       await tester.pumpWidget(const _SearchApp());
       await tester.pumpAndSettle();
       final rest = pill(tester);
-      await tester.tap(find.byKey(_searchKey));
+      await tester.tap(find.byKey(searchTabKey));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(_closeKey));
+      await tester.tap(find.byKey(tabSearchCloseKey));
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(microseconds: 16667));
         final pills = find.byKey(const ValueKey('tab-selection'));
@@ -1055,30 +1009,30 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(pill(tester), rest);
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('rail: fades in at rest, never lifted', (tester) async {
-      _foldedWindow(tester);
+      window(tester, duo);
       await tester.pumpWidget(const _SearchApp());
       await tester.pumpAndSettle();
       final rest = pill(tester);
-      await tester.tap(find.byKey(_searchKey));
+      await tester.tap(find.byKey(searchTabKey));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(_closeKey));
+      await tester.tap(find.byKey(tabSearchCloseKey));
       for (var i = 0; i < 30; i++) {
         await tester.pump(const Duration(microseconds: 16667));
         final pills = find.byKey(const ValueKey('tab-selection'));
         if (pills.evaluate().isEmpty) continue;
         expect(pill(tester), rest, reason: 'frame $i');
       }
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('leaving the prominent tab still returns the pill lifted', (
       tester,
     ) async {
-      await tester.pumpWidget(_host(_Bar(tabs: _tabs(prominent: true))));
+      await tester.pumpWidget(_host(_Bar(tabs: sizedTabs(prominent: true))));
       final rest = pill(tester);
-      await tester.tap(find.byKey(_prominentKey));
+      await tester.tap(find.byKey(prominentTabKey));
       await tester.pumpAndSettle();
       _bar(tester).select(1);
       await tester.pump();
@@ -1103,7 +1057,7 @@ class _SearchAppState extends State<_SearchApp> {
     home: PrismScaffold(
       tabBarSearch: const PrismTabBarSearch(placeholder: 'Find'),
       tabBar: PrismTabBar(
-        tabs: _tabs(search: true),
+        tabs: sizedTabs(search: true),
         selectedIndex: selected,
         onSelected: (index) => setState(() => selected = index),
       ),

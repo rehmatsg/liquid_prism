@@ -4,7 +4,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/src/rendering/surface.dart' show RawPrismSurface;
 
-import 'scaffold_slivers_test.dart' show phone;
+import '../support/view.dart';
 
 const ValueKey<String> _body = ValueKey('body');
 const _tabs = [

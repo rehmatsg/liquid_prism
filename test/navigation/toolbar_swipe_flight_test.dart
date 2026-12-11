@@ -6,7 +6,8 @@ import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
-import 'scaffold_slivers_test.dart' show phone;
+import '../support/navigation.dart';
+import '../support/view.dart';
 
 const PrismToolbarFlightSlot _trailing = PrismToolbarFlightSlot.trailing;
 const PrismToolbarFlightSlot _leading = PrismToolbarFlightSlot.leading;
@@ -38,15 +39,6 @@ Finder _glass(PrismToolbarFlightSlot slot) =>
 
 Finder _icon(PrismToolbarFlightSlot slot, IconData symbol) =>
     find.descendant(of: _flight(slot), matching: find.byIcon(symbol));
-
-double _opacity(WidgetTester tester, Finder icon) => tester
-    .widget<PrismContentPresence>(
-      find
-          .ancestor(of: icon, matching: find.byType(PrismContentPresence))
-          .first,
-    )
-    .presence
-    .clamp(0.0, 1.0);
 
 List<Rect> _rects(WidgetTester tester, Finder finder) => [
   for (final element in finder.evaluate())
@@ -155,7 +147,7 @@ void main() {
         for (final symbol in [CupertinoIcons.star, CupertinoIcons.heart]) {
           final icon = _icon(_trailing, symbol);
           expect(icon, findsOneWidget);
-          expect(_opacity(tester, icon), 1);
+          expect(contentPresence(tester, icon), 1);
           final rect = tester.getRect(icon);
           expect(rect.size, b.glyphs[symbol]!.size);
           expect(
@@ -172,7 +164,7 @@ void main() {
         expect(tester.getRect(leaving), back);
         expect(PrismPresence.of(tester.element(leaving)), 1);
         final chevron = _icon(_leading, CupertinoIcons.chevron_back);
-        expect(_opacity(tester, chevron), 1);
+        expect(contentPresence(tester, chevron), 1);
       }
     }
     await gesture.up();
@@ -202,7 +194,7 @@ void main() {
     Rect capsule() => tester.getRect(_glass(_trailing));
     double heart() => _icon(_trailing, CupertinoIcons.heart).evaluate().isEmpty
         ? 0
-        : _opacity(tester, _icon(_trailing, CupertinoIcons.heart));
+        : contentPresence(tester, _icon(_trailing, CupertinoIcons.heart));
     var last = capsule();
     var lastHeart = heart();
     var lastBack = PrismPresence.of(tester.element(_glass(_leading)));
@@ -273,7 +265,7 @@ void main() {
         ),
       );
       for (final symbol in [CupertinoIcons.star, CupertinoIcons.heart]) {
-        expect(_opacity(tester, _icon(_trailing, symbol)), 1);
+        expect(contentPresence(tester, _icon(_trailing, symbol)), 1);
       }
       expect(PrismPresence.of(tester.element(_glass(_leading))), 1);
     }
@@ -316,7 +308,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
     }
     expect(gap(), lessThan(start - 5));
-    expect(_opacity(tester, _icon(_trailing, CupertinoIcons.ellipsis)), 1);
+    expect(
+      contentPresence(tester, _icon(_trailing, CupertinoIcons.ellipsis)),
+      1,
+    );
     expect(
       tester.widget<PrismGroup>(_flight(_trailing)).spacing,
       greaterThan(0),
@@ -347,7 +342,7 @@ void main() {
     final b = _rest(tester, [CupertinoIcons.star, CupertinoIcons.heart]);
     final gesture = await _drag(tester, 260);
     expect(tester.getRect(_glass(_trailing)), b.capsules.single);
-    expect(_opacity(tester, _icon(_trailing, CupertinoIcons.heart)), 1);
+    expect(contentPresence(tester, _icon(_trailing, CupertinoIcons.heart)), 1);
     await gesture.up();
     final heart = b.glyphs[CupertinoIcons.heart]!;
     for (var frame = 0; frame < 30; frame++) {

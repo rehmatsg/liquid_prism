@@ -4,15 +4,15 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/features/components/pages/scaffold_lab/scaffold_lab_options.dart';
 import 'package:liquid_prism_example/features/components/pages/scaffold_lab/scaffold_lab_page.dart';
 
+import 'support.dart';
+
 void main() {
   for (final width in [320.0, 440.0]) {
     for (final mode in ['slivers', 'body', 'nested', 'standalone']) {
       testWidgets('lab $mode lays out customized chrome at $width', (
         tester,
       ) async {
-        tester.view.physicalSize = Size(width, 900);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
+        useWindow(tester, Size(width, 900));
         final options = ScaffoldLabOptions()
           ..bodyMode = mode == 'body'
           ..scrollDepth = mode == 'nested' ? 1 : 0
@@ -89,10 +89,7 @@ void main() {
   testWidgets('search activation opens the bottom field from the search tab', (
     tester,
   ) async {
-    tester.view
-      ..physicalSize = const Size(402, 874)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useWindow(tester, phone);
     final options = ScaffoldLabOptions()..tabs = true;
     await tester.pumpWidget(
       CupertinoApp(home: ScaffoldLabPage(initialOptions: options)),
@@ -126,10 +123,7 @@ void main() {
 
   testWidgets('the mini player rides above the tab bar and goes inline when '
       'the bar minimizes', (tester) async {
-    tester.view
-      ..physicalSize = const Size(402, 874)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useWindow(tester, phone);
     final options = ScaffoldLabOptions()..tabs = true;
     await tester.pumpWidget(
       CupertinoApp(home: ScaffoldLabPage(initialOptions: options)),
@@ -171,9 +165,7 @@ void main() {
   testWidgets('all advanced sections fit a narrow screen with larger text', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(320, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useWindow(tester, const Size(320, 800));
     const sections = [
       'Structure and placement',
       'Alignment and minimization',

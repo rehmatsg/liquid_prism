@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Fail when a relative link in published Markdown leaves the package archive.
 
-The archive holds the files git does not ignore that `.pubignore` and pub's dotfile rule
-keep. Its Markdown is read on pub.dev and from the pub cache, where a link to a
+The archive holds the files git does not ignore, less those `.pubignore` and
+pub's dotfile rule leave out. Its Markdown is read on pub.dev and from the pub cache, where a link to a
 file outside the archive leads nowhere; point those at the repository with an
 absolute URL instead.
 """
@@ -41,10 +41,6 @@ def published_files(root):
     }
 
 
-def checked_documents(published):
-    return sorted(path for path in published if path.endswith('.md'))
-
-
 def targets(text):
     text = CODE.sub('', FENCE.sub('', text))
     for pattern in (INLINE, REFERENCE, HTML):
@@ -56,7 +52,7 @@ def broken_links(root):
     directories = {str(parent) for path in published
                    for parent in PurePosixPath(path).parents}
     broken = []
-    for document in checked_documents(published):
+    for document in sorted(p for p in published if p.endswith('.md')):
         base = posixpath.dirname(document)
         for target in targets((root / document).read_text()):
             if EXTERNAL.match(target):

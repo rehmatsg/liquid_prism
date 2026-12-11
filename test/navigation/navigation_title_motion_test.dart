@@ -5,8 +5,8 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
-import 'app_bar_scroll_test.dart' show page;
-import 'scaffold_slivers_test.dart' show phone;
+import '../support/navigation.dart';
+import '../support/view.dart';
 
 double opacityOf(WidgetTester tester, String title) => tester
     .widget<Opacity>(
@@ -25,7 +25,7 @@ void main() {
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       await tester.pumpWidget(
-        page(
+        navigationBarPage(
           sliver: sliver,
           scroll: scroll,
           large: true,
@@ -55,7 +55,7 @@ void main() {
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       await tester.pumpWidget(
-        page(
+        navigationBarPage(
           sliver: sliver,
           scroll: scroll,
           large: true,
@@ -118,7 +118,7 @@ void main() {
         final scroll = ScrollController();
         addTearDown(scroll.dispose);
         await tester.pumpWidget(
-          page(
+          navigationBarPage(
             sliver: sliver,
             scroll: scroll,
             large: true,
@@ -149,7 +149,7 @@ void main() {
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       await tester.pumpWidget(
-        page(
+        navigationBarPage(
           sliver: sliver,
           scroll: scroll,
           large: true,

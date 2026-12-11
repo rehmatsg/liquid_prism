@@ -57,8 +57,8 @@ Material fallback; native menus require a simulator/device test as well.
 
 ## Add another interactive control
 
-Confirm it is in scope: sheets and pickers were removed. Reuse the shared lens and
-interaction mechanics when behavior matches. Do not force tab motion into the
+Confirm it is in scope: Liquid Prism ships no sheets, wheel pickers or date
+pickers. Reuse the shared lens and interaction mechanics when behavior matches. Do not force tab motion into the
 small-control velocity model; native large-lens deformation has a separate fit.
 Specify parent ownership, commit timing, cancel/recontact, external update,
 keyboard, semantics, RTL and disabled behavior before implementing animation.
