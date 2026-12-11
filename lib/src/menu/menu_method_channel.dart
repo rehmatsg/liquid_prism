@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart';
 
+import 'package:liquid_prism/src/core/prism_platform.dart';
 import 'package:liquid_prism/src/menu/menu_event.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
+import 'package:liquid_prism/src/menu/menu_wire.dart';
 
 /// Implements the native menu method and event channels.
 class MethodChannelPrismMenu extends PrismMenuPlatform {
@@ -31,9 +33,10 @@ class MethodChannelPrismMenu extends PrismMenuPlatform {
     ...body,
   };
 
-  /// Starts a Dart session and returns native capabilities.
+  /// Starts a Dart session and returns native capabilities, none off iOS.
   @override
   Future<Map<String, Object?>> handshake(String session) async {
+    if (!PrismPlatform.isIOS) return <String, Object?>{};
     final res = await methodChannel.invokeMapMethod<String, Object?>(
       'handshake',
       _envelope({'session': session}),
@@ -78,7 +81,7 @@ class MethodChannelPrismMenu extends PrismMenuPlatform {
       .receiveBroadcastStream()
       .map(
         (e) => e is Map<Object?, Object?>
-            ? PrismMenuEvent.fromMap(e.cast<Object?, Object?>())
+            ? menuEventFromWire(e.cast<Object?, Object?>())
             : null,
       )
       .where((e) => e != null)

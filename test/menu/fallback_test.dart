@@ -6,25 +6,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/menu/fallback_menu.dart';
-import 'package:liquid_prism/src/menu/menu_engine.dart';
 import 'package:liquid_prism/src/menu/menu_method_channel.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
+import 'package:liquid_prism/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'fake_platform.dart';
-
 void main() {
-  late FakePrismMenuPlatform platform;
-
   setUp(() {
-    platform = FakePrismMenuPlatform()..nativeMenu = false;
-    PrismMenuPlatform.instance = platform;
-    PrismMenuEngine.instance.resetForTests();
-    PrismMenuEngine.debugTargetPlatformOverride = .android;
-  });
-
-  tearDown(() {
-    PrismMenuEngine.debugTargetPlatformOverride = null;
+    PrismTesting.reset();
+    PrismTesting.setMenuPlatform(PrismFakeMenuPlatform(nativeMenus: false));
   });
 
   Widget app(Widget child) => MaterialApp(home: Scaffold(body: child));
@@ -53,7 +43,6 @@ void main() {
         ..setMockMethodCallHandler(channels.methodChannel, null)
         ..setMockMessageHandler('liquid_prism/menus/events', null);
     });
-    PrismMenuEngine.instance.resetForTests();
     Object? selected;
     await t.pumpWidget(
       app(
@@ -84,7 +73,7 @@ void main() {
     expect(selected, 'works');
     expect(eventSubscriptions, 0);
     expect(t.takeException(), isNull);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets(
     'fallback opens in a CupertinoApp without Material localizations',
@@ -612,6 +601,160 @@ void main() {
     expect(Navigator.of(t.element(find.byType(Scaffold))).canPop(), isFalse);
     expect(reported, isFalse);
     expect(t.takeException(), isNull);
+  });
+
+  late Future<Object?> shown;
+  Future<void> open(WidgetTester t, PrismMenu menu) async {
+    await t.pumpWidget(
+      app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () =>
+                shown = prismMenus.show<Object?>(context: context, menu: menu),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+  }
+
+  Finder rowOf(String title) => find.ancestor(
+    of: find.text(title),
+    matching: find.byType(PopupMenuItem<Object?>),
+  );
+
+  testWidgets(
+    'fallback draws Flutter icons and no stand-in for a bare symbol',
+    (t) async {
+      await open(
+        t,
+        const PrismMenu(
+          children: [
+            PrismMenuAction<Object?>(
+              title: 'Delete',
+              icon: PrismMenuSfSymbol('trash', fallback: Icons.delete),
+            ),
+            PrismMenuAction<Object?>(
+              title: 'Share',
+              icon: PrismMenuIconData(Icons.share),
+            ),
+            PrismMenuAction<Object?>(
+              title: 'Pin',
+              icon: PrismMenuSfSymbol('pin'),
+            ),
+          ],
+        ),
+      );
+      expect(
+        find.descendant(
+          of: rowOf('Delete'),
+          matching: find.byIcon(Icons.delete),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: rowOf('Share'), matching: find.byIcon(Icons.share)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: rowOf('Pin'), matching: find.byType(Icon)),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets('fallback heads the menu and an opened submenu with titles', (
+    t,
+  ) async {
+    await open(
+      t,
+      const PrismMenu(
+        title: 'Sort by',
+        children: [
+          PrismMenuAction<Object?>(title: 'Date'),
+          PrismSubmenu(
+            title: 'Size',
+            children: [PrismMenuAction<Object?>(title: 'Largest first')],
+          ),
+        ],
+      ),
+    );
+    expect(find.text('Sort by'), findsOneWidget);
+    final header = t.widget<PopupMenuItem<Object?>>(rowOf('Sort by'));
+    expect(header.enabled, isFalse);
+    expect(
+      t.getTopLeft(rowOf('Sort by')).dy,
+      lessThan(t.getTopLeft(rowOf('Date')).dy),
+    );
+
+    await t.tap(find.text('Size'));
+    await t.pumpAndSettle();
+    expect(find.text('Size'), findsOneWidget);
+    expect(t.widget<PopupMenuItem<Object?>>(rowOf('Size')).enabled, isFalse);
+    expect(find.text('Largest first'), findsOneWidget);
+  });
+
+  testWidgets('fallback draws a destructive submenu like a destructive row', (
+    t,
+  ) async {
+    await open(
+      t,
+      const PrismMenu(
+        children: [
+          PrismMenuAction<Object?>(title: 'Erase', destructive: true),
+          PrismSubmenu(
+            title: 'Remove',
+            destructive: true,
+            children: [PrismMenuAction<Object?>(title: 'All')],
+          ),
+          PrismSubmenu(
+            title: 'Move',
+            children: [PrismMenuAction<Object?>(title: 'Up')],
+          ),
+        ],
+      ),
+    );
+    Color? colorOf(String title) =>
+        t.widget<Text>(find.text(title)).style?.color;
+    expect(colorOf('Erase'), isNotNull);
+    expect(colorOf('Remove'), colorOf('Erase'));
+    expect(colorOf('Move'), isNull);
+  });
+
+  testWidgets('dismiss closes the fallback menu that isPresented reports', (
+    t,
+  ) async {
+    expect(prismMenus.isPresented, isFalse);
+    await open(
+      t,
+      const PrismMenu(children: [PrismMenuAction<Object?>(title: 'Keep')]),
+    );
+    expect(prismMenus.isPresented, isTrue);
+
+    await prismMenus.dismiss();
+    await t.pumpAndSettle();
+    expect(find.text('Keep'), findsNothing);
+    expect(await shown, isNull);
+    expect(prismMenus.isPresented, isFalse);
+  });
+
+  testWidgets('dismiss during deferred loading keeps the menu from opening', (
+    t,
+  ) async {
+    final loading = Completer<List<PrismMenuElement>>();
+    await open(
+      t,
+      PrismMenu(children: [PrismMenuDeferred(loader: () => loading.future)]),
+    );
+    expect(prismMenus.isPresented, isTrue);
+    await prismMenus.dismiss();
+    loading.complete(const [PrismMenuAction<Object?>(title: 'Late')]);
+    await t.pumpAndSettle();
+    expect(find.text('Late'), findsNothing);
+    expect(await shown, isNull);
+    expect(prismMenus.isPresented, isFalse);
   });
 }
 

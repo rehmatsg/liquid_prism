@@ -5,23 +5,17 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism/src/menu/menu_engine.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
+import 'package:liquid_prism/testing.dart';
 
 import 'fake_platform.dart';
 
 void main() {
-  late FakePrismMenuPlatform platform;
+  late FakeMenuBridge platform;
 
   setUp(() {
-    platform = FakePrismMenuPlatform();
-    PrismMenuPlatform.instance = platform;
-    PrismMenuEngine.instance.resetForTests();
-    PrismMenuEngine.debugTargetPlatformOverride = .iOS;
-  });
-
-  tearDown(() {
-    PrismMenuEngine.debugTargetPlatformOverride = null;
+    PrismTesting.reset();
+    PrismMenuPlatform.instance = platform = FakeMenuBridge();
   });
 
   testWidgets('tapPoint anchor mode presents at the tap point', (t) async {
@@ -166,7 +160,7 @@ void main() {
 
     await t.pumpWidget(const SizedBox());
     expect(platform.dismissCalls, 1);
-    expect(PrismMenuEngine.instance.isPresented, isFalse);
+    expect(prismMenus.isPresented, isFalse);
 
     platform
       ..emit(PrismMenuActionEvent(menuId: menuId, actionId: actionId))
@@ -224,7 +218,7 @@ void main() {
     firstShow.complete(true);
     await t.pump();
     expect(platform.dismissCalls, 0);
-    expect(PrismMenuEngine.instance.isPresented, isTrue);
+    expect(prismMenus.isPresented, isTrue);
 
     platform.emit(
       PrismMenuActionEvent(menuId: second.menuId, actionId: actionId),
@@ -258,7 +252,7 @@ void main() {
     await t.pump();
     expect(platform.shows, isEmpty);
     expect(platform.dismissCalls, 0);
-    expect(PrismMenuEngine.instance.isPresented, isFalse);
+    expect(prismMenus.isPresented, isFalse);
     expect(reported, isFalse);
   });
 

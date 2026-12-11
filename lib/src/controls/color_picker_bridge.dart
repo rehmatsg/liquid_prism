@@ -4,8 +4,10 @@ import 'dart:ui' show Brightness, Color, ColorSpace;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show BuildContext, ValueChanged;
+import 'package:liquid_prism/src/core/prism_platform.dart';
 import 'package:liquid_prism/src/menu/ids.dart';
 import 'package:liquid_prism/src/menu/menu_anchor.dart';
+import 'package:liquid_prism/src/menu/menu_wire.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 /// Encodes [color] as extended sRGB `[red, green, blue, alpha]`.
@@ -91,11 +93,13 @@ abstract class ColorPickerPlatform extends PlatformInterface {
 
   static ColorPickerPlatform get instance => _instance;
 
-  @visibleForTesting
   static set instance(ColorPickerPlatform instance) {
     PlatformInterface.verifyToken(instance, _token);
     _instance = instance;
   }
+
+  /// Whether a native picker exists on this platform.
+  bool get isAvailable;
 
   /// Presents a picker for [request]; reports whether it was accepted.
   Future<bool> present(String pickerId, Map<String, Object?> request);
@@ -119,6 +123,9 @@ class MethodChannelColorPicker extends ColorPickerPlatform {
     'liquid_prism/color_picker/events',
   );
   Stream<ColorPickerEvent>? _events;
+
+  @override
+  bool get isAvailable => PrismPlatform.isIOS;
 
   @override
   Future<bool> present(String pickerId, Map<String, Object?> request) async {
@@ -175,8 +182,9 @@ final class ColorPickerEngine {
     required ValueChanged<Color> onChanged,
     required ValueChanged<Color> onDismissed,
   }) async {
-    _end();
     final platform = ColorPickerPlatform.instance;
+    if (!platform.isAvailable) return false;
+    _end();
     _events ??= platform.events.listen(_route, onError: (Object _) {});
     final session = _PickerSession(
       id: MenuIds.mint(),
@@ -192,7 +200,7 @@ final class ColorPickerEngine {
         'color': colorToWire(color),
         'supportsAlpha': supportsAlpha,
         'title': title,
-        'anchor': anchor.toMap(),
+        'anchor': menuAnchorToWire(anchor),
         'appearance': appearance.name,
       });
     } on Object catch (_) {
@@ -215,8 +223,7 @@ final class ColorPickerEngine {
   }
 
   /// Clears sessions and subscriptions for the next test.
-  @visibleForTesting
-  void resetForTests() {
+  void reset() {
     _current = null;
     unawaited(_events?.cancel());
     _events = null;

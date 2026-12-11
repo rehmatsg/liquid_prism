@@ -6,13 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
-    show SystemChromeListener;
+    show SystemChromeListener, systemChromeFromWire;
 
 const _fold = [455.5, 0.0, 40.0, 669.0, 20.0, 0.0, 20.0, 0.0, 1.0];
 
 void main() {
   test('parses edges, margins and inactive regions', () {
-    final chrome = PrismSystemChromeData.fromMap({
+    final chrome = systemChromeFromWire({
       'supported': true,
       'verticalBarEdge': 'right',
       'occlusions': [
@@ -30,8 +30,8 @@ void main() {
       const Rect.fromLTWH(475.5, 0, 0, 669),
     );
     expect(chrome.displayFeatures, isEmpty, reason: 'the fold is flat');
-    expect(PrismSystemChromeData.fromMap({'supported': false}), isNull);
-    final optedOut = PrismSystemChromeData.fromMap({
+    expect(systemChromeFromWire({'supported': false}), isNull);
+    final optedOut = systemChromeFromWire({
       'supported': true,
       'verticalBarEdge': 'right',
       'verticalBarBehavior': 'disabled',
@@ -41,18 +41,16 @@ void main() {
   });
 
   test('parses the layout margins, 16 when a payload has none', () {
-    final reported = PrismSystemChromeData.fromMap({
+    final reported = systemChromeFromWire({
       'supported': true,
       'layoutMargins': [20.0, 0.0],
     })!;
     expect(reported.layoutMargins, const EdgeInsetsDirectional.only(start: 20));
-    expect(reported, isNot(PrismSystemChromeData.fromMap({'supported': true})));
+    expect(reported, isNot(systemChromeFromWire({'supported': true})));
     for (final payload in <Object?>[null, 20.0, <Object?>[]]) {
       expect(
-        PrismSystemChromeData.fromMap({
-          'supported': true,
-          'layoutMargins': payload,
-        })!.layoutMargins,
+        systemChromeFromWire({'supported': true, 'layoutMargins': payload})!
+            .layoutMargins,
         const EdgeInsetsDirectional.symmetric(horizontal: 16),
         reason: '$payload',
       );

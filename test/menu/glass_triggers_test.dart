@@ -2,22 +2,17 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism/src/menu/menu_engine.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
+import 'package:liquid_prism/testing.dart';
 import 'package:material_ui/material_ui.dart' show MaterialApp, ThemeMode;
 
 import 'fake_platform.dart';
 
 void main() {
-  late FakePrismMenuPlatform platform;
+  late FakeMenuBridge platform;
   setUp(() {
-    platform = FakePrismMenuPlatform();
-    PrismMenuPlatform.instance = platform;
-    PrismMenuEngine.instance.resetForTests();
-    PrismMenuEngine.debugTargetPlatformOverride = TargetPlatform.iOS;
-  });
-  tearDown(() {
-    PrismMenuEngine.debugTargetPlatformOverride = null;
+    PrismTesting.reset();
+    PrismMenuPlatform.instance = platform = FakeMenuBridge();
   });
   const menu = PrismMenu(
     children: [
@@ -270,7 +265,7 @@ void main() {
         final id = platform.shows.single.menuId;
         await tester.pumpWidget(app(const SizedBox()));
         expect(platform.dismissCalls, 1);
-        expect(PrismMenuEngine.instance.isPresented, isFalse);
+        expect(prismMenus.isPresented, isFalse);
         platform
           ..emit(PrismMenuActionEvent(menuId: id, actionId: 'owned'))
           ..emit(PrismMenuDismissed(menuId: id));
@@ -283,7 +278,6 @@ void main() {
         tester,
       ) async {
         platform.nativeMenu = false;
-        PrismMenuEngine.debugTargetPlatformOverride = TargetPlatform.android;
         final visible = ValueNotifier(true);
         addTearDown(visible.dispose);
         await tester.pumpWidget(

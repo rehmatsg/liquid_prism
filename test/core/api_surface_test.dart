@@ -2,7 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-const _barrels = ['lib/liquid_prism.dart', 'lib/primitives.dart'];
+const _barrels = [
+  'lib/liquid_prism.dart',
+  'lib/primitives.dart',
+  'lib/testing.dart',
+];
 
 final _show = RegExp(r'show\s+([^;]+);', multiLine: true);
 final _declaration = RegExp(r'\b(?:class|mixin|enum|extension\s+type)\s+(\w+)');

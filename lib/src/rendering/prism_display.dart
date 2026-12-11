@@ -45,8 +45,9 @@ abstract final class PrismDisplay {
         );
   }
 
-  @visibleForTesting
   static Future<void> reset() async {
+    _enabled = null;
+    headroom.value = 1;
     await _configuration;
     await _subscription?.cancel();
     _subscription = null;
