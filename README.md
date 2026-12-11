@@ -30,7 +30,7 @@ dependencies:
       ref: v1.3.0
 ```
 
-Upgrading from `0.x`? See the [1.0 migration guide](doc/migration-1.0.md) and the [changelog](CHANGELOG.md).
+Upgrading from `1.x`? See the [2.0 migration guide](doc/migration-2.0.md). From `0.x`, start with the [1.0 migration guide](doc/migration-1.0.md). The [changelog](CHANGELOG.md) has every change.
 
 ---
 
@@ -269,7 +269,6 @@ PrismButton.menu(
     ],
   ),
   onSelected: handleChoice,
-  child: const Text('More'),
 )
 ```
 
@@ -321,6 +320,7 @@ Your app's font is picked up automatically, and `PrismColors.of(context)` gives 
 - [Native iOS menus](doc/native_menus.md)
 - [Testing apps that use Liquid Prism](doc/testing.md)
 - [Rendering & performance](doc/rendering.md)
+- [2.0 migration guide](doc/migration-2.0.md)
 - [1.0 migration guide](doc/migration-1.0.md)
 - [Agent skill for apps using Liquid Prism](doc/agent_integration.md)
 

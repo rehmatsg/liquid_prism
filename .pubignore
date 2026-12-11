@@ -13,6 +13,7 @@
 /assets/readme/
 /example/.metadata
 /test/
+/test_fixes/
 /tool/
 /coverage/
 **/build/

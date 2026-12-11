@@ -138,7 +138,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     this.overflow = PrismToolbarOverflow.automatic,
   }) : icon = icon ?? (role == PrismButtonRole.close ? _closeGlyph : null),
        menu = null,
-       onMenuSelected = null,
+       onSelected = null,
        _menuEnabled = false,
        child = null,
        assert(width == null || width >= 36, 'width must be >= 36.');
@@ -150,7 +150,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     required this.label,
     required PrismMenu this.menu,
     Widget? icon,
-    ValueChanged<Object?>? onSelected,
+    this.onSelected,
     VoidCallback? primaryAction,
     bool enabled = true,
     super.key,
@@ -166,7 +166,6 @@ final class PrismToolbarItem extends PrismToolbarContent {
     this.overflow = PrismToolbarOverflow.automatic,
   }) : icon = icon ?? (role == PrismButtonRole.close ? _closeGlyph : null),
        onPressed = primaryAction,
-       onMenuSelected = onSelected,
        _menuEnabled = enabled,
        child = null,
        assert(width == null || width >= 36, 'width must be >= 36.');
@@ -182,7 +181,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
        icon = null,
        onPressed = null,
        menu = null,
-       onMenuSelected = null,
+       onSelected = null,
        _menuEnabled = false,
        role = null,
        selected = false,
@@ -208,12 +207,16 @@ final class PrismToolbarItem extends PrismToolbarContent {
   final FutureOr<void> Function()? onPressed;
 
   /// What this action does; sets its default look and glyph.
+  ///
+  /// [PrismButtonRole.confirm] gives the item the [prominent] look.
   final PrismButtonRole? role;
 
   /// Whether this action reports selected semantics.
   final bool selected;
 
   /// Whether this action stands alone in a capsule of tinted glass.
+  ///
+  /// A look, independent of [role]: a prominent destructive item tints red.
   final bool prominent;
 
   /// Whether this action sits on glass; false stands it alone without glass.
@@ -229,7 +232,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
   final PrismMenu? menu;
 
   /// Callback receiving the selected native menu value.
-  final ValueChanged<Object?>? onMenuSelected;
+  final ValueChanged<Object?>? onSelected;
   final bool _menuEnabled;
 
   /// Whether the action or native menu can be activated.
@@ -251,7 +254,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
   /// The row this item becomes in an overflow menu.
   ///
   /// An enabled native menu becomes a submenu whose selections reach
-  /// [onMenuSelected] through [prismToolbarOverflowSelected].
+  /// [onSelected] through [prismToolbarOverflowSelected].
   @internal
   PrismMenuElement get overflowElement {
     final menu = this.menu;
@@ -315,10 +318,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
       ..add(DiagnosticsProperty<PrismBadge>('badge', badge, defaultValue: null))
       ..add(DiagnosticsProperty<PrismMenu>('menu', menu, defaultValue: null))
       ..add(
-        ObjectFlagProperty<ValueChanged<Object?>>.has(
-          'onMenuSelected',
-          onMenuSelected,
-        ),
+        ObjectFlagProperty<ValueChanged<Object?>>.has('onSelected', onSelected),
       )
       ..add(
         FlagProperty('menuEnabled', value: _menuEnabled, ifTrue: 'menuEnabled'),
@@ -357,7 +357,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
           other.foregroundColor == foregroundColor &&
           other.badge == badge &&
           other.menu == menu &&
-          other.onMenuSelected == onMenuSelected &&
+          other.onSelected == onSelected &&
           other._menuEnabled == _menuEnabled &&
           other.width == width &&
           other.axisBehavior == axisBehavior &&
@@ -378,7 +378,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     foregroundColor,
     badge,
     menu,
-    onMenuSelected,
+    onSelected,
     _menuEnabled,
     width,
     axisBehavior,
@@ -397,7 +397,7 @@ final class _OverflowSelection {
 @internal
 void prismToolbarOverflowSelected(Object? selected) {
   if (selected case _OverflowSelection(:final item, :final value)) {
-    item.onMenuSelected?.call(value);
+    item.onSelected?.call(value);
   }
 }
 

@@ -117,6 +117,13 @@ ones that import Flutter, which it excludes by name;
 decoding that tests need (such as `WireDecoding.swift`) free of Flutter types
 and leave only the channel glue in Flutter files.
 
+The plugin's own manifest (`ios/liquid_prism/Package.swift`) and podspec build
+every source, the channel glue included, in the Swift 6 language mode too, so
+building the example app checks the Flutter files. Flutter's channel protocols
+carry no actor annotations: channel handlers are `@MainActor` classes with
+`@preconcurrency` conformances, and `WireModels.swift` holds the one
+`@preconcurrency import Flutter`, for the `FlutterMethodNotImplemented` sentinel.
+
 ```sh
 xcodebuild test -scheme liquid_prism-Package \
   -destination 'platform=iOS Simulator,id=<simulator-id>'

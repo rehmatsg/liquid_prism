@@ -208,8 +208,7 @@ class _Chips extends StatelessWidget {
       child: PrismScrollEdge.fade(
         key: const ValueKey('scroll-fade'),
         axis: Axis.horizontal,
-        extent: 48,
-        sigma: 3,
+        style: const PrismScrollEdgeStyle(extent: 48, sigma: 3),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: _names.length,

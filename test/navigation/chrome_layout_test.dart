@@ -471,6 +471,44 @@ void main() {
       expect(explicit.start, 15);
     });
 
+    testWidgets('directional title padding follows the reading direction', (
+      tester,
+    ) async {
+      window(tester, phone);
+      Future<({double start, double end})> insets(TextDirection dir) async {
+        await tester.pumpWidget(
+          CupertinoApp(
+            home: Directionality(
+              textDirection: dir,
+              child: const PrismScaffold(
+                title: PrismTitle(
+                  style: PrismTitleStyle(
+                    padding: EdgeInsetsDirectional.fromSTEB(30, 9, 6, 9),
+                  ),
+                  child: Text('Acme'),
+                ),
+                body: SizedBox.expand(),
+              ),
+            ),
+          ),
+        );
+        final capsule = tester.getRect(find.byType(PrismTitle));
+        final text = tester.getRect(find.text('Acme'));
+        final ltr = dir == TextDirection.ltr;
+        return (
+          start: ltr ? text.left - capsule.left : capsule.right - text.right,
+          end: ltr ? capsule.right - text.right : text.left - capsule.left,
+        );
+      }
+
+      final ltr = await insets(TextDirection.ltr);
+      final rtl = await insets(TextDirection.rtl);
+      expect(ltr.start, closeTo(30, .01));
+      expect(ltr.end, closeTo(6, .01));
+      expect(rtl.start, closeTo(30, .01));
+      expect(rtl.end, closeTo(6, .01));
+    });
+
     testWidgets('a capsule title centres its subtitle beside controls', (
       tester,
     ) async {

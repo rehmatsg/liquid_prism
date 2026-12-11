@@ -33,7 +33,8 @@ before writing it. Read the pub cache, never edit it, and never import
 
 To upgrade, read the `CHANGELOG.md` sections between the old and new version;
 entries marked **Behaviour change** or **Visible change** may need app edits.
-From `0.x`, follow `doc/migration-1.0.md` in the package root.
+From `1.x`, run `dart fix --apply`, then follow `doc/migration-2.0.md` in the
+package root; from `0.x`, start with `doc/migration-1.0.md`.
 
 ## 2. Rules that prevent most mistakes
 

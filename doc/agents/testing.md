@@ -10,7 +10,10 @@ flutter pub publish --dry-run
 `tool/check.sh` runs:
 1. `flutter pub get`
 2. `dart format --output=none --set-exit-if-changed lib test example/lib example/test`
-3. `flutter analyze --fatal-infos` (root and `example/`)
+3. `flutter analyze --fatal-infos` (root and `example/`), then
+   `dart fix --compare-to-golden` in `test_fixes/`, which checks that
+   `lib/fix_data.yaml` migrates the 1.x call sites there to their `.expect`
+   files
 4. `flutter test --timeout=30s` (root and `example/`)
 5. `python3 -m unittest discover -s test/tooling -p 'test_*.py'`
 6. `python3 tool/release.py check`

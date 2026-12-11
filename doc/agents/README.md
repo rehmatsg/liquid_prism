@@ -4,7 +4,10 @@ Building an app with Liquid Prism? Use the [consumer integration skill](../../sk
 The guides below cover Liquid Prism package maintenance.
 
 Verify public APIs against `lib/liquid_prism.dart`, `lib/primitives.dart` and
-[the 1.0 migration guide](../migration-1.0.md). Consumer widgets, styles and menus
+the [2.0](../migration-2.0.md) and [1.0](../migration-1.0.md) migration
+guides. A breaking rename or removal also gets a transform in
+`lib/fix_data.yaml` and a case in `test_fixes/` when `dart fix` can express
+it. Consumer widgets, styles and menus
 come from the main barrel; optics, lens styling and other low-level building
 blocks come from `primitives.dart`. Keep component visual, geometry, motion and
 haptic overrides in immutable `Prism*Style` classes with value equality.
