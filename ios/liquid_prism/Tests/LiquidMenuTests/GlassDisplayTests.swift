@@ -42,6 +42,22 @@ final class GlassDisplayTests: XCTestCase {
     XCTAssertFalse(layer.wantsExtendedDynamicRangeContent)
   }
 
+  func testDetachFromAWindowedViewRestoresTheRequest() throws {
+    guard #available(iOS 16.0, *) else { throw XCTSkip("EDR requires iOS 16") }
+    let (window, host) = try makeWindowHost()
+    defer { window.isHidden = true }
+    let view = MetalView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+    host.addSubview(view)
+    let layer = view.layer as! CAMetalLayer
+    layer.pixelFormat = .bgra10_xr
+    layer.colorspace = CGColorSpace(name: CGColorSpace.extendedSRGB)
+    let observer = GlassDisplayObserver()
+    observer.attach(to: view, enabled: true)
+    XCTAssertTrue(layer.wantsExtendedDynamicRangeContent)
+    observer.detach()
+    XCTAssertFalse(layer.wantsExtendedDynamicRangeContent)
+  }
+
   func testUnsupportedSurfaceIsNotReconfigured() throws {
     guard #available(iOS 16.0, *) else { throw XCTSkip("EDR requires iOS 16") }
     let view = MetalView()

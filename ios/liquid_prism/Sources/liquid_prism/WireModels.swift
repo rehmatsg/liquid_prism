@@ -3,6 +3,12 @@ import UIKit
 
 @MainActor let methodNotImplemented: NSObject = FlutterMethodNotImplemented
 
+extension FlutterError {
+  static func invalidArguments(_ message: String) -> FlutterError {
+    FlutterError(code: "INVALID_ARGS", message: message, details: nil)
+  }
+}
+
 extension UIColor {
   convenience init(argb: Int) {
     let a = CGFloat((argb >> 24) & 0xFF) / 255.0
@@ -16,10 +22,10 @@ extension UIColor {
 extension MenuIcon {
   init?(wire value: Any?) {
     guard let map = value as? [String: Any],
-          let kind = map["kind"] as? String else { return nil }
+          let kind = map.string("kind") else { return nil }
     switch kind {
     case "sfSymbol":
-      guard let name = map["name"] as? String else { return nil }
+      guard let name = map.string("name") else { return nil }
       let palette = (map["palette"] as? [NSNumber])?.map { UIColor(argb: $0.intValue) } ?? []
       self = .sfSymbol(
         SFSymbolIcon(
@@ -52,19 +58,19 @@ extension MenuOptions {
 
 extension MenuAction {
   init?(wire map: [String: Any]) {
-    guard let id = map["id"] as? String,
-          let title = map["title"] as? String else { return nil }
+    guard let id = map.string("id"),
+          let title = map.string("title") else { return nil }
     self.init(
       id: id,
       title: title,
-      subtitle: map["subtitle"] as? String,
+      subtitle: map.string("subtitle"),
       image: MenuIcon(wire: map["icon"]),
       state: map.enumValue("state", default: .off),
       isDestructive: map.bool("destructive", default: false),
       isDisabled: map.bool("disabled", default: false),
       isHidden: map.bool("hidden", default: false),
       keepsMenuPresented: map.bool("keepsMenuPresented", default: false),
-      discoverabilityTitle: map["discoverabilityTitle"] as? String
+      discoverabilityTitle: map.string("discoverabilityTitle")
     )
   }
 }
@@ -75,24 +81,20 @@ extension MenuElement {
     deferred makeDeferred: (String) -> MenuDeferred
   ) -> MenuElement? {
     guard let map = value as? [String: Any],
-          let type = map["type"] as? String else { return nil }
+          let type = map.string("type") else { return nil }
     switch type {
     case "action":
-      return MenuAction(wire: map).map { .action($0) }
+      return MenuAction(wire: map).map(MenuElement.action)
     case "submenu":
-      return (map["menu"] as? [String: Any])
-        .flatMap { MenuSpec(wire: $0, deferred: makeDeferred) }
-        .map { .submenu($0) }
+      return MenuSpec(wire: map["menu"], deferred: makeDeferred).map(MenuElement.submenu)
     case "section":
-      return (map["menu"] as? [String: Any])
-        .flatMap { MenuSpec(wire: $0, deferred: makeDeferred) }
-        .map { .section($0) }
+      return MenuSpec(wire: map["menu"], deferred: makeDeferred).map(MenuElement.section)
     case "divider":
       return .divider
     case "deferred":
-      return (map["id"] as? String).map {
+      return map.string("id").map {
         var deferred = makeDeferred($0)
-        deferred.subtitle = map["subtitle"] as? String
+        deferred.subtitle = map.string("subtitle")
         return .deferred(deferred)
       }
     default:
@@ -105,10 +107,10 @@ extension MenuSpec {
   init?(wire value: Any?, deferred makeDeferred: (String) -> MenuDeferred) {
     guard let map = value as? [String: Any] else { return nil }
     self.init(
-      title: map["title"] as? String ?? "",
-      subtitle: map["subtitle"] as? String,
+      title: map.string("title") ?? "",
+      subtitle: map.string("subtitle"),
       image: MenuIcon(wire: map["image"]),
-      identifier: map["identifier"] as? String,
+      identifier: map.string("identifier"),
       options: MenuOptions(wire: (map["options"] as? [String: Any]) ?? [:]),
       preferredElementSize: map.enumValue("elementSize", default: .automatic),
       children: ((map["items"] as? [Any]) ?? []).compactMap {

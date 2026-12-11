@@ -18,7 +18,7 @@ public enum MenuAnchor: Equatable, Sendable {
 }
 
 /// One element in a menu's child list.
-public enum MenuElement {
+public enum MenuElement: Equatable {
   case action(MenuAction)
 
   case submenu(MenuSpec)
@@ -40,8 +40,6 @@ public enum MenuElement {
     }
   }
 }
-
-extension MenuElement: Equatable {}
 
 /// A display-time content provider for a `.deferred` element.
 public struct MenuDeferred {
@@ -134,17 +132,7 @@ public struct MenuSpec {
   }
 }
 
-extension MenuSpec: Equatable {
-  public static func == (lhs: MenuSpec, rhs: MenuSpec) -> Bool {
-    lhs.title == rhs.title
-      && lhs.subtitle == rhs.subtitle
-      && lhs.identifier == rhs.identifier
-      && lhs.options == rhs.options
-      && lhs.preferredElementSize == rhs.preferredElementSize
-      && lhs.image == rhs.image
-      && lhs.children == rhs.children
-  }
-}
+extension MenuSpec: Equatable {}
 
 /// `UIMenu.Options` as plain flags.
 public struct MenuOptions: Equatable, Sendable {

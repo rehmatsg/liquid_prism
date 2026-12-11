@@ -41,6 +41,11 @@ public final class MenuOverlayHost {
     return true
   }
 
+  func installedHostView() -> UIView? {
+    ensureInstalled()
+    return hostView
+  }
+
   private func install(in root: UIViewController) {
     let host = MenuHostView()
     host.onResize = { [weak self] in self?.onResize?() }
