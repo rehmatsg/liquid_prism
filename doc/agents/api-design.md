@@ -7,7 +7,7 @@
 
 ## Widget vs. style split
 
-- Widget constructors accept semantic and behavioral parameters (`value`, `onChanged`, `label`, `icon`, `variant`, `size`, `enabled`, `isLoading`, `autoLoading`, `destructive`, `selected`, `focusNode`, `style`, etc.).
+- Widget constructors accept semantic and behavioral parameters (`value`, `onChanged`, `label`, `icon`, `variant`, `size`, `enabled`, `isLoading`, `autoLoading`, `role`, `selected`, `focusNode`, `style`, etc.).
 - Visual, geometry, optical, motion, padding, and haptic overrides live in immutable `Prism*Style` classes and inherit from `PrismThemeData`.
 - Resolution order: local widget `style` > `PrismThemeData` > native fallback.
 - Nullable style fields mean inherit; respect explicit `false`, `0`, zero insets, transparent colors, and `PrismGlass.identity`.

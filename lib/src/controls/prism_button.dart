@@ -27,7 +27,7 @@ class PrismButton extends StatefulWidget {
   const new({
     super.key,
     required this.onPressed,
-    required this.label,
+    this.label,
     this.child,
     Widget? icon,
     this.trailingIcon,
@@ -35,9 +35,7 @@ class PrismButton extends StatefulWidget {
     this.onLongPress,
     this.isLoading = false,
     this.autoLoading = false,
-    @Deprecated('Use role: PrismButtonRole.destructive.')
-    bool destructive = false,
-    PrismButtonRole? role,
+    this.role,
     this.selected = false,
     this.semanticLabel,
     this.variant,
@@ -52,6 +50,10 @@ class PrismButton extends StatefulWidget {
          'Child and icon are mutually exclusive.',
        ),
        assert(
+         label != null || (child != null && semanticLabel != null),
+         'A button needs a label, or a child and a semanticLabel.',
+       ),
+       assert(
          child == null || trailingIcon == null,
          'Child and trailingIcon are mutually exclusive.',
        ),
@@ -60,26 +62,23 @@ class PrismButton extends StatefulWidget {
            (child == null && role == PrismButtonRole.close
                ? const PrismCloseGlyph()
                : null),
-       role = role ?? (destructive ? PrismButtonRole.destructive : null),
        _iconOnly = false,
        _toggle = false,
        onChanged = null,
        menu = null,
-       onMenuSelected = null;
+       onSelected = null;
 
   /// Creates an icon-only action; the close role supplies its icon.
   const new icon({
     super.key,
     required this.onPressed,
-    required this.label,
+    required String this.label,
     Widget? icon,
     this.enabled = true,
     this.onLongPress,
     this.isLoading = false,
     this.autoLoading = false,
-    @Deprecated('Use role: PrismButtonRole.destructive.')
-    bool destructive = false,
-    PrismButtonRole? role,
+    this.role,
     this.selected = false,
     this.semanticLabel,
     this.variant,
@@ -94,14 +93,13 @@ class PrismButton extends StatefulWidget {
          'Icon is required unless the role is close.',
        ),
        icon = icon ?? const PrismCloseGlyph(),
-       role = role ?? (destructive ? PrismButtonRole.destructive : null),
        child = null,
        trailingIcon = null,
        _iconOnly = true,
        _toggle = false,
        onChanged = null,
        menu = null,
-       onMenuSelected = null;
+       onSelected = null;
 
   /// Creates a button that opens a native menu, or runs [primaryAction] on tap.
   ///
@@ -109,17 +107,15 @@ class PrismButton extends StatefulWidget {
   const new menu({
     super.key,
     required PrismMenu this.menu,
-    required this.label,
+    this.label,
     this.child,
     Widget? icon,
     this.trailingIcon,
-    ValueChanged<Object?>? onSelected,
+    this.onSelected,
     VoidCallback? primaryAction,
     this.enabled = true,
     this.isLoading = false,
-    @Deprecated('Use role: PrismButtonRole.destructive.')
-    bool destructive = false,
-    PrismButtonRole? role,
+    this.role,
     this.selected = false,
     this.semanticLabel,
     this.variant,
@@ -134,6 +130,10 @@ class PrismButton extends StatefulWidget {
          'Child and icon are mutually exclusive.',
        ),
        assert(
+         label != null || (child != null && semanticLabel != null),
+         'A button needs a label, or a child and a semanticLabel.',
+       ),
+       assert(
          child == null || trailingIcon == null,
          'Child and trailingIcon are mutually exclusive.',
        ),
@@ -142,21 +142,19 @@ class PrismButton extends StatefulWidget {
            (child == null && role == PrismButtonRole.close
                ? const PrismCloseGlyph()
                : null),
-       role = role ?? (destructive ? PrismButtonRole.destructive : null),
        _iconOnly = false,
        _toggle = false,
        onChanged = null,
        onPressed = primaryAction,
        onLongPress = null,
-       autoLoading = false,
-       onMenuSelected = onSelected;
+       autoLoading = false;
 
   /// Creates an on/off button: regular glass when off, prominent when on.
   const new toggle({
     super.key,
     required this.selected,
     required this.onChanged,
-    required this.label,
+    this.label,
     this.child,
     this.icon,
     this.trailingIcon,
@@ -176,6 +174,10 @@ class PrismButton extends StatefulWidget {
          'Child and icon are mutually exclusive.',
        ),
        assert(
+         label != null || (child != null && semanticLabel != null),
+         'A button needs a label, or a child and a semanticLabel.',
+       ),
+       assert(
          child == null || trailingIcon == null,
          'Child and trailingIcon are mutually exclusive.',
        ),
@@ -187,7 +189,7 @@ class PrismButton extends StatefulWidget {
        onPressed = null,
        autoLoading = false,
        menu = null,
-       onMenuSelected = null;
+       onSelected = null;
 
   /// Tap action, or a menu button's primary action; null disables an action.
   final FutureOr<void> Function()? onPressed;
@@ -195,8 +197,9 @@ class PrismButton extends StatefulWidget {
   /// Long-press action, ignored while disabled or loading.
   final VoidCallback? onLongPress;
 
-  /// Visible label and default accessible name.
-  final String label;
+  /// Visible label and default accessible name; a [child] with a
+  /// [semanticLabel] can stand in for it.
+  final String? label;
 
   /// Custom content replacing the generated label and icons.
   final Widget? child;
@@ -219,11 +222,7 @@ class PrismButton extends StatefulWidget {
   /// What this action does; sets its default look and glyph.
   final PrismButtonRole? role;
 
-  /// Whether to use the destructive native foreground or prominent tint.
-  @Deprecated('Use role: PrismButtonRole.destructive.')
-  bool get destructive => role == PrismButtonRole.destructive;
-
-  /// Accessible name overriding the visible label.
+  /// Accessible name overriding [label]; required for a [child] without one.
   final String? semanticLabel;
 
   /// Material treatment overriding the resolved style.
@@ -257,7 +256,7 @@ class PrismButton extends StatefulWidget {
   final PrismMenu? menu;
 
   /// Callback with the native menu result after dismissal.
-  final ValueChanged<Object?>? onMenuSelected;
+  final ValueChanged<Object?>? onSelected;
   final bool _iconOnly;
   final bool _toggle;
 
@@ -502,7 +501,7 @@ class _PrismButtonState extends State<PrismButton> {
       VoidCallback? onLongPress, [
       double? fillWidth,
     ]) => PrismPressable.glass(
-      label: widget.semanticLabel ?? widget.label,
+      label: widget.semanticLabel ?? widget.label ?? '',
       semanticValue: loading
           ? PrismLocalizations.of(context).loadingButtonValue
           : null,
@@ -552,7 +551,7 @@ class _PrismButtonState extends State<PrismButton> {
           : enabled && !loading
           ? .longPress
           : null,
-      onSelected: widget.onMenuSelected,
+      onSelected: widget.onSelected,
       builder: (_, show) => primary
           ? sized(action(_activate), longPress(show))
           : sized(action(show), null),
@@ -578,7 +577,7 @@ class _PrismButtonState extends State<PrismButton> {
     final icon = widget.icon;
     if (widget._iconOnly) return icon!;
     final text = Text(
-      widget.label,
+      widget.label ?? '',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );

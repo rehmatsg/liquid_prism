@@ -121,13 +121,8 @@ class PrismTitle extends StatefulWidget {
   /// Pointer cursor while [onPressed] is set; null defers to the region behind.
   final MouseCursor? mouseCursor;
 
-  /// Resolves the inherited title capsule style with local overrides.
-  PrismTitleStyle resolve(BuildContext context) =>
-      (PrismTheme.of(context).navigationBar?.titleCapsule ??
-              const PrismTitleStyle())
-          .merge(style);
-
   /// Measures title height including the capsule, subtitle, and avatar.
+  @internal
   static double extentOf(
     PrismTitle title,
     PrismTitleStyle style,
@@ -159,6 +154,7 @@ class PrismTitle extends StatefulWidget {
       style,
       lineHeight,
       controlHeight,
+      TextDirection.ltr,
       compact: title.avatar == null,
     );
     return title.leading == null ? metrics.plainHeight : metrics.inlineHeight;
@@ -292,7 +288,11 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
   );
 
   Widget _build(BuildContext context) {
-    final resolved = widget.resolve(context);
+    final resolved =
+        (PrismTheme.of(context).navigationBar?.titleCapsule ??
+                const PrismTitleStyle())
+            .merge(widget.style);
+    final direction = Directionality.of(context);
     final layout = PrismTitleLayout.maybeOf(context);
     final controlHeight = layout?.controlHeight ?? 44;
     final scaler = MediaQuery.textScalerOf(context);
@@ -313,12 +313,14 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
         resolved,
         textHeight,
         controlHeight,
+        direction,
         compact: false,
       ).plainHeight;
       final compact = _titleMetrics(
         resolved,
         textHeight,
         controlHeight,
+        direction,
         compact: true,
       );
       return natural +
@@ -331,12 +333,14 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
       resolved,
       textHeight,
       controlHeight,
+      direction,
       compact: false,
     );
     final compact = _titleMetrics(
       resolved,
       textHeight,
       controlHeight,
+      direction,
       compact: true,
     );
     final padding = EdgeInsets.lerp(compact.padding, natural.padding, above)!;
@@ -348,7 +352,10 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
         : PrismShape.rect(cornerRadius: capsuleHeight(line) / 2);
     final inset = EdgeInsetsGeometry.lerp(
       padding,
-      EdgeInsetsDirectional.only(start: around.start, end: padding.right),
+      EdgeInsetsDirectional.only(
+        start: around.start,
+        end: direction == TextDirection.rtl ? padding.left : padding.right,
+      ),
       inline,
     )!;
     final subtitleAlignment = widget.leading == null
@@ -559,10 +566,11 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
 _titleMetrics(
   PrismTitleStyle style,
   double textHeight,
-  double controlHeight, {
+  double controlHeight,
+  TextDirection direction, {
   required bool compact,
 }) {
-  var padding = style.resolvedPadding;
+  var padding = style.resolvedPadding.resolve(direction);
   var around = style.resolvedLeadingPadding;
   if (compact) {
     if (style.padding == null) {

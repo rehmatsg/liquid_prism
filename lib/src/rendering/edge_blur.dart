@@ -186,9 +186,6 @@ class PrismEdgeBlur extends StatefulWidget {
   /// Content painted beneath the edge effects.
   final Widget? child;
 
-  /// Loads the edge blur program before the first strip is painted.
-  static Future<void> preload() => Prism.initialize();
-
   @override
   State<PrismEdgeBlur> createState() => _PrismEdgeBlurState();
 

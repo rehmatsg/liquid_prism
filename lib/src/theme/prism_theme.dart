@@ -248,81 +248,94 @@ class PrismThemeData with Diagnosticable {
   );
 
   /// Merges non-null fields from [other] over this theme data.
-  PrismThemeData merge(PrismThemeData other) => PrismThemeData(
-    haptics: other.haptics ?? haptics,
-    brightness: other.brightness ?? brightness,
-    materialBrightness: other.materialBrightness ?? materialBrightness,
-    tint: other.tint ?? tint,
-    foregroundColor: other.foregroundColor ?? foregroundColor,
-    textStyle: textStyle?.merge(other.textStyle) ?? other.textStyle,
-    glass: other.glass ?? glass,
-    optics: other.optics ?? optics,
-    blur: other.blur ?? blur,
-    refraction: other.refraction ?? refraction,
-    glassTint: other.glassTint ?? glassTint,
-    reduceTransparency: other.reduceTransparency ?? reduceTransparency,
-    renderMode: other.renderMode ?? renderMode,
-    shadow: other.shadow ?? shadow,
-    shape: other.shape ?? shape,
-    motion: other.motion ?? motion,
-    navigationBar: navigationBar == null && other.navigationBar == null
-        ? null
-        : (navigationBar ?? const PrismNavigationBarStyle()).merge(
-            other.navigationBar,
-          ),
-    scaffold: scaffold == null && other.scaffold == null
-        ? null
-        : (scaffold ?? const PrismScaffoldStyle()).merge(other.scaffold),
-    tabBar: tabBar == null && other.tabBar == null
-        ? null
-        : (tabBar ?? const PrismTabBarStyle()).merge(other.tabBar),
-    lens: lens == null && other.lens == null
-        ? null
-        : (lens ?? const PrismLensStyle()).merge(other.lens),
-    button: button == null && other.button == null
-        ? null
-        : (button ?? const PrismButtonStyle()).merge(other.button),
-    switchStyle: switchStyle == null && other.switchStyle == null
-        ? null
-        : (switchStyle ?? const PrismSwitchStyle()).merge(other.switchStyle),
-    slider: slider == null && other.slider == null
-        ? null
-        : (slider ?? const PrismSliderStyle()).merge(other.slider),
-    segmentedControl: segmentedControl == null && other.segmentedControl == null
-        ? null
-        : (segmentedControl ?? const PrismSegmentedStyle()).merge(
-            other.segmentedControl,
-          ),
-    toolbar: toolbar == null && other.toolbar == null
-        ? null
-        : (toolbar ?? const PrismToolbarStyle()).merge(other.toolbar),
-    search: search == null && other.search == null
-        ? null
-        : (search ?? const PrismSearchStyle()).merge(other.search),
-    textField: textField == null && other.textField == null
-        ? null
-        : (textField ?? const PrismTextFieldStyle()).merge(other.textField),
-    form: form == null && other.form == null
-        ? null
-        : (form ?? const PrismFormStyle()).merge(other.form),
-    tooltip: tooltip == null && other.tooltip == null
-        ? null
-        : (tooltip ?? const PrismTooltipStyle()).merge(other.tooltip),
-    colorWell: colorWell == null && other.colorWell == null
-        ? null
-        : (colorWell ?? const PrismColorWellStyle()).merge(other.colorWell),
-    controlMotion: controlMotion == null && other.controlMotion == null
-        ? null
-        : (controlMotion ?? const PrismControlMotion()).merge(
-            other.controlMotion,
-          ),
-    transition: transition == null && other.transition == null
-        ? null
-        : (transition ?? const PrismTransitionStyle()).merge(other.transition),
-    scrollEdge: scrollEdge == null && other.scrollEdge == null
-        ? null
-        : (scrollEdge ?? const PrismScrollEdgeStyle()).merge(other.scrollEdge),
-  );
+  PrismThemeData merge(PrismThemeData? other) => other == null
+      ? this
+      : PrismThemeData(
+          haptics: other.haptics ?? haptics,
+          brightness: other.brightness ?? brightness,
+          materialBrightness: other.materialBrightness ?? materialBrightness,
+          tint: other.tint ?? tint,
+          foregroundColor: other.foregroundColor ?? foregroundColor,
+          textStyle: textStyle?.merge(other.textStyle) ?? other.textStyle,
+          glass: other.glass ?? glass,
+          optics: other.optics ?? optics,
+          blur: other.blur ?? blur,
+          refraction: other.refraction ?? refraction,
+          glassTint: other.glassTint ?? glassTint,
+          reduceTransparency: other.reduceTransparency ?? reduceTransparency,
+          renderMode: other.renderMode ?? renderMode,
+          shadow: other.shadow ?? shadow,
+          shape: other.shape ?? shape,
+          motion: other.motion ?? motion,
+          navigationBar: navigationBar == null && other.navigationBar == null
+              ? null
+              : (navigationBar ?? const PrismNavigationBarStyle()).merge(
+                  other.navigationBar,
+                ),
+          scaffold: scaffold == null && other.scaffold == null
+              ? null
+              : (scaffold ?? const PrismScaffoldStyle()).merge(other.scaffold),
+          tabBar: tabBar == null && other.tabBar == null
+              ? null
+              : (tabBar ?? const PrismTabBarStyle()).merge(other.tabBar),
+          lens: lens == null && other.lens == null
+              ? null
+              : (lens ?? const PrismLensStyle()).merge(other.lens),
+          button: button == null && other.button == null
+              ? null
+              : (button ?? const PrismButtonStyle()).merge(other.button),
+          switchStyle: switchStyle == null && other.switchStyle == null
+              ? null
+              : (switchStyle ?? const PrismSwitchStyle()).merge(
+                  other.switchStyle,
+                ),
+          slider: slider == null && other.slider == null
+              ? null
+              : (slider ?? const PrismSliderStyle()).merge(other.slider),
+          segmentedControl:
+              segmentedControl == null && other.segmentedControl == null
+              ? null
+              : (segmentedControl ?? const PrismSegmentedStyle()).merge(
+                  other.segmentedControl,
+                ),
+          toolbar: toolbar == null && other.toolbar == null
+              ? null
+              : (toolbar ?? const PrismToolbarStyle()).merge(other.toolbar),
+          search: search == null && other.search == null
+              ? null
+              : (search ?? const PrismSearchStyle()).merge(other.search),
+          textField: textField == null && other.textField == null
+              ? null
+              : (textField ?? const PrismTextFieldStyle()).merge(
+                  other.textField,
+                ),
+          form: form == null && other.form == null
+              ? null
+              : (form ?? const PrismFormStyle()).merge(other.form),
+          tooltip: tooltip == null && other.tooltip == null
+              ? null
+              : (tooltip ?? const PrismTooltipStyle()).merge(other.tooltip),
+          colorWell: colorWell == null && other.colorWell == null
+              ? null
+              : (colorWell ?? const PrismColorWellStyle()).merge(
+                  other.colorWell,
+                ),
+          controlMotion: controlMotion == null && other.controlMotion == null
+              ? null
+              : (controlMotion ?? const PrismControlMotion()).merge(
+                  other.controlMotion,
+                ),
+          transition: transition == null && other.transition == null
+              ? null
+              : (transition ?? const PrismTransitionStyle()).merge(
+                  other.transition,
+                ),
+          scrollEdge: scrollEdge == null && other.scrollEdge == null
+              ? null
+              : (scrollEdge ?? const PrismScrollEdgeStyle()).merge(
+                  other.scrollEdge,
+                ),
+        );
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
