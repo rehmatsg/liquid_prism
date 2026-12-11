@@ -4,12 +4,18 @@
 
 - Flutter 3.50+ and Dart 3.14+. Check the package's `pubspec.yaml`
   `environment` for the installed version's floor.
-- Glass renders with Impeller shader filters on iOS and Android.
-  `Prism.isShaderSupported` is false on renderers without them, and glass
-  falls back to a frosted blur there. Web and desktop are outside the
-  package's contract.
-- Native popup menus need iOS 17.4+; elsewhere a Material menu stands in. The
-  colour well's picker is iOS only.
+- Glass renders with Impeller shader filters wherever Impeller runs: iOS,
+  Android (Impeller is the default from API 29) and desktop.
+  `Prism.isShaderSupported` is false on other renderers (web, Android with
+  Impeller off), and glass falls back to a frosted blur there. Only iOS and
+  Android are built in CI and supported; web and desktop run but are not
+  tested.
+- Native popup menus need iOS 17.4+; elsewhere a Material popup menu stands in. The
+  colour well's picker, the device Liquid Glass setting, Reduce Transparency
+  tracking and system chrome reports are iOS only.
+- The iOS plugin reads two private UIKit values at run time. For what they
+  are and what happens without them, read `doc/platform_integration.md` in
+  the installed package.
 
 ## Imports
 
@@ -91,6 +97,7 @@ Each value resolves as: the widget's own `style` field, then the nearest
 | Colour well | `PrismColorWellStyle` | `colorWell` |
 | Scaffold docks, background, status bar | `PrismScaffoldStyle` | `scaffold` |
 | Navigation bar titles and minimization | `navigationBarStyle:` `PrismNavigationBarStyle` | `navigationBar` |
+| `PrismTitle` capsule | `PrismTitleStyle` | `navigationBar.titleCapsule` |
 | Scroll edges | `scrollEdgeStyle:` `PrismScrollEdgeStyle` | `scrollEdge` |
 | `PrismVisibility` transitions | `PrismTransitionStyle` | `transition` |
 | Lifted lenses (thumbs, pills) | the style's `lens` | `lens` |

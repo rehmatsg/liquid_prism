@@ -153,13 +153,15 @@ it last painted with until it repaints.
 
 ## Defaults and precedence
 
-`PrismThemeData` accepts `brightness`, `glass`, `tint`, `foregroundColor`,
-`optics`, `blur`, `refraction`, `glassTint`, `reduceTransparency`,
-`renderMode`, `shape`,
-`motion`, and component
-styles: `button`, `switchStyle`,
-`slider`, `segmentedControl`, `tabBar`, `toolbar`, `search`, shared `lens` and
-`controlMotion`.
+`PrismThemeData` accepts shared defaults (`brightness`, `materialBrightness`,
+`tint`, `foregroundColor`, `textStyle`, `glass`, `optics`, `blur`,
+`refraction`, `glassTint`, `reduceTransparency`, `renderMode`, `shadow`,
+`shape`, `motion` and `haptics`) and component styles (`button`,
+`switchStyle`, `slider`, `segmentedControl`, `tabBar`, `toolbar`, `search`,
+`textField`, `form`, `tooltip`, `colorWell`, `navigationBar`, `scaffold`,
+`scrollEdge`, `transition`, the shared `lens` and `controlMotion`). The
+[component guide](components.md#appearance-at-three-levels) maps each
+component style to its class and the widgets it styles.
 
 1. Local `style` fields merge over the component theme; omitted fields inherit.
 2. Nested themes merge non-null fields, including nested styles and lenses.
@@ -218,17 +220,10 @@ PrismSlider(
 The [style reference](style_reference.md) lists every field with its default.
 Use [the runnable example](../example/lib/api_main.dart) for complete state/layout.
 
-| Component | Local configuration | Theme field |
-| --- | --- | --- |
-| Button | `style: PrismButtonStyle(...)` | `button` |
-| Switch | `style: PrismSwitchStyle(...)` | `switchStyle` |
-| Slider | `style: PrismSliderStyle(...)` | `slider` |
-| Segmented control | `style: PrismSegmentedStyle(...)` | `segmentedControl` |
-| Tab bar | `style: PrismTabBarStyle(...)` | `tabBar` |
-| Toolbar | `style: PrismToolbarStyle(...)` | `toolbar` |
-| Search | `style: PrismSearchStyle(...)` | `search` |
-| All lifted lenses | component style's `lens` | `lens` |
-| Small-control motion | component style's `motion: PrismControlMotion(...)` | `controlMotion` |
+Every component style pairs a theme field with a local override; the
+[component guide's table](components.md#appearance-at-three-levels) lists all
+of them, from `button` (`PrismButtonStyle`) to `scrollEdge`
+(`PrismScrollEdgeStyle`) and `transition` (`PrismTransitionStyle`).
 
 Search typography belongs in `PrismSearchStyle.textStyle`. Style objects configure geometry, colors, contours,
 material and optics. Geometry is in logical pixels; `scale` multiplies the
@@ -388,7 +383,7 @@ darker resting calibration the committed tab uses at rest; in dark it keeps the
 lighter resting calibration (native measured 48, 192, 248). It is also
 magnified 1.16× about each item, native's held selected item source transform;
 both follow the lift. See
-[native tab bar spec](../research/specs/native_tab_bar_spec.md) for exact extracted values,
+[native tab bar spec](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_tab_bar_spec.md) for exact extracted values,
 fixture geometry, optical passes and remaining differences.
 
 The housing lens captures the backdrop and bar before the foreground is painted.
@@ -483,7 +478,7 @@ in the same order; explicit width/trackHeight/thumbHeight override fitting.
 `resizeToAvoidBottomInset` is a scaffold input, default true, consuming only the
 body's bottom viewInset when keyboard height is folded into padding.
 
-[Feature evidence and contracts](../research/specs/package_features_spec.md) lists the measured
+[Feature evidence and contracts](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/package_features_spec.md) lists the measured
 values and what remains fitted.
 
 ## Composition and placement

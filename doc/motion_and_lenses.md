@@ -54,10 +54,10 @@ segment and tab lenses (displacement 9 over a 36-point field, native for all
 three) is a separate pass, read at the depth the rim has already refracted the
 sample to; changing the rim does not change its amount, and explicit `optics`
 still drive both. See
-[held lens displacement](../research/specs/native_controls_spec.md#held-lens-displacement).
+[held lens displacement](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_controls_spec.md#held-lens-displacement).
 
 The slider resolves these from the held small-lens capture in
-`research/specs/native_controls_spec.json`. Measured: inner refraction height 6.66 and
+[`native_controls_spec.json`](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_controls_spec.json). Measured: inner refraction height 6.66 and
 amount 11.1, face color matrix black .1, the layer contact shadow (.14, radius 5,
 offset 1) still present at the held frame, and the ring shadow geometry (width 4,
 radius 3, offset 8). Mapping Apple's refraction height/amount onto this
@@ -117,7 +117,7 @@ Default switch travel is .3 s with critical damping; sliders/segments travel at
 .4 s with their own damping. Switch/slider lenses lift at .27 s / .625 damping and lower
 at .5 s / .7; segmented lenses use .25 s with critical damping on both edges. Switches/segments have a 220 ms minimum lift; sliders do not delay
 release by default. Native spec inputs and fitted flex coupling are distinguished
-in [control measurements](../research/specs/native_controls_spec.md).
+in [control measurements](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_controls_spec.md).
 
 ## Buttons, toolbar and tab travel
 
