@@ -23,6 +23,16 @@ class PrismToolbarFlightGlyph extends StatelessWidget {
 }
 
 @internal
+class PrismToolbarFlightSymbol extends StatelessWidget {
+  const new({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+@internal
 enum PrismToolbarFlightSlot { rail, leading, trailing, bottom }
 
 /// Grants a route's toolbar flight to one owner, as Hero tags are per route.
@@ -151,6 +161,22 @@ _Toolbar _captureToolbar(BuildContext context) {
               ),
             ));
             return;
+          case PrismToolbarFlightSymbol(child: final glyph)
+              when glyph is! Icon &&
+                  (glyph is! Text || glyph.data == null) &&
+                  !_marksDeeper(element):
+            glyphs.add((
+              key: identity,
+              rect: rect,
+              symbol: glyph.key == null
+                  ? (glyph.runtimeType, item: identity)
+                  : (glyph.runtimeType, glyph.key),
+              child: SizedBox.fromSize(
+                size: rect.size,
+                child: InheritedTheme.captureAll(element, glyph),
+              ),
+            ));
+            return;
           default:
             break;
         }
@@ -163,6 +189,18 @@ _Toolbar _captureToolbar(BuildContext context) {
     ..visitChildren((child) => visit(child, null, null));
   final bounds = frame(element) ?? Rect.zero;
   return (origin: bounds.topLeft, size: bounds.size, capsules: capsules);
+}
+
+bool _marksDeeper(Element element) {
+  var found = false;
+  void search(Element child) {
+    if (found) return;
+    found = child.widget is PrismToolbarFlightSymbol;
+    if (!found) child.visitChildren(search);
+  }
+
+  element.visitChildren(search);
+  return found;
 }
 
 List<_Pair<T>> _pair<T>(

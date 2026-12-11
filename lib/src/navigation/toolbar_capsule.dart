@@ -141,7 +141,7 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
   }
 
   static Key _keyFor(PrismToolbarItem item, Set<Key> used) {
-    var key = item.key ?? ValueKey<String>(item.label);
+    var key = item.identity;
     for (var n = 2; used.contains(key); n++) {
       key = ValueKey<String>('${item.label}#$n');
     }
@@ -798,7 +798,10 @@ class _ToolbarGlyph extends StatelessWidget {
           );
         },
       ),
-      child: KeyedSubtree(key: ValueKey<Object>(signature), child: child),
+      child: PrismToolbarFlightSymbol(
+        key: ValueKey<Object>(signature),
+        child: child,
+      ),
     );
   }
 }
