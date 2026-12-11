@@ -83,6 +83,7 @@ jobs:
         working-directory: test_fixes
       - run: python3 -m unittest discover -s test/tooling -p 'test_*.py'
       - run: python3 tool/release.py check > /dev/null
+      - run: python3 tool/check_doc_links.py
 
   package:
     name: Docs · Package
@@ -172,18 +173,26 @@ jobs:
         working-directory: example
 
   checks:
-    needs: [static, package, tests, example]
+    needs: [changes, static, package, tests, example, ios, android]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Require every quality job to pass
+      - name: Require every quality job to pass and the native jobs to pass or be filtered out
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          REQUIRED: >-
+            ${{ needs.changes.result }} ${{ needs.static.result }}
+            ${{ needs.package.result }} ${{ needs.tests.result }}
+            ${{ needs.example.result }}
+          NATIVE: ${{ needs.ios.result }} ${{ needs.android.result }}
         run: |
-          echo "$RESULTS"
-          for result in $RESULTS; do
+          echo "required: $REQUIRED"
+          echo "native: $NATIVE"
+          for result in $REQUIRED; do
             test "$result" = success
+          done
+          for result in $NATIVE; do
+            test "$result" = success || test "$result" = skipped
           done
 
   ios:

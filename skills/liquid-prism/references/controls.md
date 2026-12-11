@@ -205,7 +205,7 @@ PrismSearchField(
 - Autocomplete: wrap the capsule through `fieldBuilder` (for an
   `OverlayPortal` and `CompositedTransformTarget`), share `groupId` with the
   dropdown's `TapRegion`, and react to `onFocusChange`. `suffixBuilder`
-  receives the clear button to keep or replace. `example/lib/api_main.dart`
+  receives the clear button to keep or replace. `example/lib/main.dart`
   in the package root has a working dropdown.
 
 Here `query` is a `PrismSearchController<Tag>` the State owns and disposes,

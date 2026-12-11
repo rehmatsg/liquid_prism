@@ -1,4 +1,4 @@
-![Liquid Prism glass wordmark](assets/liquid-prism-4k.png)
+![Liquid Prism glass wordmark](https://raw.githubusercontent.com/rehmatsg/liquid_prism/main/assets/liquid-prism-4k.png)
 
 # Liquid Prism
 
