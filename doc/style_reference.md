@@ -23,7 +23,6 @@ for component styles; `PrismLensStyle` and `PrismOptics` require
 | `shadowOpacity` / `shadowBlur` / `shadowOffset` | Lifted ambient shadow: .1 / 5 / (0, 6) |
 | `ringOpacity` / `ringBlur` / `ringWidth` / `ringOffset` | Lifted shadow ring: .055 / 4 / 2 / (0, 4); slider .2 / 3 / 4 / (0, 8) |
 | `dispersion` | Full-lift colour split as `PrismOptics.dispersion`, 1, 0–3; explicit 0 off |
-| `chromaticAberration` / `chromaticBand` | Deprecated; no effect |
 | `rimWidth` / `rimRefraction` | Rim band and its displacement for a 37.2-point lens; defaults are each lens's native rim at its own height: slider 6.66 / 11.1, switch 6.9 / 11.5, segment 7.04 / 8.8, tab pill 7 / 10.5 |
 | `rimLight` | Rim key/fill highlight strength at full lift: slider 1, others .6 |
 | `faceBlack` | Lens face black point, 0–1: slider .1, others 0 |

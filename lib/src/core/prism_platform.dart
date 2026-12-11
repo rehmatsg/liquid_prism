@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/foundation.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 
@@ -87,9 +85,6 @@ abstract final class PrismPlatform {
 
   /// Whether system bars can move to a vertical rail, from iOS 27.1.
   static bool get supportsVerticalBars => isIOSAtLeast(27, 1);
-
-  /// Whether the renderer can run Liquid Prism's glass shaders.
-  static bool get supportsShaders => ui.ImageFilter.isShaderFilterSupported;
 
   /// Live system chrome snapshot with size classes and reserved regions.
   static ValueListenable<PrismSystemChromeData?> get systemChrome =>

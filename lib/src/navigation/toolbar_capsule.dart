@@ -601,7 +601,7 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
           : enabled
           ? .longPress
           : null,
-      onSelected: item.onMenuSelected,
+      onSelected: item.onSelected,
       builder: (context, show) => !enabled
           ? pressable(null, null)
           : primary == null

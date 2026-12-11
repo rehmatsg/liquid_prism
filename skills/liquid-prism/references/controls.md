@@ -42,9 +42,11 @@ PrismButton(
 )
 ```
 
-- `label` is required everywhere: it is the generated text and the accessible
-  name. `child` replaces the generated content; `icon` and `trailingIcon`
-  sit beside the label. `semanticLabel` overrides only the spoken name.
+- `label` is the generated text and the accessible name. `child` replaces the
+  generated content; a button with a `child` and no `label` needs a
+  `semanticLabel`, which otherwise overrides only the spoken name. `icon` and
+  `trailingIcon` sit beside the label. `PrismButton.icon` always takes a
+  `label` as its name.
 - `variant`: `regular` glass (default), `prominent` tinted glass for the main
   action, and the non-glass `bordered`, `borderless` and `plain` for buttons
   inside content such as cards, forms and list rows. Do not wrap Cupertino or
@@ -53,7 +55,7 @@ PrismButton(
   (and gets its own tinted capsule in a toolbar), `destructive` uses the
   system red, `close` supplies the system close glyph when no icon is given,
   `cancel` keeps the regular look. Roles change the look only; assistive
-  technologies hear the label. The old `destructive: true` flag is deprecated.
+  technologies hear the label.
 - `size`: `PrismControlSize.mini` to `extraLarge`; `small` (28 points) suits
   text actions in a bar's `trailing` slot. `PrismButtonStyle(sizing:
   PrismButtonSizing.fill)` fills a bounded width.

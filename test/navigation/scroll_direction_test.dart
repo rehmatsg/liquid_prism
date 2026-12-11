@@ -110,8 +110,10 @@ void main() {
         await tester.pumpWidget(
           CupertinoApp(
             home: PrismScrollEdge.fade(
-              color: const Color(0xFF000000),
-              sigma: 0,
+              style: const PrismScrollEdgeStyle(
+                fadeColor: Color(0xFF000000),
+                sigma: 0,
+              ),
               child: ListView.builder(
                 controller: controller,
                 reverse: reverse,
@@ -435,7 +437,7 @@ void main() {
           textDirection: TextDirection.rtl,
           child: PrismScrollEdge.fade(
             axis: Axis.horizontal,
-            sigma: 0,
+            style: const PrismScrollEdgeStyle(sigma: 0),
             child: ListView.builder(
               controller: controller,
               scrollDirection: Axis.horizontal,
