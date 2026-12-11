@@ -14,6 +14,10 @@ enum PrismScrollEdgeVariant {
 }
 
 /// Appearance and timing overrides for `PrismScrollEdge`.
+///
+/// [extent], [endExtent] and [plateau] shape only `PrismScrollEdge.fade`;
+/// [variant], [falloff], [extension], [floor], [haze], [hazeOpacity],
+/// [hairline] and [revealExtent] shape only the effect under a bar.
 @immutable
 class PrismScrollEdgeStyle with Diagnosticable {
   /// Creates a partial scroll edge style override.
@@ -30,6 +34,9 @@ class PrismScrollEdgeStyle with Diagnosticable {
     this.hairline,
     this.revealExtent,
     this.spring,
+    this.extent,
+    this.endExtent,
+    this.plateau,
   }) : assert(sigma == null || sigma >= 0, 'sigma must be >= 0.'),
        assert(falloff == null || falloff >= 0, 'falloff must be >= 0.'),
        assert(extension == null || extension >= 0, 'extension must be >= 0.'),
@@ -49,9 +56,16 @@ class PrismScrollEdgeStyle with Diagnosticable {
        assert(
          revealExtent == null || revealExtent > 0,
          'revealExtent must be > 0.',
+       ),
+       assert(extent == null || extent >= 0, 'extent must be >= 0.'),
+       assert(endExtent == null || endExtent >= 0, 'endExtent must be >= 0.'),
+       assert(
+         plateau == null || (plateau >= 0 && plateau < 1),
+         'plateau must be >= 0 and < 1.',
        );
 
   /// Resolves the theme style merged with [override].
+  @internal
   factory resolve(BuildContext context, PrismScrollEdgeStyle? override) =>
       (PrismTheme.of(context).scrollEdge ?? const PrismScrollEdgeStyle()).merge(
         override,
@@ -93,49 +107,81 @@ class PrismScrollEdgeStyle with Diagnosticable {
   /// Spring animating scroll-fade presence changes.
   final PrismSpring? spring;
 
+  /// Depth of a scroll fade's start edge in logical pixels.
+  final double? extent;
+
+  /// Depth of a scroll fade's end edge; null uses [extent].
+  final double? endExtent;
+
+  /// Fraction of a scroll fade's depth held at full strength before falloff.
+  final double? plateau;
+
   /// Default soft blur sigma.
+  @internal
   static const double defaultSigma = 3;
 
   /// Default soft falloff distance.
+  @internal
   static const double defaultFalloff = 98;
 
   /// Default soft reach past the bar box.
+  @internal
   static const double defaultExtension = 50;
 
   /// Default top fade opacity.
+  @internal
   static const double defaultFadeOpacity = .5;
 
   /// Default bottom fade opacity.
+  @internal
   static const double defaultBottomFadeOpacity = .45;
 
   /// Default heavy haze blur sigma.
+  @internal
   static const double defaultHaze = 32;
 
   /// Default haze opacity.
+  @internal
   static const double defaultHazeOpacity = .5;
 
   /// Default haze plateau fraction.
+  @internal
   static const double defaultHazePlateau = .34;
 
   /// Default scroll distance to full reveal.
+  @internal
   static const double defaultRevealExtent = 16;
 
   /// Default hard blur sigma.
+  @internal
   static const double defaultHardSigma = 4;
 
   /// Default hard falloff distance.
+  @internal
   static const double defaultHardFalloff = 51;
 
   /// Default hard inner floor fraction.
+  @internal
   static const double defaultHardFloor = .25;
 
+  /// Default scroll fade depth.
+  @internal
+  static const double defaultFadeExtent = 56;
+
+  /// Default scroll fade opacity at the outer edge.
+  @internal
+  static const double defaultScrollFadeOpacity = 1;
+
   /// Light appearance hairline color.
+  @internal
   static const Color hairlineColor = Color(0x1A000000);
 
   /// Dark appearance hairline color.
+  @internal
   static const Color darkHairlineColor = Color(0x1AFFFFFF);
 
   /// Returns the hairline color for [brightness].
+  @internal
   static Color hairlineColorFor(Brightness brightness) =>
       brightness == Brightness.dark ? darkHairlineColor : hairlineColor;
 
@@ -153,6 +199,9 @@ class PrismScrollEdgeStyle with Diagnosticable {
     bool? hairline,
     double? revealExtent,
     PrismSpring? spring,
+    double? extent,
+    double? endExtent,
+    double? plateau,
   }) => PrismScrollEdgeStyle(
     variant: variant ?? this.variant,
     sigma: sigma ?? this.sigma,
@@ -166,6 +215,9 @@ class PrismScrollEdgeStyle with Diagnosticable {
     hairline: hairline ?? this.hairline,
     revealExtent: revealExtent ?? this.revealExtent,
     spring: spring ?? this.spring,
+    extent: extent ?? this.extent,
+    endExtent: endExtent ?? this.endExtent,
+    plateau: plateau ?? this.plateau,
   );
 
   /// Merges non-null fields from [other] over this style.
@@ -184,6 +236,9 @@ class PrismScrollEdgeStyle with Diagnosticable {
           hairline: other.hairline ?? hairline,
           revealExtent: other.revealExtent ?? revealExtent,
           spring: other.spring ?? spring,
+          extent: other.extent ?? extent,
+          endExtent: other.endExtent ?? endExtent,
+          plateau: other.plateau ?? plateau,
         );
 
   @override
@@ -229,6 +284,13 @@ class PrismScrollEdgeStyle with Diagnosticable {
       )
       ..add(
         DiagnosticsProperty<PrismSpring>('spring', spring, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<double>('extent', extent, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>('endExtent', endExtent, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<double>('plateau', plateau, defaultValue: null),
       );
   }
 
@@ -247,7 +309,10 @@ class PrismScrollEdgeStyle with Diagnosticable {
           other.hazeOpacity == hazeOpacity &&
           other.hairline == hairline &&
           other.revealExtent == revealExtent &&
-          other.spring == spring;
+          other.spring == spring &&
+          other.extent == extent &&
+          other.endExtent == endExtent &&
+          other.plateau == plateau;
 
   @override
   int get hashCode => Object.hash(
@@ -263,5 +328,8 @@ class PrismScrollEdgeStyle with Diagnosticable {
     hairline,
     revealExtent,
     spring,
+    extent,
+    endExtent,
+    plateau,
   );
 }

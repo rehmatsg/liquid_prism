@@ -18,7 +18,7 @@ class SwiftPackageTest(unittest.TestCase):
         flutter = {
             path.relative_to(PLUGIN).as_posix()
             for path in PLUGIN.rglob('*.swift')
-            if re.search(r'^import Flutter\b', path.read_text(), re.M)
+            if re.search(r'^(?:@preconcurrency\s+)?import Flutter\b', path.read_text(), re.M)
         }
         self.assertTrue(flutter)
         self.assertEqual(len(excluded), len(set(excluded)))

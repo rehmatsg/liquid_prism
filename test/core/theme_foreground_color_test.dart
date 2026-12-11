@@ -123,7 +123,7 @@ void main() {
             ),
             PrismButton(
               label: 'Delete',
-              destructive: true,
+              role: PrismButtonRole.destructive,
               onPressed: () {},
               child: const Icon(CupertinoIcons.trash),
             ),

@@ -34,53 +34,22 @@ class PrismScrollEdge extends StatelessWidget {
   }) : _fade = null;
 
   /// Fades a scroll view at edges with content beyond the viewport.
+  ///
+  /// The [style]'s `extent`, `endExtent`, `sigma`, `fadeColor`,
+  /// `fadeOpacity`, `plateau` and `spring` shape the fade.
   const new fade({
     super.key,
     required Widget child,
-    this.color,
-    double extent = 56,
-    double? endExtent,
     bool start = true,
     bool end = true,
     Axis axis = Axis.vertical,
-    double sigma = 3,
-    double fadeOpacity = 1,
-    double plateau = 0,
     this.style,
   }) : progress = 0,
        edge = PrismEdge.top,
-       _fade = (
-         child: child,
-         extent: extent,
-         endExtent: endExtent,
-         start: start,
-         end: end,
-         axis: axis,
-         sigma: sigma,
-         fadeOpacity: fadeOpacity,
-         plateau: plateau,
-       ),
-       assert(extent >= 0, 'extent must be >= 0.'),
-       assert(endExtent == null || endExtent >= 0, 'endExtent must be >= 0.'),
-       assert(sigma >= 0, 'sigma must be >= 0.'),
-       assert(
-         fadeOpacity >= 0 && fadeOpacity <= 1,
-         'fadeOpacity must be >= 0 and <= 1.',
-       ),
-       assert(plateau >= 0 && plateau < 1, 'plateau must be >= 0 and < 1.');
+       color = null,
+       _fade = (child: child, start: start, end: end, axis: axis);
 
-  final ({
-    Widget child,
-    double extent,
-    double? endExtent,
-    bool start,
-    bool end,
-    Axis axis,
-    double sigma,
-    double fadeOpacity,
-    double plateau,
-  })?
-  _fade;
+  final ({Widget child, bool start, bool end, Axis axis})? _fade;
 
   /// Effect strength clamped to the range from zero to one.
   final double progress;
@@ -88,13 +57,13 @@ class PrismScrollEdge extends StatelessWidget {
   /// Edge at which the effect is strongest.
   final PrismEdge edge;
 
-  /// Fade surface color; null inherits the edge style.
+  /// Fade surface color under a bar; null inherits the edge style.
   final Color? color;
 
   /// Local appearance overrides merged over the component theme.
   final PrismScrollEdgeStyle? style;
 
-  /// Maps scroll offset to normalized edge strength over [revealExtent].
+  /// Maps scroll offset to edge strength over the native or a [revealExtent].
   static double progressFor(
     double scrollOffset, {
     double revealExtent = PrismScrollEdgeStyle.defaultRevealExtent,
@@ -105,15 +74,9 @@ class PrismScrollEdge extends StatelessWidget {
     final fade = _fade;
     if (fade != null) {
       return _PrismScrollFade(
-        color: color,
-        extent: fade.extent,
-        endExtent: fade.endExtent,
         start: fade.start,
         end: fade.end,
         axis: fade.axis,
-        sigma: fade.sigma,
-        fadeOpacity: fade.fadeOpacity,
-        plateau: fade.plateau,
         style: style,
         child: fade.child,
       );
@@ -262,43 +225,19 @@ class PrismScrollEdge extends StatelessWidget {
 class _PrismScrollFade extends StatefulWidget {
   const new({
     required this.child,
-    this.color,
-    this.extent = 56,
-    this.endExtent,
-    this.start = true,
-    this.end = true,
-    this.axis = Axis.vertical,
-    this.sigma = 3,
-    this.fadeOpacity = 1,
-    this.plateau = 0,
-    this.style,
-  }) : assert(extent >= 0, 'extent must be >= 0.'),
-       assert(endExtent == null || endExtent >= 0, 'endExtent must be >= 0.'),
-       assert(sigma >= 0, 'sigma must be >= 0.'),
-       assert(
-         fadeOpacity >= 0 && fadeOpacity <= 1,
-         'fadeOpacity must be >= 0 and <= 1.',
-       ),
-       assert(plateau >= 0 && plateau < 1, 'plateau must be >= 0 and < 1.');
+    required this.start,
+    required this.end,
+    required this.axis,
+    required this.style,
+  });
 
   final Widget child;
-
-  final Color? color;
-
-  final double extent;
-  final double? endExtent;
 
   final bool start;
 
   final bool end;
 
   final Axis axis;
-
-  final double sigma;
-
-  final double fadeOpacity;
-
-  final double plateau;
 
   final PrismScrollEdgeStyle? style;
 
@@ -310,11 +249,15 @@ class _PrismScrollFade extends StatefulWidget {
     super.debugFillProperties(properties);
     properties
       ..add(EnumProperty<Axis>('axis', axis))
-      ..add(DoubleProperty('extent', extent))
-      ..add(DoubleProperty('endExtent', endExtent, defaultValue: null))
-      ..add(ColorProperty('color', color, defaultValue: null))
-      ..add(DoubleProperty('sigma', sigma, defaultValue: 3))
-      ..add(DoubleProperty('fadeOpacity', fadeOpacity, defaultValue: 1));
+      ..add(FlagProperty('start', value: start, ifFalse: 'no start'))
+      ..add(FlagProperty('end', value: end, ifFalse: 'no end'))
+      ..add(
+        DiagnosticsProperty<PrismScrollEdgeStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
   }
 }
 
@@ -371,6 +314,13 @@ class __PrismScrollFadeState extends State<_PrismScrollFade>
   @override
   Widget build(BuildContext context) {
     final vertical = widget.axis == Axis.vertical;
+    final style = PrismScrollEdgeStyle.resolve(context, widget.style);
+    final extent = style.extent ?? PrismScrollEdgeStyle.defaultFadeExtent;
+    final endExtent = style.endExtent ?? extent;
+    final sigma = style.sigma ?? PrismScrollEdgeStyle.defaultSigma;
+    final fadeOpacity =
+        style.fadeOpacity ?? PrismScrollEdgeStyle.defaultScrollFadeOpacity;
+    final plateau = style.plateau ?? 0;
     return AnimatedBuilder(
       animation: Listenable.merge([_start, _end]),
       builder: (context, child) {
@@ -381,20 +331,20 @@ class __PrismScrollFadeState extends State<_PrismScrollFade>
             if (start > 0.001)
               PrismEdgeBlurStrip(
                 edge: vertical ? PrismEdge.top : PrismEdge.left,
-                extent: widget.extent,
-                sigma: widget.sigma * start,
-                plateau: widget.plateau,
-                fadeColor: widget.color,
-                fadeOpacity: widget.fadeOpacity * start,
+                extent: extent,
+                sigma: sigma * start,
+                plateau: plateau,
+                fadeColor: style.fadeColor,
+                fadeOpacity: fadeOpacity * start,
               ),
             if (end > 0.001)
               PrismEdgeBlurStrip(
                 edge: vertical ? PrismEdge.bottom : PrismEdge.right,
-                extent: widget.endExtent ?? widget.extent,
-                sigma: widget.sigma * end,
-                plateau: widget.plateau,
-                fadeColor: widget.color,
-                fadeOpacity: widget.fadeOpacity * end,
+                extent: endExtent,
+                sigma: sigma * end,
+                plateau: plateau,
+                fadeColor: style.fadeColor,
+                fadeOpacity: fadeOpacity * end,
               ),
           ],
           child: child,

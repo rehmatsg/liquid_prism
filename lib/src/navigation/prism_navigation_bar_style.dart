@@ -126,11 +126,13 @@ class PrismNavigationBarStyle with Diagnosticable {
        );
 
   /// Default reveal spring for inline titles.
+  @internal
   static const PrismSpring titleSpring = PrismSpring.physical(
     SpringDescription(mass: 1, stiffness: 225, damping: 28.3),
   );
 
   /// Default hide spring for inline titles.
+  @internal
   static const PrismSpring titleHideSpring = PrismSpring.physical(
     SpringDescription(mass: 1, stiffness: 93.3, damping: 18.22),
   );

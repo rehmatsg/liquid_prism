@@ -224,6 +224,31 @@ void main() {
     expect(find.text('Detail'), findsOneWidget);
   });
 
+  testWidgets('a custom menu delivers its action values', (tester) async {
+    final chosen = <Object?>[];
+    await tester.pumpWidget(app());
+    await push(
+      tester,
+      PrismScaffold(
+        leading: PrismBackButton(
+          menu: const PrismMenu(
+            children: [
+              PrismMenuAction<String>(title: 'Archive', value: 'archive'),
+            ],
+          ),
+          onSelected: chosen.add,
+        ),
+        body: const Center(child: Text('Detail')),
+      ),
+    );
+    await tester.longPress(find.bySemanticsLabel('Back'));
+    await tester.pump();
+    select('Archive');
+    await tester.pumpAndSettle();
+    expect(chosen, ['archive']);
+    expect(find.text('Detail'), findsOneWidget);
+  });
+
   testWidgets('a fullscreen dialog close button has no history', (
     tester,
   ) async {

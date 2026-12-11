@@ -132,8 +132,9 @@ trailing region; `placement:` moves them to `topLeading`, `principal`
 
 - Consecutive `PrismToolbarItem`s share one glass capsule.
   `PrismToolbarGroup(items: [...])` starts a separate capsule.
-- `prominent: true` or `role: PrismButtonRole.confirm` makes a primary action
-  (Done, Add) that stands alone in a tinted capsule.
+- `role: PrismButtonRole.confirm` makes a primary action (Done, Add) that
+  stands alone in a tinted capsule; `prominent: true` gives that look to any
+  role, such as a prominent destructive action.
 - `sharedBackground: false` keeps an item, such as an account avatar, in the
   bar without glass.
 - `PrismToolbarItem.menu(...)` opens a native menu. `PrismToolbarItem.custom(
@@ -292,7 +293,8 @@ scrolls there. It is on by default; do not add a blur or gradient of your own.
   PrismScrollEdgeVariant.hard)` gives the hard edge with a hairline, for a bar
   with a background.
 - For a scroll view of your own (a horizontal carousel, a panel), wrap it in
-  `PrismScrollEdge.fade(child: ...)`.
+  `PrismScrollEdge.fade(child: ...)`; its `style:` takes the strip depth
+  (`extent`, `endExtent`), `sigma`, `fadeOpacity` and `plateau`.
 - For your own bar, paint `PrismScrollEdge(progress:
   PrismScrollEdge.progressFor(offset))` as the bar background, below its
   controls, and put the bar in a `PrismGroup`.

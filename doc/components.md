@@ -192,7 +192,6 @@ PrismButton(
     minimumSize: Size(120, 48),
     padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
   ),
-  child: const Text('Save'),
 )
 
 PrismButton.icon(
@@ -234,12 +233,13 @@ the regular look; `destructive` draws the system red as a regular button's
 foreground and a prominent button's tint, over a component theme's foreground
 (the local style's `foregroundColor` still wins). Flutter's semantics have no
 role for these, so a role changes the look only, not what assistive
-technologies hear. The `destructive` flag is deprecated in favour of
-`role: PrismButtonRole.destructive`. Style `tintColor` tints the glass directly. `icon`
+technologies hear. Style `tintColor` tints the glass directly. `icon`
 sits beside the label at the style's `labelPlacement` and `trailingIcon`
 follows both. `onLongPress` plays the theme's long-press haptic
 (`PrismHapticComponent.button`) and wins over the tap once recognized.
-`semanticLabel` replaces the accessible name. Every button keeps a 44-point
+`semanticLabel` replaces the accessible name; a button whose `child` replaces
+the generated content can drop `label` and name itself with `semanticLabel`
+alone. Every button keeps a 44-point
 hit area, so `PrismControlSize.small` (28 points) suits text actions in a
 bar's `trailing` slot.
 
@@ -1061,7 +1061,7 @@ PrismScaffold(
     leading: ClipOval(child: Image.asset('spacy.png')),
     child: const Text('Spacy'),
   ),
-  trailing: PrismButton(label: 'Invite', onPressed: invite, child: const Text('Invite')),
+  trailing: PrismButton(label: 'Invite', onPressed: invite),
   body: conversation,
 )
 ```
@@ -1208,7 +1208,8 @@ PrismScaffold(
 )
 ```
 
-Pass `PrismBackButton(menu: ...)` to show your own menu instead, or set
+Pass `PrismBackButton(menu: ..., onSelected: ...)` to show your own menu
+instead, with `onSelected` receiving the chosen action's value, or set
 `PrismToolbarStyle(showsBackHistory: false)` in the theme to turn the history
 off.
 
@@ -1423,8 +1424,10 @@ bottom.
 Consecutive loose actions share one capsule. `PrismToolbarGroup(items: [...])`
 starts a separate capsule, with an optional local `style`. A
 `PrismToolbarItem(prominent: true)` action, such as Done or Add, always stands
-alone in a capsule of tinted glass, like a native `.glassProminent` bar button:
-`role: PrismButtonRole.confirm` does the same. It splits the loose run or
+alone in a capsule of tinted glass, like a native `.glassProminent` bar button.
+`role: PrismButtonRole.confirm` gives an item that look by meaning; `prominent`
+is the look alone, so `prominent: true, role: PrismButtonRole.destructive`
+makes a prominent red action. It splits the loose run or
 group it is declared in, and the items before and
 after it form their own capsules, in every placement including the rail. It is
 tinted with the theme accent and draws a white glyph, as a prominent
@@ -1676,8 +1679,19 @@ first; it keeps its own passes, and the capsules refract its output. See
 [rendering](rendering.md#shared-captures-and-edge-effects).
 
 `PrismScrollEdge.fade` wraps a scroll view and springs the same blur and fade
-in at each edge while content extends past it, with `extent`, `sigma`,
-`fadeOpacity` and `plateau` to tune. Both build on the primitive `PrismEdgeBlur`, which
+in at each edge while content extends past it; its `PrismScrollEdgeStyle`
+tunes `extent`, `endExtent`, `sigma`, `fadeColor`, `fadeOpacity` and
+`plateau`:
+
+```dart
+PrismScrollEdge.fade(
+  axis: Axis.horizontal,
+  style: const PrismScrollEdgeStyle(extent: 48, sigma: 3),
+  child: ListView(scrollDirection: Axis.horizontal, children: chips),
+)
+```
+
+Both build on the primitive `PrismEdgeBlur`, which
 blurs and fades up to two opposite edges of any child per pixel along
 `PrismEdgeFade.curve`, a smoothstep fade:
 
@@ -2044,8 +2058,9 @@ ValueListenableBuilder<PrismOSVersion?>(
 )
 ```
 
-- `iosVersion`, `isIOSAtLeast`, `hasNativeLiquidGlass`, `supportsVerticalBars`
-  and `supportsShaders` answer capability questions.
+- `iosVersion`, `isIOSAtLeast`, `hasNativeLiquidGlass` and
+  `supportsVerticalBars` answer capability questions; `Prism.isShaderSupported`
+  says whether the renderer can run the glass shaders.
 - `systemChrome` is the live `PrismSystemChromeData`: size classes, vertical
   bar edge, reserved regions, `hasHinge` and `posture`.
 - `hingeAngle` is a separate listenable in degrees, 0 closed and 180 flat. Use
@@ -2068,7 +2083,6 @@ PrismButton.menu(
     PrismMenuAction<String>(title: 'Delete', value: 'delete', destructive: true),
   ]),
   onSelected: handleMenuValue,
-  child: const Text('More'),
 )
 ```
 
