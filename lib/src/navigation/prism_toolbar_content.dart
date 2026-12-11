@@ -242,10 +242,6 @@ final class PrismToolbarItem extends PrismToolbarContent {
   @internal
   bool get isEnabled => menu == null ? onPressed != null : _menuEnabled;
 
-  /// The identity that keeps this item across updates: its key, else its label.
-  @internal
-  Key get identity => key ?? ValueKey<String>(label);
-
   /// The glass drawn by this item's capsule.
   @internal
   PrismToolbarSurface get surface => !sharedBackground
