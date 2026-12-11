@@ -296,8 +296,7 @@ const tabStyle = PrismTabBarStyle(lens: PrismLensStyle(dispersion: 1.4));
 Shared theme lenses, component themes and local lenses merge field by field.
 `refractContent: false` disables both displacement and dispersion in the
 foreground. The tab's `rimRefraction` additionally scales the dispersion and
-glint; setting only `dispersion: 0` keeps that glint. `chromaticAberration` and
-`chromaticBand` are deprecated and have no effect.
+glint; setting only `dispersion: 0` keeps that glint.
 
 ## Navigation
 
@@ -338,9 +337,11 @@ activates the focused tab. Hidden visual labels remain available to accessibilit
 `PrismScrollEdgeStyle` (theme field `scrollEdge`, or `style` on
 `PrismScrollEdge`, `PrismScrollEdge.fade` and the scaffold's
 `scrollEdgeStyle`) sets `sigma`, `falloff`, `extension`, `fadeColor`,
-`fadeOpacity`, `revealExtent` and the `spring` scroll fades animate with. A
-direct `color` on the widget wins over the style's `fadeColor`. Fields merge
-individually; zero is respected (a zero `sigma` fades without blurring).
+`fadeOpacity`, `revealExtent` and the `spring` scroll fades animate with;
+`extent`, `endExtent` and `plateau` shape `PrismScrollEdge.fade` alone. A
+direct `color` on a `PrismScrollEdge` wins over the style's `fadeColor`.
+Fields merge individually; zero is respected (a zero `sigma` fades without
+blurring).
 
 `PrismToolbarStyle.itemTransition` and `itemTransitionStyle` govern how items
 and whole groups arrive and leave; `groupSpacing` is the gap between a

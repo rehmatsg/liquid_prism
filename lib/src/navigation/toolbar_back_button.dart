@@ -21,6 +21,7 @@ class PrismBackButton extends StatelessWidget {
     this.label,
     this.onPressed,
     this.menu,
+    this.onSelected,
     this.size = PrismToolbarSize.navigation,
     this.style,
   });
@@ -39,6 +40,9 @@ class PrismBackButton extends StatelessWidget {
 
   /// Menu a long press opens; null lists the earlier pages of the navigator.
   final PrismMenu? menu;
+
+  /// Receives the value of the item chosen from a custom [menu].
+  final ValueChanged<Object?>? onSelected;
 
   /// Toolbar sizing preset.
   final PrismToolbarSize size;
@@ -90,6 +94,7 @@ class PrismBackButton extends StatelessWidget {
             icon: glyph,
             label: name,
             menu: menu,
+            onSelected: this.menu == null ? null : onSelected,
             primaryAction: pressed,
           ),
       ],
@@ -128,6 +133,9 @@ class PrismBackButton extends StatelessWidget {
       ..add(StringProperty('label', label, defaultValue: null))
       ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed))
       ..add(DiagnosticsProperty<PrismMenu>('menu', menu, defaultValue: null))
+      ..add(
+        ObjectFlagProperty<ValueChanged<Object?>>.has('onSelected', onSelected),
+      )
       ..add(
         EnumProperty<PrismToolbarSize>(
           'size',
