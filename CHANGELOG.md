@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `PrismScaffold.tabBarBuilder`, which wraps the scaffold's tab bar in your own widget while `tabBar` stays the `PrismTabBar` the sidebar, search and accessory read. In debug builds, `tabBarPlacement: PrismTabBarPlacement.sidebar` with a `tabBar` that is not a `PrismTabBar` now asserts instead of silently showing no sidebar.
+
 - **Breaking:** building for iOS needs Xcode 16 or later. The iOS plugin compiles in the Swift 6 language mode through both Swift Package Manager and CocoaPods, and `LiquidPrismPlugin` is main-actor isolated: Swift code that calls `LiquidPrismPlugin.register(with:)` directly must call it from the main actor, as an app delegate already does.
 
 - **Breaking:** `PrismButton`'s deprecated `destructive` parameter and getter are removed; use `role: PrismButtonRole.destructive`. `dart fix --apply` rewrites a literal `destructive: true` or `false`.
