@@ -134,7 +134,6 @@ class _SliverPageState extends State<_SliverPage> {
     final result = <Widget>[];
     var run = <Widget>[];
     void flush() {
-      if (run.isEmpty && result.isNotEmpty) return;
       result.add(
         SliverSafeArea(
           top: false,

@@ -85,8 +85,6 @@ class PrismRefreshLayer extends StatefulWidget {
   final ValueListenable<Rect>? headerBoundary;
   final ValueNotifier<double>? contentDisplacement;
 
-  static const extent = 260.0;
-
   @override
   State<PrismRefreshLayer> createState() => PrismRefreshLayerState();
 }
@@ -164,8 +162,7 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
   void initState() {
     super.initState();
     widget.controller?._attach(this);
-
-    SystemChromeListener.instance.island;
+    SystemChromeListener.instance.start();
     _hold.addStatusListener(_onHoldStatus);
     _hold.addListener(_updateDisplacement);
     _pull.addListener(_updateDisplacement);
