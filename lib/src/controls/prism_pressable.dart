@@ -142,7 +142,9 @@ class _PrismPressableState extends State<PrismPressable>
   bool get _enabled => widget._feedbackOnly || widget.onPressed != null;
 
   PrismMotion _motion() =>
-      widget.motion ?? PrismTheme.of(context).motion ?? const PrismMotion();
+      (PrismTheme.of(context).motion ?? const PrismMotion()).merge(
+        widget.motion,
+      );
 
   Size _size() {
     final box = context.findRenderObject();
@@ -258,7 +260,10 @@ class _PrismPressableState extends State<PrismPressable>
       springPrism(
         _press,
         held ? 1 : 0,
-        held ? motion.pressSpring : motion.releaseSpring,
+        (held
+                ? motion.press ?? NativeMotion.pressGrowth
+                : motion.release ?? NativeMotion.pressSettle)
+            .description,
         precision: _nonGlassPrecision(),
       );
       return;

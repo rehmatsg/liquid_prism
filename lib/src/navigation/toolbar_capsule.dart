@@ -488,10 +488,7 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
           child: capsule,
         );
         final body = enabled
-            ? PrismPressable.feedback(
-                motion: appearance.motion ?? theme.motion,
-                child: capsule,
-              )
+            ? PrismPressable.feedback(motion: appearance.motion, child: capsule)
             : capsule;
         final owner = context
             .dependOnInheritedWidgetOfExactType<ToolbarGroupPresenceOwner>();

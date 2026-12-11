@@ -263,164 +263,110 @@ class PrismControlMotion with Diagnosticable {
 /// Spatial spring motion shared by glass buttons and navigation controls.
 @immutable
 class PrismMotion with Diagnosticable {
-  /// Creates a motion configuration with duration and bounce springs.
+  /// Creates a partial motion configuration; null fields use native motion.
   const new({
-    this.response = const Duration(milliseconds: 400),
-    this.bounce = 0.15,
-    this.pressResponse = const Duration(milliseconds: 290),
-    this.pressBounce = 0.35,
-    this.releaseResponse = const Duration(milliseconds: 390),
-    this.releaseBounce = 0.48,
-    this.pressScale = 1.1126,
-    this.dragProjection = 0.12,
+    this.travel,
+    this.press,
+    this.release,
+    this.pressScale,
+    this.dragProjection,
     this.stretch,
-  }) : assert(bounce >= 0 && bounce < 1, 'bounce must be in [0, 1).'),
-       assert(
-         pressBounce >= 0 && pressBounce < 1,
-         'pressBounce must be in [0, 1).',
-       ),
-       assert(
-         releaseBounce >= 0 && releaseBounce < 1,
-         'releaseBounce must be in [0, 1).',
-       ),
-       assert(
-         pressScale >= 1 && pressScale <= 1.2,
+  }) : assert(
+         pressScale == null || (pressScale >= 1 && pressScale <= 1.2),
          'pressScale must be between 1 and 1.2.',
        ),
        assert(
-         dragProjection >= 0 && dragProjection <= 0.3,
+         dragProjection == null ||
+             (dragProjection >= 0 && dragProjection <= 0.3),
          'dragProjection must be between 0 and 0.3.',
        );
 
-  /// Selection travel spring response duration.
-  final Duration response;
+  /// Spring driving selection travel.
+  final PrismSpring? travel;
 
-  /// Press expansion spring response duration.
-  final Duration pressResponse;
+  /// Spring driving press expansion.
+  final PrismSpring? press;
 
-  /// Release settle spring response duration.
-  final Duration releaseResponse;
-
-  /// Selection travel spring bounce.
-  final double bounce;
-
-  /// Press expansion spring bounce.
-  final double pressBounce;
-
-  /// Release settle spring bounce.
-  final double releaseBounce;
+  /// Spring driving release settle.
+  final PrismSpring? release;
 
   /// Scale factor applied while a control is pressed.
-  final double pressScale;
+  final double? pressScale;
 
   /// Velocity projection horizon in seconds for drag release.
-  final double dragProjection;
+  final double? dragProjection;
 
-  /// Optional interactive rubber-band stretch physics override.
+  /// Interactive rubber-band stretch physics override.
   final PrismStretchPhysics? stretch;
 
   /// Returns a copy with specified fields replaced.
   PrismMotion copyWith({
-    Duration? response,
-    double? bounce,
-    Duration? pressResponse,
-    double? pressBounce,
-    Duration? releaseResponse,
-    double? releaseBounce,
+    PrismSpring? travel,
+    PrismSpring? press,
+    PrismSpring? release,
     double? pressScale,
     double? dragProjection,
     PrismStretchPhysics? stretch,
   }) => PrismMotion(
-    response: response ?? this.response,
-    bounce: bounce ?? this.bounce,
-    pressResponse: pressResponse ?? this.pressResponse,
-    pressBounce: pressBounce ?? this.pressBounce,
-    releaseResponse: releaseResponse ?? this.releaseResponse,
-    releaseBounce: releaseBounce ?? this.releaseBounce,
+    travel: travel ?? this.travel,
+    press: press ?? this.press,
+    release: release ?? this.release,
     pressScale: pressScale ?? this.pressScale,
     dragProjection: dragProjection ?? this.dragProjection,
     stretch: stretch ?? this.stretch,
   );
 
+  /// Merges non-null fields from [other] over this motion.
+  PrismMotion merge(PrismMotion? other) => other == null
+      ? this
+      : copyWith(
+          travel: other.travel,
+          press: other.press,
+          release: other.release,
+          pressScale: other.pressScale,
+          dragProjection: other.dragProjection,
+          stretch: other.stretch,
+        );
+
   /// Resolves the active [PrismStretchPhysics] for interactive glass surfaces.
-  PrismStretchPhysics resolveStretch() {
-    if (stretch case final explicit?) return explicit;
-    const defaults = PrismMotion();
-    final customPressScale = pressScale != defaults.pressScale;
-    final customPressSpring =
-        pressResponse != defaults.pressResponse ||
-        pressBounce != defaults.pressBounce;
-    final customReleaseSpring =
-        releaseResponse != defaults.releaseResponse ||
-        releaseBounce != defaults.releaseBounce;
-    if (!customPressScale && !customPressSpring && !customReleaseSpring) {
-      return PrismStretchPhysics.native;
-    }
-    return PrismStretchPhysics.native.copyWith(
-      pressScale: customPressScale ? pressScale : null,
-      maxStretch: customPressScale && pressScale == 1 ? 0 : null,
-      trackingSpring: customPressSpring
-          ? PrismSpring(response: pressResponse, bounce: pressBounce)
-          : null,
-      releaseSpring: customReleaseSpring
-          ? PrismSpring(response: releaseResponse, bounce: releaseBounce)
-          : null,
-    );
-  }
-
-  /// Spring description for selection travel.
-  SpringDescription get spring => SpringDescription.withDurationAndBounce(
-    duration: response,
-    bounce: bounce,
-  );
-
-  /// Spring description for press growth.
-  SpringDescription get pressSpring => SpringDescription.withDurationAndBounce(
-    duration: pressResponse,
-    bounce: pressBounce,
-  );
-
-  /// Spring description for release return.
-  SpringDescription get releaseSpring =>
-      SpringDescription.withDurationAndBounce(
-        duration: releaseResponse,
-        bounce: releaseBounce,
+  PrismStretchPhysics resolveStretch() =>
+      stretch ??
+      PrismStretchPhysics.native.copyWith(
+        pressScale: pressScale,
+        maxStretch: pressScale == 1 ? 0 : null,
+        trackingSpring: press,
+        releaseSpring: release,
       );
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(DiagnosticsProperty<Duration>('response', response))
-      ..add(DiagnosticsProperty<Duration>('pressResponse', pressResponse))
-      ..add(DiagnosticsProperty<Duration>('releaseResponse', releaseResponse))
-      ..add(DiagnosticsProperty<double>('bounce', bounce, defaultValue: 0.15))
       ..add(
-        DiagnosticsProperty<double>(
-          'pressBounce',
-          pressBounce,
-          defaultValue: 0.35,
-        ),
+        DiagnosticsProperty<PrismSpring>('travel', travel, defaultValue: null),
       )
       ..add(
-        DiagnosticsProperty<double>(
-          'releaseBounce',
-          releaseBounce,
-          defaultValue: 0.48,
+        DiagnosticsProperty<PrismSpring>('press', press, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<PrismSpring>(
+          'release',
+          release,
+          defaultValue: null,
         ),
       )
       ..add(
         DiagnosticsProperty<double>(
           'pressScale',
           pressScale,
-          defaultValue: 1.1126,
+          defaultValue: null,
         ),
       )
       ..add(
         DiagnosticsProperty<double>(
           'dragProjection',
           dragProjection,
-          defaultValue: 0.12,
+          defaultValue: null,
         ),
       )
       ..add(
@@ -436,34 +382,33 @@ class PrismMotion with Diagnosticable {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PrismMotion &&
-          other.response == response &&
-          other.bounce == bounce &&
-          other.pressResponse == pressResponse &&
-          other.pressBounce == pressBounce &&
-          other.releaseResponse == releaseResponse &&
-          other.releaseBounce == releaseBounce &&
+          other.travel == travel &&
+          other.press == press &&
+          other.release == release &&
           other.pressScale == pressScale &&
           other.dragProjection == dragProjection &&
           other.stretch == stretch;
 
   @override
-  int get hashCode => Object.hash(
-    response,
-    bounce,
-    pressResponse,
-    pressBounce,
-    releaseResponse,
-    releaseBounce,
-    pressScale,
-    dragProjection,
-    stretch,
-  );
+  int get hashCode =>
+      Object.hash(travel, press, release, pressScale, dragProjection, stretch);
 }
 
 @internal
 abstract final class NativeMotion {
   static const double lensInset = 8;
   static const double heldSelectedScale = 1.16;
+  static const selectionTravel = PrismSpring();
+  static const pressGrowth = PrismSpring(
+    response: Duration(milliseconds: 290),
+    bounce: .35,
+  );
+  static const pressSettle = PrismSpring(
+    response: Duration(milliseconds: 390),
+    bounce: .48,
+  );
+  static const double pressScale = 1.1126;
+  static const double dragProjection = .12;
   static final SpringDescription liftIn =
       SpringDescription.withDurationAndBounce(
         duration: const Duration(milliseconds: 250),
