@@ -322,11 +322,13 @@ class _FlightPlan {
     ];
   }
 
+  static double _bulgeWidth(double width) => math.min(
+    width * NativeMotion.barItemBulge,
+    NativeMotion.barItemBulgeMaxWidth,
+  );
+
   static Size _swellRoom(Rect rect, List<Rect> others) {
-    var width = math.min(
-      rect.width * NativeMotion.barItemBulge,
-      NativeMotion.barItemBulgeMaxWidth,
-    );
+    var width = _bulgeWidth(rect.width);
     var height = rect.height * NativeMotion.barItemBulge;
     for (final other in others) {
       if (other == rect) continue;
@@ -342,9 +344,7 @@ class _FlightPlan {
     return Size(width, height);
   }
 
-  double clock() => _seconds();
-
-  double _seconds() {
+  double clock() {
     final now = SchedulerBinding.instance.currentFrameTimeStamp;
     final start = _start ??= now;
     return (now - start).inMicroseconds / Duration.microsecondsPerSecond;
@@ -417,7 +417,7 @@ class _FlightPlan {
     final released = flight.controller?.isAnimating ?? !flight.gesture.value;
     if (!released) return;
     if (flight.progress.status == AnimationStatus.forward) {
-      _release = (at: _seconds(), frame: _tracked(fraction));
+      _release = (at: clock(), frame: _tracked(fraction));
     } else {
       _cancelled = true;
     }
@@ -441,15 +441,9 @@ class _FlightPlan {
   }
 
   List<Widget> frame(double fraction, Offset origin, {bool tail = false}) {
-    final clock = _seconds();
     final release = _release;
     final dragging = flight.interactive && release == null;
-    final seconds = release == null
-        ? clock
-        : math.max<double>(
-            0,
-            clock - release.at - NativeMotion.barSwipeRelease,
-          );
+    final seconds = _morph(clock());
     if (!dragging &&
         !tail &&
         _reversedAt == null &&
@@ -526,13 +520,7 @@ class _FlightPlan {
             : changed
             ? Rect.fromCenter(
                 center: box.center,
-                width:
-                    box.width +
-                    math.min(
-                          box.width * NativeMotion.barItemBulge,
-                          NativeMotion.barItemBulgeMaxWidth,
-                        ) *
-                        bulgeWidth,
+                width: box.width + _bulgeWidth(box.width) * bulgeWidth,
                 height:
                     box.height * (1 + NativeMotion.barItemBulge * bulgeHeight),
               )

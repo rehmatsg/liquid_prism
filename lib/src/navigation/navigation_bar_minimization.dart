@@ -93,9 +93,7 @@ class NavigationBarMinimization {
   void update(ScrollMetrics metrics, {bool dimensionsChanged = false}) {
     if (metrics.axis != Axis.vertical) return;
     final pixels = metrics.beyondTopInRange;
-    final delta =
-        math.max<double>(0, pixels - _collapseExtent - _threshold) -
-        math.max(0.0, _pixels - _collapseExtent - _threshold);
+    final delta = _pastThreshold(pixels) - _pastThreshold(_pixels);
     _pixels = pixels;
     if (dimensionsChanged && pixels != 0) return;
     switch (_behavior) {
@@ -112,10 +110,7 @@ class NavigationBarMinimization {
           _hidden = (_hidden + delta).clamp(0.0, _extent);
           if (_hidden < previous) _revealed = true;
         } else {
-          _hidden = math.min(
-            _hidden,
-            math.max<double>(0, pixels - _collapseExtent - _threshold),
-          );
+          _hidden = math.min(_hidden, _pastThreshold(pixels));
         }
         if (_hidden >= _extent) _revealed = false;
       case PrismMinimizationBehavior.onScrollUp:
@@ -123,6 +118,9 @@ class NavigationBarMinimization {
     }
     _publish();
   }
+
+  double _pastThreshold(double pixels) =>
+      math.max(0, pixels - _collapseExtent - _threshold);
 
   void _publish() {
     final value = _hidden / _extent;

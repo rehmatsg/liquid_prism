@@ -132,6 +132,7 @@ class PrismBackButton extends StatelessWidget {
     super.debugFillProperties(properties);
     properties
       ..add(FlagProperty('close', value: close, ifTrue: 'close'))
+      ..add(DiagnosticsProperty<Widget>('icon', icon, defaultValue: null))
       ..add(StringProperty('label', label, defaultValue: null))
       ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed))
       ..add(DiagnosticsProperty<PrismMenu>('menu', menu, defaultValue: null))
