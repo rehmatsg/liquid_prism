@@ -1203,6 +1203,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final fliesToolbar =
         route is PageRoute &&
         route.maintainState &&
+        route.opaque &&
         !route.fullscreenDialog &&
         !widget.sheet &&
         !prismReducedMotionOf(context) &&
@@ -1221,6 +1222,17 @@ class _PrismScaffoldState extends State<PrismScaffold>
         animateActions &&
         widget.leading == null &&
         ScaffoldToolbars.canFlyToolbar(leadingContent);
+    final routeLeading =
+        routeToolbarMotion &&
+            !rail &&
+            ScaffoldToolbars.canFlyLeading(context, leadingWidget) &&
+            ScaffoldToolbars.canFlyToolbar(leadingContent)
+        ? prismToolbarRouteFlight(
+            slot: PrismToolbarFlightSlot.leading,
+            spacing: prismToolbarMergeSpacing,
+            child: leading ?? const SizedBox.shrink(),
+          )
+        : leading;
     final actions = PrismToolbar(
       key: const ValueKey('top-actions'),
       content: content,
@@ -1899,10 +1911,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
                   ),
                 ),
               ),
-            if (!animateRail && leading != null)
+            if (!animateRail && routeLeading != null)
               LayoutId(
                 id: _Slot.leading,
-                child: PrismGroupMembers(child: leading),
+                child: PrismGroupMembers(child: routeLeading),
               ),
             if (routeActions != null)
               LayoutId(

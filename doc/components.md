@@ -1543,8 +1543,14 @@ Keep an explicit group key when its items and position can both change.
 `PrismScaffold` carries its top action capsules through ordinary page pushes
 and pops. A surviving capsule anchors new and departing glass, including an
 existing Back button on the Duo rail. Replaced icons crossfade through blur
-inside the shared capsule. The effect applies to standard icon and text actions
-on full pages. Reduce Motion disables the glass flight.
+inside the shared capsule. The leading capsule flies the same way: a leading
+item and the Back button share one capsule at the leading edge, so the item's
+glyph leaves and the chevron arrives inside it, and back on pop. With no
+leading item on the page below, the Back button materializes in place on push
+and dematerializes on pop instead of sliding with its page. The effect applies
+to standard icon and text actions and to a `PrismBackButton` with an `Icon`
+glyph, on full opaque pages; dialogs, sheets, fullscreen dialogs and routes
+without a transition never take part. Reduce Motion disables the glass flight.
 
 Several capsules in one bar are one `PrismToolbar`, with typed content
 laid out with style `groupSpacing` (default 12) between them. An empty group can

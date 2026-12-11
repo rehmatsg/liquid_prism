@@ -21,7 +21,7 @@ class PrismToolbarFlightGlyph extends StatelessWidget {
 }
 
 @internal
-enum PrismToolbarFlightSlot { rail, trailing }
+enum PrismToolbarFlightSlot { rail, leading, trailing }
 
 /// Grants a route's toolbar flight to one owner, as Hero tags are per route.
 @internal
@@ -58,6 +58,7 @@ Widget prismToolbarRouteFlight({
     final pushing = direction == HeroFlightDirection.push;
     final route = ModalRoute.of(pushing ? to : from)!;
     return _ToolbarFlight(
+      slot: slot,
       from: _captureToolbar(from),
       to: _captureToolbar(to),
       progress: pushing ? animation : ReverseAnimation(animation),
@@ -231,6 +232,7 @@ final _rejoin = SpringSimulation(NativeGlassTransition.matchedExit, 0, 1, 0);
 
 class _ToolbarFlight extends StatelessWidget {
   const new({
+    required this.slot,
     required this.from,
     required this.to,
     required this.progress,
@@ -240,6 +242,7 @@ class _ToolbarFlight extends StatelessWidget {
     required this.theme,
   });
 
+  final PrismToolbarFlightSlot slot;
   final _Toolbar from;
   final _Toolbar to;
   final Animation<double> progress;
@@ -285,6 +288,7 @@ class _ToolbarFlight extends StatelessWidget {
       child: PrismTheme(
         data: theme,
         child: PrismGroup(
+          key: ValueKey(slot),
           spacing: materializing ? 0 : spacing,
           child: AnimatedBuilder(
             animation: progress,

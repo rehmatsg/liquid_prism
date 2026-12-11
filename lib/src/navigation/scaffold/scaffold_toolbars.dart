@@ -4,6 +4,7 @@ import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/tab_bar_metrics.dart';
+import 'package:liquid_prism/src/navigation/toolbar_back_button.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 @internal
@@ -21,6 +22,17 @@ abstract final class ScaffoldToolbars {
         PrismToolbarSpacer() => true,
       },
     );
+  }
+
+  static bool canFlyLeading(BuildContext context, Widget? leading) {
+    if (leading == null) return true;
+    if (leading is! PrismBackButton) return false;
+    if (leading.icon case final icon?) return icon is Icon;
+    if (leading.close) return false;
+    final back = (PrismTheme.of(context).toolbar ?? const PrismToolbarStyle())
+        .merge(leading.style)
+        .backIcon;
+    return back == null || back is Icon;
   }
 
   static ({
