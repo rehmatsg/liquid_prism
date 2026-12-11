@@ -7,27 +7,8 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/navigation/prism_refresh.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 
-void phone(WidgetTester tester) {
-  tester.view
-    ..devicePixelRatio = 1
-    ..physicalSize = const Size(402, 874)
-    ..padding = const FakeViewPadding(top: 62, bottom: 34)
-    ..viewPadding = const FakeViewPadding(top: 62, bottom: 34);
-  addTearDown(tester.view.reset);
-}
-
-List<Widget> rows([int count = 60]) => [
-  SliverList.builder(
-    itemCount: count,
-    itemBuilder: (context, i) => SizedBox(height: 50, child: Text('Row $i')),
-  ),
-];
-
-Future<void> finish(WidgetTester tester) async {
-  await tester.pump(const Duration(seconds: 1));
-  await tester.pump(const Duration(seconds: 2));
-  await tester.pumpAndSettle();
-}
+import '../support/navigation.dart';
+import '../support/view.dart';
 
 void main() {
   for (final mode in [
@@ -42,10 +23,7 @@ void main() {
     testWidgets('refresh presentation for $mode header', (tester) async {
       phone(tester);
       if (mode == 'rail') {
-        tester.view
-          ..physicalSize = const Size(466, 678)
-          ..padding = const FakeViewPadding(right: 84, bottom: 34)
-          ..viewPadding = const FakeViewPadding(right: 84, bottom: 34);
+        window(tester, duo);
       }
       final pending = Completer<void>();
       await tester.pumpWidget(
@@ -135,10 +113,10 @@ void main() {
         );
       }
       pending.complete();
-      await finish(tester);
+      await finishRefresh(tester);
       expect(tester.getTopLeft(find.text('Row 0')).dy, closeTo(rowStart, 1));
       expect(tester.takeException(), isNull);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
   }
 
   testWidgets('only a pull past the trigger refreshes', (tester) async {
@@ -158,7 +136,7 @@ void main() {
     expect(refreshed, 0);
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
-    await finish(tester);
+    await finishRefresh(tester);
     expect(refreshed, 1);
   });
 
@@ -178,7 +156,7 @@ void main() {
       ),
     );
     await tester.drag(find.byType(ListView), const Offset(0, 300));
-    await finish(tester);
+    await finishRefresh(tester);
     expect(refreshed, 1);
   });
 
@@ -210,10 +188,10 @@ void main() {
     expect(refreshed, 1);
 
     pending.complete();
-    await finish(tester);
+    await finishRefresh(tester);
     expect(find.bySemanticsLabel('Refreshing'), findsNothing);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
-    await finish(tester);
+    await finishRefresh(tester);
     expect(refreshed, 2);
   });
 
@@ -252,13 +230,13 @@ void main() {
       const Offset(0, 500),
       const Duration(milliseconds: 600),
     );
-    await finish(tester);
+    await finishRefresh(tester);
     expect(haptics, hasLength(4));
     expect(haptics[0], contains('lightImpact'));
     expect(haptics[1], contains('mediumImpact'));
     expect(haptics[2], contains('lightImpact'));
     expect(haptics[3], contains('success'));
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   testWidgets('release feedback waits for an armed release and fires once', (
     tester,
@@ -311,8 +289,8 @@ void main() {
       hasLength(1),
     );
     pending.complete();
-    await finish(tester);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    await finishRefresh(tester);
+  }, variant: iOS);
 
   testWidgets('a pull over the completed mark refreshes again', (tester) async {
     phone(tester);
@@ -336,7 +314,7 @@ void main() {
     expect(refreshed, 1);
     expect(find.bySemanticsLabel('Refreshing'), findsNothing);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
-    await finish(tester);
+    await finishRefresh(tester);
     expect(refreshed, 2);
   });
 
@@ -373,7 +351,7 @@ void main() {
     expect(finished, 0);
 
     pending.complete();
-    await finish(tester);
+    await finishRefresh(tester);
     expect(finished, 2);
     expect(controller.isRefreshing, isFalse);
     expect(states, [true, false]);
@@ -413,7 +391,7 @@ void main() {
     expect(second.isRefreshing, isTrue);
 
     pending.complete();
-    await finish(tester);
+    await finishRefresh(tester);
     expect(second.isRefreshing, isFalse);
   });
 
@@ -458,7 +436,7 @@ void main() {
     expect(find.text('Refreshing false'), findsOneWidget);
 
     pending.complete();
-    await finish(tester);
+    await finishRefresh(tester);
     expect(states, [true, false]);
   });
 
@@ -483,7 +461,7 @@ void main() {
     controller.dispose();
 
     pending.complete();
-    await finish(tester);
+    await finishRefresh(tester);
     expect(tester.takeException(), isNull);
   });
 
@@ -550,7 +528,7 @@ void main() {
         const Offset(0, 500),
         const Duration(milliseconds: 600),
       );
-      await finish(tester);
+      await finishRefresh(tester);
       expect(
         events.every((e) => e.component == PrismHapticComponent.refresh),
         isTrue,
@@ -565,14 +543,14 @@ void main() {
       events.clear();
       succeed = false;
       unawaited(controller.refresh());
-      await finish(tester);
+      await finishRefresh(tester);
       expect(events.map((e) => e.kind), [
         PrismHapticKind.refreshArmed,
         PrismHapticKind.refreshFailed,
       ]);
       expect(native, isEmpty);
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    variant: iOS,
   );
 
   testWidgets('a failed refresh plays no success haptic by default', (
@@ -609,11 +587,11 @@ void main() {
       const Offset(0, 500),
       const Duration(milliseconds: 600),
     );
-    await finish(tester);
+    await finishRefresh(tester);
     expect(native, hasLength(3));
     expect(native.last, contains('lightImpact'));
     expect(native.any((event) => event.contains('success')), isFalse);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   testWidgets('switching onRefresh keeps the page state', (tester) async {
     phone(tester);
@@ -661,7 +639,7 @@ void main() {
     await tester.pumpWidget(page(refresh: false));
     scroll.jumpTo(0);
     await tester.drag(find.byType(ListView), const Offset(0, 300));
-    await finish(tester);
+    await finishRefresh(tester);
     expect(find.bySemanticsLabel('Refreshing'), findsNothing);
   });
 
@@ -693,9 +671,9 @@ void main() {
       moreOrLessEquals(rest + pulled, epsilon: .5),
     );
     await gesture.up();
-    await finish(tester);
+    await finishRefresh(tester);
     expect(tester.getTopLeft(find.text('Large inbox')).dy, rest);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   testWidgets('the plugin reports the island or the notch', (tester) async {
     final messenger = tester.binding.defaultBinaryMessenger;
@@ -743,5 +721,5 @@ void main() {
       SystemChromeListener.instance.notch.value,
       const Rect.fromLTWH(114, 0, 162, 34),
     );
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 }

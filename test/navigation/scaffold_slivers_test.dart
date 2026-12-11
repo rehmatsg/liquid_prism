@@ -3,26 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
-void phone(WidgetTester tester, {double keyboard = 0}) {
-  tester.view
-    ..devicePixelRatio = 1
-    ..physicalSize = const Size(402, 874)
-    ..padding = const FakeViewPadding(top: 62, bottom: 34)
-    ..viewPadding = const FakeViewPadding(top: 62, bottom: 34)
-    ..viewInsets = FakeViewPadding(bottom: keyboard);
-  addTearDown(tester.view.reset);
-}
-
-List<Widget> rows([int count = 60]) => [
-  SliverList.builder(
-    itemCount: count,
-    itemBuilder: (context, i) =>
-        SizedBox(height: 50, child: Text('Row $i', key: ValueKey('row$i'))),
-  ),
-];
-
-Rect rectOf(WidgetTester tester, String key) =>
-    tester.getRect(find.byKey(ValueKey(key)));
+import '../support/navigation.dart';
+import '../support/view.dart';
 
 void main() {
   testWidgets('slivers start below the bar and its large title', (

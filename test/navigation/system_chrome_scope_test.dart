@@ -5,6 +5,8 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/testing.dart';
 
+import '../support/view.dart';
+
 const _window = Size(360, 460);
 const _windowPadding = EdgeInsets.only(top: 20);
 const ValueKey<String> _inner = ValueKey('inner');
@@ -25,12 +27,7 @@ void main() {
     ScrollController? controller,
     bool titled = true,
   }) async {
-    tester.view
-      ..devicePixelRatio = 1
-      ..physicalSize = const Size(466, 678)
-      ..padding = const FakeViewPadding(right: 84, bottom: 34)
-      ..viewPadding = const FakeViewPadding(right: 84, bottom: 34);
-    addTearDown(tester.view.reset);
+    window(tester, duo);
     addTearDown(PrismTesting.reset);
     PrismTesting.setIOSVersion(const PrismOSVersion(27, 1));
     PrismTesting.setSystemChrome(_report);
@@ -103,7 +100,7 @@ void main() {
       expect(area.left, window.left);
       expect(area.right, window.right);
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    variant: iOS,
   );
 
   testWidgets('without a scope the nested scaffold inherits the host rail', (
@@ -117,7 +114,7 @@ void main() {
       tester.getRect(find.byKey(_content)).right,
       lessThan(tester.getRect(find.byKey(_inner)).right),
     );
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   testWidgets('a scope reports its own system chrome', (tester) async {
     const data = PrismSystemChromeData(verticalBarEdge: AxisDirection.left);
@@ -125,7 +122,7 @@ void main() {
     final context = content(tester);
     expect(PrismSystemChrome.of(context), data);
     expect(PrismScaffold.placementOf(context), PrismChromePlacement.leftRail);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   testWidgets('a scoped scaffold leaves the status bar style to the host', (
     tester,
@@ -138,7 +135,7 @@ void main() {
     expect(region, findsOneWidget);
     await pump(tester, scoped: true, host: false);
     expect(region, findsNothing);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   testWidgets('a scoped scaffold ignores the device island', (tester) async {
     final controller = ScrollController();
@@ -164,5 +161,5 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(tester.getRect(edge), plain);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 }

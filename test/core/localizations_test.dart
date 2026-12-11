@@ -4,12 +4,15 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+
 import 'package:material_ui/material_ui.dart'
     show
         DefaultMaterialLocalizations,
         GlobalMaterialLocalizations,
         MaterialApp,
         MaterialLocalizations;
+
+import '../support/view.dart';
 
 void main() {
   testWidgets('zero setup speaks Flutter English wording', (tester) async {
@@ -536,15 +539,6 @@ Widget _controls([List<String>? own]) {
   );
 }
 
-void _window(WidgetTester tester, Size size, FakeViewPadding padding) {
-  tester.view
-    ..devicePixelRatio = 1
-    ..physicalSize = size
-    ..padding = padding
-    ..viewPadding = padding;
-  addTearDown(tester.view.reset);
-}
-
 Finder _spoken(Key scope, String label) => find.descendant(
   of: find.byKey(scope),
   matching: find.bySemanticsLabel(label),
@@ -569,11 +563,10 @@ Future<void> _expectSpoken(
   expect(_spoken(_text, expected[5]), findsOneWidget);
   expect(_spoken(_toolbar, 'Inbox, ${expected[10]}'), findsOneWidget);
 
-  _window(
-    tester,
-    const Size(678, 380),
-    const FakeViewPadding(right: 84, bottom: 21),
-  );
+  window(tester, const (
+    size: Size(678, 380),
+    padding: FakeViewPadding(right: 84, bottom: 21),
+  ));
   await tester.pumpWidget(
     host(
       PrismScaffold(
@@ -593,11 +586,7 @@ Future<void> _expectSpoken(
   );
   expect(find.bySemanticsLabel(expected[6]), findsOneWidget);
 
-  _window(
-    tester,
-    const Size(951, 669),
-    const FakeViewPadding(right: 84, bottom: 34),
-  );
+  window(tester, duoUnfolded);
   await tester.pumpWidget(
     host(
       PrismScaffold(
@@ -613,11 +602,7 @@ Future<void> _expectSpoken(
   await tester.pumpAndSettle();
   expect(find.bySemanticsLabel(expected[7]), findsOneWidget);
 
-  _window(
-    tester,
-    const Size(402, 874),
-    const FakeViewPadding(top: 62, bottom: 34),
-  );
+  window(tester, iPhone);
   final refresh = PrismRefreshController();
   addTearDown(refresh.dispose);
   final pending = Completer<void>();

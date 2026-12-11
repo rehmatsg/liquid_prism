@@ -14,18 +14,7 @@ import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
-const ({FakeViewPadding padding, Size size}) duo = (
-  size: Size(466, 678),
-  padding: FakeViewPadding(right: 84, bottom: 34),
-);
-const ({FakeViewPadding padding, Size size}) duoUnfolded = (
-  size: Size(951, 669),
-  padding: FakeViewPadding(right: 84, bottom: 34),
-);
-const ({FakeViewPadding padding, Size size}) phone = (
-  size: Size(402, 874),
-  padding: FakeViewPadding(top: 62, bottom: 34),
-);
+import '../support/view.dart';
 
 void main() {
   group('PrismChromePlacement.resolve', () {
@@ -155,7 +144,7 @@ void main() {
       expect(inRail(label), isFalse);
       expect(label.top, greaterThan(678 / 2), reason: 'along the bottom');
 
-      window(tester, phone);
+      window(tester, iPhone);
       await tester.pumpWidget(app(toolbar));
 
       await tester.pump(const Duration(seconds: 1));
@@ -167,7 +156,7 @@ void main() {
     testWidgets('iPhone: a bottom center item sits on the window center, and '
         'edge items keep clear of the corners', (tester) async {
       const count = Key('count');
-      window(tester, phone);
+      window(tester, iPhone);
       await tester.pumpWidget(
         app([
           const PrismToolbarItem.custom(
@@ -199,7 +188,7 @@ void main() {
     testWidgets(
       'iPhone: bottom toolbar capsules sit 28 points from the edges',
       (tester) async {
-        window(tester, phone);
+        window(tester, iPhone);
         await tester.pumpWidget(
           app([
             PrismToolbarItem(
@@ -249,7 +238,7 @@ void main() {
     });
 
     testWidgets('a hidden edge drops only that scroll edge', (tester) async {
-      window(tester, phone);
+      window(tester, iPhone);
       final toolbar = [
         PrismToolbarItem(
           icon: icon,
@@ -305,7 +294,7 @@ void main() {
 
     expect(MediaQuery.paddingOf(tester.element(find.byKey(_body))).top, 24);
 
-    window(tester, phone);
+    window(tester, iPhone);
     await tester.pumpWidget(app(leading: true));
     final rect = tester.getRect(find.byKey(back));
     expect(rect.left, 16);
@@ -474,7 +463,7 @@ void main() {
     testWidgets('directional title padding follows the reading direction', (
       tester,
     ) async {
-      window(tester, phone);
+      window(tester, iPhone);
       Future<({double start, double end})> insets(TextDirection dir) async {
         await tester.pumpWidget(
           CupertinoApp(
@@ -512,7 +501,7 @@ void main() {
     testWidgets('a capsule title centres its subtitle beside controls', (
       tester,
     ) async {
-      window(tester, phone);
+      window(tester, iPhone);
       await tester.pumpWidget(
         CupertinoApp(
           home: PrismScaffold(
@@ -537,7 +526,7 @@ void main() {
     testWidgets('on iPhone the controls keep their row above a tall title', (
       tester,
     ) async {
-      window(tester, phone);
+      window(tester, iPhone);
       const back = Key('back');
       await tester.pumpWidget(
         app(
@@ -559,7 +548,7 @@ void main() {
   testWidgets(
     'on iOS a bottom bar keeps the native 28-point gap, 10 above the keyboard',
     (tester) async {
-      window(tester, phone);
+      window(tester, iPhone);
       addTearDown(tester.view.resetViewInsets);
       const bar = Key('bar');
       await tester.pumpWidget(
@@ -576,7 +565,7 @@ void main() {
       await tester.pump();
       expect(tester.getRect(find.byKey(bar)).bottom, 874 - 335 - 10);
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    variant: iOS,
   );
 
   testWidgets('unfolded iPhone Duo keeps the rail, toolbar sit higher', (
@@ -600,7 +589,7 @@ void main() {
   testWidgets('iPhone: top-trailing toolbar and a floating bottom tab bar', (
     tester,
   ) async {
-    window(tester, phone);
+    window(tester, iPhone);
     await tester.pumpWidget(const _App());
 
     final bar = tester.getRect(find.byType(PrismTabBar));
@@ -616,12 +605,12 @@ void main() {
     final padding = MediaQuery.paddingOf(tester.element(find.byKey(_body)));
     expect(padding.top, 62 + 44 + PrismScaffold.topBarClearance);
     expect(padding.bottom, 874 - bar.top + 3);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   testWidgets('folding moves chrome and keeps the parent-owned selection', (
     tester,
   ) async {
-    window(tester, phone);
+    window(tester, iPhone);
     var selected = 0;
     await tester.pumpWidget(
       StatefulBuilder(
@@ -646,11 +635,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected, 1);
 
-    window(tester, phone);
+    window(tester, iPhone);
     await tester.pumpAndSettle();
     expect(tester.getRect(find.byType(PrismTabBar)).bottom, 874 - 21);
     expect(tester.takeException(), isNull);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   testWidgets('a vertical tab bar drags, uses up/down keys and ignores RTL', (
     tester,
@@ -747,7 +736,7 @@ void main() {
   });
 
   testWidgets('keyboard hides only the bottom tab bar', (tester) async {
-    window(tester, phone);
+    window(tester, iPhone);
     addTearDown(tester.view.resetViewInsets);
     await tester.pumpWidget(const _App());
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
@@ -759,7 +748,7 @@ void main() {
     window(tester, duo);
     await tester.pump();
     expect(find.byType(PrismTabBar), findsOneWidget);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   group('iOS 27.1 system chrome', () {
     Future<void> report(
@@ -825,17 +814,17 @@ void main() {
         lessThan(leftRailCenter),
       );
 
-      tester.view
-        ..physicalSize = const Size(600, 669)
-        ..padding = const FakeViewPadding(left: 120, bottom: 34)
-        ..viewPadding = const FakeViewPadding(left: 120, bottom: 34);
+      window(tester, const (
+        size: Size(600, 669),
+        padding: FakeViewPadding(left: 120, bottom: 34),
+      ));
       emit({'supported': true, 'verticalBarEdge': 'left'});
       await tester.pumpAndSettle();
       aligned();
       expect(tester.getRect(find.byKey(_overlayArea)).left, 120);
       expect(tester.getRect(find.byKey(_overlayArea)).right, 600);
       expect(tester.takeException(), isNull);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     testWidgets(
       'overlay placement overrides inherited chrome and native traits',
@@ -886,7 +875,7 @@ void main() {
         }
         expect(tester.takeException(), isNull);
       },
-      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      variant: iOS,
     );
 
     testWidgets(
@@ -898,7 +887,7 @@ void main() {
             size: duo.size,
             padding: const FakeViewPadding(right: 60, bottom: 34),
           ),
-          phone,
+          iPhone,
         ]) {
           window(tester, device);
           tester.view.viewInsets = const FakeViewPadding(bottom: 300);
@@ -924,7 +913,7 @@ void main() {
         }
         expect(tester.takeException(), isNull);
       },
-      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      variant: iOS,
     );
 
     testWidgets('device glass settings arrive even without the rail APIs', (
@@ -940,7 +929,7 @@ void main() {
       expect(PrismSystemChrome.deviceGlassTintAmount.value, .4);
       expect(PrismSystemChrome.reduceTransparency.value, isTrue);
       expect(PrismSystemChrome.listenable.value, isNull);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     testWidgets('the vertical bar edge wins over safe-area insets', (
       tester,
@@ -961,7 +950,7 @@ void main() {
       await tester.pump();
       final bar = tester.getRect(find.byType(PrismTabBar));
       expect(bar.width, greaterThan(bar.height));
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     testWidgets('Split View on the left reserves its own rail strip', (
       tester,
@@ -985,7 +974,7 @@ void main() {
       );
       final padding = MediaQuery.paddingOf(tester.element(find.byKey(_body)));
       expect(padding.left, 84);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     testWidgets('closed landscape stops the rail above the status bar', (
       tester,
@@ -1005,7 +994,7 @@ void main() {
       await tester.pump();
       expect(tester.getRect(find.byType(PrismTabBar)).bottom, 384);
       expect(tester.getRect(find.byType(PrismToolbar)).top, 24);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     testWidgets('a sheet title ignores the window status bar above its route', (
       tester,
@@ -1064,7 +1053,7 @@ void main() {
           reason: 'the window status bar is above the sheet, not beside it',
         );
       }
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     testWidgets('a sheet takes its bar and title rules from its own shape', (
       tester,
@@ -1155,7 +1144,7 @@ void main() {
         await mount(const Size(466, 678), 450, mode: mode);
         expect(titleSize(), 28, reason: '$mode');
       }
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     testWidgets('a sheet keeps its page when a fold changes the rail', (
       tester,
@@ -1193,7 +1182,7 @@ void main() {
         await tester.pump();
         expect(mounts, 1, reason: '${step.window.size} at ${step.width}');
       }
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     testWidgets(
       'a short inline title stays centered beside a corner status bar',
@@ -1239,7 +1228,7 @@ void main() {
           expect(tester.takeException(), isNull);
         }
       },
-      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      variant: iOS,
     );
 
     testWidgets(
@@ -1286,7 +1275,7 @@ void main() {
           );
         }
       },
-      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      variant: iOS,
     );
 
     for (final rtl in [false, true]) {
@@ -1394,7 +1383,7 @@ void main() {
         } finally {
           semantics.dispose();
         }
-      }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+      }, variant: iOS);
     }
 
     testWidgets('a corner status bar shares the top bar row', (tester) async {
@@ -1417,7 +1406,7 @@ void main() {
       expect(tester.getRect(find.byType(PrismTabBar)).bottom, 951 - 21);
       final padding = MediaQuery.paddingOf(tester.element(find.byKey(_body)));
       expect(padding.top, 24 + 44 + 16);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     testWidgets('a sliver bar keeps its toolbar clear of a corner status bar', (
       tester,
@@ -1454,7 +1443,7 @@ void main() {
       await tester.pump();
       final toolbar = tester.getRect(find.byType(PrismToolbar));
       expect(toolbar.right, 535);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     for (final sliver in [false, true]) {
       testWidgets('a trailing widget meets a corner status bar '
@@ -1487,7 +1476,7 @@ void main() {
         );
         await tester.pump();
         expect(tester.getRect(find.byKey(const ValueKey('pill'))).right, 535);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+      }, variant: iOS);
     }
 
     testWidgets('rail toolbar start below the reported status bar region', (
@@ -1505,7 +1494,7 @@ void main() {
       await tester.pumpWidget(const _App());
       await tester.pump();
       expect(tester.getRect(find.byType(PrismToolbar)).top, 131);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     testWidgets('a partial fold reaches the body as a display feature', (
       tester,
@@ -1523,7 +1512,7 @@ void main() {
           .displayFeatures;
       expect(features.single.bounds, const Rect.fromLTWH(455.5, 0, 40, 669));
       expect(features.single.type, DisplayFeatureType.fold);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
   });
 
   testWidgets('a short rail collapses toolbar into one overflow menu', (
@@ -1577,7 +1566,7 @@ void main() {
   testWidgets('iPhone: a full tab bar keeps the native 21-point margins', (
     tester,
   ) async {
-    window(tester, phone);
+    window(tester, iPhone);
     await tester.pumpWidget(
       CupertinoApp(
         home: PrismScaffold(
@@ -1596,7 +1585,7 @@ void main() {
     final bar = tester.getRect(find.byType(PrismTabBar));
     expect(bar.left, 21);
     expect(bar.right, 402 - 21);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   group('sidebar placement', () {
     Widget app({
@@ -1889,7 +1878,7 @@ void main() {
     testWidgets('iPhone: separate capsules, trailing, in order', (
       tester,
     ) async {
-      window(tester, phone);
+      window(tester, iPhone);
       await tester.pumpWidget(
         app([
           PrismToolbarGroup(items: [item('Filter')]),
@@ -1914,7 +1903,7 @@ void main() {
     testWidgets('an empty group keeps the bar and draws nothing', (
       tester,
     ) async {
-      window(tester, phone);
+      window(tester, iPhone);
       await tester.pumpWidget(
         app([
           const PrismToolbarGroup(items: []),
@@ -1950,7 +1939,7 @@ void main() {
     testWidgets('a flat list is one capsule; loose items join a capsule', (
       tester,
     ) async {
-      window(tester, phone);
+      window(tester, iPhone);
       await tester.pumpWidget(app([item('Share'), item('More')]));
       await tester.pumpAndSettle();
       final capsules = find.byWidgetPredicate(
@@ -1982,18 +1971,6 @@ const _tabs = [
   PrismTab(label: 'Saved', icon: Icon(CupertinoIcons.bookmark)),
   PrismTab(label: 'Search', icon: Icon(CupertinoIcons.search)),
 ];
-
-void window(
-  WidgetTester tester,
-  ({Size size, FakeViewPadding padding}) device,
-) {
-  tester.view
-    ..devicePixelRatio = 1
-    ..physicalSize = device.size
-    ..padding = device.padding
-    ..viewPadding = device.padding;
-  addTearDown(tester.view.reset);
-}
 
 class _App extends StatelessWidget {
   const new({this.selected = 0, this.onSelected, this.tabBar});

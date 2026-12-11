@@ -8,6 +8,8 @@ import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
     show SystemChromeListener, systemChromeFromWire;
 
+import '../support/view.dart';
+
 const _fold = [455.5, 0.0, 40.0, 669.0, 20.0, 0.0, 20.0, 0.0, 1.0];
 
 void main() {
@@ -139,7 +141,7 @@ void main() {
         isTrue,
         reason: '$dialog',
       );
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     testWidgets('the scaffold reuses an app-level scope', (tester) async {
       tester.view
@@ -160,7 +162,7 @@ void main() {
       final features = MediaQuery.of(tester.element(find.byKey(_body)))
           .displayFeatures;
       expect(features, hasLength(1));
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     testWidgets('vertical bar behavior goes to the plugin', (tester) async {
       await report(tester, const {});
@@ -172,7 +174,7 @@ void main() {
       );
       expect(calls.single.method, 'setVerticalBarBehavior');
       expect(calls.single.arguments, {'behavior': 'disabled'});
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
   });
 
   testWidgets('without the plugin there is no report and no opt-out', (
@@ -189,7 +191,7 @@ void main() {
     );
     expect(applied, isFalse);
     unawaited(SystemChromeListener.instance.reset());
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 }
 
 const ValueKey<String> _body = ValueKey('body');

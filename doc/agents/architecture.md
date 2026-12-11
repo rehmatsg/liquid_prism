@@ -9,10 +9,10 @@
 
 | Directory | Responsibility |
 | --- | --- |
-| `lib/src/core/` | `PrismGlass`, `PrismShape`, `PrismOptics`, `PrismColors`, `PrismMotion`, `PrismSpring`, `PrismHaptics`, `PrismBadge`, `PrismLensStyle` |
+| `lib/src/core/` | `PrismGlass`, `PrismShape`, `PrismContainerShape`, `PrismOptics`, `PrismColors`, `PrismMotion`, `PrismSpring`, `PrismStretchPhysics`, `PrismHaptics`, `PrismBadge`, `PrismLensStyle`, `PrismLocalizations`, `PrismPlatform` |
 | `lib/src/theme/` | `PrismTheme`, `PrismThemeData`, native tint matrices, accent vibrancy |
 | `lib/src/rendering/` | `Prism.initialize()`, `PrismSurface`, internal `RawPrismSurface`, render objects/layers, `PrismGroup`, `PrismEdgeBlur`, `PrismEdgeFade`, `PrismVisibility`, `PrismRecipe` (`PrismRole` ABI), `ContentLensWindow`, `PrismDisplay`, superellipse uniforms |
-| `lib/src/controls/` | `ControlGestureRecognizer`, `ControlInteraction`, `ControlLens`, `PrismPressable`, `PrismSelection`, `PrismButton`, `PrismSwitch`, `PrismSlider`, `PrismSegmentedControl`, `PrismSearchField`, `PrismColorWell` and its native picker bridge, and their `Prism*Style` classes |
+| `lib/src/controls/` | `ControlGestureRecognizer`, `ControlInteraction`, `ControlLens`, `PrismPressable`, `PrismSelection`, `PrismButton`, `PrismSwitch`, `PrismSlider`, `PrismSegmentedControl`, `PrismSearchField`, `PrismTextField`, `PrismFormSection`, `PrismTooltip`, `PrismStretch`, `PrismColorWell` and its native picker bridge, and their `Prism*Style` classes |
 | `lib/src/navigation/` | `PrismScaffold` (split under `scaffold/`), `PrismSliverAppBar`, `PrismNavigationBarStyle`, `PrismTitle`, `PrismTabBar`, `PrismToolbar`, `PrismBackButton`, `PrismScrollEdge`, `PrismRefreshController`, `PrismSystemChrome`, `PrismSystemChromeScope`, `PrismSidebar`, `PrismTabReselection` |
 | `lib/src/menu/` | `PrismMenu` models, platform interface, method channel, engine, `PrismMenuRegion`, `prismMenus` facade, and Material fallback |
 | `ios/liquid_prism/Sources/liquid_prism/` | Swift UIKit plugin, `UIMenu` presenter, `UIColorPickerViewController` presenter, system chrome, sensor housing, and EDR headroom observers |
@@ -29,6 +29,9 @@ The large navigation widgets keep their `State` in the widget's own file and mov
 | `navigation/toolbar_stretch.dart` | The render object that materializes and stretches a capsule toward its anchor |
 | `navigation/toolbar_back_button.dart` | `PrismBackButton` and its history menu |
 | `navigation/scaffold/prism_scaffold.dart` | `PrismScaffold` and its state; the parts `chrome_layout_delegate.dart` and `sliver_page.dart` hold the chrome layout and the scaffold-owned scroll view |
+| `navigation/scaffold/chrome_placement.dart` | `PrismChromePlacement` and the `PrismChrome` scope that tells the bars where the scaffold put them |
+| `navigation/scaffold/tab_bar_accessory.dart` | The tab bar accessory, its placement and its motion between the bar, the rail and search |
+| `navigation/scaffold/tab_bar_minimization.dart` | Minimizes the tab bar as the page scrolls |
 | `navigation/scaffold/scaffold_toolbars.dart` | Splits toolbar content by axis, folds it onto the rail, and checks whether it can fly between routes |
 | `navigation/scaffold/status_bar_tap.dart` | Scrolls to top on a status bar tap, ignoring taps that come from app pointers |
 | `navigation/prism_tab_bar.dart` | `PrismTab`, `PrismTabBar`, and its gesture and lens state |

@@ -10,6 +10,7 @@ import 'package:liquid_prism/src/controls/color_picker_bridge.dart';
 import 'package:liquid_prism/testing.dart';
 
 import '../support/rendering.dart';
+import '../support/view.dart';
 
 final class FakeColorPicker extends ColorPickerPlatform {
   bool accept = true;
@@ -41,8 +42,6 @@ final class FakeColorPicker extends ColorPickerPlatform {
   @override
   Stream<ColorPickerEvent> get events => _events.stream;
 }
-
-final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
 
 void main() {
   late FakeColorPicker picker;
@@ -187,7 +186,7 @@ void main() {
       expect(changes, hasLength(2));
       expect(ends, [red]);
     },
-    variant: ios,
+    variant: iOS,
   );
 
   testWidgets('removing the well closes its picker and stops its callbacks', (
@@ -208,7 +207,7 @@ void main() {
     picker.emit(ColorPickerEventKind.changed, red, id: id);
     await tester.pump();
     expect(changes, isEmpty);
-  }, variant: ios);
+  }, variant: iOS);
 
   testWidgets('disabling the well closes its picker', (tester) async {
     Widget well(ValueChanged<Color>? onChanged) =>
@@ -224,7 +223,7 @@ void main() {
     await tester.pump();
     expect(picker.presents, hasLength(1));
     expect(find.byType(ColorFiltered), findsOneWidget);
-  }, variant: ios);
+  }, variant: iOS);
 
   testWidgets(
     "a second well ends the first one's session with its last color",
@@ -268,7 +267,7 @@ void main() {
       expect(first, [red]);
       expect(second, isEmpty);
     },
-    variant: ios,
+    variant: iOS,
   );
 
   testWidgets('falls back to the callback when the native picker is refused', (
@@ -290,7 +289,7 @@ void main() {
     expect(picker.presents, hasLength(1));
     expect(fallbacks, 1);
     expect(ColorPickerEngine.instance.isPresented, isFalse);
-  }, variant: ios);
+  }, variant: iOS);
 
   testWidgets('an unavailable picker runs the fallback without presenting', (
     tester,
@@ -382,7 +381,7 @@ void main() {
     await tester.tapAt(swatch.centerRight + const Offset(6, 0));
     await tester.pump();
     expect(picker.presents, hasLength(1));
-  }, variant: ios);
+  }, variant: iOS);
 
   testWidgets('without a title or label the well still has a name', (
     tester,
@@ -425,7 +424,7 @@ void main() {
     expect(semantics().value, '#0088FF, 50% opacity');
     expect(semantics().hasAction(SemanticsAction.tap), isFalse);
     handle.dispose();
-  }, variant: ios);
+  }, variant: iOS);
 
   testWidgets('takes its geometry from the theme and its own style', (
     tester,

@@ -7,6 +7,7 @@ import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/testing.dart';
 
 import '../support/rendering.dart';
+import '../support/view.dart';
 
 void main() {
   group('opaque recipe', () {
@@ -229,7 +230,7 @@ void main() {
       isNotEmpty,
       reason: 'the theme overrides the device',
     );
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   testWidgets('the sidebar material becomes the opaque bar background', (
     tester,

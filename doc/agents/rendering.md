@@ -170,7 +170,7 @@ lenses), z the SDR luma limit and w the fill gray. The last two fields are used
 by dark regular grading; clear glass and lenses bypass that grading. The batch
 shader carries it as
 each lens's seventeenth vec4 (`batchLensStride` 68 floats), so a batch holds
-at most `batchMaxLenses` 15 lenses in its 256 vec4. `test/glass_tint_test.dart`
+at most `batchMaxLenses` 15 lenses in its 256 vec4. `test/core/glass_tint_test.dart`
 parses both shaders against these constants.
 
 The batch packet has one shared headroom float after `u_count`; per-lens
@@ -468,7 +468,7 @@ rebuild on unchanged values).
   opaque fill covers the lens, so the backdrop pass (a full-screen store and
   reload per thumb, every frame) bought nothing. Custom `optics`, frost, a
   `PrismVisibility.driven` ancestor or a tab glint (`rim`) keep the glass, since
-  those are not neutral at rest. `test/resting_thumb_test.dart` covers it.
+  those are not neutral at rest. `test/controls/resting_thumb_test.dart` covers it.
 - A disabled switch, slider or segmented control dims through `ControlDisabled`,
   a colour filter that composites its content at half opacity as one group, as
   native does. That filter is an isolating layer, so no glass may sit under
@@ -502,7 +502,7 @@ rebuild on unchanged values).
   wins. `test/rendering/render_mode_test.dart` installs the glass program
   through `PrismShaderCache.debugInstall` and compares the packets.
 
-`test/frame_budget_test.dart` covers these contracts.
+`test/rendering/frame_budget_test.dart` covers these contracts.
 
 ## Refresh contour
 
