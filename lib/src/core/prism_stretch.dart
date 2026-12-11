@@ -339,13 +339,16 @@ class PrismStretchPhysics with Diagnosticable {
   static const double _smallDim = 44;
   static const double _largeDim = 160;
   static const double _ultraSmallMax = 80;
+  static const double _kneeFraction = 0.75;
+  static const double _minScale = 0.5;
 
-  static double _liftPoints(Size size) {
-    if (size.longestSide <= _ultraSmallMax) return 16;
-    final tShort = ((size.shortestSide - _smallDim) / (_largeDim - _smallDim))
-        .clamp(0.0, 1.0);
-    return ui.lerpDouble(16, 4, tShort)!;
-  }
+  static double _sizeProgress(Size size, double extent) =>
+      size.longestSide <= _ultraSmallMax
+      ? 0
+      : ((extent - _smallDim) / (_largeDim - _smallDim)).clamp(0.0, 1.0);
+
+  static double _liftPoints(Size size) =>
+      ui.lerpDouble(16, 4, _sizeProgress(size, size.shortestSide))!;
 
   /// Resolves the resting press growth scale for [size].
   double pressScaleFor(Size size) {
@@ -358,10 +361,7 @@ class PrismStretchPhysics with Diagnosticable {
   /// Resolves the tracking spring for [size].
   PrismSpring trackingSpringFor(Size size) {
     if (trackingSpring case final explicit?) return explicit;
-    final longest = size.longestSide;
-    final tLong = longest <= _ultraSmallMax
-        ? 0.0
-        : ((longest - _smallDim) / (_largeDim - _smallDim)).clamp(0.0, 1.0);
+    final tLong = _sizeProgress(size, size.longestSide);
     final responseMs = ui.lerpDouble(262, 314, tLong)!.round();
     return PrismSpring(
       response: Duration(milliseconds: responseMs),
@@ -372,13 +372,8 @@ class PrismStretchPhysics with Diagnosticable {
   /// Resolves the release spring for [size].
   PrismSpring releaseSpringFor(Size size) {
     if (releaseSpring case final explicit?) return explicit;
-    if (_directRubberBand && rubberBand != null) {
-      return rubberBand!.releaseSpring;
-    }
-    final longest = size.longestSide;
-    final tLong = longest <= _ultraSmallMax
-        ? 0.0
-        : ((longest - _smallDim) / (_largeDim - _smallDim)).clamp(0.0, 1.0);
+    if (_directRubberBand) return rubberBand!.releaseSpring;
+    final tLong = _sizeProgress(size, size.longestSide);
     final responseMs = ui.lerpDouble(400, 360, tLong)!.round();
     final dampingRatio = ui.lerpDouble(0.375, 0.6, tLong)!;
     return PrismSpring(
@@ -399,13 +394,14 @@ class PrismStretchPhysics with Diagnosticable {
       return 0;
     }
     final magnitude = delta.abs();
+    final knee = maxStretch * _kneeFraction;
+    final saturation = PrismRubberBand(
+      limit: maxStretch - knee,
+      coefficient: 1,
+    );
     if (_directRubberBand) {
-      final curve = rubberBand ?? PrismRubberBand.sheet;
-      final dampedPts = curve.transform(magnitude);
-      final rawStrain = dampedPts / axisExtent;
-      final knee = maxStretch * 0.75;
-      final cap = PrismRubberBand(limit: maxStretch - knee, coefficient: 1);
-      return cap.clamp(rawStrain, 0, knee);
+      final rawStrain = rubberBand!.transform(magnitude) / axisExtent;
+      return saturation.clamp(rawStrain, 0, knee);
     }
     final half = reach ?? axisExtent * baseScale * 0.5;
     final inside = math.min(magnitude, half);
@@ -413,10 +409,7 @@ class PrismStretchPhysics with Diagnosticable {
     final inSlope = insideRate ?? (0.0003 * liftPoints);
     final rawPts = inSlope * inside + outsideRate * outside;
     final rawStrain = rawPts / longest;
-    final knee = maxStretch * 0.75;
-    final cap =
-        rubberBand ?? PrismRubberBand(limit: maxStretch - knee, coefficient: 1);
-    return cap.clamp(rawStrain, 0, knee);
+    return (rubberBand ?? saturation).clamp(rawStrain, 0, knee);
   }
 
   /// Evaluates [size] under [drag]; rubber-band physics ignore [origin].
@@ -437,38 +430,15 @@ class PrismStretchPhysics with Diagnosticable {
         axes == PrismStretchAxes.both || axes == PrismStretchAxes.vertical;
     final dx = allowX ? drag.dx : 0.0;
     final dy = allowY ? drag.dy : 0.0;
-    if (_directRubberBand) {
-      final curve = rubberBand ?? PrismRubberBand.sheet;
-      final dampedX = curve.transform(dx);
-      final dampedY = curve.transform(dy);
-      final ex = _axisStrain(dx, size.width, longest, baseScale, liftPoints);
-      final ey = _axisStrain(dy, size.height, longest, baseScale, liftPoints);
-      final scaleX = math.max(0.5, baseScale + ex - ey * crossAxisCompression);
-      final scaleY = math.max(0.5, baseScale + ey - ex * crossAxisCompression);
-      return PrismStretchTransform(
-        scaleX: scaleX,
-        scaleY: scaleY,
-        offset: Offset(dampedX * driftFactor, dampedY * driftFactor),
-      );
-    }
-    final reachX = origin == null
-        ? null
-        : (dx < 0 ? origin.dx : size.width - origin.dx).clamp(0.0, size.width) *
-              baseScale;
-    final reachY = origin == null
-        ? null
-        : (dy < 0 ? origin.dy : size.height - origin.dy).clamp(
-                0.0,
-                size.height,
-              ) *
-              baseScale;
+    double reach(double delta, double from, double extent) =>
+        (delta < 0 ? from : extent - from).clamp(0.0, extent) * baseScale;
     final ex = _axisStrain(
       dx,
       size.width,
       longest,
       baseScale,
       liftPoints,
-      reachX,
+      origin == null ? null : reach(dx, origin.dx, size.width),
     );
     final ey = _axisStrain(
       dy,
@@ -476,22 +446,20 @@ class PrismStretchPhysics with Diagnosticable {
       longest,
       baseScale,
       liftPoints,
-      reachY,
+      origin == null ? null : reach(dy, origin.dy, size.height),
     );
-    final scaleX = math.max(0.5, baseScale + ex - ey * crossAxisCompression);
-    final scaleY = math.max(0.5, baseScale + ey - ex * crossAxisCompression);
-    final driftX = dx == 0
-        ? 0.0
-        : (dx.isNegative ? -1.0 : 1.0) * ex * size.width * driftFactor;
-    final driftY = dy == 0
-        ? 0.0
-        : (dy.isNegative ? -1.0 : 1.0) * ey * size.height * driftFactor;
+    final drift = _directRubberBand
+        ? Offset(rubberBand!.transform(dx), rubberBand!.transform(dy))
+        : Offset(_signOf(dx) * ex * size.width, _signOf(dy) * ey * size.height);
     return PrismStretchTransform(
-      scaleX: scaleX,
-      scaleY: scaleY,
-      offset: Offset(driftX, driftY),
+      scaleX: math.max(_minScale, baseScale + ex - ey * crossAxisCompression),
+      scaleY: math.max(_minScale, baseScale + ey - ex * crossAxisCompression),
+      offset: drift * driftFactor,
     );
   }
+
+  static double _signOf(double delta) =>
+      delta == 0 ? 0 : (delta.isNegative ? -1 : 1);
 
   /// Returns a copy with specified fields replaced.
   PrismStretchPhysics copyWith({
