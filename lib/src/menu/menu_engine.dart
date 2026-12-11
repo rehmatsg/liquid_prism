@@ -61,9 +61,7 @@ final class PrismMenuEngine {
         final capsMap = caps['capabilities'];
         _nativeSupported =
             capsMap is Map<Object?, Object?> && capsMap['nativeMenu'] == true;
-      } on Object catch (_) {
-        _nativeSupported = false;
-      }
+      } on Object catch (_) {}
       if (_nativeSupported) {
         _eventSub ??= platform.events.listen(_onEvent, onError: (Object _) {});
       }
@@ -92,9 +90,7 @@ final class PrismMenuEngine {
           session.wireMenu,
           menuAnchorToWire(anchor),
         );
-      } on Object catch (_) {
-        accepted = false;
-      }
+      } on Object catch (_) {}
       if (accepted) {
         return await session.result.future;
       }

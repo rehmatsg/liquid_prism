@@ -267,74 +267,28 @@ class PrismThemeData with Diagnosticable {
           shadow: other.shadow ?? shadow,
           shape: other.shape ?? shape,
           motion: other.motion ?? motion,
-          navigationBar: navigationBar == null && other.navigationBar == null
-              ? null
-              : (navigationBar ?? const PrismNavigationBarStyle()).merge(
-                  other.navigationBar,
-                ),
-          scaffold: scaffold == null && other.scaffold == null
-              ? null
-              : (scaffold ?? const PrismScaffoldStyle()).merge(other.scaffold),
-          tabBar: tabBar == null && other.tabBar == null
-              ? null
-              : (tabBar ?? const PrismTabBarStyle()).merge(other.tabBar),
-          lens: lens == null && other.lens == null
-              ? null
-              : (lens ?? const PrismLensStyle()).merge(other.lens),
-          button: button == null && other.button == null
-              ? null
-              : (button ?? const PrismButtonStyle()).merge(other.button),
-          switchStyle: switchStyle == null && other.switchStyle == null
-              ? null
-              : (switchStyle ?? const PrismSwitchStyle()).merge(
-                  other.switchStyle,
-                ),
-          slider: slider == null && other.slider == null
-              ? null
-              : (slider ?? const PrismSliderStyle()).merge(other.slider),
+          navigationBar:
+              navigationBar?.merge(other.navigationBar) ?? other.navigationBar,
+          scaffold: scaffold?.merge(other.scaffold) ?? other.scaffold,
+          tabBar: tabBar?.merge(other.tabBar) ?? other.tabBar,
+          lens: lens?.merge(other.lens) ?? other.lens,
+          button: button?.merge(other.button) ?? other.button,
+          switchStyle:
+              switchStyle?.merge(other.switchStyle) ?? other.switchStyle,
+          slider: slider?.merge(other.slider) ?? other.slider,
           segmentedControl:
-              segmentedControl == null && other.segmentedControl == null
-              ? null
-              : (segmentedControl ?? const PrismSegmentedStyle()).merge(
-                  other.segmentedControl,
-                ),
-          toolbar: toolbar == null && other.toolbar == null
-              ? null
-              : (toolbar ?? const PrismToolbarStyle()).merge(other.toolbar),
-          search: search == null && other.search == null
-              ? null
-              : (search ?? const PrismSearchStyle()).merge(other.search),
-          textField: textField == null && other.textField == null
-              ? null
-              : (textField ?? const PrismTextFieldStyle()).merge(
-                  other.textField,
-                ),
-          form: form == null && other.form == null
-              ? null
-              : (form ?? const PrismFormStyle()).merge(other.form),
-          tooltip: tooltip == null && other.tooltip == null
-              ? null
-              : (tooltip ?? const PrismTooltipStyle()).merge(other.tooltip),
-          colorWell: colorWell == null && other.colorWell == null
-              ? null
-              : (colorWell ?? const PrismColorWellStyle()).merge(
-                  other.colorWell,
-                ),
-          controlMotion: controlMotion == null && other.controlMotion == null
-              ? null
-              : (controlMotion ?? const PrismControlMotion()).merge(
-                  other.controlMotion,
-                ),
-          transition: transition == null && other.transition == null
-              ? null
-              : (transition ?? const PrismTransitionStyle()).merge(
-                  other.transition,
-                ),
-          scrollEdge: scrollEdge == null && other.scrollEdge == null
-              ? null
-              : (scrollEdge ?? const PrismScrollEdgeStyle()).merge(
-                  other.scrollEdge,
-                ),
+              segmentedControl?.merge(other.segmentedControl) ??
+              other.segmentedControl,
+          toolbar: toolbar?.merge(other.toolbar) ?? other.toolbar,
+          search: search?.merge(other.search) ?? other.search,
+          textField: textField?.merge(other.textField) ?? other.textField,
+          form: form?.merge(other.form) ?? other.form,
+          tooltip: tooltip?.merge(other.tooltip) ?? other.tooltip,
+          colorWell: colorWell?.merge(other.colorWell) ?? other.colorWell,
+          controlMotion:
+              controlMotion?.merge(other.controlMotion) ?? other.controlMotion,
+          transition: transition?.merge(other.transition) ?? other.transition,
+          scrollEdge: scrollEdge?.merge(other.scrollEdge) ?? other.scrollEdge,
         );
 
   @override
@@ -655,8 +609,10 @@ class PrismTheme extends StatelessWidget {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(EnumProperty<Brightness>('brightness', brightness))
-      ..add(ColorProperty('tint', tint))
+      ..add(
+        EnumProperty<Brightness>('brightness', brightness, defaultValue: null),
+      )
+      ..add(ColorProperty('tint', tint, defaultValue: null))
       ..add(DiagnosticsProperty<PrismThemeData>('data', data))
       ..add(FlagProperty('inherit', value: inherit, ifTrue: 'inherit'));
   }

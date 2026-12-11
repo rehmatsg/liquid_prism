@@ -232,6 +232,8 @@ final class PrismToolbarItem extends PrismToolbarContent {
   final PrismMenu? menu;
 
   /// Callback receiving the selected native menu value.
+  ///
+  /// The value is `Object?` by design: a menu mixes action value types.
   final ValueChanged<Object?>? onSelected;
   final bool _menuEnabled;
 

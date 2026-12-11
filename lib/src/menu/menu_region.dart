@@ -76,6 +76,8 @@ final class PrismMenuRegion extends StatefulWidget {
   final PrismMenuAnchorMode anchor;
 
   /// Called after dismissal with the first selected value, or null.
+  ///
+  /// The value is `Object?` by design: a menu mixes action value types.
   final void Function(Object? selected)? onSelected;
 
   /// Focus node of the [child] trigger, which keyboard activation opens.
@@ -90,7 +92,7 @@ final class PrismMenuRegion extends StatefulWidget {
   /// Called when the [child] trigger's keyboard focus changes.
   final ValueChanged<bool>? onFocusChange;
 
-  /// Pointer cursor over [child]; null clicks for a tap trigger, else defers.
+  /// Pointer cursor over [child]; null defers to the region behind it.
   final MouseCursor? mouseCursor;
 
   /// Creates the menu region state.

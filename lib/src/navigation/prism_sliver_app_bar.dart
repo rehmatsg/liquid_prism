@@ -62,6 +62,8 @@ class PrismSliverAppBar extends StatelessWidget {
   final PrismMenu? titleMenu;
 
   /// Called after the title menu closes with the selected value, or null.
+  ///
+  /// The value is `Object?` by design: a menu mixes action value types.
   final ValueChanged<Object?>? onTitleMenuSelected;
 
   /// Expanded navigation title.
