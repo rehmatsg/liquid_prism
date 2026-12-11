@@ -1310,6 +1310,21 @@ The scaffold hides a bottom tab bar while the keyboard is up and adds the
 keyboard height to the body's bottom padding. Native popup menus close when the
 window resizes, as UIKit menus do.
 
+Pass the `PrismTabBar` itself as `tabBar`: the sidebar, `tabBarSearch` and
+`tabBarAccessory` read its tabs. To put your own widget around the bar, for
+example to animate or measure it, use `tabBarBuilder`:
+
+```dart
+PrismScaffold(
+  tabBar: PrismTabBar(tabs: tabs, selectedIndex: index, onSelected: select),
+  tabBarBuilder: (context, tabBar) => MyBarEffect(child: tabBar),
+  body: body,
+)
+```
+
+The builder wraps the bar wherever the scaffold draws it as a bar or rail. The
+sidebar lists the tabs without it.
+
 Set `tabBarPlacement: PrismTabBarPlacement.sidebar` to list a
 `PrismTabBar`'s tabs in a leading sidebar while the window has regular
 width, such as the unfolded iPhone Duo. Apple suggests it for

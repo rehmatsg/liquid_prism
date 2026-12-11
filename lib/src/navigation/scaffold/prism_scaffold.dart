@@ -88,6 +88,7 @@ class PrismScaffold extends StatefulWidget {
     this.trailing,
     this.accessory,
     this.tabBar,
+    this.tabBarBuilder,
     this.placement,
     this.backgroundColor,
     this.tabBarPlacement = PrismTabBarPlacement.automatic,
@@ -111,6 +112,13 @@ class PrismScaffold extends StatefulWidget {
        assert(
          header == null || largeTitle == null,
          'Use a header or a large title, not both.',
+       ),
+       assert(
+         tabBarPlacement != PrismTabBarPlacement.sidebar ||
+             tabBar == null ||
+             tabBar is PrismTabBar,
+         'The sidebar lists the tabs of a PrismTabBar passed as tabBar; wrap '
+         'the bar with tabBarBuilder instead of passing a wrapper widget.',
        );
 
   /// Page body; supply either this or [slivers].
@@ -202,7 +210,14 @@ class PrismScaffold extends StatefulWidget {
   final PreferredSizeWidget? accessory;
 
   /// Tab bar displayed by the scaffold or sidebar.
+  ///
+  /// Pass the [PrismTabBar] itself so the sidebar, search and accessory can
+  /// read its tabs; wrap it with [tabBarBuilder].
   final Widget? tabBar;
+
+  /// Wraps [tabBar] where the scaffold draws it as a bar or rail; the sidebar
+  /// lists the tabs without it.
+  final Widget Function(BuildContext context, Widget tabBar)? tabBarBuilder;
 
   /// Scaffold region that receives this content.
   final PrismChromePlacement? placement;
@@ -2040,7 +2055,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       tabBarRow: tabBarRow,
                       child: child!,
                     ),
-                    child: tabBar,
+                    child: switch (widget.tabBarBuilder) {
+                      final builder? => Builder(
+                        builder: (context) => builder(context, tabBar),
+                      ),
+                      null => tabBar,
+                    },
                   ),
                 ),
               ),
