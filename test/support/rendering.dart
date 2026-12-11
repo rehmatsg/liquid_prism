@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,3 +69,16 @@ Iterable<PrismStretchTransform> stretchesAbove(
 
 double visibleWidth(WidgetTester tester, Finder finder) =>
     tester.getBottomRight(finder).dx - tester.getTopLeft(finder).dx;
+
+String uniformDigest(Iterable<List<double>> packets) {
+  var hash = 0x811c9dc5;
+  for (final packet in packets) {
+    final rounded = Float64List.fromList([
+      for (final value in packet) (value * 1e6).roundToDouble() + 0.0,
+    ]);
+    for (final byte in rounded.buffer.asUint8List()) {
+      hash = ((hash ^ byte) * 0x01000193) & 0xffffffff;
+    }
+  }
+  return hash.toRadixString(16).padLeft(8, '0');
+}

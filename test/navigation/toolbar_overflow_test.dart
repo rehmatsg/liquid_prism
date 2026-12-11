@@ -3,19 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/testing.dart';
 
-typedef _Window = ({Size size, FakeViewPadding padding});
+import '../support/view.dart';
 
-const _Window _landscape = (
+const TestDevice _landscape = (
   size: Size(678, 380),
   padding: FakeViewPadding(right: 84, bottom: 21),
-);
-const _Window _duo = (
-  size: Size(466, 678),
-  padding: FakeViewPadding(right: 84, bottom: 34),
-);
-const _Window _phone = (
-  size: Size(402, 874),
-  padding: FakeViewPadding(top: 62, bottom: 34),
 );
 
 void main() {
@@ -28,17 +20,12 @@ void main() {
   Future<void> pumpScaffold(
     WidgetTester tester,
     List<PrismToolbarContent> toolbar, {
-    _Window window = _duo,
+    TestDevice device = duo,
     TextDirection textDirection = TextDirection.ltr,
     List<PrismMenuElement> overflowMenu = const [],
     PrismToolbarStyle? style,
   }) async {
-    tester.view
-      ..devicePixelRatio = 1
-      ..physicalSize = window.size
-      ..padding = window.padding
-      ..viewPadding = window.padding;
-    addTearDown(tester.view.reset);
+    window(tester, device);
     await tester.pumpWidget(
       CupertinoApp(
         home: Directionality(
@@ -76,7 +63,7 @@ void main() {
     WidgetTester tester,
     List<PrismToolbarContent> toolbar,
   ) async {
-    await pumpScaffold(tester, toolbar, window: _landscape);
+    await pumpScaffold(tester, toolbar, device: _landscape);
     return await showOverflow(tester);
   }
 
@@ -275,7 +262,7 @@ void main() {
             star(label, overflow: PrismToolbarOverflow.never),
         ],
       ),
-    ], window: _landscape);
+    ], device: _landscape);
     expect(find.bySemanticsLabel('More'), findsNothing);
     expect(find.bySemanticsLabel('A0'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -332,7 +319,7 @@ void main() {
           ),
         ],
       ),
-    ], window: _phone);
+    ], device: iPhone);
     expect(shown(['Share', 'Edit', 'Archive']), ['Share', 'Edit']);
     final edit = tester.getRect(find.bySemanticsLabel('Edit'));
     expect(
@@ -350,7 +337,7 @@ void main() {
     await pumpScaffold(
       tester,
       [star('Edit'), star('Archive', overflow: PrismToolbarOverflow.always)],
-      window: _phone,
+      device: iPhone,
       textDirection: TextDirection.rtl,
     );
     expect(
@@ -366,7 +353,7 @@ void main() {
     await pumpScaffold(
       tester,
       [star('Edit'), star('Archive', overflow: PrismToolbarOverflow.always)],
-      window: _phone,
+      device: iPhone,
       overflowMenu: [
         const PrismMenuDivider(),
         PrismMenuSection(
@@ -449,7 +436,7 @@ void main() {
     await pumpScaffold(
       tester,
       [star('Archive', overflow: PrismToolbarOverflow.always)],
-      window: _phone,
+      device: iPhone,
       style: const PrismToolbarStyle(
         overflowIcon: Icon(CupertinoIcons.ellipsis_circle),
       ),

@@ -939,7 +939,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
         label: label,
         icon: icon,
         onPressed: onPressed,
-        width: SearchMetrics.actionWidth,
+        extent: SearchMetrics.actionWidth,
       ),
     ],
   );

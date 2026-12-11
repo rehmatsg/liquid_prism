@@ -134,7 +134,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     this.sharedBackground = true,
     this.foregroundColor,
     this.badge,
-    this.width,
+    this.extent,
     this.axisBehavior = PrismToolbarAxisBehavior.automatic,
     this.overflow = PrismToolbarOverflow.automatic,
   }) : icon = icon ?? (role == PrismButtonRole.close ? _closeGlyph : null),
@@ -142,7 +142,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
        onSelected = null,
        _menuEnabled = false,
        child = null,
-       assert(width == null || width >= 36, 'width must be >= 36.');
+       assert(extent == null || extent >= 36, 'extent must be >= 36.');
 
   /// Creates a toolbar item that opens a native menu, or runs [primaryAction].
   ///
@@ -162,19 +162,19 @@ final class PrismToolbarItem extends PrismToolbarContent {
     this.sharedBackground = true,
     this.foregroundColor,
     this.badge,
-    this.width,
+    this.extent,
     this.axisBehavior = PrismToolbarAxisBehavior.automatic,
     this.overflow = PrismToolbarOverflow.automatic,
   }) : icon = icon ?? (role == PrismButtonRole.close ? _closeGlyph : null),
        onPressed = primaryAction,
        _menuEnabled = enabled,
        child = null,
-       assert(width == null || width >= 36, 'width must be >= 36.');
+       assert(extent == null || extent >= 36, 'extent must be >= 36.');
 
   /// Uses the custom widget's own gestures and semantics.
   const new custom({
     required Widget this.child,
-    this.width,
+    this.extent,
     super.key,
     super.placement,
     this.axisBehavior = PrismToolbarAxisBehavior.automatic,
@@ -191,7 +191,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
        foregroundColor = null,
        badge = null,
        overflow = PrismToolbarOverflow.never,
-       assert(width == null || width >= 0, 'width must be >= 0.');
+       assert(extent == null || extent >= 0, 'extent must be >= 0.');
 
   static const _closeGlyph = PrismCloseGlyph();
 
@@ -288,7 +288,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
   }
 
   /// Main-axis extent; null uses the native item measurement.
-  final double? width;
+  final double? extent;
 
   /// Axes this item supports in adaptive system chrome.
   final PrismToolbarAxisBehavior axisBehavior;
@@ -330,7 +330,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
       ..add(
         FlagProperty('menuEnabled', value: _menuEnabled, ifTrue: 'menuEnabled'),
       )
-      ..add(DiagnosticsProperty<double>('width', width, defaultValue: null))
+      ..add(DiagnosticsProperty<double>('extent', extent, defaultValue: null))
       ..add(
         EnumProperty<PrismToolbarAxisBehavior>(
           'axisBehavior',
@@ -366,7 +366,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
           other.menu == menu &&
           other.onSelected == onSelected &&
           other._menuEnabled == _menuEnabled &&
-          other.width == width &&
+          other.extent == extent &&
           other.axisBehavior == axisBehavior &&
           other.overflow == overflow;
 
@@ -387,7 +387,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     menu,
     onSelected,
     _menuEnabled,
-    width,
+    extent,
     axisBehavior,
     overflow,
   ]);
@@ -700,7 +700,7 @@ double prismToolbarItemExtent(
   required double inset,
   required bool vertical,
 }) {
-  if (item.width != null) return item.width!;
+  if (item.extent != null) return item.extent!;
   if (item.icon != null || item.child != null || vertical) {
     return lone
         ? math.max<double>(height - inset * 2, 0)

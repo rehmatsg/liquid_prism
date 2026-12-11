@@ -5,6 +5,8 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/navigation/prism_sidebar.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
+import '../support/view.dart';
+
 const _tabs = [
   PrismTab(label: 'Home', icon: Icon(CupertinoIcons.house)),
   PrismTab(label: 'Saved', icon: Icon(CupertinoIcons.bookmark)),
@@ -17,12 +19,7 @@ Future<({int Function() bodyTaps, int? Function() selected})> _pump(
   WidgetTester tester,
   TextDirection direction,
 ) async {
-  tester.view
-    ..devicePixelRatio = 1
-    ..physicalSize = const Size(1024, 768)
-    ..padding = const FakeViewPadding(top: 24)
-    ..viewPadding = const FakeViewPadding(top: 24);
-  addTearDown(tester.view.reset);
+  window(tester, iPad);
   var bodyTaps = 0;
   int? selected;
   await tester.pumpWidget(

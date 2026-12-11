@@ -4,18 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 
+import '../support/view.dart';
+
 const _transparent = Color(0x00000000);
 
 void main() {
-  void phone(WidgetTester tester) {
-    tester.view
-      ..devicePixelRatio = 1
-      ..physicalSize = const Size(402, 874)
-      ..padding = const FakeViewPadding(top: 62, bottom: 34)
-      ..viewPadding = const FakeViewPadding(top: 62, bottom: 34);
-    addTearDown(tester.view.reset);
-  }
-
   Widget page({
     Brightness brightness = Brightness.light,
     PrismScaffoldStyle? theme,
@@ -75,7 +68,7 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
       }
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    variant: iOS,
   );
 
   testWidgets('the widget color beats the local style, which beats the theme', (
@@ -105,7 +98,7 @@ void main() {
       expect(await fadeColor(tester, controller), expected);
       await tester.pumpWidget(const SizedBox.shrink());
     }
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   testWidgets(
     'a transparent background paints nothing and the scroll edge only blurs',
@@ -122,7 +115,7 @@ void main() {
       );
       expect(await fadeColor(tester, controller), isNull);
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    variant: iOS,
   );
 
   testWidgets(
@@ -165,7 +158,7 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
       }
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    variant: iOS,
   );
 
   testWidgets('switching to a transparent background keeps the body mounted', (

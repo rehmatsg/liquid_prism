@@ -13,6 +13,7 @@ import 'package:liquid_prism/src/controls/search_metrics.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/core/prism_platform.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_elements.dart';
@@ -630,7 +631,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                                       size: 17,
                                     ),
                                     onPressed: _closeSearch,
-                                    width: SearchMetrics.actionWidth,
+                                    extent: SearchMetrics.actionWidth,
                                   ),
                                 ],
                               ),
@@ -1422,7 +1423,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
           );
     final titleControlHeight =
         prismToolbarStyleFor(context, topControlSize).height ??
-        (topControlSize == PrismToolbarSize.bottom ? 48.0 : 44.0);
+        (topControlSize == PrismToolbarSize.bottom
+            ? prismBottomToolbarHeight
+            : prismNavigationToolbarHeight);
     final targetTitleRowHeight = switch (inlineTitle) {
       final PrismTitle title => math.max(
         controlRowHeight,
@@ -1450,13 +1453,16 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final expandedHeight = expandedTitle == null
         ? 0.0
         : navigation.largeTitleExtent ??
-              scaler.scale(largeTitleStyle.fontSize ?? 34) *
+              scaler.scale(
+                        largeTitleStyle.fontSize ??
+                            NavigationBarRow.largeTitleFontSize,
+                      ) *
                       (largeTitleStyle.height ?? 1.2) +
-                  11.33 +
+                  NavigationBarRow.largeTitleRowPadding +
                   (widget.subtitle == null
                       ? 0
                       : scaler.scale(largeSubtitleStyle.fontSize ?? 11) * 1.2 +
-                            6.13);
+                            NavigationBarRow.largeSubtitleRowPadding);
     final extent = navigation.revealExtent ?? expandedHeight;
     _layoutCap = math.max(extent, expandedHeight) + barFrameClearance + 1;
     _layoutOffset.value = math.min(_scrollOffset.value, _layoutCap);
@@ -1653,7 +1659,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               accessoryBar.selectedIndex,
             ),
         textDirection: Directionality.of(context),
-        iOS: defaultTargetPlatform == TargetPlatform.iOS,
+        iOS: PrismPlatform.isIOS,
         topBar: topBar,
         accessoryHeight: widget.accessory?.preferredSize.height ?? 0,
         titleRowHeight: titleRowHeight,
@@ -1668,7 +1674,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
         titleAlignment: titleAlignment,
         contentPadding: contentPadding,
         expandedHeight: expandedHeight,
-        largeTitleTop: widget.subtitle == null ? 3.67 : 6.67,
+        largeTitleTop: widget.subtitle == null
+            ? NavigationBarRow.largeTitleTop
+            : NavigationBarRow.largeTitleTopWithSubtitle,
         collapseExtent: extent,
         scrollOffset: _layoutOffset,
         overscroll: _overscroll,
@@ -1837,7 +1845,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
                               compactSubtitleStyle: subtitleStyle,
                               alignment: titleAlignment,
                               collapsed:
-                                  offset >= (navigation.revealExtent ?? 52) &&
+                                  offset >=
+                                      (navigation.revealExtent ??
+                                          NavigationBarRow
+                                              .pinnedTitleRevealExtent) &&
                                   offset > 0,
                               controlHeight: titleControlHeight,
                               decorate: (child, style) =>
@@ -1856,10 +1867,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                             rowSubtitleStyle,
                             large: false,
                             controlHeight: titleControlHeight,
-                            alignment:
-                                titleAlignment == PrismTitleAlignment.automatic
-                                ? PrismTitleAlignment.center
-                                : titleAlignment,
+                            alignment: prismTitleTextAlignment(titleAlignment),
                           ),
                           rowTitleStyle,
                           large: false,
@@ -1893,9 +1901,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
                               navigation.largeTitleAlignment ??
                               PrismTitleAlignment.leading,
                           subtitleOffset:
-                              scaler.scale(largeTitleStyle.fontSize ?? 34) *
-                              38.33 /
-                              34,
+                              scaler.scale(
+                                largeTitleStyle.fontSize ??
+                                    NavigationBarRow.largeTitleFontSize,
+                              ) *
+                              NavigationBarRow.largeTitleLineHeight /
+                              NavigationBarRow.largeTitleFontSize,
                         ),
                         largeTitleStyle,
                         large: true,

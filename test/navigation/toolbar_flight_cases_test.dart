@@ -6,7 +6,8 @@ import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
-import 'scaffold_slivers_test.dart' show phone;
+import '../support/navigation.dart';
+import '../support/view.dart';
 
 const double _y = 400;
 
@@ -70,15 +71,6 @@ bool _hiddenIcon(WidgetTester tester, IconData symbol) => find
           .evaluate()
           .isNotEmpty,
     );
-
-double _opacity(WidgetTester tester, Finder icon) => tester
-    .widget<PrismContentPresence>(
-      find
-          .ancestor(of: icon, matching: find.byType(PrismContentPresence))
-          .first,
-    )
-    .presence
-    .clamp(0.0, 1.0);
 
 Future<GlobalKey<NavigatorState>> _app(
   WidgetTester tester,
@@ -291,7 +283,7 @@ void main() {
         expect(trailing(), held, reason: 'a held drag starts nothing');
         expect(PrismPresence.of(tester.element(back())), 1);
         expect(
-          _opacity(
+          contentPresence(
             tester,
             find.descendant(
               of: _flight(PrismToolbarFlightSlot.trailing),
@@ -399,10 +391,7 @@ void main() {
       'their pages', (tester) async {
     Future<void> check({required bool rail}) async {
       if (rail) {
-        tester.view
-          ..physicalSize = const Size(466, 678)
-          ..padding = const FakeViewPadding(right: 84, bottom: 34)
-          ..viewPadding = const FakeViewPadding(right: 84, bottom: 34);
+        window(tester, duo);
       }
       Widget page(IconData trailing) => HeroMode(
         enabled: false,

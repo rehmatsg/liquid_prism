@@ -4,7 +4,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
-import 'scaffold_slivers_test.dart' show phone;
+import '../support/view.dart';
 
 class _Mark extends StatelessWidget {
   const new(this.shape, {super.key});

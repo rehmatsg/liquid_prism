@@ -1437,7 +1437,7 @@ not one that changes as people navigate.
 `PrismToolbarItem` renders its label when `icon` is omitted. Native menus use
 `.menu`; `.custom(child: ...)` hosts app-owned input without a second gesture or
 semantics owner. Custom content has no additional glass unless placed inside an
-explicit `PrismToolbarGroup`. `width` sets its main-axis extent inside a group;
+explicit `PrismToolbarGroup`. `extent` sets its main-axis extent inside a group;
 ungrouped custom content may size intrinsically.
 
 `PrismScaffold.toolbar` and `PrismSliverAppBar.toolbar` accept
@@ -1550,10 +1550,10 @@ PrismToolbar.group(
 ```
 
 Navigation/bottom presets are 44/48 points high. Style can override height,
-inset, spacing, shapes, colors, material and motion. Each item has its own width,
+inset, spacing, shapes, colors, material and motion. Each item has its own extent,
 key, selected flag and optional literal foreground. A group with one item and
-an icon and no explicit width is a circle as tall as the bar (44 or 48 points), like a lone
-native bar button; give the item a width to keep a wider capsule. Narrow groups scroll rather
+an icon and no explicit `extent` is a circle as tall as the bar (44 or 48 points), like a lone
+native bar button; give the item an `extent` to keep a wider capsule. Narrow groups scroll rather
 than shrink icons. Direct `size` wins over the theme, even when explicitly bottom.
 Null callbacks disable individual actions; menu items use `enabled: false`.
 
@@ -2046,9 +2046,9 @@ is the color's sRGB hex code with any opacity
 square around the smaller swatch. Colors outside sRGB come back as
 `ColorSpace.extendedSRGB`.
 
-There is no native picker off iOS, so a tap there runs `fallback`, where an app
-can open a picker of its own and update `color`; with no `fallback` the well is
-disabled there. `fallback` also runs on iOS if the plugin cannot present, for example
+There is no native picker off iOS, so a tap there runs `onFallback`, where an app
+can open a picker of its own and update `color`; with no `onFallback` the well is
+disabled there. `onFallback` also runs on iOS if the plugin cannot present, for example
 before the app has a window. Size the well, its ring and the gap inside it with
 `PrismColorWellStyle` through `style` or theme `colorWell`.
 

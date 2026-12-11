@@ -4,6 +4,8 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/testing.dart';
 
+import '../support/view.dart';
+
 const _body = Key('body');
 
 typedef _Chrome = ({
@@ -30,15 +32,6 @@ _Chrome _chrome({
 
 void main() {
   accessoryTests();
-  void phone(WidgetTester tester) {
-    tester.view
-      ..devicePixelRatio = 1
-      ..physicalSize = const Size(402, 874)
-      ..padding = const FakeViewPadding(top: 62, bottom: 34)
-      ..viewPadding = const FakeViewPadding(top: 62, bottom: 34);
-    addTearDown(tester.view.reset);
-  }
-
   Widget app({
     required ScrollController controller,
     bool scrollEdge = true,
@@ -152,18 +145,13 @@ void main() {
         }
       }
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    variant: iOS,
   );
   testWidgets(
     'a glass title in a bar that stays on the iPhone Duo, with no status bar '
     'above it, keeps its capsule inside the edge',
     (tester) async {
-      tester.view
-        ..devicePixelRatio = 1
-        ..physicalSize = const Size(466, 678)
-        ..padding = const FakeViewPadding(right: 84, bottom: 34)
-        ..viewPadding = const FakeViewPadding(right: 84, bottom: 34);
-      addTearDown(tester.view.reset);
+      window(tester, duo);
       final controller = ScrollController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
@@ -194,19 +182,14 @@ void main() {
         greaterThanOrEqualTo(tester.getRect(find.byType(PrismTitle)).bottom),
       );
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    variant: iOS,
   );
   for (final sliver in [false, true]) {
     for (final restoration in PrismMinimizationRestoration.values) {
       testWidgets(
         'Duo soft edge follows visible chrome, sliver $sliver, $restoration',
         (tester) async {
-          tester.view
-            ..devicePixelRatio = 1
-            ..physicalSize = const Size(466, 678)
-            ..padding = const FakeViewPadding(right: 84, bottom: 34)
-            ..viewPadding = const FakeViewPadding(right: 84, bottom: 34);
-          addTearDown(tester.view.reset);
+          window(tester, duo);
           final controller = ScrollController();
           addTearDown(controller.dispose);
           final style = PrismNavigationBarStyle(
@@ -269,7 +252,7 @@ void main() {
             expect(blur, findsNothing, reason: 'hidden again');
           }
         },
-        variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+        variant: iOS,
       );
     }
   }
@@ -307,7 +290,7 @@ void main() {
         );
       }
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    variant: iOS,
   );
   testWidgets(
     'the compact edge fits a short status bar and is absent without one',
@@ -315,12 +298,10 @@ void main() {
       for (final top in [20.0, 0.0]) {
         for (final titled in [false, true]) {
           await tester.pumpWidget(const SizedBox.shrink());
-          tester.view
-            ..devicePixelRatio = 1
-            ..physicalSize = const Size(402, 874)
-            ..padding = FakeViewPadding(top: top, bottom: 34)
-            ..viewPadding = FakeViewPadding(top: top, bottom: 34);
-          addTearDown(tester.view.reset);
+          window(tester, (
+            size: const Size(402, 874),
+            padding: FakeViewPadding(top: top, bottom: 34),
+          ));
           final controller = ScrollController();
           addTearDown(controller.dispose);
           await tester.pumpWidget(
@@ -413,7 +394,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await report(const Rect.fromLTWH(138.5, 14, 125, 36.5));
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    variant: iOS,
   );
   testWidgets('sheets keep only the full edge', (tester) async {
     phone(tester);
@@ -450,12 +431,10 @@ void main() {
   testWidgets(
     'a tab shell without top chrome leaves the top edge to its pages',
     (tester) async {
-      tester.view
-        ..devicePixelRatio = 1
-        ..physicalSize = const Size(1024, 768)
-        ..padding = const FakeViewPadding(top: 24, bottom: 20)
-        ..viewPadding = const FakeViewPadding(top: 24, bottom: 20);
-      addTearDown(tester.view.reset);
+      window(tester, const (
+        size: Size(1024, 768),
+        padding: FakeViewPadding(top: 24, bottom: 20),
+      ));
       const page = Key('page');
       for (final (name, placement, shellAction) in [
         ('bottom tabs', PrismTabBarPlacement.automatic, false),
@@ -524,7 +503,7 @@ void main() {
         );
       }
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    variant: iOS,
   );
   for (final hard in [false, true]) {
     testWidgets(
@@ -678,7 +657,7 @@ void main() {
       await tester.pump();
       expect(blur, findsNothing);
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    variant: iOS,
   );
 
   testWidgets('no top bar or an opt-out leaves the body alone', (tester) async {
@@ -707,7 +686,7 @@ void main() {
     controller.jumpTo(100);
     await tester.pump();
     expect(find.byType(PrismScrollEdge), findsNothing);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   testWidgets('a transparent background blurs only', (tester) async {
     phone(tester);
@@ -728,19 +707,14 @@ void main() {
         .single;
     expect(spec.fadeColor, isNull);
     expect(spec.sigma, PrismScrollEdgeStyle.defaultSigma);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 }
 
 void accessoryTests() {
   testWidgets('an accessory sits under the bar inside the effect', (
     tester,
   ) async {
-    tester.view
-      ..devicePixelRatio = 1
-      ..physicalSize = const Size(402, 874)
-      ..padding = const FakeViewPadding(top: 62, bottom: 34)
-      ..viewPadding = const FakeViewPadding(top: 62, bottom: 34);
-    addTearDown(tester.view.reset);
+    window(tester, iPhone);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -780,7 +754,7 @@ void accessoryTests() {
     final spec = tester.widget<PrismEdgeBlur>(blur).edges.single;
     expect(spec.extent, 62 + 44 + 36, reason: 'hard: no reach past the bar');
     expect(spec.floor, PrismScrollEdgeStyle.defaultHardFloor);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   test('the fade gradient keeps its floor at the far end', () {
     final gradient = PrismEdgeFade.gradient(

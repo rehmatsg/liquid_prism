@@ -43,7 +43,7 @@ class PrismColorWell extends StatefulWidget {
     this.supportsAlpha = true,
     this.title,
     this.label,
-    this.fallback,
+    this.onFallback,
     this.style,
     this.focusNode,
     this.autofocus = false,
@@ -70,7 +70,7 @@ class PrismColorWell extends StatefulWidget {
   final String? label;
 
   /// Runs on tap without the native picker; off iOS, null disables the well.
-  final VoidCallback? fallback;
+  final VoidCallback? onFallback;
 
   /// Local geometry overrides merged over the theme's.
   final PrismColorWellStyle? style;
@@ -108,7 +108,7 @@ class PrismColorWell extends StatefulWidget {
       ..add(
         ObjectFlagProperty<ValueChanged<Color>>.has('onChangeEnd', onChangeEnd),
       )
-      ..add(ObjectFlagProperty<VoidCallback>.has('fallback', fallback))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onFallback', onFallback))
       ..add(
         DiagnosticsProperty<PrismColorWellStyle>(
           'style',
@@ -156,7 +156,7 @@ class _PrismColorWellState extends State<PrismColorWell> {
       onChanged: _changed,
       onDismissed: _dismissed,
     );
-    if (!presented && mounted) widget.fallback?.call();
+    if (!presented && mounted) widget.onFallback?.call();
   }
 
   void _changed(Color color) {
@@ -187,7 +187,7 @@ class _PrismColorWellState extends State<PrismColorWell> {
         );
     final enabled =
         widget.onChanged != null &&
-        (ColorPickerPlatform.instance.isAvailable || widget.fallback != null);
+        (ColorPickerPlatform.instance.isAvailable || widget.onFallback != null);
     final localizations = PrismLocalizations.of(context);
     return MergeSemantics(
       child: Semantics(

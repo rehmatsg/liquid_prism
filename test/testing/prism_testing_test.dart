@@ -4,6 +4,8 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/testing.dart';
 
+import '../support/view.dart';
+
 void main() {
   setUp(PrismTesting.reset);
   tearDown(PrismTesting.reset);
@@ -180,7 +182,7 @@ void main() {
       await tester.tap(find.text('Rename'));
       await tester.pumpAndSettle();
       expect(results, ['name']);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
   });
 
   group('color picker', () {
@@ -198,7 +200,7 @@ void main() {
               title: 'Accent',
               onChanged: (_) {},
               onChangeEnd: onChangeEnd,
-              fallback: fallback,
+              onFallback: fallback,
             ),
           ),
         );
