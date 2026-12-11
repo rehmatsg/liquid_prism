@@ -216,7 +216,7 @@ PrismSlider(
 `level` and `changeLevel` above belong to your app. Wrap controls in
 `PrismTheme(data: appDefaults, child: ...)` to apply shared defaults.
 The [style reference](style_reference.md) lists every field with its default.
-Use [the runnable example](../example/lib/api_main.dart) for complete state/layout.
+Use [the runnable example](../example/lib/main.dart) for complete state/layout.
 
 | Component | Local configuration | Theme field |
 | --- | --- | --- |
@@ -500,5 +500,5 @@ Set scaffold `toolbar` to a list of typed `PrismToolbarContent`: actions, groups
 widgets and spacers. Placement belongs to the content; native menu actions keep
 their iOS bridge. Navigation and scaffold styles control title alignment, row
 geometry, dock alignment, margins and maximum widths. See the
-[1.0 migration guide](migration-1.0.md) and run `example/lib/api_main.dart`
+[1.0 migration guide](migration-1.0.md) and run `example/lib/main.dart`
 for an interactive example.

@@ -25,7 +25,7 @@ disagree, the installed sources win.
    `lib/primitives.dart` list every public type; `CHANGELOG.md` says what each
    version changed; `doc/` holds the component, customization, menu and
    rendering guides and `doc/style_reference.md` (every style field and its
-   default); `example/lib/api_main.dart` is a compact working app.
+   default); `example/lib/main.dart` is a compact working app.
 
 Check every constructor and parameter you use against that root's `lib/`
 before writing it. Read the pub cache, never edit it, and never import

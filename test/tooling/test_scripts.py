@@ -84,7 +84,7 @@ class DeveloperScriptsTest(unittest.TestCase):
                         37 if failure else 0,
                         result.stderr,
                     )
-                    arguments = ["run", "--debug", "--target", "lib/main.dart"]
+                    arguments = ["run", "--debug", "--target", "lib/showcase_main.dart"]
                     if device is not None:
                         arguments += ["-d", device]
                     self.assertEqual(calls, [{
@@ -156,6 +156,11 @@ class DeveloperScriptsTest(unittest.TestCase):
             {
                 "tool": "python3",
                 "args": ["tool/release.py", "check"],
+                "cwd": str(self.checkout),
+            },
+            {
+                "tool": "python3",
+                "args": ["tool/check_doc_links.py"],
                 "cwd": str(self.checkout),
             },
         ])

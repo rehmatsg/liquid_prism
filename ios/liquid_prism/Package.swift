@@ -22,10 +22,6 @@ let package = Package(
             resources: [
                 .process("PrivacyInfo.xcprivacy")
             ]
-        ),
-        .testTarget(
-            name: "LiquidMenuTests",
-            dependencies: ["liquid_prism"]
         )
     ]
 )

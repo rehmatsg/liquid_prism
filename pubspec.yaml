@@ -29,6 +29,9 @@ dev_dependencies:
 flutter:
   plugin:
     platforms:
+      android:
+        dartPluginClass: PrismAndroidPlugin
+        dartFileName: src/core/prism_android_plugin.dart
       ios:
         pluginClass: LiquidPrismPlugin
   shaders:

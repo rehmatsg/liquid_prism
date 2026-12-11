@@ -6,7 +6,7 @@ Also import `package:liquid_prism/primitives.dart` for examples using
 `PrismOptics`, `PrismLensStyle`, `PrismEdgeBlur`, `PrismEdgeBlurStrip`,
 `PrismEdgeFade`, `PrismSystemChrome` or `PrismTabReselection`.
 The snippets below use values and callbacks owned by your widget's State. A
-runnable customization example is in `example/lib/api_main.dart`.
+runnable customization example is in `example/lib/main.dart`.
 
 ## Appearance at three levels
 
