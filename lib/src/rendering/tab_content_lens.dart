@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/rendering/layer_transform.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
+import 'package:liquid_prism/src/rendering/shader_uniforms.dart';
 import 'package:liquid_prism/src/rendering/superellipse.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
@@ -277,7 +278,7 @@ class _RenderSelectionWindow extends RenderProxyBox {
           ..scaleByDouble(_scale, _scale, 1, 1)
           ..translateByDouble(-_origin.dx, -_origin.dy, 0, 1));
 
-  ui.FragmentShader? _shader;
+  PrismUniforms? _uniforms;
   Rect _lens = Rect.zero;
   double _lift = 0;
   double _refraction = 14;
@@ -297,7 +298,7 @@ class _RenderSelectionWindow extends RenderProxyBox {
     double tone,
     double wrapper,
   ) {
-    if (shader == _shader &&
+    if (shader == _uniforms?.shader &&
         lens == _lens &&
         lift == _lift &&
         shape == _shape &&
@@ -309,7 +310,11 @@ class _RenderSelectionWindow extends RenderProxyBox {
       return;
     }
     final refracted = _refractsContent;
-    _shader = shader;
+    if (shader != _uniforms?.shader) {
+      _uniforms = shader == null
+          ? null
+          : PrismUniforms(shader, PrismUniformLayout.tabContent);
+    }
     _lens = lens;
     _lift = lift;
     _shape = shape;
@@ -342,12 +347,12 @@ class _RenderSelectionWindow extends RenderProxyBox {
   List<double> _contour = [];
 
   bool get _refractsContent =>
-      _shader != null &&
+      _uniforms != null &&
       _lift >= .001 &&
       (_refraction != 0 || _wrapper != 0 || _dispersion > 0);
 
   ui.ImageFilter _contentFilter(double deviceScale) {
-    final shader = _shader!;
+    final uniforms = _uniforms!;
     final local = _shape.rect(_lens.size).shift(_lens.topLeft);
     final contour = Rect.fromCenter(
       center: _origin + (local.center - _origin) * _scale,
@@ -380,9 +385,12 @@ class _RenderSelectionWindow extends RenderProxyBox {
       _wrapper * _scale,
     ];
     for (var i = 0; i < values.length; i++) {
-      shader.setFloat(i + 2, values[i]);
+      uniforms.set(i + 2, values[i]);
     }
-    return ui.ImageFilter.shader(shader, filterQuality: FilterQuality.low);
+    return ui.ImageFilter.shader(
+      uniforms.shader,
+      filterQuality: FilterQuality.low,
+    );
   }
 
   final _warp = LayerHandle<_ContentLensLayer>();

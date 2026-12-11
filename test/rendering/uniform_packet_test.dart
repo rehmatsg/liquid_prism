@@ -12,6 +12,7 @@ import 'package:liquid_prism/src/rendering/glass_group.dart'
         writeMergeMemberUniforms;
 import 'package:liquid_prism/src/rendering/prism_display.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/rendering/shader_uniforms.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 late ui.FragmentProgram _program;
@@ -214,7 +215,7 @@ void main() {
 
   group('PrismUniformPacket', () {
     test('sends a shader only the slots that changed', () {
-      final packet = PrismUniformPacket(8);
+      final packet = PrismUniformPacket(PrismUniformLayout.glass);
       final shader = _program.fragmentShader();
       for (var i = 0; i < 8; i++) {
         packet.values[i] = i * 1.5;
@@ -238,7 +239,7 @@ void main() {
     });
 
     test('tells a negative zero from zero', () {
-      final packet = PrismUniformPacket(4);
+      final packet = PrismUniformPacket(PrismUniformLayout.glass);
       final shader = _program.fragmentShader();
       packet.send(shader, 4);
       packet.values[3] = -0.0;

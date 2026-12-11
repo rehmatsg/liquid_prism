@@ -10,6 +10,7 @@ import 'package:liquid_prism/src/rendering/layer_transform.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
 import 'package:liquid_prism/src/rendering/prism_display.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/rendering/shader_uniforms.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 /// Shares compatible backdrop captures and merges nearby glass surfaces.
@@ -276,9 +277,7 @@ class PrismBatch {
   final BackdropKey key = BackdropKey();
   final ui.FragmentShader shader;
   late ui.ImageFilter filter;
-  final _filterCache = PrismFilterCache(
-    _batchHeaderUniformCount + batchMaxLenses * batchLensStride,
-  );
+  final _filterCache = PrismFilterCache(PrismUniformLayout.batch);
 }
 
 double _boundsGap(Rect a, Rect b) {
@@ -330,9 +329,7 @@ class PrismMergeCluster {
   }
 
   final ui.FragmentShader shader;
-  final _filterCache = PrismFilterCache(
-    mergeHeaderUniformCount + mergeMaxMembers * mergeMemberStride,
-  );
+  final _filterCache = PrismFilterCache(PrismUniformLayout.merge);
   final BackdropKey frostKey = BackdropKey();
   final _glassLayer = LayerHandle<BackdropFilterLayer>();
   final _frostLayer = LayerHandle<PrismFrostLayer>();

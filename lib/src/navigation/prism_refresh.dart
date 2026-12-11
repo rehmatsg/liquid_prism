@@ -10,6 +10,7 @@ import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
+import 'package:liquid_prism/src/rendering/shader_uniforms.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Controls and observes a scaffold refresh operation.
@@ -103,7 +104,7 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
 
   static Future<ui.FragmentProgram?>? _loading;
   static ui.FragmentProgram? _program;
-  ui.FragmentShader? _shader;
+  PrismUniforms? _uniforms;
 
   final _pull = ValueNotifier<double>(0);
 
@@ -193,7 +194,7 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
     _done.dispose();
     _pull.dispose();
     _time.dispose();
-    _shader?.dispose();
+    _uniforms?.shader.dispose();
     super.dispose();
   }
 
@@ -450,14 +451,17 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
 
   @override
   Widget build(BuildContext context) {
-    if (_program != null && _shader == null) {
-      _shader = _program!.fragmentShader();
+    if (_program != null && _uniforms == null) {
+      _uniforms = PrismUniforms(
+        _program!.fragmentShader(),
+        PrismUniformLayout.refresh,
+      );
     }
     final paint = RepaintBoundary(
       child: CustomPaint(
         painter: _DropPainter(
           state: this,
-          shader: _shader,
+          uniforms: _uniforms,
           pixel: 1 / MediaQuery.devicePixelRatioOf(context),
           dark: PrismTheme.materialBrightnessOf(context) == Brightness.dark,
           repaint: Listenable.merge([
@@ -592,14 +596,14 @@ class _DropGeometry {
 class _DropPainter extends CustomPainter {
   new({
     required this.state,
-    required this.shader,
+    required this.uniforms,
     required this.pixel,
     required this.dark,
     required super.repaint,
   });
 
   final PrismRefreshLayerState state;
-  final ui.FragmentShader? shader;
+  final PrismUniforms? uniforms;
   final double pixel;
   final bool dark;
 
@@ -651,23 +655,23 @@ class _DropPainter extends CustomPainter {
             ..color = _white.withValues(alpha: _outlineAlpha * opacity),
         );
       }
-    } else if (shader case final shader?) {
-      shader
-        ..setFloat(0, pixel * 0.75)
-        ..setFloat(1, opacity)
-        ..setFloat(2, island?.left ?? 0)
-        ..setFloat(3, island?.top ?? geometry.edgeY)
-        ..setFloat(4, island?.width ?? 0)
-        ..setFloat(5, island?.height ?? 0)
-        ..setFloat(6, cx)
-        ..setFloat(7, geometry.neckY)
-        ..setFloat(8, tipY)
-        ..setFloat(9, radius)
-        ..setFloat(10, neck)
-        ..setFloat(11, blend)
-        ..setFloat(12, _outlineWidth)
-        ..setFloat(13, dark ? _outlineAlpha : 0);
-      canvas.drawRect(bounds, Paint()..shader = shader);
+    } else if (uniforms case final uniforms?) {
+      uniforms
+        ..set(0, pixel * 0.75)
+        ..set(1, opacity)
+        ..set(2, island?.left ?? 0)
+        ..set(3, island?.top ?? geometry.edgeY)
+        ..set(4, island?.width ?? 0)
+        ..set(5, island?.height ?? 0)
+        ..set(6, cx)
+        ..set(7, geometry.neckY)
+        ..set(8, tipY)
+        ..set(9, radius)
+        ..set(10, neck)
+        ..set(11, blend)
+        ..set(12, _outlineWidth)
+        ..set(13, dark ? _outlineAlpha : 0);
+      canvas.drawRect(bounds, Paint()..shader = uniforms.shader);
     } else {
       final fill = Paint()..color = _black.withValues(alpha: opacity);
       var path = Path();
@@ -856,7 +860,7 @@ class _DropPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DropPainter old) =>
-      old.shader != shader ||
+      old.uniforms != uniforms ||
       old.pixel != pixel ||
       old.dark != dark ||
       old.state != state;
