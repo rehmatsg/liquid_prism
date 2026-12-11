@@ -33,13 +33,18 @@ work is to close the gaps between that flight and the measured behaviour.
 The simulator's scripted swipe showed bar items holding still while the
 finger moved, with the morph running after release; only a width change of a
 persisting capsule tracked the drag, at about half the gesture's progress.
-Prism's flight tracks the gesture all the way.
 
-Scripted gestures have already misled once in this round of captures (the tab
-bar's restore at the top edge), so this is not adopted from the simulator
-alone. The phase that touches the swipe first records a slow back swipe by
-hand on a phone, in the probe and in an Apple app with changing bar items,
-and follows what that shows.
+Scripted gestures had misled once in this round of captures (the tab bar's
+restore at the top edge), so the swipe was recorded by hand on a phone, in
+the probe and in Apple Music (spec, "By hand on a phone"). The hand capture
+confirms the scripted result: glyphs and materialization wait for the
+release, and persisting glass follows part of the gesture, neighbours that
+end as one capsule merging on the way. The flight now does that: while the
+finger is down, persisting capsules move 0.48 of the gesture progress toward
+their destination with the outgoing glyphs riding at full opacity and size,
+and everything else holds; a completed release runs the phase 2 morph from
+the held geometry 0.07 s after touch-up; a cancelled one returns with the
+page and changes nothing else.
 
 ## Pitfalls from the issue
 
@@ -64,7 +69,9 @@ and follows what that shows.
    0.2-scale glyph swap, the measured start sizes for capsules with no
    counterpart, and the Reduce Motion cross-fade.
 3. Bottom bar slot: `bottomBar` items stay in place and cross-fade.
-4. Interactive swipe: capture by hand, then match.
+4. Interactive swipe: captured by hand on a phone, which confirmed the
+   scripted result; the flight holds items during the drag and morphs after
+   release.
 
 Starting values for the springs are the fitted ones in the spec (back button
 size: response 0.375 s, damping 0.78; incoming glyph: 0.28 s, 0.69; outgoing

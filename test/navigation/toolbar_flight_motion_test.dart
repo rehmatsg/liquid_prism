@@ -1317,13 +1317,34 @@ void main() {
       Widget to,
       List<IconData> symbols, {
       required PrismToolbarFlightSlot slot,
+      Duration? duration,
     }) async {
       final navigator = await _app(tester, from);
       for (final pop in [false, true]) {
         if (pop) {
           navigator.currentState!.pop();
-        } else {
+        } else if (duration == null) {
           _push(navigator, to);
+        } else {
+          navigator.currentState!.push<void>(
+            PageRouteBuilder(
+              transitionDuration: duration,
+              reverseTransitionDuration: duration,
+              pageBuilder: (_, _, _) => to,
+              transitionsBuilder: (_, animation, secondary, child) =>
+                  CupertinoPageTransition(
+                    primaryRouteAnimation: animation.drive(
+                      CurveTween(curve: Curves.easeOutCubic),
+                    ),
+                    secondaryRouteAnimation: secondary,
+                    linearTransition: true,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(32),
+                      child: child,
+                    ),
+                  ),
+            ),
+          );
         }
         await tester.pump();
         await tester.pump();
@@ -1331,7 +1352,7 @@ void main() {
         Rect? lastGlass;
         final lastGlyphs = <IconData, Rect>{};
         int? count;
-        for (var frame = 0; frame < 60; frame++) {
+        for (var frame = 0; frame < 90; frame++) {
           await tester.pump(const Duration(microseconds: 16667));
           final glass = _glass(slot);
           if (_flight(slot).evaluate().isEmpty) break;
@@ -1431,6 +1452,27 @@ void main() {
       icons,
       slot: _trailing,
     );
+    for (final duration in const [
+      Duration(milliseconds: 150),
+      Duration.zero,
+      Duration(milliseconds: 1200),
+    ]) {
+      await check(
+        _page(
+          toolbar: [
+            _group([_star]),
+          ],
+        ),
+        _page(
+          toolbar: [
+            _group([_star, _heart]),
+          ],
+        ),
+        icons,
+        slot: _trailing,
+        duration: duration,
+      );
+    }
     await check(_page(close: true), _page(), const [
       CupertinoIcons.xmark,
       CupertinoIcons.chevron_back,
@@ -1805,5 +1847,72 @@ void main() {
       last = incoming;
     }
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('the morph finishes over the resting bar after the route, which '
+      'stays tappable, and gives way to the next push', (tester) async {
+    var taps = 0;
+    final navigator = await _app(
+      tester,
+      _page(
+        toolbar: [
+          PrismToolbarGroup(
+            items: [
+              PrismToolbarItem(
+                label: 'Star',
+                icon: const Icon(CupertinoIcons.star),
+                onPressed: () => taps++,
+              ),
+              _item(_heart.$1, _heart.$2),
+            ],
+          ),
+        ],
+      ),
+    );
+    final star = tester.getCenter(find.byIcon(CupertinoIcons.star));
+    _push(
+      navigator,
+      _page(
+        toolbar: [
+          _group([_star, _bell]),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    navigator.currentState!.pop();
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 520));
+    expect(navigator.currentState!.canPop(), isFalse);
+    expect(_flight(_trailing), findsOneWidget, reason: 'the morph continues');
+    expect(
+      find.descendant(
+        of: find.byWidgetPredicate((w) => w is Hero && w.tag == _trailing),
+        matching: find.byWidgetPredicate((w) => w is Visibility && !w.visible),
+      ),
+      findsOneWidget,
+      reason: 'the resting bar is covered while the morph finishes',
+    );
+    await tester.tapAt(star);
+    expect(taps, 1);
+    _push(
+      navigator,
+      _page(
+        toolbar: [
+          _group([_star, _bell]),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is PrismGroup && w.key == const ValueKey(_trailing),
+      ),
+      findsOneWidget,
+      reason: 'the old morph gives way to the new flight',
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 }
