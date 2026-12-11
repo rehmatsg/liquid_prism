@@ -5,7 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('public barrels export only Prism-prefixed symbols', () {
     final showPattern = RegExp(r'show\s+([^;]+);', multiLine: true);
-    for (final path in const ['lib/liquid_prism.dart', 'lib/primitives.dart']) {
+    for (final path in const [
+      'lib/liquid_prism.dart',
+      'lib/primitives.dart',
+      'lib/testing.dart',
+    ]) {
       final content = File(path).readAsStringSync();
       final symbols = <String>[];
       for (final match in showPattern.allMatches(content)) {

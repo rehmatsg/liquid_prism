@@ -9,7 +9,6 @@ import 'package:liquid_prism/src/controls/control_material.dart';
 import 'package:liquid_prism/src/controls/prism_color_well_style.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
-import 'package:liquid_prism/src/core/prism_platform.dart';
 import 'package:liquid_prism/src/menu/menu_anchor.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
@@ -136,18 +135,16 @@ class _PrismColorWellState extends State<PrismColorWell> {
   final GlobalKey _swatch = GlobalKey();
 
   Future<void> _present() async {
-    final presented =
-        PrismPlatform.isIOS &&
-        await _picker.present(
-          owner: context,
-          color: widget.color,
-          supportsAlpha: widget.supportsAlpha,
-          title: widget.title,
-          anchor: .rect(globalBoundsOf(_swatch.currentContext!) ?? Rect.zero),
-          appearance: PrismTheme.brightnessOf(context),
-          onChanged: _changed,
-          onDismissed: _dismissed,
-        );
+    final presented = await _picker.present(
+      owner: context,
+      color: widget.color,
+      supportsAlpha: widget.supportsAlpha,
+      title: widget.title,
+      anchor: .rect(globalBoundsOf(_swatch.currentContext!) ?? Rect.zero),
+      appearance: PrismTheme.brightnessOf(context),
+      onChanged: _changed,
+      onDismissed: _dismissed,
+    );
     if (!presented && mounted) widget.fallback?.call();
   }
 
@@ -179,7 +176,7 @@ class _PrismColorWellState extends State<PrismColorWell> {
         );
     final enabled =
         widget.onChanged != null &&
-        (PrismPlatform.isIOS || widget.fallback != null);
+        (ColorPickerPlatform.instance.isAvailable || widget.fallback != null);
     final localizations = PrismLocalizations.of(context);
     return MergeSemantics(
       child: Semantics(

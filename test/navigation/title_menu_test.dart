@@ -2,20 +2,14 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism/src/menu/menu_engine.dart';
-import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
-
-import '../menu/fake_platform.dart';
+import 'package:liquid_prism/testing.dart';
 
 void main() {
-  late FakePrismMenuPlatform platform;
+  late PrismFakeMenuPlatform menus;
   setUp(() {
-    platform = FakePrismMenuPlatform();
-    PrismMenuPlatform.instance = platform;
-    PrismMenuEngine.instance.resetForTests();
-    PrismMenuEngine.debugTargetPlatformOverride = TargetPlatform.iOS;
+    PrismTesting.reset();
+    PrismTesting.setMenuPlatform(menus = PrismFakeMenuPlatform());
   });
-  tearDown(() => PrismMenuEngine.debugTargetPlatformOverride = null);
 
   const menu = PrismMenu(
     children: [
@@ -93,18 +87,15 @@ void main() {
       expect(indicators, findsOneWidget);
       await tester.tap(find.text('Inbox'));
       await tester.pump();
-      expect(platform.shows, hasLength(1));
-      expect(platform.shows.single.anchor['type'], 'rect');
-      final id = platform.shows.single.menuId;
-      platform
-        ..emit(PrismMenuActionEvent(menuId: id, actionId: 'archive'))
-        ..emit(PrismMenuDismissed(menuId: id));
+      expect(menus.presented, hasLength(1));
+      expect(menus.presented.single.anchor, isA<PrismMenuRectAnchor>());
+      await menus.select('Archive');
       await tester.pump();
       expect(results, ['arch']);
 
       await tester.tap(indicators);
       await tester.pump();
-      expect(platform.shows, hasLength(2));
+      expect(menus.presented, hasLength(2));
     });
 
     testWidgets('$name inline title menu is one heading button', (
@@ -132,7 +123,7 @@ void main() {
       expect(node.headingLevel, 1);
       node.owner!.performAction(node.id, SemanticsAction.tap);
       await tester.pump();
-      expect(platform.shows, hasLength(1));
+      expect(menus.presented, hasLength(1));
       semantics.dispose();
     });
 
@@ -203,7 +194,7 @@ void main() {
       }
       await tester.tap(find.text('Large'));
       await tester.pump();
-      expect(platform.shows, isEmpty);
+      expect(menus.presented, isEmpty);
 
       scroll.jumpTo(200);
       await tester.pumpAndSettle();
@@ -220,7 +211,7 @@ void main() {
       );
       await tester.tap(find.text('Inline'));
       await tester.pump();
-      expect(platform.shows, hasLength(1));
+      expect(menus.presented, hasLength(1));
       semantics.dispose();
     });
 
@@ -262,6 +253,6 @@ void main() {
     await tester.tap(find.text('Me'));
     await tester.pump();
     expect(pressed, 1);
-    expect(platform.shows, isEmpty);
+    expect(menus.presented, isEmpty);
   });
 }

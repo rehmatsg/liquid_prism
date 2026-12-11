@@ -85,6 +85,7 @@ export 'src/menu/menu_event.dart'
 export 'src/menu/menu_icon.dart'
     show
         PrismMenuIcon,
+        PrismMenuIconData,
         PrismMenuImage,
         PrismMenuSfSymbol,
         PrismSymbolRenderingMode,
