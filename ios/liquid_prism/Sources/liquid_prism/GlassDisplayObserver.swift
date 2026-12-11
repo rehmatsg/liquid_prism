@@ -8,7 +8,7 @@ final class GlassDisplayObserver {
   private weak var layer: CAMetalLayer?
   private var originalEDR = false
   private var enabled = true
-  private var sentinel: DisplaySentinel?
+  private var sentinel: SentinelView?
   private var notifications: [NSObjectProtocol] = []
   private var headroomObservation: NSKeyValueObservation?
   private weak var screen: UIScreen?
@@ -24,13 +24,7 @@ final class GlassDisplayObserver {
     if self.view === view { refresh(); return }
     detach()
     self.view = view
-    let sentinel = DisplaySentinel(frame: view.bounds)
-    sentinel.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    sentinel.isUserInteractionEnabled = false
-    sentinel.isAccessibilityElement = false
-    sentinel.update = { [weak self] in self?.refresh() }
-    self.sentinel = sentinel
-    view.insertSubview(sentinel, at: 0)
+    sentinel = SentinelView.install(in: view) { [weak self] in self?.refresh() }
     for name in [UIScreen.brightnessDidChangeNotification,
                  UIApplication.didBecomeActiveNotification,
                  UIApplication.didEnterBackgroundNotification,
@@ -59,7 +53,7 @@ final class GlassDisplayObserver {
     headroomObservation = nil
     notifications.forEach(NotificationCenter.default.removeObserver)
     notifications.removeAll()
-    sentinel?.removeFromSuperview()
+    sentinel?.uninstall()
     sentinel = nil
     view = nil
     lastHeadroom = nil
@@ -100,10 +94,4 @@ final class GlassDisplayObserver {
     lastHeadroom = headroom
     onChange?(headroom)
   }
-}
-
-private final class DisplaySentinel: UIView {
-  var update: (() -> Void)?
-  override func didMoveToWindow() { super.didMoveToWindow(); update?() }
-  override func layoutSubviews() { super.layoutSubviews(); update?() }
 }
