@@ -218,7 +218,14 @@ class PrismScrollEdge extends StatelessWidget {
     properties
       ..add(DoubleProperty('progress', progress))
       ..add(EnumProperty<PrismEdge>('edge', edge))
-      ..add(ColorProperty('color', color, defaultValue: null));
+      ..add(ColorProperty('color', color, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismScrollEdgeStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
   }
 }
 
@@ -242,7 +249,7 @@ class _PrismScrollFade extends StatefulWidget {
   final PrismScrollEdgeStyle? style;
 
   @override
-  State<_PrismScrollFade> createState() => __PrismScrollFadeState();
+  State<_PrismScrollFade> createState() => _PrismScrollFadeState();
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -261,7 +268,7 @@ class _PrismScrollFade extends StatefulWidget {
   }
 }
 
-class __PrismScrollFadeState extends State<_PrismScrollFade>
+class _PrismScrollFadeState extends State<_PrismScrollFade>
     with TickerProviderStateMixin {
   late final _start = RetargetablePrismSpring(vsync: this);
   late final _end = RetargetablePrismSpring(vsync: this);
