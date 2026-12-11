@@ -99,13 +99,10 @@ class PrismTextFieldStyle with Diagnosticable {
           plain: other.plain ?? plain,
           height: other.height ?? height,
           padding: other.padding ?? padding,
-          textStyle: other.textStyle == null
-              ? textStyle
-              : (textStyle?.merge(other.textStyle) ?? other.textStyle),
-          placeholderStyle: other.placeholderStyle == null
-              ? placeholderStyle
-              : (placeholderStyle?.merge(other.placeholderStyle) ??
-                    other.placeholderStyle),
+          textStyle: textStyle?.merge(other.textStyle) ?? other.textStyle,
+          placeholderStyle:
+              placeholderStyle?.merge(other.placeholderStyle) ??
+              other.placeholderStyle,
           cursorColor: other.cursorColor ?? cursorColor,
           showClearButton: other.showClearButton ?? showClearButton,
           clearColor: other.clearColor ?? clearColor,
