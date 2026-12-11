@@ -280,7 +280,7 @@ void main() {
         PrismColorWell(
           color: blue,
           onChanged: (_) {},
-          fallback: () => fallbacks++,
+          onFallback: () => fallbacks++,
         ),
       ),
     );
@@ -301,7 +301,7 @@ void main() {
         PrismColorWell(
           color: blue,
           onChanged: (_) {},
-          fallback: () => fallbacks++,
+          onFallback: () => fallbacks++,
         ),
       ),
     );
@@ -340,7 +340,7 @@ void main() {
         PrismColorWell(
           color: blue,
           onChanged: (_) {},
-          fallback: () => fallbacks++,
+          onFallback: () => fallbacks++,
         ),
       ),
     );
@@ -502,7 +502,7 @@ void main() {
           child: PrismColorWell(
             color: color,
             onChanged: (_) {},
-            fallback: () {},
+            onFallback: () {},
             style: const PrismColorWellStyle(size: 40),
           ),
         ),

@@ -56,4 +56,15 @@ void main() {
     pressResponse: const Duration(milliseconds: 250),
     pressBounce: .3,
   );
+
+  final well = PrismColorWell(
+    color: const Color(0xFF000000),
+    onChanged: (_) {},
+    fallback: () {},
+  );
+  well.fallback;
+  final sized = PrismToolbarItem(label: 'Add', onPressed: () {}, width: 60);
+  sized.width;
+  PrismToolbarItem.menu(label: 'More', menu: const PrismMenu([]), width: 60);
+  const PrismToolbarItem.custom(child: SizedBox(), width: 60);
 }

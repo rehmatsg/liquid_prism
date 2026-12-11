@@ -631,7 +631,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                                       size: 17,
                                     ),
                                     onPressed: _closeSearch,
-                                    width: SearchMetrics.actionWidth,
+                                    extent: SearchMetrics.actionWidth,
                                   ),
                                 ],
                               ),

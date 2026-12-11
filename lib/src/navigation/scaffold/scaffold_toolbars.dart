@@ -93,7 +93,7 @@ abstract final class ScaffoldToolbars {
         length += entry.extent ?? 0;
         gap = 0;
       } else if (entry is PrismToolbarItem) {
-        length += gap + (entry.width ?? 48);
+        length += gap + (entry.extent ?? 48);
         gap = theme.groupSpacing ?? prismToolbarGroupSpacing;
       } else if (entry is PrismToolbarGroup && entry.items.isNotEmpty) {
         final style = theme.merge(entry.style);

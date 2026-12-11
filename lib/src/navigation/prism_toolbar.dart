@@ -435,10 +435,10 @@ class _PrismToolbarState extends State<PrismToolbar>
                   ? 1
                   : Curves.easeIn.transform(presence),
             ),
-            PrismToolbarItem(:final child, :final width) => SizedBox(
+            PrismToolbarItem(:final child, :final extent) => SizedBox(
               key: entry.key,
-              width: vertical ? null : width,
-              height: vertical ? width : null,
+              width: vertical ? null : extent,
+              height: vertical ? extent : null,
               child: child,
             ),
             PrismToolbarSpacer() => const SizedBox.shrink(),
