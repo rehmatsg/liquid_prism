@@ -13,6 +13,7 @@ import 'package:liquid_prism/src/controls/search_metrics.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/core/prism_platform.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_elements.dart';
@@ -43,6 +44,7 @@ import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/scaffold/scaffold_toolbars.dart';
 import 'package:liquid_prism/src/navigation/scaffold/status_bar_tap.dart';
 import 'package:liquid_prism/src/navigation/scaffold/tab_bar_accessory.dart';
+import 'package:liquid_prism/src/navigation/scaffold/tab_bar_host.dart';
 import 'package:liquid_prism/src/navigation/scaffold/tab_bar_minimization.dart';
 import 'package:liquid_prism/src/navigation/tab_bar_metrics.dart';
 import 'package:liquid_prism/src/navigation/toolbar_back_button.dart';
@@ -201,7 +203,8 @@ class PrismScaffold extends StatefulWidget {
   /// Fixed-height content beneath the navigation controls.
   final PreferredSizeWidget? accessory;
 
-  /// Tab bar displayed by the scaffold or sidebar.
+  /// Tab bar displayed by the scaffold or sidebar: a [PrismTabBar] or a
+  /// widget that builds one.
   final Widget? tabBar;
 
   /// Scaffold region that receives this content.
@@ -428,12 +431,48 @@ class _PrismScaffoldState extends State<PrismScaffold>
   final _reselection = PrismTabReselection();
   late final _minimization = NavigationBarMinimization(vsync: this);
   final _tabBarMinimization = TabBarMinimization();
+  final _tabBars = TabBarRegistry();
   late final _accessory = TabBarAccessoryMotion(vsync: this);
   final _ownedSearchFocus = FocusNode(debugLabel: 'Prism tab bar search');
   late final _searchCurve = AnimationController.unbounded(vsync: this);
   late final _searchProgress = TabBarSearchProgress(_searchCurve);
   bool _searchOpen = false;
   int? _searchReturn;
+
+  bool _debugTabBarCheckScheduled = false;
+
+  bool get _requestsTabBarFeatures =>
+      widget.tabBarMinimizeBehavior != PrismTabBarMinimizeBehavior.never ||
+      widget.tabBarSearch != null ||
+      widget.tabBarAccessory != null ||
+      widget.tabBarPlacement == PrismTabBarPlacement.sidebar;
+
+  bool _debugCheckTabBarRegistered() {
+    if (widget.tabBar == null ||
+        !_requestsTabBarFeatures ||
+        _debugTabBarCheckScheduled) {
+      return true;
+    }
+    _debugTabBarCheckScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _debugTabBarCheckScheduled = false;
+      if (!mounted || widget.tabBar == null || !_requestsTabBarFeatures) {
+        return;
+      }
+      assert(
+        _tabBars.registered,
+        'PrismScaffold.tabBar built no PrismTabBar, so tabBarMinimizeBehavior, '
+        'tabBarSearch, tabBarAccessory and the sidebar placement have no tab '
+        'bar to act on. Build a PrismTabBar inside the tabBar widget.',
+      );
+      assert(
+        widget.tabBarSearch == null ||
+            _tabBars.bar!.tabs.any((tab) => tab.role == PrismTabRole.search),
+        'tabBarSearch needs a PrismTabBar with a PrismTabRole.search tab.',
+      );
+    });
+    return true;
+  }
 
   FocusNode get _searchFocus =>
       widget.tabBarSearch?.focusNode ?? _ownedSearchFocus;
@@ -475,9 +514,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   void _closeSearch() {
     _searchFocus.unfocus();
-    final bar = widget.tabBar;
+    final bar = widget.tabBar == null ? null : _tabBars.bar;
     final back = _searchReturn;
-    if (bar is PrismTabBar && back != null && back < bar.tabs.length) {
+    if (bar != null && back != null && back < bar.tabs.length) {
       bar.onSelected?.call(back);
     }
   }
@@ -877,7 +916,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     required bool addFeatures,
   }) {
     if (!widget.sheet || widget.placement != null) {
-      return _build(context, system, addFeatures: addFeatures);
+      return _hosted(system, addFeatures: addFeatures);
     }
     final viewPadding = PrismChrome.viewPaddingOf(context);
     return LayoutBuilder(
@@ -893,18 +932,25 @@ class _PrismScaffoldState extends State<PrismScaffold>
           context: context,
           removeLeft: clear,
           removeRight: clear,
-          child: Builder(
-            builder: (context) => _build(
-              context,
-              system,
-              addFeatures: addFeatures,
-              clearOfRail: clear,
-            ),
-          ),
+          child: _hosted(system, addFeatures: addFeatures, clearOfRail: clear),
         );
       },
     );
   }
+
+  Widget _hosted(
+    PrismSystemChromeData? system, {
+    required bool addFeatures,
+    bool clearOfRail = false,
+  }) => TabBarHost(
+    registry: _tabBars,
+    builder: (context, _) => _build(
+      context,
+      system,
+      addFeatures: addFeatures,
+      clearOfRail: clearOfRail,
+    ),
+  );
 
   Widget _build(
     BuildContext context,
@@ -946,11 +992,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
       null => size.width >= 700,
     };
     final tabBar = widget.tabBar;
+    final registered = tabBar == null ? null : _tabBars.bar;
+    assert(_debugCheckTabBarRegistered(), 'checks the tab bar registers');
     final sidebarTabs =
-        widget.tabBarPlacement == PrismTabBarPlacement.sidebar &&
-            regular &&
-            tabBar is PrismTabBar
-        ? tabBar
+        widget.tabBarPlacement == PrismTabBarPlacement.sidebar && regular
+        ? registered
         : null;
     final overlaySidebar = !rail && size.width < size.height;
     final sidebarHidden = _sidebarHidden ?? overlaySidebar;
@@ -982,14 +1028,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final corner = rail || widget.sheet
         ? null
         : prismTopChromeCorner(size, occlusions);
-    final searchBar = tabBar is PrismTabBar ? tabBar : null;
+    final searchBar = registered;
     final searchIndex =
         searchBar?.tabs.indexWhere((tab) => tab.role == PrismTabRole.search) ??
         -1;
-    assert(
-      widget.tabBarSearch == null || searchIndex >= 0,
-      'tabBarSearch needs a PrismTabBar with a PrismTabRole.search tab.',
-    );
     final searchRail = rail && explicitDock == null;
     final searchApplies =
         widget.tabBarSearch != null &&
@@ -1062,7 +1104,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       TabBarAccessoryKind.bar || TabBarAccessoryKind.rail => showTabBar,
       TabBarAccessoryKind.detached => keyboard == 0,
     };
-    final accessoryBar = tabBar is PrismTabBar ? tabBar : null;
+    final accessoryBar = registered;
     final tabBarRow = verticalTabs || explicitDock == PrismTabBarPlacement.top
         ? null
         : math.max<double>(
@@ -1190,7 +1232,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
             this.context,
             railBottom - actionsTop - railLeading - railBottomLength,
             trailingFolding,
-            tabs: showTabBar && explicitDock == null ? tabBar : null,
+            tabs: showTabBar && explicitDock == null ? registered : null,
             railGap: _ChromeLayout._railGap,
             searchCircle: searchApplies,
           )
@@ -1638,7 +1680,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               accessoryBar.selectedIndex,
             ),
         textDirection: Directionality.of(context),
-        iOS: defaultTargetPlatform == TargetPlatform.iOS,
+        iOS: PrismPlatform.isIOS,
         topBar: topBar,
         accessoryHeight: widget.accessory?.preferredSize.height ?? 0,
         titleRowHeight: titleRowHeight,
@@ -2038,6 +2080,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       onTabBarExpand: _tabBarMinimization.expand,
                       tabBarSearch: tabBarSearch,
                       tabBarRow: tabBarRow,
+                      tabBarRegistry: _tabBars,
                       child: child!,
                     ),
                     child: tabBar,
@@ -2146,6 +2189,20 @@ class _PrismScaffoldState extends State<PrismScaffold>
         child: Stack(
           children: [
             Positioned.fill(child: layout),
+            if (tabBar != null && !showTabBar)
+              Visibility(
+                visible: false,
+                maintainState: true,
+                child: PrismGroupScope(
+                  data: null,
+                  child: PrismChrome(
+                    placement: resolved,
+                    viewPadding: viewPadding,
+                    tabBarRegistry: _tabBars,
+                    child: tabBar,
+                  ),
+                ),
+              ),
             Positioned(
               top: 0,
               left: 0,

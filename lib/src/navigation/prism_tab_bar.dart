@@ -21,6 +21,7 @@ import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_reselection.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
+import 'package:liquid_prism/src/navigation/scaffold/tab_bar_host.dart';
 import 'package:liquid_prism/src/navigation/tab_bar_metrics.dart';
 import 'package:liquid_prism/src/navigation/tab_lens_halo.dart';
 import 'package:liquid_prism/src/navigation/tab_selection_blur.dart';
@@ -210,6 +211,7 @@ class _PrismTabBarState extends State<PrismTabBar>
   bool _circleHeld = false;
   final _circleDown = ValueNotifier<int?>(null);
   TabBarSearchChrome? _search;
+  TabBarRegistry? _registry;
   int? _circled;
   List<int> _slots = const [];
   int _parked = 0;
@@ -572,6 +574,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     final reduced = prismReducedMotionOf(context);
     _pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
     _search = PrismChrome.maybeOf(context)?.tabBarSearch;
+    _register(PrismChrome.maybeOf(context)?.tabBarRegistry);
     final circled = _circled;
     _syncTabs();
     if (!_initialized ||
@@ -609,12 +612,18 @@ class _PrismTabBarState extends State<PrismTabBar>
     _syncMinimize();
   }
 
+  void _register(TabBarRegistry? registry) {
+    if (!identical(registry, _registry)) _registry?.unregister(this);
+    _registry = registry?..register(this, widget);
+  }
+
   bool _resolveVertical() =>
       (widget.axis ?? PrismChrome.maybeOf(context)?.axis) == Axis.vertical;
 
   @override
   void didUpdateWidget(PrismTabBar oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _registry?.register(this, widget);
     final fromSearch =
         _searchActive && oldWidget.selectedIndex == _search!.search;
     _syncFocus();
@@ -971,6 +980,7 @@ class _PrismTabBarState extends State<PrismTabBar>
 
   @override
   void deactivate() {
+    _registry?.unregister(this);
     _cancelled = true;
     _pointer = null;
     _dragging = false;

@@ -207,9 +207,10 @@ on a fullscreen dialog). `automaticallyImplyLeading: false` removes it.
 
 ## Tab bar, sidebar and docks
 
-Pass a `PrismTabBar` to `tabBar:`. The scaffold floats it 21 points above the
-bottom edge on iPhone, stacks it in the rail on the iPhone Duo, and hides a
-bottom tab bar while the keyboard is up.
+Pass a `PrismTabBar` to `tabBar:`, directly or inside your own widget that
+builds one. The scaffold floats it 21 points above the bottom edge on iPhone,
+stacks it in the rail on the iPhone Duo, and hides a bottom tab bar while the
+keyboard is up.
 
 - `tabBarPlacement: PrismTabBarPlacement.sidebar` lists the tabs in a glass
   sidebar at regular width (unfolded iPhone Duo), with a toggle to hide it.

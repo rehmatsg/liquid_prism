@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
+import 'package:liquid_prism/src/navigation/scaffold/tab_bar_host.dart';
 
 /// System-adaptive bottom or side-rail chrome placement.
 enum PrismChromePlacement {
@@ -83,6 +84,7 @@ class PrismChrome extends InheritedWidget {
     this.onTabBarExpand,
     this.tabBarSearch,
     this.tabBarRow,
+    this.tabBarRegistry,
   });
 
   const new window({super.key, required super.child})
@@ -93,7 +95,8 @@ class PrismChrome extends InheritedWidget {
       tabBarMinimized = false,
       onTabBarExpand = null,
       tabBarSearch = null,
-      tabBarRow = null;
+      tabBarRow = null,
+      tabBarRegistry = null;
 
   final PrismChromePlacement? placement;
 
@@ -105,6 +108,7 @@ class PrismChrome extends InheritedWidget {
   final VoidCallback? onTabBarExpand;
   final TabBarSearchChrome? tabBarSearch;
   final double? tabBarRow;
+  final TabBarRegistry? tabBarRegistry;
 
   static PrismChrome? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<PrismChrome>();
@@ -121,7 +125,8 @@ class PrismChrome extends InheritedWidget {
       tabBarMinimized != oldWidget.tabBarMinimized ||
       onTabBarExpand != oldWidget.onTabBarExpand ||
       tabBarSearch != oldWidget.tabBarSearch ||
-      tabBarRow != oldWidget.tabBarRow;
+      tabBarRow != oldWidget.tabBarRow ||
+      tabBarRegistry != oldWidget.tabBarRegistry;
 }
 
 @internal

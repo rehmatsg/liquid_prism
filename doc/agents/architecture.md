@@ -30,6 +30,7 @@ The large navigation widgets keep their `State` in the widget's own file and mov
 | `navigation/scaffold/prism_scaffold.dart` | `PrismScaffold` and its state; the parts `chrome_layout_delegate.dart` and `sliver_page.dart` hold the chrome layout and the scaffold-owned scroll view |
 | `navigation/scaffold/scaffold_toolbars.dart` | Splits toolbar content by axis, folds it onto the rail, and checks whether it can fly between routes |
 | `navigation/scaffold/status_bar_tap.dart` | Scrolls to top on a status bar tap, ignoring taps that come from app pointers |
+| `navigation/scaffold/tab_bar_host.dart` | Takes the configuration of the `PrismTabBar` built under the scaffold's `tabBar` slot, directly or inside an app widget, and rebuilds the scaffold in the same layout pass when it changes |
 | `navigation/prism_tab_bar.dart` | `PrismTab`, `PrismTabBar`, and its gesture and lens state |
 | `navigation/tab_bar_metrics.dart` | Tab bar padding, slot and height measurement |
 | `navigation/tab_lens_halo.dart` | The halo painted under a held tab lens |
