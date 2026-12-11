@@ -400,21 +400,29 @@ final class PrismShape with Diagnosticable {
     );
   }
 
-  /// Exact clip and stroke path for this shape within [size].
-  Path path(Size size) => switch (contour) {
-    PrismContour.concentric => live.path(size),
-    PrismContour.box when isSmooth => RoundedSuperellipseBorder(
-      borderRadius: BorderRadius.circular(effectiveRadius(size)),
-    ).getOuterPath(rect(size)),
-    PrismContour.uneven when isSmooth =>
-      Path()..addRSuperellipse(_superellipse(size)),
-    PrismContour.box || PrismContour.uneven => Path()..addRRect(outline(size)),
-    PrismContour.ellipse => Path()..addOval(rect(size)),
-    PrismContour.custom => _border!.getOuterPath(
-      rect(size),
-      textDirection: _direction,
-    ),
-  };
+  /// Exact clip and stroke path within [size], with leading corners placed
+  /// for [textDirection] when the shape is not yet resolved.
+  Path path(Size size, {TextDirection? textDirection}) {
+    if (textDirection != null) {
+      final resolved = resolve(textDirection);
+      if (!identical(resolved, this)) return resolved.path(size);
+    }
+    return switch (contour) {
+      PrismContour.concentric => live.path(size),
+      PrismContour.box when isSmooth => RoundedSuperellipseBorder(
+        borderRadius: BorderRadius.circular(effectiveRadius(size)),
+      ).getOuterPath(rect(size)),
+      PrismContour.uneven when isSmooth =>
+        Path()..addRSuperellipse(_superellipse(size)),
+      PrismContour.box ||
+      PrismContour.uneven => Path()..addRRect(outline(size)),
+      PrismContour.ellipse => Path()..addOval(rect(size)),
+      PrismContour.custom => _border!.getOuterPath(
+        rect(size),
+        textDirection: _direction,
+      ),
+    };
+  }
 
   /// Border that paints this shape with [side] in fallback decorations.
   @internal

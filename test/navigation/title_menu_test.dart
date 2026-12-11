@@ -115,7 +115,9 @@ void main() {
           label: 'Inbox',
           isButton: true,
           isHeader: true,
+          isFocusable: true,
           hasTapAction: true,
+          hasFocusAction: true,
         ),
       );
       expect(node.headingLevel, 1);
@@ -202,7 +204,9 @@ void main() {
           label: 'Inline',
           isButton: true,
           isHeader: true,
+          isFocusable: true,
           hasTapAction: true,
+          hasFocusAction: true,
         ),
       );
       await tester.tap(find.text('Inline'));

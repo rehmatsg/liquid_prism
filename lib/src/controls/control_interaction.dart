@@ -38,6 +38,10 @@ class ControlInteraction extends StatefulWidget {
     this.semanticValue,
     this.semanticFormatter,
     this.motion = const PrismControlMotion(),
+    this.focusNode,
+    this.autofocus = false,
+    this.onFocusChange,
+    this.mouseCursor,
   });
 
   /// Parent-owned normalized value.
@@ -121,6 +125,18 @@ class ControlInteraction extends StatefulWidget {
 
   /// Merged control motion overrides.
   final PrismControlMotion motion;
+
+  /// Optional focus node for the control's single focus stop.
+  final FocusNode? focusNode;
+
+  /// Whether the control requests focus on mount.
+  final bool autofocus;
+
+  /// Called when keyboard focus changes.
+  final ValueChanged<bool>? onFocusChange;
+
+  /// Pointer cursor; null defers to the cursor of the region behind it.
+  final MouseCursor? mouseCursor;
 
   /// Returns the normalized value under an inactive-part press.
   static double? pressedOf(BuildContext context) =>
@@ -576,43 +592,56 @@ class _ControlInteractionState extends State<ControlInteraction>
               _activate(widget.toggle ? 1 - widget.value : widget.value),
         },
         child: Focus(
+          focusNode: widget.focusNode,
+          autofocus: widget.autofocus,
+          onFocusChange: widget.onFocusChange,
           canRequestFocus: _enabled,
-          child: Listener(
-            behavior: HitTestBehavior.opaque,
-            onPointerDown: _down,
-            onPointerMove: (event) {
-              if (event.pointer == _pointer) {
-                _flex.sample(event, active: _dragging && !_reduceMotion);
-              }
-            },
-            onPointerUp: _up,
-            onPointerCancel: (event) {
-              if (event.pointer == _pointer) _cancel();
-            },
-            child: ControlGestureDetector(
-              enabled: _enabled,
-              claimsContact: widget.grabExtent == null
-                  ? null
-                  : (position) => _grabs(position.dx),
-              onTapUp: _tap,
-              onStart: _dragStart,
-              onUpdate: (details) {
-                if (_dragging) _dragTo(details.localPosition.dx);
+          child: MouseRegion(
+            cursor: WidgetStateProperty.resolveAs<MouseCursor>(
+              widget.mouseCursor ?? MouseCursor.defer,
+              {if (!_enabled) WidgetState.disabled},
+            ),
+            child: Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: _down,
+              onPointerMove: (event) {
+                if (event.pointer == _pointer) {
+                  _flex.sample(event, active: _dragging && !_reduceMotion);
+                }
               },
-              onEnd: _dragEnd,
-              onCancel: () {
-                if (_pointer != null || _dragging) _cancel();
+              onPointerUp: _up,
+              onPointerCancel: (event) {
+                if (event.pointer == _pointer) _cancel();
               },
-              child: _ControlPress(
-                value: _pressed,
-                child: AnimatedBuilder(
-                  animation: Listenable.merge([_position, _lift, _deformation]),
-                  builder: (context, _) => widget.builder(
-                    context,
-                    _position.value,
-                    _reduceMotion ? 0 : _lift.value,
-                    _reduceMotion ? 0 : _deformation.value,
-                    _activate,
+              child: ControlGestureDetector(
+                enabled: _enabled,
+                claimsContact: widget.grabExtent == null
+                    ? null
+                    : (position) => _grabs(position.dx),
+                onTapUp: _tap,
+                onStart: _dragStart,
+                onUpdate: (details) {
+                  if (_dragging) _dragTo(details.localPosition.dx);
+                },
+                onEnd: _dragEnd,
+                onCancel: () {
+                  if (_pointer != null || _dragging) _cancel();
+                },
+                child: _ControlPress(
+                  value: _pressed,
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([
+                      _position,
+                      _lift,
+                      _deformation,
+                    ]),
+                    builder: (context, _) => widget.builder(
+                      context,
+                      _position.value,
+                      _reduceMotion ? 0 : _lift.value,
+                      _reduceMotion ? 0 : _deformation.value,
+                      _activate,
+                    ),
                   ),
                 ),
               ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/widgets.dart';
@@ -35,6 +37,10 @@ final class PrismMenuRegion extends StatefulWidget {
     this.trigger = .tap,
     this.anchor = .triggerRect,
     this.onSelected,
+    this.focusNode,
+    this.autofocus = false,
+    this.onFocusChange,
+    this.mouseCursor,
   }) : builder = null;
 
   /// Lets a control that owns its gesture, such as a button, call `show`.
@@ -45,7 +51,11 @@ final class PrismMenuRegion extends StatefulWidget {
     this.trigger,
     this.anchor = .tapPoint,
     this.onSelected,
-  }) : child = null;
+  }) : child = null,
+       focusNode = null,
+       autofocus = false,
+       onFocusChange = null,
+       mouseCursor = null;
 
   /// The menu presented by this region.
   final PrismMenu menu;
@@ -68,6 +78,21 @@ final class PrismMenuRegion extends StatefulWidget {
   /// Called after dismissal with the first selected value, or null.
   final void Function(Object? selected)? onSelected;
 
+  /// Focus node of the [child] trigger, which keyboard activation opens.
+  ///
+  /// With [builder], the control focuses itself and these focus and cursor
+  /// parameters are unused.
+  final FocusNode? focusNode;
+
+  /// Whether the [child] trigger requests focus on mount.
+  final bool autofocus;
+
+  /// Called when the [child] trigger's keyboard focus changes.
+  final ValueChanged<bool>? onFocusChange;
+
+  /// Pointer cursor over [child]; null clicks for a tap trigger, else defers.
+  final MouseCursor? mouseCursor;
+
   /// Creates the menu region state.
   @override
   State<PrismMenuRegion> createState() => _PrismMenuRegionState();
@@ -85,6 +110,27 @@ final class PrismMenuRegion extends StatefulWidget {
         ObjectFlagProperty<void Function(Object? selected)>.has(
           'onSelected',
           onSelected,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(
+        ObjectFlagProperty<ValueChanged<bool>>.has(
+          'onFocusChange',
+          onFocusChange,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MouseCursor>(
+          'mouseCursor',
+          mouseCursor,
+          defaultValue: null,
         ),
       );
   }
@@ -133,11 +179,26 @@ class _PrismMenuRegionState extends State<PrismMenuRegion> {
         ? widget.builder!(context, _show)
         : Semantics(
             button: trigger == .tap,
-            child: GestureDetector(
-              behavior: .translucent,
-              onTap: trigger == .tap ? _show : null,
-              onLongPress: longPress ? _show : null,
-              child: child,
+            child: FocusableActionDetector(
+              focusNode: widget.focusNode,
+              autofocus: widget.autofocus,
+              onFocusChange: widget.onFocusChange,
+              mouseCursor: widget.mouseCursor ?? MouseCursor.defer,
+              actions: {
+                ActivateIntent: CallbackAction<ActivateIntent>(
+                  onInvoke: (_) {
+                    _lastPointer = null;
+                    unawaited(_show());
+                    return null;
+                  },
+                ),
+              },
+              child: GestureDetector(
+                behavior: .translucent,
+                onTap: trigger == .tap ? _show : null,
+                onLongPress: longPress ? _show : null,
+                child: child,
+              ),
             ),
           );
     if (longPress) {

@@ -48,6 +48,8 @@ class PrismColorWell extends StatefulWidget {
     this.style,
     this.focusNode,
     this.autofocus = false,
+    this.onFocusChange,
+    this.mouseCursor,
   });
 
   /// The color shown in the well and selected when the picker opens.
@@ -80,6 +82,12 @@ class PrismColorWell extends StatefulWidget {
   /// Whether this well requests focus on mount.
   final bool autofocus;
 
+  /// Called when keyboard focus changes.
+  final ValueChanged<bool>? onFocusChange;
+
+  /// Pointer cursor; null defers to the cursor of the region behind it.
+  final MouseCursor? mouseCursor;
+
   @override
   State<PrismColorWell> createState() => _PrismColorWellState();
 
@@ -96,8 +104,27 @@ class PrismColorWell extends StatefulWidget {
         ),
       )
       ..add(StringProperty('title', title, defaultValue: null))
+      ..add(ObjectFlagProperty<ValueChanged<Color>>.has('onChanged', onChanged))
       ..add(
-        ObjectFlagProperty<ValueChanged<Color>>.has('onChanged', onChanged),
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(
+        ObjectFlagProperty<ValueChanged<bool>>.has(
+          'onFocusChange',
+          onFocusChange,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MouseCursor>(
+          'mouseCursor',
+          mouseCursor,
+          defaultValue: null,
+        ),
       );
   }
 }
@@ -159,6 +186,8 @@ class _PrismColorWellState extends State<PrismColorWell> {
           onPressed: enabled ? _present : null,
           focusNode: widget.focusNode,
           autofocus: widget.autofocus,
+          onFocusChange: widget.onFocusChange,
+          mouseCursor: widget.mouseCursor,
           child: ConstrainedBox(
             constraints: const BoxConstraints(
               minWidth: NativeColorWell.hitSize,

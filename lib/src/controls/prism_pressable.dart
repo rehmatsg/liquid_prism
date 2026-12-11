@@ -16,6 +16,7 @@ class PrismPressable extends StatefulWidget {
     required this.child,
     required this.onPressed,
     required this.label,
+    this.semanticValue,
     this.onLongPress,
     this.selected = false,
     this.toggled,
@@ -33,6 +34,7 @@ class PrismPressable extends StatefulWidget {
     required this.child,
     required this.onPressed,
     required this.label,
+    this.semanticValue,
     this.onLongPress,
     this.selected = false,
     this.toggled,
@@ -49,6 +51,7 @@ class PrismPressable extends StatefulWidget {
     : onPressed = null,
       onLongPress = null,
       label = '',
+      semanticValue = null,
       selected = false,
       toggled = null,
       focusNode = null,
@@ -70,6 +73,9 @@ class PrismPressable extends StatefulWidget {
   /// Accessible button label.
   final String label;
 
+  /// Accessible value announced after [label], such as a busy state.
+  final String? semanticValue;
+
   /// Whether this control reports selected semantics.
   final bool selected;
 
@@ -88,7 +94,7 @@ class PrismPressable extends StatefulWidget {
   /// Called when keyboard focus changes.
   final ValueChanged<bool>? onFocusChange;
 
-  /// Optional pointer cursor override.
+  /// Pointer cursor; null defers to the cursor of the region behind it.
   final MouseCursor? mouseCursor;
 
   final bool _glass;
@@ -102,6 +108,7 @@ class PrismPressable extends StatefulWidget {
     super.debugFillProperties(properties);
     properties
       ..add(StringProperty('label', label))
+      ..add(StringProperty('semanticValue', semanticValue, defaultValue: null))
       ..add(FlagProperty('selected', value: selected, ifTrue: 'selected'))
       ..add(DiagnosticsProperty<bool>('toggled', toggled, defaultValue: null))
       ..add(
@@ -433,6 +440,7 @@ class _PrismPressableState extends State<PrismPressable>
       container: true,
       button: true,
       label: widget.label,
+      value: widget.semanticValue,
       selected: widget.toggled == null ? widget.selected : null,
       toggled: widget.toggled,
       enabled: _enabled,
@@ -444,7 +452,10 @@ class _PrismPressableState extends State<PrismPressable>
         focusNode: widget.focusNode,
         autofocus: widget.autofocus,
         onFocusChange: widget.onFocusChange,
-        mouseCursor: widget.mouseCursor ?? MouseCursor.defer,
+        mouseCursor: WidgetStateProperty.resolveAs<MouseCursor>(
+          widget.mouseCursor ?? MouseCursor.defer,
+          {if (!_enabled) WidgetState.disabled},
+        ),
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) {

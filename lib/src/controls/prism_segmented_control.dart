@@ -29,6 +29,10 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
     this.onChangeStart,
     this.onChangeEnd,
     this.style,
+    this.focusNode,
+    this.autofocus = false,
+    this.onFocusChange,
+    this.mouseCursor,
   });
 
   /// Segment labels in logical insertion order.
@@ -51,6 +55,18 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
 
   /// Called when user input ends.
   final ValueChanged<T>? onChangeEnd;
+
+  /// Node of the control's single focus stop; arrow keys move the selection.
+  final FocusNode? focusNode;
+
+  /// Whether the control requests focus on mount.
+  final bool autofocus;
+
+  /// Called when keyboard focus changes.
+  final ValueChanged<bool>? onFocusChange;
+
+  /// Pointer cursor; null defers to the cursor of the region behind it.
+  final MouseCursor? mouseCursor;
 
   @override
   Widget build(BuildContext context) {
@@ -150,6 +166,10 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
             travel: slot * (count - 1),
             label: label,
             motion: timing,
+            focusNode: focusNode,
+            autofocus: autofocus,
+            onFocusChange: onFocusChange,
+            mouseCursor: mouseCursor,
             onChanged: onValueChanged == null
                 ? null
                 : (v) => onValueChanged!(keys[(v * (count - 1)).round()]),
@@ -433,8 +453,27 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
       ..add(
         ObjectFlagProperty<ValueChanged<T>>.has('onChangeStart', onChangeStart),
       )
+      ..add(ObjectFlagProperty<ValueChanged<T>>.has('onChangeEnd', onChangeEnd))
       ..add(
-        ObjectFlagProperty<ValueChanged<T>>.has('onChangeEnd', onChangeEnd),
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(
+        ObjectFlagProperty<ValueChanged<bool>>.has(
+          'onFocusChange',
+          onFocusChange,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MouseCursor>(
+          'mouseCursor',
+          mouseCursor,
+          defaultValue: null,
+        ),
       );
   }
 }

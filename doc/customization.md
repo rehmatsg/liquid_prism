@@ -491,6 +491,10 @@ native size preset, and `PrismButtonSizing.fill` fills a bounded width.
 `alignment`, `minimumSize` and `maximumSize` control the content and visual bounds.
 The input area remains at least 44 points when its parent allows it. The button
 borrows `focusNode` and accepts `autofocus`, `onFocusChange` and `mouseCursor`.
+`PrismSwitch`, `PrismSlider`, `PrismSegmentedControl`, `PrismColorWell`, a
+tappable `PrismTitle` and a `PrismMenuRegion` with a `child` take the same four.
+A segmented control is one focus stop whose arrow keys move the selection. A
+control keeps the cursor of the region behind it unless given `mouseCursor`.
 
 Set scaffold `toolbar` to a list of typed `PrismToolbarContent`: actions, groups, custom
 widgets and spacers. Placement belongs to the content; native menu actions keep

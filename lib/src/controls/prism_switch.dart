@@ -24,6 +24,10 @@ class PrismSwitch extends StatelessWidget {
     this.onChangeStart,
     this.onChangeEnd,
     this.style,
+    this.focusNode,
+    this.autofocus = false,
+    this.onFocusChange,
+    this.mouseCursor,
   });
 
   /// Parent-owned toggle value.
@@ -43,6 +47,18 @@ class PrismSwitch extends StatelessWidget {
 
   /// Called when user input ends.
   final ValueChanged<bool>? onChangeEnd;
+
+  /// Optional focus node for keyboard focus.
+  final FocusNode? focusNode;
+
+  /// Whether the switch requests focus on mount.
+  final bool autofocus;
+
+  /// Called when keyboard focus changes.
+  final ValueChanged<bool>? onFocusChange;
+
+  /// Pointer cursor; null defers to the cursor of the region behind it.
+  final MouseCursor? mouseCursor;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +120,10 @@ class PrismSwitch extends StatelessWidget {
               )
             : null,
         label: label,
+        focusNode: focusNode,
+        autofocus: autofocus,
+        onFocusChange: onFocusChange,
+        mouseCursor: mouseCursor,
         travel: travel,
         positionAt: (x) =>
             ((rtl ? width - (x - offset) : x - offset) - start) / travel,
@@ -213,6 +233,27 @@ class PrismSwitch extends StatelessWidget {
       )
       ..add(
         ObjectFlagProperty<ValueChanged<bool>>.has('onChangeEnd', onChangeEnd),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(
+        ObjectFlagProperty<ValueChanged<bool>>.has(
+          'onFocusChange',
+          onFocusChange,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MouseCursor>(
+          'mouseCursor',
+          mouseCursor,
+          defaultValue: null,
+        ),
       );
   }
 }

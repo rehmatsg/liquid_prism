@@ -485,6 +485,14 @@ class PrismTextFormField extends FormField<String> {
     TextAlign? textAlign,
     Widget? prefix,
     Widget? suffix,
+    String? clearLabel,
+    VoidCallback? onTap,
+    TapRegionCallback? onTapOutside,
+    ValueChanged<bool>? onFocusChange,
+    Object groupId = EditableText,
+    Brightness? keyboardAppearance,
+    EditableTextContextMenuBuilder? contextMenuBuilder =
+        prismTextFieldContextMenu,
     PrismTextFieldStyle? style,
     PrismFormStyle? formStyle,
   }) : assert(
@@ -527,6 +535,13 @@ class PrismTextFormField extends FormField<String> {
                  (inForm && rowLabel != null ? TextAlign.end : TextAlign.start),
              prefix: prefix,
              suffix: suffix,
+             clearLabel: clearLabel,
+             onTap: onTap,
+             onTapOutside: onTapOutside,
+             onFocusChange: onFocusChange,
+             groupId: groupId,
+             keyboardAppearance: keyboardAppearance,
+             contextMenuBuilder: contextMenuBuilder,
              style: style,
            );
            if (inForm) {
@@ -541,6 +556,7 @@ class PrismTextFormField extends FormField<String> {
            final error = field.errorText;
            if (error == null) return editor;
            final colors = PrismTheme.colorsOf(context);
+           final appearance = _resolve(context, formStyle);
            return Column(
              mainAxisSize: MainAxisSize.min,
              crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -550,14 +566,10 @@ class PrismTextFormField extends FormField<String> {
                  padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 16, 0),
                  child: Text(
                    error,
-                   style:
-                       prismTextStyle(
-                         context,
-                         TextStyle(fontSize: 13, color: colors.red),
-                       ).merge(
-                         PrismColorResolver.of(context)
-                             .text(formStyle?.errorStyle),
-                       ),
+                   style: prismTextStyle(
+                     context,
+                     TextStyle(fontSize: 13, color: colors.red),
+                   ).merge(appearance.errorStyle),
                  ),
                ),
              ],

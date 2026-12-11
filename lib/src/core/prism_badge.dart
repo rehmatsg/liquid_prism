@@ -15,11 +15,10 @@ final class PrismBadge with Diagnosticable {
       label = null;
 
   /// Creates a numeric count badge with optional [overflow] cap.
-  const new count(int this.count, {this.overflow, String? semanticLabel})
+  const new count(int this.count, {this.overflow, this.semanticLabel})
     : assert(count >= 0, 'count must be non-negative.'),
       assert(overflow == null || overflow > 0, 'overflow must be positive.'),
-      label = null,
-      semanticLabel = semanticLabel ?? '$count';
+      label = null;
 
   /// Creates a badge displaying short custom text.
   const new text(String this.label, {String? semanticLabel})
@@ -36,28 +35,8 @@ final class PrismBadge with Diagnosticable {
   /// Custom text label, if constructed with [PrismBadge.text].
   final String? label;
 
-  /// Accessible announcement; null on a dot uses [PrismLocalizations].
+  /// Accessible announcement; null on a dot or count uses [PrismLocalizations].
   final String? semanticLabel;
-
-  /// Rendered badge text, or null for [PrismBadge.dot].
-  String? get text {
-    if (label != null) return label;
-    final value = count;
-    if (value == null) return null;
-    final cap = overflow;
-    if (cap != null && value > cap) return '${_grouped(cap)}+';
-    return _grouped(value);
-  }
-
-  static String _grouped(int value) {
-    final digits = '$value';
-    final out = StringBuffer();
-    for (var i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) out.write(',');
-      out.write(digits[i]);
-    }
-    return out.toString();
-  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -84,8 +63,24 @@ final class PrismBadge with Diagnosticable {
 
 @internal
 extension PrismBadgeSemantics on PrismBadge {
-  String semanticLabelOf(BuildContext context) =>
-      semanticLabel ?? PrismLocalizations.of(context).newActivityBadgeLabel;
+  String? textOf(BuildContext context) {
+    if (label != null) return label;
+    final value = count;
+    if (value == null) return null;
+    final strings = PrismLocalizations.of(context);
+    final cap = overflow;
+    if (cap != null && value > cap) return '${strings.formatBadgeCount(cap)}+';
+    return strings.formatBadgeCount(value);
+  }
+
+  String semanticLabelOf(BuildContext context) {
+    if (semanticLabel case final label?) return label;
+    final strings = PrismLocalizations.of(context);
+    final value = count;
+    return value == null
+        ? strings.newActivityBadgeLabel
+        : strings.formatBadgeCount(value);
+  }
 }
 
 @internal
@@ -105,7 +100,7 @@ class PrismBadgeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = badge.text;
+    final text = badge.textOf(context);
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final size = height * (text == null ? 1 : scale.clamp(1.0, 2.0));
     return IgnorePointer(
