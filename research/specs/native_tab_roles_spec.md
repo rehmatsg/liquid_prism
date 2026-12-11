@@ -459,6 +459,38 @@ buttons 44 × 58 at a 50 pt pitch, no labels.
 | Accessory | above the bar, `inline` when minimized | content column, always `expanded` | above the bar at the group's width, `inline` between the circles when minimized | content column, always `expanded` |
 | Search activation selected | bottom field with 8 pt margins, bar hidden | bottom field ending in the rail column, rail stays | bottom field and close button centred, bar hidden | no bottom field; field stays in the navigation bar |
 
+## Minimized circle positions (rule used by Liquid Prism)
+
+Rule: minimized, the tab circle and the trailing circle sit on the bar
+group's centre line at the group's ends. When the group spans its row, the
+window less the bar's 21 pt side margins, they are inset by
+(bar height − 48) / 2 = 7 pt; when the group is narrower than its row, they
+are flush with its ends.
+
+| Capture | Window | Group (x) | Spans row? | Rule | Native |
+| --- | --- | --- | --- | --- | --- |
+| iPhone, minimize (4 tabs, + prominent, + search) | 402 | 21 to 381 (row 21 to 381) | yes | 28 and 326 | 28 and 326 |
+| iPhone, search activation, collapsed tab | 402 | 21 to 381 | yes | 28 | 28 |
+| iPhone, plain search tab, hidden reserved circle at rest | 402 | 21 to 381 | yes | 326 | 326 |
+| Open Duo, minimize by hand (+ prominent + accessory) | 669 | 134.67 to 534.67 (row 21 to 648) | no | 134.67 and 486.67 | 134.67 and 486.67 |
+| Open Duo, accessory inline (from the circles, 14 pt gaps) | 669 | same | no | 196.67, 276 wide | 196.67, 276 wide |
+| Apple Music, open Duo, minimized (plain search tab) | 669 | about 134 to 535 | no | circles at the group's ends | at the group's ends (pixels) |
+| Open Duo, search activation, collapsed tab | 669 | same | no | 134.67 | **21** |
+| Open Duo, plain search tab, hidden reserved circle at rest | 669 | same | no | 486.67 when minimized | 600 (opacity 0, at rest) |
+
+- The rule reproduces every minimized frame captured on both devices and the
+  iPhone's search-active tab circle.
+- It does not reproduce the open Duo's search-active tab circle: there native
+  lays the collapsed tab out at x 21 with a hidden trailing circle at x 600,
+  in the window less 21 pt margins and without the 7 pt inset, while the
+  field and close button rise as a centred group. That circle is under the
+  keyboard (top 624). Liquid Prism keeps it at the group's leading end
+  (134.5 in a 669 pt window). Matching it would need the bar's layout box to
+  span the whole row while search is open, because a circle drawn outside
+  the bar's box cannot be hit-tested; that is not built.
+- The hidden reserved circle at x 600 is not the minimized position: Apple
+  Music's minimized search circle sits at the group's trailing edge.
+
 ## Apple Music on the open Duo (portrait)
 
 `apple-music-open-portrait/`: screenshots of Apple's Music app on the same

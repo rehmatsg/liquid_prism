@@ -134,7 +134,10 @@ use the rail. Sizes in points.
   bounds: the tab circle at its leading edge and the trailing circle at its
   trailing edge. This is measured on the open Duo's centred bar. On the iPhone
   the same circles sit 28 pt from the screen edges, 7 pt inside the resting
-  group, so Prism insets them by (bar height − 48) / 2.
+  group. Rule: the inset is (bar height − 48) / 2 when the group spans its
+  row (the window less the bar's side margins), and 0 otherwise; see
+  `native_tab_roles_spec.md`, "Minimized circle positions". The open Duo's
+  search-active tab circle (x 21) is outside this rule.
 - Body bottom inset: unchanged by minimize (83 on the iPhone both ways);
   plus 56 (48 + 8) while the accessory is expanded.
 

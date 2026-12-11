@@ -512,6 +512,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
 
     var railFloor = railBottom;
     Rect? tabBarRect;
+    double? tabBarRow;
     if (hasChild(_Slot.tabBar) &&
         !sideDock &&
         tabDock != PrismTabBarPlacement.top) {
@@ -539,6 +540,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
           0,
           contentRight - contentLeft - margin.horizontal,
         );
+        tabBarRow = width;
         final bar = layoutChild(
           _Slot.tabBar,
           BoxConstraints.loose(
@@ -564,6 +566,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       final field = _searchRect(
         size,
         tabBarRect,
+        row: tabBarRow,
         contentLeft: contentLeft,
         contentRight: contentRight,
         rtl: rtl,
@@ -576,6 +579,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       final target = _accessoryRect(
         size,
         tabBarRect,
+        row: tabBarRow,
         contentLeft: contentLeft,
         contentRight: contentRight,
         rtl: rtl,
@@ -674,6 +678,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   Rect _accessoryRect(
     Size size,
     Rect? bar, {
+    required double? row,
     required double contentLeft,
     required double contentRight,
     required bool rtl,
@@ -702,8 +707,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       );
     }
     if (bar != null && accessoryKind == TabBarAccessoryKind.bar) {
-      final inset = TabBarMetrics.minimizedInset(bar.height);
-      final row = bar.center.dy - TabBarMetrics.minimizedExtent / 2;
+      final inset = TabBarMetrics.minimizedInset(
+        bar.height,
+        group: bar.width,
+        row: row,
+      );
+      final top = bar.center.dy - TabBarMetrics.minimizedExtent / 2;
       switch (accessory.state) {
         case TabBarAccessoryState.expanded:
           return Rect.fromLTWH(
@@ -715,9 +724,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         case TabBarAccessoryState.search:
           return Rect.fromLTRB(
             bar.left + inset,
-            row - gap - height,
+            top - gap - height,
             bar.right - inset,
-            row - gap,
+            top - gap,
           );
         case TabBarAccessoryState.inline:
           final lead =
@@ -728,9 +737,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
           final left = bar.left + (rtl ? trail : lead);
           return Rect.fromLTRB(
             left,
-            row,
+            top,
             math.max(left, bar.right - (rtl ? lead : trail)),
-            row + height,
+            top + height,
           );
       }
     }
@@ -747,6 +756,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   Rect _searchRect(
     Size size,
     Rect? bar, {
+    required double? row,
     required double contentLeft,
     required double contentRight,
     required bool rtl,
@@ -781,7 +791,11 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       risenLeft = rowLeft;
       risenRight = rowRight;
     } else {
-      final inset = TabBarMetrics.minimizedInset(bar.height);
+      final inset = TabBarMetrics.minimizedInset(
+        bar.height,
+        group: bar.width,
+        row: row,
+      );
       final lead = inset + extent + TabBarMetrics.searchTabGap;
       circle = rtl
           ? Rect.fromLTWH(bar.left, bar.top, bar.height, bar.height)

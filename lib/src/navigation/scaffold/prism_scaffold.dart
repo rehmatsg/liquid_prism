@@ -1063,6 +1063,18 @@ class _PrismScaffoldState extends State<PrismScaffold>
       TabBarAccessoryKind.detached => keyboard == 0,
     };
     final accessoryBar = tabBar is PrismTabBar ? tabBar : null;
+    final tabBarRow = verticalTabs || explicitDock == PrismTabBarPlacement.top
+        ? null
+        : math.max<double>(
+            0,
+            size.width -
+                padding.left -
+                padding.right -
+                (scaffoldStyle.tabBarMargin
+                        ?.resolve(Directionality.of(context))
+                        .horizontal ??
+                    2 * _ChromeLayout._tabBarMargin),
+          );
 
     final leadingSplit = ScaffoldToolbars.byAxis(
       prismToolbarAt(widget.toolbar, PrismToolbarPlacement.topLeading),
@@ -1997,6 +2009,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       tabBarMinimized: minimizesTabBar && minimized,
                       onTabBarExpand: _tabBarMinimization.expand,
                       tabBarSearch: tabBarSearch,
+                      tabBarRow: tabBarRow,
                       child: child!,
                     ),
                     child: tabBar,

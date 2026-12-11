@@ -82,6 +82,7 @@ class PrismChrome extends InheritedWidget {
     this.tabBarMinimized = false,
     this.onTabBarExpand,
     this.tabBarSearch,
+    this.tabBarRow,
   });
 
   const new window({super.key, required super.child})
@@ -91,7 +92,8 @@ class PrismChrome extends InheritedWidget {
       systemTabRail = false,
       tabBarMinimized = false,
       onTabBarExpand = null,
-      tabBarSearch = null;
+      tabBarSearch = null,
+      tabBarRow = null;
 
   final PrismChromePlacement? placement;
 
@@ -102,6 +104,7 @@ class PrismChrome extends InheritedWidget {
   final bool tabBarMinimized;
   final VoidCallback? onTabBarExpand;
   final TabBarSearchChrome? tabBarSearch;
+  final double? tabBarRow;
 
   static PrismChrome? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<PrismChrome>();
@@ -117,7 +120,8 @@ class PrismChrome extends InheritedWidget {
       systemTabRail != oldWidget.systemTabRail ||
       tabBarMinimized != oldWidget.tabBarMinimized ||
       onTabBarExpand != oldWidget.onTabBarExpand ||
-      tabBarSearch != oldWidget.tabBarSearch;
+      tabBarSearch != oldWidget.tabBarSearch ||
+      tabBarRow != oldWidget.tabBarRow;
 }
 
 @internal

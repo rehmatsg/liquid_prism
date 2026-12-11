@@ -1544,7 +1544,11 @@ class _PrismTabBarState extends State<PrismTabBar>
     final progress = driven ? searchProgress : _minimize.value;
     final centring = driven ? searchProgress : _minimizeCentre.value;
     const extent = TabBarMetrics.minimizedExtent;
-    final inset = TabBarMetrics.minimizedInset(barHeight);
+    final inset = TabBarMetrics.minimizedInset(
+      barHeight,
+      group: groupWidth,
+      row: PrismChrome.maybeOf(context)?.tabBarRow,
+    );
     Rect place(Rect rect) => _rtl
         ? Rect.fromLTWH(
             groupWidth - rect.right,
