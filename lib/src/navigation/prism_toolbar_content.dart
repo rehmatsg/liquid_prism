@@ -9,6 +9,7 @@ import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
+import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -667,11 +668,13 @@ class PrismCloseGlyph extends StatelessWidget {
   final PrismToolbarStyle? style;
 
   @override
-  Widget build(BuildContext context) =>
-      (PrismTheme.of(context).toolbar ?? const PrismToolbarStyle())
-          .merge(style)
-          .closeIcon ??
-      const Icon(CupertinoIcons.xmark);
+  Widget build(BuildContext context) => PrismToolbarFlightSymbol(
+    child:
+        (PrismTheme.of(context).toolbar ?? const PrismToolbarStyle())
+            .merge(style)
+            .closeIcon ??
+        const Icon(CupertinoIcons.xmark),
+  );
 }
 
 @internal

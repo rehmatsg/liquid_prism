@@ -800,7 +800,10 @@ class _ToolbarGlyph extends StatelessWidget {
           );
         },
       ),
-      child: KeyedSubtree(key: ValueKey<Object>(signature), child: child),
+      child: PrismToolbarFlightSymbol(
+        key: ValueKey<Object>(signature),
+        child: child,
+      ),
     );
   }
 }
