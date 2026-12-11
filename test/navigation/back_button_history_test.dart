@@ -223,7 +223,7 @@ void main() {
     );
     await tester.longPress(find.bySemanticsLabel('Back'));
     await tester.pump();
-    select('Archive');
+    await menus.select('Archive');
     await tester.pumpAndSettle();
     expect(chosen, ['archive']);
     expect(find.text('Detail'), findsOneWidget);
