@@ -29,18 +29,6 @@ final class PrismMenu with Diagnosticable {
   /// The preferred native row density.
   final PrismMenuElementSize preferredElementSize;
 
-  /// Serializes native wire fields.
-  Map<String, Object?> toMap(
-    Map<String, Object?> Function(PrismMenuElement) serializeChild,
-  ) => {
-    'title': title,
-    if (image != null) 'image': image!.toMap(),
-    if (identifier != null) 'identifier': identifier,
-    'elementSize': preferredElementSize.name,
-    'options': const <String, Object?>{},
-    'items': [for (final e in children) serializeChild(e)],
-  };
-
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);

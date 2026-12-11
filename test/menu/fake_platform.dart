@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
 
-final class FakePrismMenuPlatform extends PrismMenuPlatform {
+final class FakeMenuBridge extends PrismMenuPlatform {
   bool nativeMenu = true;
 
   bool acceptShow = true;
@@ -29,6 +29,8 @@ final class FakePrismMenuPlatform extends PrismMenuPlatform {
   final _events = StreamController<PrismMenuEvent>.broadcast();
 
   void emit(PrismMenuEvent event) => _events.add(event);
+
+  void emitError(Object error) => _events.addError(error);
 
   @override
   Future<Map<String, Object?>> handshake(String session) async {

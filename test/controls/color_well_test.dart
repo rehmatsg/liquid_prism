@@ -2,20 +2,26 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/controls/color_picker_bridge.dart';
+import 'package:liquid_prism/testing.dart';
 
 import '../support/rendering.dart';
 
 final class FakeColorPicker extends ColorPickerPlatform {
   bool accept = true;
+  bool available = true;
   final List<({String id, Map<String, Object?> request})> presents = [];
   final List<String> dismissals = [];
   final _events = StreamController<ColorPickerEvent>.broadcast();
 
   String get lastId => presents.last.id;
+
+  @override
+  bool get isAvailable => available;
 
   void emit(ColorPickerEventKind kind, Color color, {String? id}) => _events
       .add(ColorPickerEvent(kind: kind, pickerId: id ?? lastId, color: color));
@@ -42,11 +48,9 @@ void main() {
   late FakeColorPicker picker;
 
   setUp(() {
-    picker = FakeColorPicker();
-    ColorPickerPlatform.instance = picker;
+    PrismTesting.reset();
+    ColorPickerPlatform.instance = picker = FakeColorPicker();
   });
-
-  tearDown(ColorPickerEngine.instance.resetForTests);
 
   const blue = Color(0xFF0088FF);
   const red = Color(0xFFFF3B30);
@@ -288,9 +292,10 @@ void main() {
     expect(ColorPickerEngine.instance.isPresented, isFalse);
   }, variant: ios);
 
-  testWidgets('off iOS a tap runs the fallback without the bridge', (
+  testWidgets('an unavailable picker runs the fallback without presenting', (
     tester,
   ) async {
+    picker.available = false;
     var fallbacks = 0;
     await tester.pumpWidget(
       app(
@@ -314,9 +319,42 @@ void main() {
     expect(picker.presents, isEmpty);
   });
 
+  testWidgets('off iOS the plugin bridge is never called', (tester) async {
+    PrismTesting.reset();
+    final calls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('liquid_prism/color_picker'),
+      (call) async {
+        calls.add(call);
+        return {'accepted': true};
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('liquid_prism/color_picker'),
+        null,
+      ),
+    );
+    var fallbacks = 0;
+    await tester.pumpWidget(
+      app(
+        PrismColorWell(
+          color: blue,
+          onChanged: (_) {},
+          fallback: () => fallbacks++,
+        ),
+      ),
+    );
+    await tester.tap(find.byType(PrismColorWell));
+    await tester.pump();
+    expect(fallbacks, 1);
+    expect(calls, isEmpty);
+  });
+
   testWidgets('off iOS without a fallback the well is disabled', (
     tester,
   ) async {
+    PrismTesting.reset();
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
       app(PrismColorWell(color: blue, title: 'Accent', onChanged: (_) {})),

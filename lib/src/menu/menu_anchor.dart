@@ -23,9 +23,6 @@ sealed class PrismMenuAnchor with Diagnosticable {
 
   /// Creates an anchor at global bounds.
   const factory rect(Rect rect) = PrismMenuRectAnchor;
-
-  /// Serializes native wire fields.
-  Map<String, Object?> toMap();
 }
 
 /// Anchors a menu at a global point.
@@ -54,14 +51,6 @@ final class PrismMenuPointAnchor extends PrismMenuAnchor {
   /// The hash of this value and its fields.
   @override
   int get hashCode => Object.hash(runtimeType, position);
-
-  /// Serializes native wire fields.
-  @override
-  Map<String, Object?> toMap() => {
-    'type': 'point',
-    'x': position.dx,
-    'y': position.dy,
-  };
 }
 
 /// Anchors a menu to global bounds.
@@ -90,14 +79,4 @@ final class PrismMenuRectAnchor extends PrismMenuAnchor {
   /// The hash of this value and its fields.
   @override
   int get hashCode => Object.hash(runtimeType, rect);
-
-  /// Serializes native wire fields.
-  @override
-  Map<String, Object?> toMap() => {
-    'type': 'rect',
-    'x': rect.left,
-    'y': rect.top,
-    'width': rect.width,
-    'height': rect.height,
-  };
 }

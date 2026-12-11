@@ -1,30 +1,22 @@
-import 'dart:async';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
-import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
-    show SystemChromeListener;
+import 'package:liquid_prism/testing.dart';
 
 const _window = Size(360, 460);
 const _windowPadding = EdgeInsets.only(top: 20);
 const ValueKey<String> _inner = ValueKey('inner');
 const ValueKey<String> _content = ValueKey('content');
 
-const Map<String, Object> _report = {
-  'supported': true,
-  'verticalBarEdge': 'right',
-  'horizontalSizeClass': 'regular',
-  'occlusions': [
-    [382.0, 0.0, 84.0, 120.0, 0.0, 0.0, 0.0, 0.0, 1.0],
-  ],
-};
+const PrismSystemChromeData _report = PrismSystemChromeData(
+  verticalBarEdge: AxisDirection.right,
+  horizontalSizeClass: PrismSizeClass.regular,
+  occlusions: [PrismReservedRegion(frame: Rect.fromLTWH(382, 0, 84, 120))],
+);
 
 void main() {
-  late MockStreamHandlerEventSink events;
-
   Future<void> pump(
     WidgetTester tester, {
     required bool scoped,
@@ -39,27 +31,9 @@ void main() {
       ..padding = const FakeViewPadding(right: 84, bottom: 34)
       ..viewPadding = const FakeViewPadding(right: 84, bottom: 34);
     addTearDown(tester.view.reset);
-    final messenger = tester.binding.defaultBinaryMessenger
-      ..setMockMethodCallHandler(
-        const MethodChannel('liquid_prism/menus'),
-        (call) async => 'iOS 27.1',
-      )
-      ..setMockStreamHandler(
-        SystemChromeListener.channel,
-        MockStreamHandler.inline(
-          onListen: (_, sink) => (events = sink).success(_report),
-        ),
-      );
-    addTearDown(() {
-      unawaited(SystemChromeListener.instance.reset());
-      messenger
-        ..setMockMethodCallHandler(
-          const MethodChannel('liquid_prism/menus'),
-          null,
-        )
-        ..setMockStreamHandler(SystemChromeListener.channel, null);
-    });
-    unawaited(SystemChromeListener.instance.reset());
+    addTearDown(PrismTesting.reset);
+    PrismTesting.setIOSVersion(const PrismOSVersion(27, 1));
+    PrismTesting.setSystemChrome(_report);
     final page = PrismScaffold(
       key: _inner,
       title: titled ? const Text('Library') : null,
@@ -183,10 +157,10 @@ void main() {
       matching: find.byType(PrismEdgeBlur),
     );
     final plain = tester.getRect(edge);
-    events.success({
-      ..._report,
-      'island': [190.0, 11.0, 126.0, 37.0],
-    });
+    PrismTesting.setSystemChrome(
+      _report,
+      dynamicIsland: const Rect.fromLTWH(190, 11, 126, 37),
+    );
     await tester.pump();
     await tester.pump();
     expect(tester.getRect(edge), plain);
