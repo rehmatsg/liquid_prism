@@ -20,11 +20,13 @@ public final class MenuPresenter {
     return false
   }
 
+  private static let presentationTimeout: TimeInterval = 0.5
+
   private weak var control: MenuAnchorControl?
   private var actionHandler: (@MainActor (String) -> Void)?
   private var generation = 0
 
-  private final class _Presentation {
+  private final class PresentationState {
     var presented = false
     var dismissed = false
   }
@@ -49,8 +51,8 @@ public final class MenuPresenter {
     let control = MenuAnchorControl(frame: controlFrame)
     control.attachmentUnitPoint = attachment
     actionHandler = onAction
-    control.presentedMenu = MenuBuilder.menu(from: spec, onAction: onAction)
-    let state = _Presentation()
+    control.menu = MenuBuilder.menu(from: spec, onAction: onAction)
+    let state = PresentationState()
     control.onWillPresent = { [weak self] in
       guard let self, self.generation == gen, !state.dismissed else { return }
       state.presented = true
@@ -73,9 +75,11 @@ public final class MenuPresenter {
       control?.performPrimaryAction()
     }
 
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self, weak control] in
+    DispatchQueue.main.asyncAfter(deadline: .now() + Self.presentationTimeout) {
+      [weak self, weak control] in
       guard let self, self.generation == gen, !state.presented, !state.dismissed else { return }
       state.dismissed = true
+      self.isPresented = false
       control?.removeFromSuperview()
       if self.control === control { self.control = nil }
       onLifecycle(.dismissed)
@@ -100,11 +104,8 @@ extension MenuAnchor {
 
   func resolvedControl(in container: CGRect) -> (frame: CGRect, attachment: CGPoint) {
     switch self {
-    case .point(let point):
-      return (
-        CGRect(x: point.x - 0.5, y: point.y - 0.5, width: 1, height: 1),
-        CGPoint(x: 0.5, y: 0.5)
-      )
+    case .point:
+      return (frame, CGPoint(x: 0.5, y: 0.5))
     case .rect(let rect):
       let below = rect.midY <= container.midY
       let strip = below

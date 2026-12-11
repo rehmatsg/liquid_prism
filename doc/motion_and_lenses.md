@@ -125,16 +125,19 @@ These use `PrismMotion`, independently from small-control motion:
 
 ```dart
 const motion = PrismMotion(
-  response: Duration(milliseconds: 450),
-  pressResponse: Duration(milliseconds: 300),
-  releaseResponse: Duration(milliseconds: 400),
+  travel: PrismSpring(response: Duration(milliseconds: 450)),
+  press: PrismSpring(response: Duration(milliseconds: 300)),
+  release: PrismSpring(response: Duration(milliseconds: 400)),
   pressScale: 1.10,
 );
 ```
 
-Button/toolbar press and release fields customize their growth. Tab travel uses
-`response`/`bounce`, press scale controls its spatial amplitude, and
-`dragProjection` adjusts release prediction. The tab's captured lift, tracking,
+Leave a field null for the native motion. On glass buttons and toolbars, `press`
+and `release` replace the size-adaptive tracking and release springs and
+`pressScale` replaces the size-adaptive growth; `pressScale: 1` also turns off
+drag stretch, and `stretch` replaces the whole stretch physics. Tab travel uses
+`travel`, press scale controls its spatial amplitude, and `dragProjection`
+adjusts release prediction. The tab's captured lift, tracking,
 housing and deformation timings remain separate native/fitted settings. Do not
 assume a shared duration changes every optical or nonspatial leg.
 

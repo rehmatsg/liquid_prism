@@ -170,3 +170,297 @@ transforms:
           uris: ['liquid_prism.dart']
           method: 'initialize'
           inClass: 'Prism'
+
+  - title: "Replace 'response' and 'bounce' with 'travel'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      constructor: ''
+      inClass: 'PrismMotion'
+    oneOf:
+      - if: "response != '' && bounce != ''"
+        changes:
+          - kind: 'addParameter'
+            index: 0
+            name: 'travel'
+            style: optional_named
+            argumentValue:
+              expression: '{% spring %}(response: {% response %}, bounce: {% bounce %})'
+              requiredIf: "response != '' && bounce != ''"
+              variables:
+                spring:
+                  kind: 'import'
+                  uris: ['package:liquid_prism/liquid_prism.dart']
+                  name: 'PrismSpring'
+          - kind: 'removeParameter'
+            name: 'response'
+          - kind: 'removeParameter'
+            name: 'bounce'
+      - if: "response != '' && bounce == ''"
+        changes:
+          - kind: 'addParameter'
+            index: 0
+            name: 'travel'
+            style: optional_named
+            argumentValue:
+              expression: '{% spring %}(response: {% response %})'
+              requiredIf: "response != '' && bounce == ''"
+              variables:
+                spring:
+                  kind: 'import'
+                  uris: ['package:liquid_prism/liquid_prism.dart']
+                  name: 'PrismSpring'
+          - kind: 'removeParameter'
+            name: 'response'
+      - if: "response == '' && bounce != ''"
+        changes:
+          - kind: 'addParameter'
+            index: 0
+            name: 'travel'
+            style: optional_named
+            argumentValue:
+              expression: '{% spring %}(bounce: {% bounce %})'
+              requiredIf: "response == '' && bounce != ''"
+              variables:
+                spring:
+                  kind: 'import'
+                  uris: ['package:liquid_prism/liquid_prism.dart']
+                  name: 'PrismSpring'
+          - kind: 'removeParameter'
+            name: 'bounce'
+    variables:
+      response:
+        kind: 'fragment'
+        value: 'arguments[response]'
+      bounce:
+        kind: 'fragment'
+        value: 'arguments[bounce]'
+
+  - title: "Replace 'pressResponse' and 'pressBounce' with 'press'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      constructor: ''
+      inClass: 'PrismMotion'
+    oneOf:
+      - if: "pressResponse != '' && pressBounce != ''"
+        changes:
+          - kind: 'addParameter'
+            index: 1
+            name: 'press'
+            style: optional_named
+            argumentValue:
+              expression: '{% spring %}(response: {% pressResponse %}, bounce: {% pressBounce %})'
+              requiredIf: "pressResponse != '' && pressBounce != ''"
+              variables:
+                spring:
+                  kind: 'import'
+                  uris: ['package:liquid_prism/liquid_prism.dart']
+                  name: 'PrismSpring'
+          - kind: 'removeParameter'
+            name: 'pressResponse'
+          - kind: 'removeParameter'
+            name: 'pressBounce'
+      - if: "pressResponse != '' && pressBounce == ''"
+        changes:
+          - kind: 'addParameter'
+            index: 1
+            name: 'press'
+            style: optional_named
+            argumentValue:
+              expression: '{% spring %}(response: {% pressResponse %}, bounce: 0.35)'
+              requiredIf: "pressResponse != '' && pressBounce == ''"
+              variables:
+                spring:
+                  kind: 'import'
+                  uris: ['package:liquid_prism/liquid_prism.dart']
+                  name: 'PrismSpring'
+          - kind: 'removeParameter'
+            name: 'pressResponse'
+      - if: "pressResponse == '' && pressBounce != ''"
+        changes:
+          - kind: 'addParameter'
+            index: 1
+            name: 'press'
+            style: optional_named
+            argumentValue:
+              expression: '{% spring %}(response: Duration(milliseconds: 290), bounce: {% pressBounce %})'
+              requiredIf: "pressResponse == '' && pressBounce != ''"
+              variables:
+                spring:
+                  kind: 'import'
+                  uris: ['package:liquid_prism/liquid_prism.dart']
+                  name: 'PrismSpring'
+          - kind: 'removeParameter'
+            name: 'pressBounce'
+    variables:
+      pressResponse:
+        kind: 'fragment'
+        value: 'arguments[pressResponse]'
+      pressBounce:
+        kind: 'fragment'
+        value: 'arguments[pressBounce]'
+
+  - title: "Replace 'releaseResponse' and 'releaseBounce' with 'release'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      constructor: ''
+      inClass: 'PrismMotion'
+    oneOf:
+      - if: "releaseResponse != '' && releaseBounce != ''"
+        changes:
+          - kind: 'addParameter'
+            index: 2
+            name: 'release'
+            style: optional_named
+            argumentValue:
+              expression: '{% spring %}(response: {% releaseResponse %}, bounce: {% releaseBounce %})'
+              requiredIf: "releaseResponse != '' && releaseBounce != ''"
+              variables:
+                spring:
+                  kind: 'import'
+                  uris: ['package:liquid_prism/liquid_prism.dart']
+                  name: 'PrismSpring'
+          - kind: 'removeParameter'
+            name: 'releaseResponse'
+          - kind: 'removeParameter'
+            name: 'releaseBounce'
+      - if: "releaseResponse != '' && releaseBounce == ''"
+        changes:
+          - kind: 'addParameter'
+            index: 2
+            name: 'release'
+            style: optional_named
+            argumentValue:
+              expression: '{% spring %}(response: {% releaseResponse %}, bounce: 0.48)'
+              requiredIf: "releaseResponse != '' && releaseBounce == ''"
+              variables:
+                spring:
+                  kind: 'import'
+                  uris: ['package:liquid_prism/liquid_prism.dart']
+                  name: 'PrismSpring'
+          - kind: 'removeParameter'
+            name: 'releaseResponse'
+      - if: "releaseResponse == '' && releaseBounce != ''"
+        changes:
+          - kind: 'addParameter'
+            index: 2
+            name: 'release'
+            style: optional_named
+            argumentValue:
+              expression: '{% spring %}(response: Duration(milliseconds: 390), bounce: {% releaseBounce %})'
+              requiredIf: "releaseResponse == '' && releaseBounce != ''"
+              variables:
+                spring:
+                  kind: 'import'
+                  uris: ['package:liquid_prism/liquid_prism.dart']
+                  name: 'PrismSpring'
+          - kind: 'removeParameter'
+            name: 'releaseBounce'
+    variables:
+      releaseResponse:
+        kind: 'fragment'
+        value: 'arguments[releaseResponse]'
+      releaseBounce:
+        kind: 'fragment'
+        value: 'arguments[releaseBounce]'
+
+  - title: "Replace 'response' and 'bounce' with 'travel'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      method: 'copyWith'
+      inClass: 'PrismMotion'
+    oneOf:
+      - if: "response != '' && bounce != ''"
+        changes:
+          - kind: 'addParameter'
+            index: 0
+            name: 'travel'
+            style: optional_named
+            argumentValue:
+              expression: '{% spring %}(response: {% response %}, bounce: {% bounce %})'
+              requiredIf: "response != '' && bounce != ''"
+              variables:
+                spring:
+                  kind: 'import'
+                  uris: ['package:liquid_prism/liquid_prism.dart']
+                  name: 'PrismSpring'
+          - kind: 'removeParameter'
+            name: 'response'
+          - kind: 'removeParameter'
+            name: 'bounce'
+    variables:
+      response:
+        kind: 'fragment'
+        value: 'arguments[response]'
+      bounce:
+        kind: 'fragment'
+        value: 'arguments[bounce]'
+
+  - title: "Replace 'pressResponse' and 'pressBounce' with 'press'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      method: 'copyWith'
+      inClass: 'PrismMotion'
+    oneOf:
+      - if: "pressResponse != '' && pressBounce != ''"
+        changes:
+          - kind: 'addParameter'
+            index: 1
+            name: 'press'
+            style: optional_named
+            argumentValue:
+              expression: '{% spring %}(response: {% pressResponse %}, bounce: {% pressBounce %})'
+              requiredIf: "pressResponse != '' && pressBounce != ''"
+              variables:
+                spring:
+                  kind: 'import'
+                  uris: ['package:liquid_prism/liquid_prism.dart']
+                  name: 'PrismSpring'
+          - kind: 'removeParameter'
+            name: 'pressResponse'
+          - kind: 'removeParameter'
+            name: 'pressBounce'
+    variables:
+      pressResponse:
+        kind: 'fragment'
+        value: 'arguments[pressResponse]'
+      pressBounce:
+        kind: 'fragment'
+        value: 'arguments[pressBounce]'
+
+  - title: "Replace 'releaseResponse' and 'releaseBounce' with 'release'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      method: 'copyWith'
+      inClass: 'PrismMotion'
+    oneOf:
+      - if: "releaseResponse != '' && releaseBounce != ''"
+        changes:
+          - kind: 'addParameter'
+            index: 2
+            name: 'release'
+            style: optional_named
+            argumentValue:
+              expression: '{% spring %}(response: {% releaseResponse %}, bounce: {% releaseBounce %})'
+              requiredIf: "releaseResponse != '' && releaseBounce != ''"
+              variables:
+                spring:
+                  kind: 'import'
+                  uris: ['package:liquid_prism/liquid_prism.dart']
+                  name: 'PrismSpring'
+          - kind: 'removeParameter'
+            name: 'releaseResponse'
+          - kind: 'removeParameter'
+            name: 'releaseBounce'
+    variables:
+      releaseResponse:
+        kind: 'fragment'
+        value: 'arguments[releaseResponse]'
+      releaseBounce:
+        kind: 'fragment'
+        value: 'arguments[releaseBounce]'

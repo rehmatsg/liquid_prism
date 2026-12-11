@@ -1264,7 +1264,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final routeLeading =
         routeToolbarMotion &&
             !rail &&
-            ScaffoldToolbars.canFlyLeading(context, leadingWidget) &&
+            ScaffoldToolbars.canFlyLeading(leadingWidget) &&
             ScaffoldToolbars.canFlyToolbar(leadingContent)
         ? prismToolbarRouteFlight(
             slot: PrismToolbarFlightSlot.leading,

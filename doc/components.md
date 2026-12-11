@@ -1589,11 +1589,20 @@ item and the Back button share one capsule at the leading edge, so the item's
 glyph leaves and the chevron arrives inside it, and back on pop. With no
 leading item on the page below, the Back button materializes in place on push
 and dematerializes on pop instead of sliding with its page. The effect applies
-to standard icon and text actions and to a `PrismBackButton` with an `Icon`
-glyph, on full opaque pages; dialogs, sheets, fullscreen dialogs and routes
+to standard icon and text actions and to a `PrismBackButton`, back or close,
+on full opaque pages; dialogs, sheets, fullscreen dialogs and routes
 without a transition never take part. Under Reduce Motion the items still stay
 in place and cross-fade at a fixed size, with no scale or bulge; a capsule
 that changes width springs to it at its own height.
+
+A glyph may be any widget, including an app's own icon widget that reads
+`IconTheme`; the flight draws a second copy of it under the same inherited
+themes, so it must not carry a `GlobalKey`. An `Icon` is the same glyph on two
+pages when its `IconData` matches. A keyed custom glyph is the same when its
+type and key match, and an unkeyed one when its type matches on the same item
+(the item's key, else its label). An unkeyed glyph that changes on one item
+switches halfway through the flight instead of swapping, so key custom glyphs
+by what they show, for example with a `ValueKey` of the symbol they draw.
 
 The bottom bar flies the same way when it is made of toolbar items (the
 `bottomLeading`, `bottom` and `bottomTrailing` placements) and `bottomBar` is

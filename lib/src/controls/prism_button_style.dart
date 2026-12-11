@@ -224,7 +224,9 @@ class PrismButtonStyle with Diagnosticable {
           glass: other.glass ?? glass,
           optics: other.optics ?? optics,
           blur: other.blur ?? blur,
-          motion: other.motion ?? motion,
+          motion: motion == null && other.motion == null
+              ? null
+              : (motion ?? const PrismMotion()).merge(other.motion),
           shape: other.shape ?? shape,
           padding: other.padding ?? padding,
           minimumSize: other.minimumSize ?? minimumSize,

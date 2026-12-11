@@ -17,24 +17,6 @@ final class ColorPickerTests: XCTestCase {
     return map
   }
 
-  private func makeHost() throws -> (UIWindow, UIView) {
-    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-    guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
-    else {
-      throw XCTSkip("No window scene in test host")
-    }
-    let window = UIWindow(windowScene: scene)
-    window.frame = scene.screen.bounds
-    let root = UIViewController()
-    window.rootViewController = root
-    window.makeKeyAndVisible()
-    let host = UIView(frame: window.bounds)
-    host.isUserInteractionEnabled = false
-    root.view.addSubview(host)
-    window.layoutIfNeeded()
-    return (window, host)
-  }
-
   func testRequestDecodesTheWire() throws {
     let request = try XCTUnwrap(ColorPickerRequest(wire: wire()))
     XCTAssertEqual(request.pickerId, "lm_test-0001")
@@ -71,7 +53,7 @@ final class ColorPickerTests: XCTestCase {
   }
 
   func testPresentConfiguresTheSystemPicker() throws {
-    let (window, host) = try makeHost()
+    let (window, host) = try makeWindowHost()
     defer { window.isHidden = true }
     let presenter = ColorPickerPresenter()
     let request = try XCTUnwrap(ColorPickerRequest(wire: wire()))
@@ -97,7 +79,7 @@ final class ColorPickerTests: XCTestCase {
   }
 
   func testPickerReportsChangesAndFinishesOnce() throws {
-    let (window, host) = try makeHost()
+    let (window, host) = try makeWindowHost()
     defer { window.isHidden = true }
     let presenter = ColorPickerPresenter()
     var changes: [[Double]] = []
@@ -127,7 +109,7 @@ final class ColorPickerTests: XCTestCase {
   }
 
   func testDismissMatchesThePickerId() throws {
-    let (window, host) = try makeHost()
+    let (window, host) = try makeWindowHost()
     defer { window.isHidden = true }
     let presenter = ColorPickerPresenter()
     var finishes = 0
@@ -150,7 +132,7 @@ final class ColorPickerTests: XCTestCase {
   }
 
   func testPresentingAgainFinishesThePreviousPicker() async throws {
-    let (window, host) = try makeHost()
+    let (window, host) = try makeWindowHost()
     defer { window.isHidden = true }
     let presenter = ColorPickerPresenter()
     var first: [[Double]] = []

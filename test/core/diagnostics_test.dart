@@ -70,6 +70,13 @@ void main() {
       ]);
     });
 
+    test('motion lists only the fields it overrides', () {
+      expect(describe(const PrismMotion()), isEmpty);
+      expect(describe(const PrismMotion(dragProjection: 0)), [
+        'dragProjection: 0.0',
+      ]);
+    });
+
     test('shapes and sealed menu elements describe their kind', () {
       expect(
         describe(PrismShape.circle),

@@ -266,7 +266,7 @@ class PrismThemeData with Diagnosticable {
           renderMode: other.renderMode ?? renderMode,
           shadow: other.shadow ?? shadow,
           shape: other.shape ?? shape,
-          motion: other.motion ?? motion,
+          motion: motion?.merge(other.motion) ?? other.motion,
           navigationBar:
               navigationBar?.merge(other.navigationBar) ?? other.navigationBar,
           scaffold: scaffold?.merge(other.scaffold) ?? other.scaffold,

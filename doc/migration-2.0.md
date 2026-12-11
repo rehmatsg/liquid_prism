@@ -26,7 +26,11 @@ They rewrite:
 - `chromaticAberration` and `chromaticBand` out of `PrismLensStyle(...)` and
   `PrismLensStyle.copyWith(...)`;
 - `PrismPlatform.supportsShaders` to `Prism.isShaderSupported`;
-- `PrismEdgeBlur.preload()` to `Prism.initialize()`.
+- `PrismEdgeBlur.preload()` to `Prism.initialize()`;
+- the `response`/`bounce`, `pressResponse`/`pressBounce` and
+  `releaseResponse`/`releaseBounce` pairs of `PrismMotion(...)` to `travel`,
+  `press` and `release` springs, and of `PrismMotion.copyWith(...)` when both
+  halves of a pair are given.
 
 Whatever the analyzer still reports afterwards is in the tables below, marked
 "by hand".
@@ -109,6 +113,37 @@ names `PrismScaffold` uses for the same values.
 | 1.3.0 | 2.0 | Migration |
 | --- | --- | --- |
 | `PrismLensStyle(chromaticAberration: ..., chromaticBand: ...)` | Removed; they had no effect in 1.x. Use `dispersion` | `dart fix` |
+
+## Motion
+
+`PrismMotion` takes `PrismSpring`s like `PrismControlMotion`, and every field
+is nullable: null means inherit, then the native motion. It gains `merge`, and
+style and theme `merge` combine it field by field.
+
+```dart
+// 1.3.0
+const PrismMotion(
+  response: Duration(milliseconds: 450),
+  pressResponse: Duration(milliseconds: 300),
+  pressBounce: 0.3,
+)
+
+// 2.0
+const PrismMotion(
+  travel: PrismSpring(response: Duration(milliseconds: 450)),
+  press: PrismSpring(response: Duration(milliseconds: 300), bounce: 0.3),
+)
+```
+
+| 1.3.0 | 2.0 | Migration |
+| --- | --- | --- |
+| `PrismMotion(response: ..., bounce: ...)` | `PrismMotion(travel: PrismSpring(response: ..., bounce: ...))` | `dart fix` |
+| `PrismMotion(pressResponse: ..., pressBounce: ...)` | `PrismMotion(press: PrismSpring(...))` | `dart fix`; a missing half gets its 1.3.0 default (290 ms, 0.35) |
+| `PrismMotion(releaseResponse: ..., releaseBounce: ...)` | `PrismMotion(release: PrismSpring(...))` | `dart fix`; a missing half gets its 1.3.0 default (390 ms, 0.48) |
+| `motion.copyWith(pressResponse: ...)` with one half of a pair | `motion.copyWith(press: PrismSpring(...))` | `dart fix` when both halves are given; by hand otherwise |
+| `motion.response`, `bounce`, `pressResponse`, `pressBounce`, `releaseResponse`, `releaseBounce` | `motion.travel`, `press`, `release`, each a `PrismSpring?` | By hand |
+| `motion.spring`, `pressSpring`, `releaseSpring` | `motion.travel?.description` and so on; null means the native spring | By hand |
+| Reading `motion.pressScale` or `dragProjection` as a `double` | `double?`; null means the native value | By hand |
 
 ## Capabilities and startup
 
@@ -294,6 +329,16 @@ Each change lists how to keep the 1.3.0 behaviour where there is a way.
   `ImageFiltered`, `BackdropFilter`, saveLayer clips, or a `Transform` with a
   `filterQuality` draws a flat tinted face instead of disappearing or drawing
   garbage. Fade glass with `PrismVisibility` to keep the real material.
+
+### Motion
+
+- A local `PrismMotion` merges over the theme's field by field instead of
+  replacing it: `PrismButtonStyle(motion: PrismMotion(pressScale: 1.05))`
+  keeps the springs set in `PrismThemeData.motion`. Set every field locally to
+  keep the 1.3.0 result.
+- A `PrismMotion` field set to its 1.3.0 default value counts as an override.
+  `PrismMotion(pressScale: 1.1126)` holds glass buttons at that scale instead
+  of the size-adaptive native growth; leave the field null for native motion.
 
 ### Scroll fades
 
