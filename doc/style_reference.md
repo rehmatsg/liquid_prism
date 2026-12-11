@@ -151,7 +151,7 @@ and glyph refraction are separate effects. Tab motion uses style/theme
 | `backIconShift`, `backIconMirrors` | .5 toward the tip / true, the shift mirrors in RTL |
 | `showsBackHistory` | True; a long press on `PrismBackButton` lists the earlier pages |
 
-Each `PrismToolbarItem` owns its width (38 default, at least 36), selected state,
+Each `PrismToolbarItem` owns its extent (38 default, at least 36), selected state,
 prominence, shared background, label, callback/menu, key and optional
 foreground. An item off the shared background keeps the lone-capsule slot and
 gaps but draws no glass. A prominent item

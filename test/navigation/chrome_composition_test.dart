@@ -383,7 +383,7 @@ void main() {
             placement: PrismChromePlacement.rightRail,
             toolbar: [
               PrismToolbarItem.custom(
-                width: 60,
+                extent: 60,
                 child: CupertinoButton(
                   onPressed: () => taps++,
                   child: const Text('Own'),

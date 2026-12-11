@@ -216,7 +216,7 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
       }
       if (!_morphs(items[i]) ||
           !_morphs(entry.item) ||
-          items[i].width != entry.item.width) {
+          items[i].extent != entry.item.extent) {
         return const {};
       }
       pairs[i] = entry;

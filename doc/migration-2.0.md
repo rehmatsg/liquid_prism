@@ -23,6 +23,8 @@ They rewrite:
   `destructive: false`;
 - reads of `onMenuSelected` on a `PrismButton` or `PrismToolbarItem` to
   `onSelected`;
+- `width` on `PrismToolbarItem`, `.menu` and `.custom` to `extent`;
+- `fallback` on `PrismColorWell` to `onFallback`;
 - `chromaticAberration` and `chromaticBand` out of `PrismLensStyle(...)` and
   `PrismLensStyle.copyWith(...)`;
 - `PrismPlatform.supportsShaders` to `Prism.isShaderSupported`;
@@ -44,6 +46,7 @@ Whatever the analyzer still reports afterwards is in the tables below, marked
 | `PrismButton.menu(...).onMenuSelected` | `PrismButton.menu(...).onSelected` | `dart fix`; the constructor's `onSelected:` argument is unchanged |
 | `PrismToolbarItem.menu(...).onMenuSelected` | `PrismToolbarItem.menu(...).onSelected` | `dart fix`; the constructor's `onSelected:` argument is unchanged |
 | `PrismButton(label: 'More', child: Text('More'), ...)` | `PrismButton(label: 'More', ...)`, or `PrismButton(semanticLabel: 'More', child: ..., ...)` | Optional: `label` may be left out when a `child` and a `semanticLabel` are given |
+| `PrismToolbarItem(width: ...)`, also on `.menu` and `.custom`, and `item.width` | `PrismToolbarItem(extent: ...)`, `item.extent` | `dart fix` |
 | Reading `button.label` as a `String` | `button.label` is a `String?` | By hand |
 | `PrismBackButton(menu: ...)` with actions that carry a `value` | `PrismBackButton(menu: ..., onSelected: ...)` | Optional: values reach `onSelected` |
 
@@ -198,8 +201,12 @@ menu as well as the native one.
 ## Color well
 
 `PrismColorWell` takes at least 44 by 44 points of layout around its 28 point
-swatch, and is disabled off iOS unless it has a `fallback`. To keep the 1.x
+swatch, and is disabled off iOS unless it has an `onFallback`. To keep the 1.x
 box, wrap it in a `SizedBox`; the hit area shrinks with it.
+
+| 1.3.0 | 2.0 | Migration |
+| --- | --- | --- |
+| `PrismColorWell(fallback: ...)`, `well.fallback` | `PrismColorWell(onFallback: ...)`, `well.onFallback` | `dart fix` |
 
 ## iOS toolchain
 

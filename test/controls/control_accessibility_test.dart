@@ -92,7 +92,7 @@ final _controls = <String, _Control>{
         color: const Color(0xFF0088FF),
         label: 'Tint',
         onChanged: enabled ? (_) {} : null,
-        fallback: () {},
+        onFallback: () {},
         focusNode: focusNode,
         autofocus: autofocus,
         onFocusChange: onFocusChange,

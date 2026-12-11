@@ -121,6 +121,70 @@ transforms:
       - kind: 'rename'
         newName: 'onSelected'
 
+  - title: "Rename to 'onFallback'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      constructor: ''
+      inClass: 'PrismColorWell'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fallback'
+        newName: 'onFallback'
+
+  - title: "Rename to 'onFallback'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      field: 'fallback'
+      inClass: 'PrismColorWell'
+    changes:
+      - kind: 'rename'
+        newName: 'onFallback'
+
+  - title: "Rename to 'extent'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      constructor: ''
+      inClass: 'PrismToolbarItem'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'width'
+        newName: 'extent'
+
+  - title: "Rename to 'extent'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      constructor: 'menu'
+      inClass: 'PrismToolbarItem'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'width'
+        newName: 'extent'
+
+  - title: "Rename to 'extent'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      constructor: 'custom'
+      inClass: 'PrismToolbarItem'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'width'
+        newName: 'extent'
+
+  - title: "Rename to 'extent'"
+    date: 2026-12-11
+    element:
+      uris: ['liquid_prism.dart']
+      field: 'width'
+      inClass: 'PrismToolbarItem'
+    changes:
+      - kind: 'rename'
+        newName: 'extent'
+
   - title: "Remove 'chromaticAberration' and 'chromaticBand'"
     date: 2026-12-11
     element:

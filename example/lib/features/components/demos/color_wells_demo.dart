@@ -54,7 +54,7 @@ class _ColorWellsDemoState extends State<ColorWellsDemo> {
                   .colorWellValue(color);
               setState(() => _status = 'Picked $value.');
             },
-            fallback: _cycle,
+            onFallback: _cycle,
             style: const PrismColorWellStyle(size: 44),
           ),
           const SizedBox(height: Space.s),
@@ -77,7 +77,7 @@ class _ColorWellsDemoState extends State<ColorWellsDemo> {
                 onChanged: _enabled
                     ? (color) => setState(() => _highlight = color)
                     : null,
-                fallback: () => setState(
+                onFallback: () => setState(
                   () => _highlight = _highlight.withValues(
                     alpha: _highlight.a > .5 ? .5 : 1,
                   ),

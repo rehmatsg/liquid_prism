@@ -103,7 +103,7 @@ with `PrismTesting.setColorPicker`. `presented` records the color, title and
 alpha support of each picker a well opened; `change(color)` reports a new
 selection to `onChanged`, and `dismiss([color])` closes the picker and reports
 its final color to `onChangeEnd`. `PrismFakeColorPicker(available: false)`
-refuses to open, so wells run their `fallback`.
+refuses to open, so wells run their `onFallback`.
 
 ## System chrome
 
