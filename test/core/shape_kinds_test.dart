@@ -67,10 +67,7 @@ List<double> _packet(PrismShape shape, Size size) {
   );
   return (RenderPrismSurface(
     _program.fragmentShader(),
-    resolveSurfaceOptics(
-      recipe.optics(shape.radius),
-      cornerRadius: shape.radius,
-    ),
+    resolveSurfaceOptics(recipe.optics),
     shape,
     recipe,
     const [],

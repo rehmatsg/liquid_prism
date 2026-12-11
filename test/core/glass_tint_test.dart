@@ -38,7 +38,7 @@ List<FrostPass> _frost(
   final recipe = _recipe(glass, dark: dark);
   return resolveSurfaceFrost(
     recipe,
-    frost ?? recipe.optics(24).frost,
+    frost ?? recipe.optics.frost,
     tint: tint,
     followsTint: followsTint,
   );
@@ -189,10 +189,10 @@ void main() {
     });
 
     test('recipe optics keep their measured refraction and dispersion', () {
-      final regular = _recipe(PrismGlass.regular).optics(24);
+      final regular = _recipe(PrismGlass.regular).optics;
       expect(regular.refraction, 48);
       expect(regular.dispersion, .2);
-      final clear = _recipe(PrismGlass.clear).optics(24);
+      final clear = _recipe(PrismGlass.clear).optics;
       expect(clear.refraction, 60);
       expect(clear.dispersion, .2);
       expect(PrismOptics.clear.frost, 1.8);

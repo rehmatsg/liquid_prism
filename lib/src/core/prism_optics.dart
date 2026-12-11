@@ -19,7 +19,6 @@ class PrismOptics with Diagnosticable {
     this.reflection = 0.3,
     this.reflectionReach = 30,
     this.splay = 0.12,
-    this.cornerRadius = 32,
   }) : assert(
          edgeWidth > 0 && edgeWidth <= 64,
          'edgeWidth must be in (0, 64].',
@@ -50,11 +49,7 @@ class PrismOptics with Diagnosticable {
          reflectionReach >= 0 && reflectionReach <= 80,
          'reflectionReach must be between 0 and 80.',
        ),
-       assert(splay >= 0 && splay <= 1, 'splay must be between 0 and 1.'),
-       assert(
-         cornerRadius >= 0 && cornerRadius <= 10000,
-         'cornerRadius must be between 0 and 10000.',
-       );
+       assert(splay >= 0 && splay <= 1, 'splay must be between 0 and 1.');
 
   /// Clear optical preset.
   static const PrismOptics clear = PrismOptics();
@@ -105,9 +100,6 @@ class PrismOptics with Diagnosticable {
   /// Corner lighting splay factor.
   final double splay;
 
-  /// Default corner radius when no shape override is provided.
-  final double cornerRadius;
-
   /// Surface tint overlay color.
   final Color tint;
 
@@ -124,7 +116,6 @@ class PrismOptics with Diagnosticable {
     double? reflection,
     double? reflectionReach,
     double? splay,
-    double? cornerRadius,
   }) => PrismOptics(
     edgeWidth: edgeWidth ?? this.edgeWidth,
     refraction: refraction ?? this.refraction,
@@ -137,7 +128,6 @@ class PrismOptics with Diagnosticable {
     reflection: reflection ?? this.reflection,
     reflectionReach: reflectionReach ?? this.reflectionReach,
     splay: splay ?? this.splay,
-    cornerRadius: cornerRadius ?? this.cornerRadius,
   );
 
   @override
@@ -188,13 +178,6 @@ class PrismOptics with Diagnosticable {
         ),
       )
       ..add(DiagnosticsProperty<double>('splay', splay, defaultValue: 0.12))
-      ..add(
-        DiagnosticsProperty<double>(
-          'cornerRadius',
-          cornerRadius,
-          defaultValue: 32,
-        ),
-      )
       ..add(ColorProperty('tint', tint));
   }
 
@@ -212,8 +195,7 @@ class PrismOptics with Diagnosticable {
           other.light == light &&
           other.reflection == reflection &&
           other.reflectionReach == reflectionReach &&
-          other.splay == splay &&
-          other.cornerRadius == cornerRadius;
+          other.splay == splay;
 
   @override
   int get hashCode => Object.hash(
@@ -228,6 +210,5 @@ class PrismOptics with Diagnosticable {
     reflection,
     reflectionReach,
     splay,
-    cornerRadius,
   );
 }

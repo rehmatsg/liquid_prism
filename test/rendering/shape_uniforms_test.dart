@@ -15,10 +15,7 @@ List<double> _packet(
   PrismRecipe recipe, {
   double pixelRatio = 3,
 }) {
-  final style = resolveSurfaceOptics(
-    recipe.optics(shape.radius),
-    cornerRadius: shape.radius,
-  );
+  final style = resolveSurfaceOptics(recipe.optics);
   final surface = RenderPrismSurface(
     _program.fragmentShader(),
     style,

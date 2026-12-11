@@ -19,7 +19,7 @@ void main() {
     );
     return RenderPrismSurface(
       program.fragmentShader(),
-      recipe.optics(24),
+      recipe.optics,
       PrismShape.capsule,
       recipe,
       const [],

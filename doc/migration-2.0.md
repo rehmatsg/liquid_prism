@@ -145,6 +145,16 @@ const PrismMotion(
 | `motion.spring`, `pressSpring`, `releaseSpring` | `motion.travel?.description` and so on; null means the native spring | By hand |
 | Reading `motion.pressScale` or `dragProjection` as a `double` | `double?`; null means the native value | By hand |
 
+## Optics
+
+| 1.3.0 | 2.0 | Migration |
+| --- | --- | --- |
+| `PrismOptics(cornerRadius: ...)`, `optics.copyWith(cornerRadius: ...)` | Removed; `PrismShape` owns the contour | By hand: pass `shape: PrismShape.rect(cornerRadius: ...)` beside the `optics`, on the widget, style or theme that set them |
+| `optics.cornerRadius` | `shape.radius` | By hand |
+
+A surface given `optics` without a `shape` keeps the 32-point rounded rectangle
+it had with the 1.x default radius.
+
 ## Capabilities and startup
 
 | 1.3.0 | 2.0 | Migration |

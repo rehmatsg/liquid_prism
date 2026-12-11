@@ -37,7 +37,7 @@ class _Glass extends StatelessWidget {
     ).withPresence(scope?.progress.value.clamp(0.0, 1.0) ?? 1);
     return PrismSurfaceRenderWidget(
       shader: _program.fragmentShader(),
-      style: recipe.optics(PrismShape.capsule.radius),
+      style: recipe.optics,
       shape: PrismShape.capsule,
       recipe: recipe,
       frost: const [],

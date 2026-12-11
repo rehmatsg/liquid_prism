@@ -188,9 +188,11 @@ Explicit false and zero count as overrides. For example, local
 and `PrismSearchStyle(restingInset: 0)` beats an inherited inset.
 
 For optics, an explicit widget `blur` wins, then its explicit `optics.frost`,
-then inherited blur and optical defaults. Shape precedence is explicit `shape`,
-explicit `optics.cornerRadius`, inherited `shape`, inherited optical corner radius,
-then capsule. Zero blur and `PrismGlass.identity` are explicit choices.
+then inherited blur and optical defaults. `PrismShape` owns the contour. Shape
+precedence is explicit `shape`, a 32-point rounded rectangle when the widget
+has explicit `optics`, inherited `shape`, the same rounded rectangle when the
+theme has `optics`, then capsule. Zero blur and `PrismGlass.identity` are
+explicit choices.
 
 Let child icons and text inherit the ambient style for consistent semantic colors.
 
@@ -428,8 +430,7 @@ PrismSurface(
 Use `PrismButtonStyle.optics` and `PrismTabBarStyle.optics` for controls,
 or `PrismThemeData.optics` for shared defaults.
 `PrismOptics` also exposes brightness, face tint, saturation, light,
-reflection reach, splay, and corner radius, with `copyWith` and clear/frosted/smoked
-presets. Constructor assertions document the accepted ranges. Explicit optical
+reflection reach and splay, with `copyWith` and clear/frosted/smoked presets. Constructor assertions document the accepted ranges. Explicit optical
 settings replace the default material recipe.
 
 `PrismSelection` provides just the selected fill/blur treatment for custom

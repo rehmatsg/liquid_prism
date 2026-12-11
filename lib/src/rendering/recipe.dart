@@ -428,24 +428,22 @@ final class PrismRecipe {
   static const double regularFrost = FrostPass.regularBaseSigma;
   static const double blurFillFrost = 12;
 
-  PrismOptics optics(double radius) => kind == 2
+  PrismOptics get optics => kind == 2
       ? PrismOptics.clear.copyWith(
-          cornerRadius: radius,
           tint: const Color(0x00000000),
           brightness: 0,
           saturation: 1,
 
           reflection: 0,
         )
-      : PrismOptics(
+      : const PrismOptics(
           refraction: 48,
           frost: regularFrost,
           brightness: 0,
-          tint: const Color(0x00000000),
+          tint: Color(0x00000000),
           saturation: 1,
 
           reflection: 0,
-          cornerRadius: radius,
         );
   static const int uniformCount = 20;
 

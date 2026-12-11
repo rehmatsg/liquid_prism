@@ -37,7 +37,7 @@ RenderPrismSurface _surface({
   ).withPresence(presence);
   return RenderPrismSurface(
     _program.fragmentShader(),
-    recipe.optics(shape.radius),
+    recipe.optics,
     shape,
     recipe,
     frost,
