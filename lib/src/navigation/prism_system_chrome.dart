@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/prism_platform.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 
 /// App preference for whether iOS may place bars in a vertical rail.
@@ -333,7 +334,7 @@ class PrismSystemChrome extends StatelessWidget {
   static Future<bool> setVerticalBarBehavior(
     PrismVerticalBarBehavior behavior,
   ) async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return false;
+    if (!PrismPlatform.isIOS) return false;
     try {
       return await const MethodChannel('liquid_prism/system')
               .invokeMethod<bool>('setVerticalBarBehavior', {
@@ -464,7 +465,7 @@ class SystemChromeListener {
 
   /// Starts listening to the plugin on iOS; later calls do nothing.
   void start() {
-    if (_started || kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
+    if (_started || !PrismPlatform.isIOS) {
       return;
     }
     _started = true;
