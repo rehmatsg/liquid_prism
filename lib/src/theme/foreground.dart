@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
@@ -9,8 +10,7 @@ Color prismAccent(Color tint, Brightness brightness, {bool held = false}) {
   if (tint.a < 1) return tint;
   final dark = brightness == Brightness.dark;
   if (held && !dark) return tint;
-  final systemBlue = dark ? const Color(0xFF0091FF) : const Color(0xFF0088FF);
-  if (tint.toARGB32() == systemBlue.toARGB32()) {
+  if (tint.toARGB32() == PrismColors(brightness).blue.toARGB32()) {
     return Color(dark ? (held ? 0xFF27B8FF : 0xFF0697FF) : 0xFF0081F5);
   }
   return Color.from(

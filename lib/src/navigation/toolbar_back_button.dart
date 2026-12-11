@@ -42,6 +42,8 @@ class PrismBackButton extends StatelessWidget {
   final PrismMenu? menu;
 
   /// Receives the value of the item chosen from a custom [menu].
+  ///
+  /// The value is `Object?` by design: a menu mixes action value types.
   final ValueChanged<Object?>? onSelected;
 
   /// Toolbar sizing preset.

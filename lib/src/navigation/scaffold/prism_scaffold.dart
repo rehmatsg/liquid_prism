@@ -131,6 +131,8 @@ class PrismScaffold extends StatefulWidget {
   final ScrollController? scrollController;
 
   /// Refresh callback; null disables pull to refresh.
+  ///
+  /// A future that completes with `false` or throws ends the refresh as failed.
   final Future<void> Function()? onRefresh;
 
   /// Borrowed controller for programmatic refresh.
@@ -160,6 +162,8 @@ class PrismScaffold extends StatefulWidget {
   final PrismMenu? titleMenu;
 
   /// Called after the title menu closes with the selected value, or null.
+  ///
+  /// The value is `Object?` by design: a menu mixes action value types.
   final ValueChanged<Object?>? onTitleMenuSelected;
 
   /// Expanded navigation title.
@@ -389,6 +393,12 @@ class PrismScaffold extends StatefulWidget {
           'tabBarSearch',
           tabBarSearch,
           defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<Widget Function(BuildContext, Widget)>.has(
+          'tabBarBuilder',
+          tabBarBuilder,
         ),
       )
       ..add(
@@ -1194,7 +1204,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
             ],
           );
     final railLeading = rail && leading != null
-        ? 48 + _ChromeLayout._railGap
+        ? _ChromeLayout._railWidth + _ChromeLayout._railGap
         : 0;
     final railBottomLength = railBottomContent.isEmpty
         ? 0.0
@@ -1262,15 +1272,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
             child: leading ?? const SizedBox.shrink(),
           )
         : leading;
+    final topControlSize = rail || corner != null
+        ? PrismToolbarSize.bottom
+        : PrismToolbarSize.navigation;
     final actions = PrismToolbar(
       key: const ValueKey('top-actions'),
       content: content,
-      style: prismToolbarStyleFor(
-        context,
-        rail || corner != null
-            ? PrismToolbarSize.bottom
-            : PrismToolbarSize.navigation,
-      ),
+      style: prismToolbarStyleFor(context, topControlSize),
       axis: rail ? Axis.vertical : Axis.horizontal,
     );
     final routeActions = switch ((rail, animateRail, animateActions)) {
@@ -1283,7 +1291,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
             if (leading != null)
               ConstrainedBox(
                 key: _railLeadingKey,
-                constraints: const BoxConstraints(maxWidth: 48),
+                constraints: const BoxConstraints(
+                  maxWidth: _ChromeLayout._railWidth,
+                ),
                 child: leading,
               ),
             if (leading != null) const SizedBox(height: _ChromeLayout._railGap),
@@ -1335,7 +1345,6 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final navigation = resolveNavigationMinimization(
       merged,
       rail: rail,
-
       hasTitle:
           widget.header == null &&
           (inlineTitle != null || expandedTitle != null),
@@ -1412,13 +1421,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 (nativeDuoRow ? subtitleLine - barFrameClearance : 0),
           );
     final titleControlHeight =
-        prismToolbarStyleFor(
-          context,
-          rail || corner != null
-              ? PrismToolbarSize.bottom
-              : PrismToolbarSize.navigation,
-        ).height ??
-        (rail || corner != null ? 48.0 : 44.0);
+        prismToolbarStyleFor(context, topControlSize).height ??
+        (topControlSize == PrismToolbarSize.bottom ? 48.0 : 44.0);
     final targetTitleRowHeight = switch (inlineTitle) {
       final PrismTitle title => math.max(
         controlRowHeight,
@@ -1456,12 +1460,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final extent = navigation.revealExtent ?? expandedHeight;
     _layoutCap = math.max(extent, expandedHeight) + barFrameClearance + 1;
     _layoutOffset.value = math.min(_scrollOffset.value, _layoutCap);
+    final edgeStyle = PrismScrollEdgeStyle.resolve(
+      context,
+      widget.scrollEdgeStyle,
+    );
     final revealExtent =
-        PrismScrollEdgeStyle.resolve(
-          context,
-          widget.scrollEdgeStyle,
-        ).revealExtent ??
-        PrismScrollEdgeStyle.defaultRevealExtent;
+        edgeStyle.revealExtent ?? PrismScrollEdgeStyle.defaultRevealExtent;
     final swaps = expandedTitle != null || widget.header != null;
     final hidesOnScrollDown =
         navigation.minimizationBehavior ==
@@ -1496,10 +1500,6 @@ class _PrismScaffoldState extends State<PrismScaffold>
         widget.accessory == null && fullEdge && !compactWhenHidden
         ? 1 - _minimization.progress.value
         : 1;
-    final fullEdgeStyle = PrismScrollEdgeStyle.resolve(
-      context,
-      widget.scrollEdgeStyle,
-    );
     double edgeScrollOffset(bool revealed) {
       if (hidesOnScrollDown &&
           widget.accessory == null &&
@@ -1687,17 +1687,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
         revealed: _minimization.revealed,
         edgeFrame:
             widget.accessory == null &&
-                PrismScrollEdgeStyle.resolve(
-                      context,
-                      widget.scrollEdgeStyle,
-                    ).variant ==
-                    PrismScrollEdgeVariant.hard
+                edgeStyle.variant == PrismScrollEdgeVariant.hard
             ? barFrameClearance
             : 0,
         edgeInset: topEdgeInset(
           inlineTitle,
           bareRows: widget.accessory != null || expandedTitle != null,
-          style: PrismScrollEdgeStyle.resolve(context, widget.scrollEdgeStyle),
+          style: edgeStyle,
         ),
         corner: corner,
         sidebar: sidebar
@@ -1717,7 +1713,6 @@ class _PrismScaffoldState extends State<PrismScaffold>
                   consumeKeyboard: widget.resizeToAvoidBottomInset,
                   ownsScrollView: widget.slivers != null,
                   features: features,
-
                   child: NotificationListener<ScrollMetricsNotification>(
                     onNotification: (n) {
                       if (n.depth != widget.scrollDepth) return false;
@@ -1774,7 +1769,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                             style: !fullEdge || (compactWhenHidden && !revealed)
                                 ? compactEdge.style
                                 : navigationScrollEdgeStyle(
-                                    fullEdgeStyle,
+                                    edgeStyle,
                                     edgePresence(),
                                   ),
                           ),
@@ -2199,7 +2194,6 @@ class _PrismScaffoldState extends State<PrismScaffold>
               left: padding.left,
               right: padding.right,
             ),
-
             barCenter: rail || corner != null
                 ? null
                 : top + controlRowHeight / 2,

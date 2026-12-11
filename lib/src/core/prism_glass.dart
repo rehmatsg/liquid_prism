@@ -4,6 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_container_shape.dart';
 
+/// The largest corner radius a shape accepts; it rounds any side fully.
+@internal
+const double prismMaxCornerRadius = 10000;
+
 /// Material recipes supported by [PrismGlass].
 enum PrismGlassVariant {
   /// Adaptive frosted glass.
@@ -128,7 +132,7 @@ final class PrismShape with Diagnosticable {
       _fallback = null,
       _container = null,
       assert(
-        cornerRadius >= 0 && cornerRadius <= 10000,
+        cornerRadius >= 0 && cornerRadius <= prismMaxCornerRadius,
         'cornerRadius must be between 0 and 10000.',
       );
 
@@ -156,7 +160,7 @@ final class PrismShape with Diagnosticable {
       _fallback = null,
       _container = null,
       assert(
-        cornerRadius >= 0 && cornerRadius <= 10000,
+        cornerRadius >= 0 && cornerRadius <= prismMaxCornerRadius,
         'cornerRadius must be between 0 and 10000.',
       );
 
@@ -210,11 +214,13 @@ final class PrismShape with Diagnosticable {
       assert(minimum >= 0, 'minimum must be non-negative.');
 
   /// Continuous capsule with radius clamped to half the shortest side.
-  static const PrismShape capsule = PrismShape.rect(cornerRadius: 10000);
+  static const PrismShape capsule = PrismShape.rect(
+    cornerRadius: prismMaxCornerRadius,
+  );
 
   /// Circle inscribed in the available layout bounds.
   static const PrismShape circle = PrismShape._(
-    10000,
+    prismMaxCornerRadius,
     true,
     false,
     PrismContour.box,
@@ -222,7 +228,7 @@ final class PrismShape with Diagnosticable {
 
   /// Ellipse filling the available layout bounds.
   static const PrismShape ellipse = PrismShape._(
-    10000,
+    prismMaxCornerRadius,
     false,
     false,
     PrismContour.ellipse,

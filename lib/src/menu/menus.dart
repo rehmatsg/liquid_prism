@@ -18,6 +18,9 @@ final class PrismMenus {
   static const PrismMenus instance = PrismMenus._();
 
   /// Presents a menu and completes with the first selected value on dismissal.
+  ///
+  /// Menus mix value types by design, so the value is cast to [T] at run time,
+  /// and a [T] it does not match throws a [TypeError].
   Future<T?> show<T>({
     required BuildContext context,
     required PrismMenu menu,
@@ -32,7 +35,7 @@ final class PrismMenus {
     return result as T?;
   }
 
-  /// Presents a menu at a global point.
+  /// Presents a menu at a global point, as [show] does.
   Future<T?> showAt<T>(
     Offset position, {
     required BuildContext context,
