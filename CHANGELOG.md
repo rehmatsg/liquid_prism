@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Breaking:** `PrismMotion` takes `PrismSpring`s like `PrismControlMotion`: `travel`, `press` and `release` replace `response`/`bounce`, `pressResponse`/`pressBounce` and `releaseResponse`/`releaseBounce`. Every field is nullable and null means the inherited or native motion. It gains `merge`, and the `spring`, `pressSpring` and `releaseSpring` getters are removed. `dart fix --apply` rewrites the constructor pairs. **Behaviour change:** a `PrismMotion` on a button, toolbar or tab bar style merges over the theme's `motion` field by field instead of replacing it, and a field set to its 1.3.0 default value counts as an override: `PrismMotion(pressScale: 1.1126)` holds glass buttons at that scale instead of the size-adaptive native growth.
+
+- `PrismScaffold` bar item flights include toolbar items, Back buttons and Close buttons whose glyph is an app's own widget, such as an icon widget that paints an SVG and reads `IconTheme`. Before, one such item stopped the whole bar from flying. An `Icon` stays in place when its `IconData` matches. A custom glyph stays in place when its type and key match, or, without a key, when its type matches on the same item (its key, else its label). Key custom glyphs by what they show, so a glyph that changes on one item swaps instead of switching halfway through the flight. **Behaviour change:** `PrismBackButton(close: true)` without an explicit icon flies with the leading capsule instead of sliding with its page.
+
+- Fix HDR glass staying on after it is turned off at runtime on iOS: the Flutter view now returns to standard dynamic range.
+
+- Fix a native iOS menu that never appeared after replacing an open menu still being reported as presented.
+
+- Menus document that they carry no result type by design: `onSelected` callbacks receive `Object?`, and `prismMenus.show<T>` casts the selected value to `T`.
+
 - Add `PrismScaffold.tabBarBuilder`, which wraps the scaffold's tab bar in your own widget while `tabBar` stays the `PrismTabBar` the sidebar, search and accessory read. In debug builds, `tabBarPlacement: PrismTabBarPlacement.sidebar` with a `tabBar` that is not a `PrismTabBar` now asserts instead of silently showing no sidebar.
 
 - **Breaking:** building for iOS needs Xcode 16 or later. The iOS plugin compiles in the Swift 6 language mode through both Swift Package Manager and CocoaPods, and `LiquidPrismPlugin` is main-actor isolated: Swift code that calls `LiquidPrismPlugin.register(with:)` directly must call it from the main actor, as an app delegate already does.
