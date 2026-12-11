@@ -1,8 +1,9 @@
 name: liquid_prism
-description: Liquid glass components and native iOS popup menus, with customizable Flutter shaders and spring-driven controls.
+description: Liquid Glass for Flutter, with refracting glass surfaces, spring-driven controls, iOS-style app chrome and native iOS menus, drawn live by Impeller shaders.
 version: 1.3.0
 repository: https://github.com/rehmatsg/liquid_prism
 issue_tracker: https://github.com/rehmatsg/liquid_prism/issues
+documentation: https://github.com/rehmatsg/liquid_prism/tree/main/doc
 topics:
   - liquid-glass
   - widgets

@@ -13,14 +13,14 @@ https://github.com/user-attachments/assets/c1c36e8f-bc7d-4ae6-a1e7-16f4db04fd5c
 
 - **Looks native.** Defaults are measured against iOS, down to margins, springs and haptics.
 - **A full kit.** Surfaces, buttons, switches, sliders, tab bars, toolbars, search and an adaptive scaffold.
-- **Real iOS menus.** Popups are actual `UIMenu`s, not imitations.
+- **Real iOS menus.** Popups are actual `UIMenu`s on iOS, not imitations.
 - **Yours to style.** Theme the whole app once, or override a single widget.
 
 ---
 
 ## Install
 
-Requires **Flutter 3.50+ / Dart 3.14+**. Runs on **iOS** and **Android**. Native popup menus need iOS 17.4+; other platforms get a Material fallback.
+Requires **Flutter 3.50+ / Dart 3.14+**. Liquid Prism is not on pub.dev yet; add it from GitHub, pinned to a release tag:
 
 ```yaml
 dependencies:
@@ -30,33 +30,85 @@ dependencies:
       ref: v1.3.0
 ```
 
-Upgrading from `1.x`? See the [2.0 migration guide](doc/migration-2.0.md). From `0.x`, start with the [1.0 migration guide](doc/migration-1.0.md). The [changelog](CHANGELOG.md) has every change.
+Then run `flutter pub get`. Upgrading from `1.x`? See the [2.0 migration guide](doc/migration-2.0.md). From `0.x`, start with the [1.0 migration guide](doc/migration-1.0.md). The [changelog](CHANGELOG.md) has every change.
 
 ---
 
-## Your first glass surface
+## Quick start
 
-Initialize once, then put a `PrismSurface` over anything.
-
-https://github.com/user-attachments/assets/f5938eb2-d536-4be5-b524-5661a063e627
+Replace `lib/main.dart` in a new Flutter project with this, then run it on an iPhone, the iOS Simulator or an Android phone:
 
 ```dart
+import 'package:liquid_prism/liquid_prism.dart';
+import 'package:material_ui/material_ui.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Prism.initialize();
-  runApp(const MyApp());
+  runApp(const MaterialApp(home: SwatchesPage()));
+}
+
+class SwatchesPage extends StatelessWidget {
+  const SwatchesPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const colors = Colors.primaries;
+    return PrismScaffold(
+      title: const Text('Swatches'),
+      toolbar: [
+        PrismToolbarItem(
+          label: 'Shuffle',
+          icon: const Icon(Icons.shuffle),
+          onPressed: () {},
+        ),
+      ],
+      bottomBar: PrismButton(label: 'New swatch', onPressed: () {}),
+      slivers: [
+        SliverList.builder(
+          itemCount: colors.length,
+          itemBuilder: (context, index) => Container(
+            height: 160,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [colors[index], colors[(index + 4) % colors.length]],
+              ),
+            ),
+            child: const PrismSurface(
+              shape: PrismShape.circle,
+              child: SizedBox.square(
+                dimension: 88,
+                child: Icon(Icons.auto_awesome, size: 36),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 ```
 
-```dart
-PrismSurface(
-  shape: const PrismShape.rect(cornerRadius: 28),
-  child: const Padding(
-    padding: EdgeInsets.all(24),
-    child: Text('Hello, glass.'),
-  ),
-)
-```
+https://github.com/user-attachments/assets/f5938eb2-d536-4be5-b524-5661a063e627
+
+You get a glass title bar with a toolbar button, a glass circle on every swatch and a glass button floating at the bottom. Scroll, and the colours bend through the glass.
+
+`Prism.initialize()` loads the shaders before the first frame. Glass bends and blurs what is painted behind it, so put it over content: over a flat colour it shows little more than its rim. `material_ui` is already in a new project's `pubspec.yaml`; the snippets below use it for icons too.
+
+---
+
+## Platform support
+
+| Platform | Glass | Popup menus | Status |
+| --- | --- | --- | --- |
+| iOS 15+ | Shader glass | Native `UIMenu` on iOS 17.4+, Material popup menu before | Supported |
+| Android with Impeller (Flutter's default from API 29) | Shader glass | Material popup menu | Supported |
+| Android without Impeller | Frosted fallback | Material popup menu | Supported |
+| macOS, Windows, Linux | Shader glass under Impeller | Material popup menu | Runs, not tested |
+| Web | Frosted fallback | Material popup menu | Runs, not tested |
+
+Shader glass refracts, disperses and lights its rim. The frosted fallback is a tinted blur with a hairline rim; layout, gestures and accessibility are the same. Following the device's Liquid Glass and Reduce Transparency settings, the native colour picker, HDR rims, pull to refresh from the Dynamic Island and the iPhone Duo layout are iOS only. CI builds the example for iOS and Android and runs the Dart and iOS plugin tests; nothing is built for desktop or web, which are not part of the support contract. See [platform integration](doc/platform_integration.md).
 
 ---
 
@@ -69,10 +121,10 @@ Pick a material: `regular`, `clear` or `identity`. Add `.tint(color)` for colour
 https://github.com/user-attachments/assets/f1a16986-6e99-4e9a-8d4b-743c36071e34
 
 ```dart
-PrismSurface(
+const PrismSurface(
   glass: PrismGlass.clear,
-  shape: const PrismShape.rect(cornerRadius: 30),
-  child: const SizedBox(width: 220, height: 126),
+  shape: PrismShape.rect(cornerRadius: 30),
+  child: SizedBox(width: 220, height: 126),
 )
 ```
 
@@ -88,7 +140,7 @@ PrismSurface(
   shape: PrismShape.circle,
   child: const SizedBox.square(
     dimension: 78,
-    child: Icon(CupertinoIcons.add),
+    child: Icon(Icons.add),
   ),
 )
 ```
@@ -98,7 +150,7 @@ PrismSurface(
 iOS lets people choose how clear or tinted Liquid Glass is. Prism reads that setting and matches it, so your app looks like the rest of their phone. No code needed.
 
 <p align="center">
-  <img src="assets/readme/iphone-glass-setting.png" alt="The same screen with the iOS Liquid Glass setting at clear and at tinted: the glass search bar is see-through on the left and frosted on the right" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/main/assets/readme/iphone-glass-setting.png" alt="The same screen with the iOS Liquid Glass setting at clear and at tinted: the glass search bar is see-through on the left and frosted on the right" />
 </p>
 
 Want one look everywhere? Pin it:
@@ -115,7 +167,7 @@ PrismTheme(
 Put surfaces in a `PrismGroup` and they flow into one shape as they get close.
 
 <p align="center">
-  <img src="assets/readme/hero-morph.jpg" alt="Pairs of glass icon buttons merging into one shape as they move together" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/main/assets/readme/hero-morph.jpg" alt="Pairs of glass icon buttons merging into one shape as they move together" />
 </p>
 
 ```dart
@@ -133,6 +185,14 @@ PrismGroup(
 ## Controls
 
 Every control supports keyboard, VoiceOver, right-to-left and Reduce Motion. A null callback disables it.
+
+### Button
+
+```dart
+PrismButton(label: 'Save', onPressed: save)
+```
+
+`PrismButton.icon` draws an icon-only button, and `variant: PrismButtonVariant.prominent` a tinted one for the main action. For a delete action, pass `role: PrismButtonRole.destructive`.
 
 ### Switch
 
@@ -171,9 +231,9 @@ PrismTabBar(
   selectedIndex: selectedTab,
   onSelected: (next) => setState(() => selectedTab = next),
   tabs: const [
-    PrismTab(label: 'Explore', icon: Icon(CupertinoIcons.sparkles)),
-    PrismTab(label: 'Studio', icon: Icon(CupertinoIcons.slider_horizontal_3)),
-    PrismTab(label: 'Library', icon: Icon(CupertinoIcons.square_grid_2x2_fill)),
+    PrismTab(label: 'Explore', icon: Icon(Icons.explore)),
+    PrismTab(label: 'Studio', icon: Icon(Icons.tune)),
+    PrismTab(label: 'Library', icon: Icon(Icons.grid_view)),
   ],
 )
 ```
@@ -189,17 +249,17 @@ PrismTabBar(
 A title capsule with an avatar, like Messages.
 
 <p align="center">
-  <img src="assets/readme/iphone-chat-title.png" width="440" alt="A chat on iPhone with a glass title capsule under a contact avatar" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/main/assets/readme/iphone-chat-title.png" width="440" alt="A chat on iPhone with a glass title capsule under a contact avatar" />
 </p>
 
 ```dart
 PrismScaffold(
   title: PrismTitle(
-    avatar: const CircleAvatar(foregroundImage: AssetImage('leo.jpg')),
+    avatar: const CircleAvatar(foregroundImage: AssetImage('assets/leo.jpg')),
     onPressed: openContact,
     child: const Text('Leo Brandt'),
   ),
-  body: messages,
+  body: conversation,
 )
 ```
 
@@ -208,7 +268,7 @@ PrismScaffold(
 Content softens and fades as it passes under a bar. You get it for free.
 
 <p align="center">
-  <img src="assets/readme/iphone-edge-blur.png" width="340" alt="Chat messages blurring and fading as they scroll under the glass title" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/main/assets/readme/iphone-edge-blur.png" width="340" alt="Chat messages blurring and fading as they scroll under the glass title" />
 </p>
 
 ```dart
@@ -224,7 +284,7 @@ PrismScaffold(
 Add `onRefresh` and the indicator drops out of the Dynamic Island.
 
 <p align="center">
-  <img src="assets/readme/iphone-island-refresh.png" width="440" alt="A pull to refresh drop coming out of the Dynamic Island" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/main/assets/readme/iphone-island-refresh.png" width="440" alt="A pull to refresh drop coming out of the Dynamic Island" />
 </p>
 
 ```dart
@@ -243,24 +303,25 @@ PrismScaffold(
 The same scaffold moves its controls into a side rail on a folded iPhone Duo and into a sidebar on wide windows. No extra code.
 
 <p align="center">
-  <img src="assets/readme/duo-chat.png" width="440" alt="The same chat on a folded iPhone Duo, with its controls in the side rail" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/main/assets/readme/duo-chat.png" width="440" alt="The same chat on a folded iPhone Duo, with its controls in the side rail" />
 </p>
 
 ### Native iOS menus
 
-Menus are real `UIMenu`s on iOS, with a Material fallback elsewhere.
+Menus are real `UIMenu`s on iOS 17.4 and later, with a Material popup menu elsewhere.
 
 ```dart
 PrismButton.menu(
   label: 'More',
-  menu: PrismMenu(
+  icon: const Icon(Icons.more_horiz),
+  menu: const PrismMenu(
     children: [
       PrismMenuAction<String>(
         title: 'Favorite',
         value: 'favorite',
-        icon: const PrismMenuSfSymbol('heart'),
+        icon: PrismMenuSfSymbol('heart'),
       ),
-      const PrismMenuAction<String>(
+      PrismMenuAction<String>(
         title: 'Delete',
         value: 'delete',
         destructive: true,
@@ -287,6 +348,7 @@ PrismButton.menu(
 | Titles | `PrismTitle` |
 | Search | `PrismSearchField` |
 | Forms | `PrismFormSection`, `PrismFormRow`, `PrismTextField` |
+| Colour picker, tooltip | `PrismColorWell`, `PrismTooltip` |
 | Scroll edge blur and fade | `PrismScrollEdge` |
 | Appear and disappear transitions | `PrismVisibility` |
 | Native iOS menus | `PrismMenu`, `PrismMenuRegion` |
@@ -312,19 +374,34 @@ Your app's font is picked up automatically, and `PrismColors.of(context)` gives 
 
 ---
 
+## Private iOS API
+
+On iOS the plugin reads two values that UIKit does not make public, looking them up by name at run time:
+
+- the device's Liquid Glass setting, so glass follows the user's choice;
+- the Dynamic Island or notch rectangle, so pull to refresh can drop out of it.
+
+When a lookup finds nothing, glass uses your theme's `glassTint` (or the system default, 0.5) and the refresh indicator works from the public safe-area insets. Setting `glassTint` stops glass from depending on the device setting, but the plugin still performs both lookups; there is no switch to turn them off today. App Store review is the responsibility of the app that ships the plugin. [Platform integration](doc/platform_integration.md) has the details.
+
+---
+
 ## Documentation
 
 - [Component guide](doc/components.md)
 - [Theming & styles](doc/customization.md)
+- [Style reference](doc/style_reference.md)
 - [Motion & lenses](doc/motion_and_lenses.md)
 - [Native iOS menus](doc/native_menus.md)
 - [Testing apps that use Liquid Prism](doc/testing.md)
 - [Rendering & performance](doc/rendering.md)
+- [Platform integration](doc/platform_integration.md)
 - [2.0 migration guide](doc/migration-2.0.md)
 - [1.0 migration guide](doc/migration-1.0.md)
 - [Agent skill for apps using Liquid Prism](doc/agent_integration.md)
 
 ## Try the showcase
+
+From a clone of the repository:
 
 ```sh
 cd example
