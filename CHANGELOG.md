@@ -2,6 +2,84 @@
 
 ## Unreleased
 
+- **Breaking:** building for iOS needs Xcode 16 or later. The iOS plugin compiles in the Swift 6 language mode through both Swift Package Manager and CocoaPods, and `LiquidPrismPlugin` is main-actor isolated: Swift code that calls `LiquidPrismPlugin.register(with:)` directly must call it from the main actor, as an app delegate already does.
+
+- **Breaking:** `PrismButton`'s deprecated `destructive` parameter and getter are removed; use `role: PrismButtonRole.destructive`. `dart fix --apply` rewrites a literal `destructive: true` or `false`.
+
+- **Breaking:** `PrismLensStyle.chromaticAberration` and `chromaticBand`, which had no effect, are removed; use `dispersion`. `dart fix --apply` removes them.
+
+- **Breaking:** `PrismScrollEdge.fade` takes its look from `style`: `extent`, `endExtent`, `sigma`, `fadeOpacity`, `plateau` and `color` move into `PrismScrollEdgeStyle` (`color` becomes `fadeColor`), which gains `extent`, `endExtent` and `plateau`. **Behaviour change:** a fade now also takes `sigma`, `fadeOpacity` and `fadeColor` from the theme's `scrollEdge` when its own style leaves them null; set them on the fade's `style` to keep the 1.x look.
+
+- **Breaking:** the menu callback on `PrismButton` and `PrismToolbarItem` is read as `onSelected`, the name the constructors already take; `dart fix --apply` renames reads of `onMenuSelected`.
+
+- Add `PrismBackButton.onSelected`, which receives the value of the action chosen from a custom `menu`.
+
+- **Breaking:** `PrismPlatform.supportsShaders` and `PrismEdgeBlur.preload()` are removed; use `Prism.isShaderSupported` and `Prism.initialize()`. `dart fix --apply` rewrites both.
+
+- **Breaking:** resolution helpers are no longer public API: `PrismTitle.resolve` is removed; `PrismTitle.extentOf`, the `PrismTitleStyle.resolved*` getters, `PrismScrollEdgeStyle.resolve` and its default and hairline constants, and `PrismNavigationBarStyle.titleSpring` and `titleHideSpring` are internal. Leave style fields null for the native values, or set `revealSpring` and `hideSpring`.
+
+- **Breaking:** `PrismTitleStyle.padding` is an `EdgeInsetsGeometry?`, so `EdgeInsetsDirectional` padding follows the reading direction.
+
+- `PrismButton`, `PrismButton.menu` and `PrismButton.toggle` no longer need a `label` beside a `child`: a `child` with a `semanticLabel` names the button. **Breaking** only for code that reads `label` as a non-null `String`.
+
+- `PrismThemeData.merge` accepts null, as every style's `merge` does.
+
+- Add `lib/fix_data.yaml`, so `dart fix --apply` migrates the 2.0 renames and removals, and [a 2.0 migration guide](doc/migration-2.0.md).
+
+- The README states what each platform gets and discloses that the iOS plugin reads two private UIKit values: the device Liquid Glass setting and the Dynamic Island or notch rectangle. See [platform integration](doc/platform_integration.md) for the fallbacks and App Store notes.
+
+- Android is declared as a supported platform, so pub.dev lists it. The package runs there on its Dart fallbacks, with no native Android code.
+
+- The published package is about half the size: it leaves out maintainer docs, Swift tests and README images, and its example is the single-file `example/lib/main.dart`.
+
+- The showcase app starts from `example/lib/showcase_main.dart`, and `example/lib/main.dart` is the self-contained API example. `tool/run_example.sh` still launches the showcase.
+
+- `PrismRefreshController` tells its listeners when a refresh ends because its scaffold was removed or switched to another controller, and no longer throws when it is disposed while a refresh is running.
+
+- Setting `historyTitle` on a `PrismScaffold` or `PrismSliverAppBar` back to null removes the page's name from the back button history.
+
+- `PrismStretch.driven` applies the `drag` and `pressed` it is created with.
+
+- `PrismSegmentedControl` with `PrismSegmentedSizing.fitLabels` measures `Icon` segments.
+
+- `PrismSwitch` and `PrismSlider` no longer play iOS haptics in a web app on iPhone.
+
+- `PrismTooltip(enabled: false)` is no longer announced to assistive technology.
+
+- **Behaviour change:** `PrismColorWell` is disabled off iOS when it has no `fallback`, has a hit area of at least 44 points around its 28 point swatch (so it takes at least 44 by 44 points of layout), and is announced as "Color" when it has no `title` or `label`. **Breaking:** `PrismLocalizations.colorWellLabel` is abstract; a direct implementation of `PrismLocalizations` must add it.
+
+- Add `package:liquid_prism/testing.dart` for app tests. `PrismTesting.reset()` restores Prism's global state, `PrismTesting.ensureInitialized()` keeps leak tracking quiet, `PrismFakeMenuPlatform` and `PrismFakeColorPicker` record menus and pickers and act for the user, and `PrismTesting.setSystemChrome` and `PrismTesting.setIOSVersion` report device chrome on any host. Tests no longer need `lib/src` imports or channel names. See the [testing guide](doc/testing.md).
+
+- **Breaking:** remove `toMap`/`fromMap` from `PrismMenu`, `PrismMenuElement` and its subclasses, `PrismMenuIcon`, `PrismMenuAnchor`, `PrismMenuEvent` and `PrismSystemChromeData`. The channel format is internal.
+
+- **Breaking:** remove `PrismMenus.debugSelect`; use `PrismTesting.selectMenuAction`.
+
+- Add `PrismMenuIconData` and `PrismMenuSfSymbol.fallback`, so menus off iOS and before iOS 17.4 show real icons. **Breaking:** an exhaustive `switch` over `PrismMenuIcon` needs a `PrismMenuIconData` case.
+
+- **Behaviour change:** the fallback menu no longer draws a dot for an SF Symbol without a `fallback`. It shows `PrismMenu.title` and an opened submenu's title as headers, and draws destructive submenus in the destructive colour.
+
+- **Behaviour change:** `prismMenus.isPresented` is true while a fallback menu is open, and `prismMenus.dismiss()` closes it. Errors on the native menu event stream no longer surface as uncaught errors.
+
+- `PrismSwitch`, `PrismSlider`, `PrismSegmentedControl`, a tappable `PrismTitle` and `PrismMenuRegion(child:)` take `focusNode`, `autofocus`, `onFocusChange` and `mouseCursor`; `PrismColorWell` adds `onFocusChange` and `mouseCursor`. Enter or Space opens a focused menu region.
+
+- **Behaviour change:** Prism strings follow Flutter's Material localizations where they match (close, More, Show menu, Delete, Collapsed), and the "Collapsed" value follows Cupertino localizations.
+
+- **Behaviour change:** count badges group digits the way the app's Material localizations do, and with commas without them. The announced count uses the same format.
+
+- A loading `PrismButton` announces "In progress" as its value.
+
+- `PrismTextField` adds `groupId`, `keyboardAppearance` and `contextMenuBuilder`; `PrismTextFormField` adds those plus `clearLabel`, `onTap`, `onTapOutside` and `onFocusChange`. Outside a form section its error text uses the theme's form error style.
+
+- `PrismStretch.alignment` accepts directional alignments.
+
+- Add `PrismTabBarSearch.copyWith`, `PrismSpring.copyWith(physics:)`, `PrismShape.path(textDirection:)` and `PrismPressable.semanticValue`.
+
+- **Breaking:** `PrismLocalizationsDelegate`'s builder also receives `MaterialLocalizations?`, and `PrismDefaultLocalizations` takes `[cupertino, material]`.
+
+- **Breaking:** apps that implement `PrismLocalizations` directly must implement `collapsedTabBarValue`, `colorWellValue`, `loadingButtonValue` and `formatBadgeCount`.
+
+- **Breaking:** the `PrismBadge.text` getter is removed; use `PrismLocalizations.of(context).formatBadgeCount(count)`.
+
 - Follow the native interactive back swipe in `PrismScaffold`'s bar items, as recorded by hand on an iPhone. While the finger is down, the outgoing page's glyphs and the capsules with no counterpart stay in place at full opacity and size; a capsule that also exists on the page below moves 0.48 of the swipe's progress toward its place there with its glyphs riding along, and a capsule that will join a neighbour moves toward it so the glass group merges them. A release that completes the pop runs the glyph swap, bulge and materialization from the held geometry 0.07 seconds after touch-up; a release that cancels returns the capsules with the page and changes nothing else. Under Reduce Motion the items stay pinned during the swipe and cross-fade after release. A bar morph still running when its route animation ends, after a swipe or a 0.5 second push, now finishes over the resting bar, which stays tappable, instead of being cut short. **Behaviour change:** bar items no longer follow the whole swipe.
 
 - **Visible change on upgrade:** the toolbar route flight is new since 1.3.0, so an app upgrading from 1.3.0 gets all of it at once on every ordinary push and pop between `PrismScaffold` pages: the trailing capsules and the iPhone Duo rail stay in place and morph, the leading capsule and Back button stay at the leading edge, and bottom toolbar items stay in place, as described in the entries below. It runs between opaque `PageRoute`s of a navigator with a `HeroController`; other routes, nested navigators without a `HeroController`, dialogs and sheets are unchanged. To keep a page's toolbars sliding with the page, for example when the app animates pages as captured images during a custom transition, wrap the page in `HeroMode(enabled: false)`.
