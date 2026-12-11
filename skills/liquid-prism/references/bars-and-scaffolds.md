@@ -200,6 +200,8 @@ on a fullscreen dialog). `automaticallyImplyLeading: false` removes it.
   edge: it takes over a leading toolbar item's capsule, or materializes in
   place when the page below has no leading item. A custom `leading` widget
   other than `PrismBackButton` slides with its page.
+- Bar capsules that change content across a push bulge and swap glyphs at
+  0.2 scale on measured springs; under Reduce Motion they cross-fade in place.
 
 ## Tab bar, sidebar and docks
 

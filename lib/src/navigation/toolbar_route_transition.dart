@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
@@ -62,10 +64,8 @@ Widget prismToolbarRouteFlight({
       from: _captureToolbar(from),
       to: _captureToolbar(to),
       progress: pushing ? animation : ReverseAnimation(animation),
-      duration: pushing
-          ? route.transitionDuration
-          : route.reverseTransitionDuration,
       interactive: route.navigator!.userGestureInProgress,
+      reduced: prismReducedMotionOf(to),
       spacing: spacing,
       theme: PrismTheme.of(to),
     );
@@ -230,14 +230,17 @@ final _splitScale = SpringSimulation(
 );
 final _rejoin = SpringSimulation(NativeGlassTransition.matchedExit, 0, 1, 0);
 
-class _ToolbarFlight extends StatelessWidget {
+const _settleSpan = .1;
+const _return = NativeTimedSpring(.375, .78);
+
+class _ToolbarFlight extends StatefulWidget {
   const new({
     required this.slot,
     required this.from,
     required this.to,
     required this.progress,
-    required this.duration,
     required this.interactive,
+    required this.reduced,
     required this.spacing,
     required this.theme,
   });
@@ -246,204 +249,426 @@ class _ToolbarFlight extends StatelessWidget {
   final _Toolbar from;
   final _Toolbar to;
   final Animation<double> progress;
-  final Duration duration;
   final bool interactive;
+  final bool reduced;
   final double spacing;
-
-  double _springProgress(
-    SpringSimulation spring,
-    double elapsed,
-    double fraction,
-  ) =>
-      1 +
-      (spring.x(math.max(0, elapsed - .035)) - 1) * _settlingWeight(fraction);
-
-  double _settlingWeight(double fraction) =>
-      1 - Curves.easeInOut.transform(((fraction - .75) / .25).clamp(0.0, 1.0));
   final PrismThemeData theme;
 
   @override
-  Widget build(BuildContext context) {
-    final pairs = _pair(
-      from.capsules,
-      to.capsules,
+  State<_ToolbarFlight> createState() => _ToolbarFlightState();
+}
+
+class _ToolbarFlightState extends State<_ToolbarFlight> {
+  late List<_Pair<_Capsule>> _pairs;
+  late List<int> _anchors;
+  late Set<int> _pulsing;
+  late List<Size> _swell;
+  Duration? _start;
+  double? _reversedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _plan();
+  }
+
+  @override
+  void didUpdateWidget(_ToolbarFlight oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.from, widget.from) ||
+        !identical(oldWidget.to, widget.to)) {
+      _plan();
+      _start = null;
+      _reversedAt = null;
+    }
+  }
+
+  void _plan() {
+    _pairs = _pair(
+      widget.from.capsules,
+      widget.to.capsules,
       (a, b) =>
           _sameGlass(a, b) &&
           a.glyphs.any((old) => b.glyphs.any((next) => old.key == next.key)),
       fallback: _sameGlass,
     );
-    final anchorPairs = [
-      for (final (:from, :to) in pairs)
-        if (from != null && to != null)
+    _anchors = [
+      for (final (:from, :to) in _pairs)
+        if ((from != null && to != null) || widget.reduced)
           -1
         else
-          _nearestAnchor((from ?? to)!, pairs, appearing: from == null),
+          _nearestAnchor((from ?? to)!, _pairs, appearing: from == null),
     ];
-    final pulsing = anchorPairs.where((index) => index >= 0).toSet();
-    final materializing = from.capsules.isEmpty || to.capsules.isEmpty;
-    final materializeScale = pairs.length > 1
+    _pulsing = _anchors.where((index) => index >= 0).toSet();
+    final rects = [
+      for (final capsule in [...widget.from.capsules, ...widget.to.capsules])
+        capsule.rect,
+    ];
+    _swell = [
+      for (final (:from, :to) in _pairs)
+        if (from != null && to != null)
+          Size.zero
+        else
+          _swellRoom((from ?? to)!.rect, rects),
+    ];
+  }
+
+  static Size _swellRoom(Rect rect, List<Rect> others) {
+    var width = math.min(
+      rect.width * NativeMotion.barItemBulge,
+      NativeMotion.barItemBulgeMaxWidth,
+    );
+    var height = rect.height * NativeMotion.barItemBulge;
+    for (final other in others) {
+      if (other == rect) continue;
+      if (other.top < rect.bottom && rect.top < other.bottom) {
+        final gap = math.max(other.left - rect.right, rect.left - other.right);
+        if (gap >= 0) width = math.min(width, math.max(0, gap - 2));
+      }
+      if (other.left < rect.right && rect.left < other.right) {
+        final gap = math.max(other.top - rect.bottom, rect.top - other.bottom);
+        if (gap >= 0) height = math.min(height, math.max(0, gap - 2));
+      }
+    }
+    return Size(width, height);
+  }
+
+  double _seconds() {
+    final now = SchedulerBinding.instance.currentFrameTimeStamp;
+    final start = _start ??= now;
+    return (now - start).inMicroseconds / Duration.microsecondsPerSecond;
+  }
+
+  Widget _glass(int index, _Capsule capsule, Rect rect, double amount) {
+    final lens = capsule.surface;
+    return Positioned.fromRect(
+      key: ValueKey(index),
+      rect: rect,
+      child: PrismPresence(
+        progress: AlwaysStoppedAnimation(amount),
+        child: RawPrismSurface(
+          glass: lens.glass,
+          blur: lens.blur,
+          optics: lens.optics,
+          shape: lens.shape,
+          shadow: lens.shadow,
+          role: lens.role,
+          materialOptics: lens.materialOptics,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+  }
+
+  Widget _glyph(
+    _Glyph glyph,
+    Rect rect, {
+    required double opacity,
+    double scale = 1,
+  }) => Positioned.fromRect(
+    rect: rect,
+    child: PrismContentPresence(
+      presence: opacity,
+      blur: 4,
+      child: Transform.scale(
+        scale: scale,
+        child: FittedBox(child: glyph.child),
+      ),
+    ),
+  );
+
+  List<_Pair<_Glyph>> _symbols(_Capsule? from, _Capsule? to) => _pair(
+    from?.glyphs ?? const <_Glyph>[],
+    to?.glyphs ?? const <_Glyph>[],
+    (a, b) => a.key == b.key,
+    fallback: from?.glyphs.length == to?.glyphs.length ? (_, _) => true : null,
+  );
+
+  static bool _unchanged(List<_Pair<_Glyph>> symbols) => symbols.every(
+    (pair) =>
+        pair.from != null &&
+        pair.to != null &&
+        pair.from!.symbol == pair.to!.symbol,
+  );
+
+  List<Widget> _timed(double fraction, Offset origin) {
+    final seconds = _seconds();
+    if (_reversedAt == null &&
+        widget.progress.status == AnimationStatus.reverse) {
+      _reversedAt = seconds;
+    }
+    final reversed = _reversedAt;
+    final remaining = reversed == null ? 1 - fraction : fraction;
+    final weight = Curves.easeInOut.transform(
+      (remaining / _settleSpan).clamp(0.0, 1.0),
+    );
+    final reduced = widget.reduced;
+    double run(double Function(double seconds) curve) {
+      final value = reversed == null || seconds <= reversed
+          ? curve(seconds)
+          : curve(reversed) * (1 - _return.progress(seconds - reversed));
+      final target = reversed == null ? 1.0 : 0.0;
+      return target + (value - target) * weight;
+    }
+
+    double spring(NativeTimedSpring curve) => run(curve.progress);
+    double matched(SpringSimulation curve) =>
+        run((seconds) => curve.x(math.max(0, seconds - .035)));
+    final frame = spring(
+      reduced ? NativeMotion.barReducedFrame : NativeMotion.barItemFrame,
+    );
+    final bulgeHeight = reduced
+        ? 0.0
+        : NativeMotion.barItemBulgeHeight.at(seconds) * weight;
+    final bulgeWidth = reduced
+        ? 0.0
+        : NativeMotion.barItemBulgeWidth.at(seconds) * weight;
+    final pulse = reduced
+        ? 0.0
+        : prismNeighbourPulse(seconds, NativeGlassTransition.pulse) * weight;
+    final glyphIn = reduced
+        ? spring(NativeMotion.barReducedIn)
+        : spring(NativeMotion.barGlyphInOpacity);
+    final glyphOut = reduced
+        ? spring(NativeMotion.barReducedOut)
+        : spring(NativeMotion.barGlyphOutOpacity);
+    const swap = NativeMotion.barGlyphSwapScale;
+    final growIn = reduced
+        ? 1.0
+        : swap + (1 - swap) * spring(NativeMotion.barGlyphInSize);
+    final shrinkOut = reduced
+        ? 1.0
+        : 1 - (1 - swap) * spring(NativeMotion.barGlyphOutSize);
+    final boxes = [
+      for (final (:from, :to) in _pairs)
+        Rect.lerp(from?.rect ?? to!.rect, to?.rect ?? from!.rect, frame)!,
+    ];
+    final glass = <Widget>[];
+    final glyphs = <Widget>[];
+    for (var index = 0; index < _pairs.length; index++) {
+      final (:from, :to) = _pairs[index];
+      final capsule = (to ?? from)!;
+      final appearing = from == null;
+      final moving = from != null && to != null;
+      final box = boxes[index];
+      final anchorIndex = _anchors[index];
+      final symbols = _symbols(from, to);
+      final Rect target;
+      final double amount;
+      final double content;
+      if (moving) {
+        final changed = !_unchanged(symbols) || from.rect.size != to.rect.size;
+        target = _pulsing.contains(index)
+            ? _centered(box, box.center, 1 + pulse)
+            : changed
+            ? Rect.fromCenter(
+                center: box.center,
+                width:
+                    box.width +
+                    math.min(
+                          box.width * NativeMotion.barItemBulge,
+                          NativeMotion.barItemBulgeMaxWidth,
+                        ) *
+                        bulgeWidth,
+                height:
+                    box.height * (1 + NativeMotion.barItemBulge * bulgeHeight),
+              )
+            : box;
+        amount = 1;
+        content = 1;
+      } else if (anchorIndex >= 0) {
+        final anchor = boxes[anchorIndex].center;
+        final travel = appearing ? matched(_splitTravel) : 1 - matched(_rejoin);
+        final size = appearing ? matched(_splitScale) : travel;
+        target = _centered(
+          box,
+          Offset.lerp(anchor, box.center, travel)!,
+          NativeGlassTransition.matchedScale +
+              (1 - NativeGlassTransition.matchedScale) * size,
+        );
+        amount = (4 * size).clamp(0.0, 1.0);
+        content = appearing ? glyphIn : 1 - glyphOut;
+      } else {
+        final presence = reduced
+            ? (appearing ? glyphIn : 1 - glyphOut)
+            : appearing
+            ? spring(NativeMotion.barCapsuleInOpacity)
+            : 1 - spring(NativeMotion.barCapsuleOut);
+        final swell = reduced
+            ? 0.0
+            : appearing
+            ? 1 - spring(NativeMotion.barCapsuleInSize)
+            : spring(NativeMotion.barCapsuleOut);
+        final room = _swell[index];
+        target = Rect.fromCenter(
+          center: box.center,
+          width: box.width + room.width * swell,
+          height: box.height + room.height * swell,
+        );
+        amount = presence;
+        content = presence;
+      }
+      glass.add(_glass(index, capsule, target.shift(-origin), amount));
+      for (final (from: old, to: next) in symbols) {
+        if (moving &&
+            old != null &&
+            next != null &&
+            old.symbol == next.symbol) {
+          final swell = math.min(
+            target.width / box.width,
+            target.height / box.height,
+          );
+          final size = Size.lerp(old.rect.size, next.rect.size, frame)! * swell;
+          glyphs.add(
+            _glyph(
+              frame < .5 ? old : next,
+              Rect.fromCenter(
+                center: Offset.lerp(
+                  _project(old.rect, from.rect, target).center,
+                  _project(next.rect, to.rect, target).center,
+                  frame,
+                )!,
+                width: size.width,
+                height: size.height,
+              ).shift(-origin),
+              opacity: 1,
+            ),
+          );
+          continue;
+        }
+        if (old != null) {
+          final rect = _project(old.rect, from!.rect, target).shift(-origin);
+          glyphs.add(
+            moving
+                ? _glyph(
+                    old,
+                    _centered(old.rect, rect.center, shrinkOut),
+                    opacity: 1 - glyphOut,
+                  )
+                : _glyph(old, rect, opacity: content),
+          );
+        }
+        if (next != null) {
+          final rect = _project(next.rect, to!.rect, target).shift(-origin);
+          glyphs.add(
+            moving
+                ? _glyph(
+                    next,
+                    _centered(next.rect, rect.center, growIn),
+                    opacity: glyphIn,
+                  )
+                : _glyph(next, rect, opacity: content),
+          );
+        }
+      }
+    }
+    return [...glass, ...glyphs];
+  }
+
+  List<Widget> _interactive(double fraction, Offset origin) {
+    final t = fraction;
+    final reduced = widget.reduced;
+    final boxes = [
+      for (final (:from, :to) in _pairs)
+        Rect.lerp(from?.rect ?? to!.rect, to?.rect ?? from!.rect, t)!,
+    ];
+    final materializeScale = _pairs.length > 1 || reduced
         ? 1.0
         : NativeGlassTransition.materializeScale;
+    final glass = <Widget>[];
+    final glyphs = <Widget>[];
+    for (var index = 0; index < _pairs.length; index++) {
+      final (:from, :to) = _pairs[index];
+      final capsule = (to ?? from)!;
+      final appearing = from == null;
+      final moving = from != null && to != null;
+      final presence = appearing ? t : 1 - t;
+      final anchorIndex = _anchors[index];
+      final anchor = anchorIndex < 0 ? null : boxes[anchorIndex].center;
+      final matched = anchor != null;
+      final symbols = _symbols(from, to);
+      final unchanged = _unchanged(symbols);
+      final box = boxes[index];
+      final target = moving
+          ? _centered(
+              box,
+              box.center,
+              1 + (unchanged || reduced ? 0 : .18 * math.sin(math.pi * t)),
+            )
+          : _centered(
+              box,
+              Offset.lerp(anchor ?? box.center, box.center, presence)!,
+              matched
+                  ? NativeGlassTransition.matchedScale +
+                        (1 - NativeGlassTransition.matchedScale) * presence
+                  : 1 + (materializeScale - 1) * (1 - presence),
+            );
+      final amount = moving
+          ? 1.0
+          : matched
+          ? (4 * presence).clamp(0.0, 1.0)
+          : presence;
+      glass.add(_glass(index, capsule, target.shift(-origin), amount));
+      void addGlyph(_Glyph glyph, Rect rect, double visibility) => glyphs.add(
+        _glyph(
+          glyph,
+          rect.shift(-origin),
+          opacity: visibility,
+          scale: moving && !reduced ? .4 + .6 * visibility : 1,
+        ),
+      );
+      final glyphTarget =
+          widget.from.capsules.isEmpty || widget.to.capsules.isEmpty
+          ? box
+          : target;
+      for (final (from: old, to: next) in symbols) {
+        if (old != null && next != null) {
+          final frame = Rect.lerp(
+            _project(old.rect, from!.rect, glyphTarget),
+            _project(next.rect, to!.rect, glyphTarget),
+            t,
+          )!;
+          if (old.symbol == next.symbol) {
+            addGlyph(t < .5 ? old : next, frame, 1);
+          } else {
+            addGlyph(old, frame, 1 - t);
+            addGlyph(next, frame, t);
+          }
+        } else if (old != null) {
+          addGlyph(old, _project(old.rect, from!.rect, glyphTarget), 1 - t);
+        } else if (next != null) {
+          addGlyph(next, _project(next.rect, to!.rect, glyphTarget), t);
+        }
+      }
+    }
+    return [...glass, ...glyphs];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final materializing =
+        widget.from.capsules.isEmpty || widget.to.capsules.isEmpty;
     return ExcludeSemantics(
       child: PrismTheme(
-        data: theme,
+        data: widget.theme,
         child: PrismGroup(
-          key: ValueKey(slot),
-          spacing: materializing ? 0 : spacing,
+          key: ValueKey(widget.slot),
+          spacing: materializing ? 0 : widget.spacing,
           child: AnimatedBuilder(
-            animation: progress,
+            animation: widget.progress,
             builder: (context, _) {
-              final fraction = progress.value.clamp(0.0, 1.0);
-              final elapsed =
-                  fraction *
-                  duration.inMicroseconds /
-                  Duration.microsecondsPerSecond;
-              final t = interactive
-                  ? fraction
-                  : Curves.fastOutSlowIn.transform(fraction);
-              final origin = Offset.lerp(from.origin, to.origin, fraction)!;
-              final pulse = interactive || pulsing.isEmpty
-                  ? 0.0
-                  : prismNeighbourPulse(elapsed, NativeGlassTransition.pulse) *
-                        _settlingWeight(fraction);
-              final boxes = [
-                for (final (:from, :to) in pairs)
-                  Rect.lerp(from?.rect ?? to!.rect, to?.rect ?? from!.rect, t)!,
-              ];
-              final glass = <Widget>[];
-              final glyphs = <Widget>[];
-              for (var index = 0; index < pairs.length; index++) {
-                final (:from, :to) = pairs[index];
-                final capsule = (to ?? from)!;
-                final appearing = from == null;
-                final moving = from != null && to != null;
-                final presence = appearing ? t : 1 - t;
-                final anchorIndex = anchorPairs[index];
-                final anchor = anchorIndex < 0
-                    ? null
-                    : boxes[anchorIndex].center;
-                final matched = anchor != null;
-                final travel = !matched || interactive
-                    ? presence
-                    : appearing
-                    ? _springProgress(_splitTravel, elapsed, fraction)
-                    : 1 - _springProgress(_rejoin, elapsed, fraction);
-                final size = !matched || interactive
-                    ? presence
-                    : appearing
-                    ? _springProgress(_splitScale, elapsed, fraction)
-                    : travel;
-                final symbols = _pair(
-                  from?.glyphs ?? const <_Glyph>[],
-                  to?.glyphs ?? const <_Glyph>[],
-                  (a, b) => a.key == b.key,
-                  fallback: from?.glyphs.length == to?.glyphs.length
-                      ? (_, _) => true
-                      : null,
-                );
-                final unchanged = symbols.every(
-                  (pair) =>
-                      pair.from != null &&
-                      pair.to != null &&
-                      pair.from!.symbol == pair.to!.symbol,
-                );
-                final box = boxes[index];
-                final target = moving
-                    ? _centered(
-                        box,
-                        box.center,
-                        1 +
-                            (pulsing.contains(index)
-                                ? pulse
-                                : unchanged
-                                ? 0
-                                : .18 * math.sin(math.pi * t)),
-                      )
-                    : _centered(
-                        box,
-                        Offset.lerp(anchor ?? box.center, box.center, travel)!,
-                        matched
-                            ? NativeGlassTransition.matchedScale +
-                                  (1 - NativeGlassTransition.matchedScale) *
-                                      size
-                            : 1 + (materializeScale - 1) * (1 - presence),
-                      );
-                final amount = moving
-                    ? 1.0
-                    : matched
-                    ? (4 * size).clamp(0.0, 1.0)
-                    : presence;
-                final lens = capsule.surface;
-                glass.add(
-                  Positioned.fromRect(
-                    key: ValueKey(index),
-                    rect: target.shift(-origin),
-                    child: PrismPresence(
-                      progress: AlwaysStoppedAnimation(amount),
-                      child: RawPrismSurface(
-                        glass: lens.glass,
-                        blur: lens.blur,
-                        optics: lens.optics,
-                        shape: lens.shape,
-                        shadow: lens.shadow,
-                        role: lens.role,
-                        materialOptics: lens.materialOptics,
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
-                  ),
-                );
-                void addGlyph(_Glyph glyph, Rect rect, double visibility) {
-                  glyphs.add(
-                    Positioned.fromRect(
-                      rect: rect.shift(-origin),
-                      child: PrismContentPresence(
-                        presence: visibility,
-                        blur: 4,
-                        child: Transform.scale(
-                          scale: moving ? .4 + .6 * visibility : 1,
-                          child: FittedBox(child: glyph.child),
-                        ),
-                      ),
-                    ),
-                  );
-                }
-
-                final glyphTarget = materializing ? box : target;
-                for (final pair in symbols) {
-                  final old = pair.from;
-                  final next = pair.to;
-                  if (old != null && next != null) {
-                    final frame = Rect.lerp(
-                      _project(old.rect, from!.rect, glyphTarget),
-                      _project(next.rect, to!.rect, glyphTarget),
-                      t,
-                    )!;
-                    if (old.symbol == next.symbol) {
-                      addGlyph(t < .5 ? old : next, frame, 1);
-                    } else {
-                      addGlyph(old, frame, 1 - t);
-                      addGlyph(next, frame, t);
-                    }
-                  } else if (old != null) {
-                    addGlyph(
-                      old,
-                      _project(old.rect, from!.rect, glyphTarget),
-                      1 - t,
-                    );
-                  } else if (next != null) {
-                    addGlyph(
-                      next,
-                      _project(next.rect, to!.rect, glyphTarget),
-                      t,
-                    );
-                  }
-                }
-              }
+              final fraction = widget.progress.value.clamp(0.0, 1.0);
+              final origin = Offset.lerp(
+                widget.from.origin,
+                widget.to.origin,
+                fraction,
+              )!;
               return SizedBox.expand(
                 child: Stack(
                   clipBehavior: Clip.none,
-                  children: [...glass, ...glyphs],
+                  children: widget.interactive
+                      ? _interactive(fraction, origin)
+                      : _timed(fraction, origin),
                 ),
               );
             },
