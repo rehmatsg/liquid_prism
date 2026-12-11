@@ -92,12 +92,7 @@ class NavigationBarMinimization {
 
   void update(ScrollMetrics metrics, {bool dimensionsChanged = false}) {
     if (metrics.axis != Axis.vertical) return;
-    final pixels = metrics.beyondTop
-        .clamp(
-          0.0,
-          math.max(0.0, metrics.maxScrollExtent - metrics.minScrollExtent),
-        )
-        .toDouble();
+    final pixels = metrics.beyondTopInRange;
     final delta = _pastThreshold(pixels) - _pastThreshold(_pixels);
     _pixels = pixels;
     if (dimensionsChanged && pixels != 0) return;

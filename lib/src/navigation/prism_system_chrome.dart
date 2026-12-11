@@ -448,42 +448,32 @@ class SystemChromeListener {
   bool _started = false;
   int _epoch = 0;
 
-  ValueListenable<PrismSystemChromeData?> get value {
-    if (!_started && !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
-      _started = true;
-      unawaited(_listen());
+  ValueListenable<PrismSystemChromeData?> get value => _live(_value);
+
+  ValueListenable<double?> get glassTintAmount => _live(_glassTintAmount);
+
+  ValueListenable<bool> get reduceTransparency => _live(_reduceTransparency);
+
+  ValueListenable<Rect?> get island => _live(_island);
+
+  ValueListenable<Rect?> get notch => _live(_notch);
+
+  ValueListenable<double?> get hingeAngle => _live(_hingeAngle);
+
+  ValueListenable<String?> get platformVersion => _live(_platformVersion);
+
+  /// Starts listening to the plugin on iOS; later calls do nothing.
+  void start() {
+    if (_started || kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
+      return;
     }
-    return _value;
+    _started = true;
+    unawaited(_listen());
   }
 
-  ValueListenable<double?> get glassTintAmount {
-    value;
-    return _glassTintAmount;
-  }
-
-  ValueListenable<bool> get reduceTransparency {
-    value;
-    return _reduceTransparency;
-  }
-
-  ValueListenable<Rect?> get island {
-    value;
-    return _island;
-  }
-
-  ValueListenable<Rect?> get notch {
-    value;
-    return _notch;
-  }
-
-  ValueListenable<double?> get hingeAngle {
-    value;
-    return _hingeAngle;
-  }
-
-  ValueListenable<String?> get platformVersion {
-    value;
-    return _platformVersion;
+  ValueListenable<T> _live<T>(ValueNotifier<T> notifier) {
+    start();
+    return notifier;
   }
 
   static Rect? _rect(Object? value) => switch (value) {
