@@ -132,13 +132,14 @@ class PrismSliverAppBar extends StatelessWidget {
                 const PrismNavigationBarStyle())
             .merge(navigationBarStyle)
             .resolve(PrismColorResolver.of(context));
+    final toolbarStyle = prismToolbarStyleFor(
+      context,
+      PrismToolbarSize.navigation,
+    );
     final principal = prismToolbarAt(toolbar, PrismToolbarPlacement.principal);
     final suppliedTitle = principal.isEmpty
         ? title
-        : PrismToolbar(
-            content: principal,
-            style: prismToolbarStyleFor(context, PrismToolbarSize.navigation),
-          );
+        : PrismToolbar(content: principal, style: toolbarStyle);
     final corner = prismTopChromeCorner(MediaQuery.sizeOf(context), [
       for (final region in system?.occlusions ?? const <PrismReservedRegion>[])
         if (region.active) region.frame,
@@ -195,7 +196,8 @@ class PrismSliverAppBar extends StatelessWidget {
     );
     final bottom = prismBottomToolbarContent(toolbar);
     final accessoryHeight =
-        (accessory?.preferredSize.height ?? 0) + (bottom.isEmpty ? 0 : 48);
+        (accessory?.preferredSize.height ?? 0) +
+        (bottom.isEmpty ? 0 : prismBottomToolbarHeight);
     final barAccessory = bottom.isEmpty
         ? accessory
         : Column(
@@ -206,7 +208,10 @@ class PrismSliverAppBar extends StatelessWidget {
                   height: accessory!.preferredSize.height,
                   child: accessory,
                 ),
-              SizedBox(height: 48, child: PrismToolbar(content: bottom)),
+              SizedBox(
+                height: prismBottomToolbarHeight,
+                child: PrismToolbar(content: bottom),
+              ),
             ],
           );
     final subtitleStyle = prismNavigationSubtitleTypography(
@@ -239,12 +244,7 @@ class PrismSliverAppBar extends StatelessWidget {
               inlineTitle.style,
             ),
             titleLine,
-            controlHeight:
-                prismToolbarStyleFor(
-                  context,
-                  PrismToolbarSize.navigation,
-                ).height ??
-                44,
+            controlHeight: toolbarStyle.height ?? prismNavigationToolbarHeight,
             subtitleHeight: subtitle == null
                 ? 0
                 : PrismTitleLayout.subtitleExtent(rowSubtitleStyle, scaler),
@@ -271,13 +271,16 @@ class PrismSliverAppBar extends StatelessWidget {
     final largeRow = expandedTitle == null
         ? 0.0
         : navigation.largeTitleExtent ??
-              scaler.scale(largeTitleStyle.fontSize ?? 34) *
+              scaler.scale(
+                        largeTitleStyle.fontSize ??
+                            NavigationBarRow.largeTitleFontSize,
+                      ) *
                       (largeTitleStyle.height ?? 1.2) +
-                  11.33 +
+                  NavigationBarRow.largeTitleRowPadding +
                   (subtitle == null
                       ? 0
                       : scaler.scale(largeSubtitleStyle.fontSize ?? 11) * 1.2 +
-                            6.13);
+                            NavigationBarRow.largeSubtitleRowPadding);
     final lead = expandedTitle == null ? 0.0 : barFrameClearance;
     final clearance =
         navigation.contentSpacing ??
@@ -319,16 +322,12 @@ class PrismSliverAppBar extends StatelessWidget {
               Flexible(
                 child: PrismToolbar(
                   content: leadingContent,
-                  style: prismToolbarStyleFor(
-                    context,
-                    PrismToolbarSize.navigation,
-                  ),
+                  style: toolbarStyle,
                 ),
               ),
             ],
           );
     final minimizingExtent = barRow + (accessoryHeight == 0 ? clearance : 0);
-
     final travel =
         minimizingExtent +
         (navigation.minimizationBehavior ==
@@ -371,10 +370,11 @@ class PrismSliverAppBar extends StatelessWidget {
             clearance: clearance,
             largeRow: largeRow,
             lead: lead,
-            largeTitleTop: subtitle == null ? 3.67 : 6.67,
+            largeTitleTop: subtitle == null
+                ? NavigationBarRow.largeTitleTop
+                : NavigationBarRow.largeTitleTopWithSubtitle,
             accessoryHeight: accessoryHeight,
             minExtent: minExtent - reduction,
-
             maxExtent: maxExtent,
             titleCollapseExtent: maxExtent - minExtent,
           ),
