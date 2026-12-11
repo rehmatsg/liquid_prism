@@ -1,5 +1,10 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 void main() {
@@ -56,5 +61,137 @@ void main() {
     tree([a, b]);
     expect(sameBackdropBetween(b, a), isNull);
     expect(sameBackdropBetween(a, a), isNull);
+  });
+
+  group('composited glass', () {
+    late ui.FragmentProgram program;
+    setUpAll(() async {
+      program = await ui.FragmentProgram.fromAsset('shaders/glass.frag');
+    });
+
+    final recipe = PrismRecipe.resolve(
+      PrismGlass.regular,
+      Brightness.light,
+      PrismRole.surface,
+      customOptics: false,
+    );
+    const sigma = 12.0;
+
+    Widget glass(Key key) => SizedBox(
+      width: 60,
+      height: 48,
+      child: PrismSurfaceRenderWidget(
+        key: key,
+        shader: program.fragmentShader(),
+        style: recipe.optics(24),
+        shape: PrismShape.capsule,
+        recipe: recipe,
+        frost: const [FrostPass.fill(sigma, .5)],
+        bleed: 0,
+        sizedLens: false,
+        press: 0,
+        held: PrismStretchTransform.identity,
+        geometry: null,
+        presence: null,
+        group: null,
+        pixelRatio: 3,
+      ),
+    );
+
+    Widget row(List<Widget> children) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Transform.translate(
+        offset: const Offset(0, 4000),
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: children,
+          ),
+        ),
+      ),
+    );
+
+    Future<(List<BackdropKey>, Layer?)> frame(
+      WidgetTester tester,
+      List<Key> keys,
+    ) async {
+      final surfaces = [
+        for (final key in keys)
+          tester.renderObject<RenderPrismSurface>(find.byKey(key)),
+      ];
+      late (List<BackdropKey>, Layer?) composed;
+      tester.binding.scheduleFrameCallback((_) {
+        final shared = [
+          for (final surface in surfaces)
+            PrismFillShare.keyFor(surface, surface.frostLayer!, sigma),
+        ];
+        composed = (shared, PrismFillShare.debugLastLayer);
+      });
+      await tester.pump();
+      return composed;
+    }
+
+    testWidgets('adjacent glass shares a fill key in every frame', (
+      tester,
+    ) async {
+      const keys = [ValueKey('a'), ValueKey('b'), ValueKey('c')];
+      await tester.pumpWidget(
+        row([
+          glass(keys[0]),
+          glass(keys[1]),
+          const SizedBox(
+            width: 10,
+            height: 10,
+            child: ColoredBox(color: Color(0xFF00FF00)),
+          ),
+          glass(keys[2]),
+        ]),
+      );
+
+      final (first, _) = await frame(tester, keys);
+      expect(first[1], same(first[0]));
+      expect(first[2], isNot(same(first[1])));
+      final (second, _) = await frame(tester, keys);
+      expect(second, first);
+    });
+
+    testWidgets('fill sharing holds no layer once its frame ends', (
+      tester,
+    ) async {
+      final navigator = GlobalKey<NavigatorState>();
+      const keys = [ValueKey('a'), ValueKey('b')];
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Navigator(
+            key: navigator,
+            onGenerateRoute: (_) => PageRouteBuilder<void>(
+              pageBuilder: (_, _, _) => const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      navigator.currentState!.push(
+        PageRouteBuilder<void>(
+          pageBuilder: (_, _, _) => row([glass(keys[0]), glass(keys[1])]),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final last = tester
+          .renderObject<RenderPrismSurface>(find.byKey(keys.last))
+          .frostLayer;
+      final (_, during) = await frame(tester, keys);
+      expect(during, same(last));
+      expect(PrismFillShare.debugLastLayer, isNull);
+
+      await frame(tester, keys);
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect(find.byKey(keys.last), findsNothing);
+      expect(PrismFillShare.debugLastLayer, isNull);
+    });
   });
 }

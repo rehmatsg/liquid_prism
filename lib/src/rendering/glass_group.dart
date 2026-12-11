@@ -346,6 +346,11 @@ class PrismMergeCluster {
 
   ui.Picture? _shadowPicture;
   List<Object> _shadowSignature = const [];
+  Path? _silhouette;
+
+  /// The outline the last [paint] clipped its shadow and frost to.
+  @visibleForTesting
+  Path? get debugSilhouette => _silhouette;
 
   BackdropFilterLayer get _glass => _glassLayer.layer ??= BackdropFilterLayer();
   PrismFrostLayer get _frost => _frostLayer.layer ??= PrismFrostLayer();
@@ -364,19 +369,11 @@ class PrismMergeCluster {
     ).inflate(4);
 
     final transforms = <PrismMergePiece, Matrix4>{};
-    final contours = <PrismMergePiece, Path>{};
-    final centers = <PrismMergePiece, Offset>{};
-    final extents = <PrismMergePiece, double>{};
     final signature = <Object>[offset, host, spacing];
     for (final piece in pieces) {
       final member = piece.surface;
       final matrix = toHost.clone()..multiply(piece.transform);
       transforms[piece] = matrix;
-      final contour = piece.shape.path(piece.size).transform(matrix.storage);
-      contours[piece] = contour;
-      final rect = piece.shape.rect(piece.size);
-      centers[piece] = MatrixUtils.transformPoint(matrix, rect.center);
-      extents[piece] = rect.shortestSide;
       signature.addAll([
         member,
         piece.shape,
@@ -388,38 +385,13 @@ class PrismMergeCluster {
       ]);
     }
 
-    Path? silhouette;
-    for (final path in contours.values) {
-      silhouette = silhouette == null
-          ? path
-          : Path.combine(PathOperation.union, silhouette, path);
-    }
-    if (spacing > 0) {
-      for (var i = 0; i < pieces.length; i++) {
-        for (var j = i + 1; j < pieces.length; j++) {
-          final a = pieces[i];
-          final b = pieces[j];
-          final ra = contours[a]!.getBounds();
-          final rb = contours[b]!.getBounds();
-          final gap = _boundsGap(ra, rb);
-          final contactRange = spacing * 0.5;
-          if (gap >= contactRange) continue;
-          final ca = centers[a]!;
-          final cb = centers[b]!;
-          final delta = cb - ca;
-          final dist = delta.distance;
-          if (dist < 0.001) continue;
-          final connection = _smoothUnit(1 - gap / contactRange);
-          final thickness =
-              math.min(extents[a]!, extents[b]!) * .55 * connection;
-          final bridge = _bridgePath(ca, cb, thickness);
-          silhouette = Path.combine(PathOperation.union, silhouette!, bridge);
-        }
-      }
-    }
-
-    if (!listEquals(_shadowSignature, signature)) {
+    final changed = !listEquals(_shadowSignature, signature);
+    if (changed) {
       _shadowSignature = signature;
+      _silhouette = _silhouetteOf(transforms);
+    }
+    final silhouette = _silhouette;
+    if (changed) {
       _shadowPicture?.dispose();
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder);
@@ -500,6 +472,49 @@ class PrismMergeCluster {
     for (final _ in hostClips) {
       builder.pop();
     }
+  }
+
+  Path? _silhouetteOf(Map<PrismMergePiece, Matrix4> transforms) {
+    final contours = <PrismMergePiece, Path>{};
+    final centers = <PrismMergePiece, Offset>{};
+    final extents = <PrismMergePiece, double>{};
+    for (final MapEntry(key: piece, value: matrix) in transforms.entries) {
+      contours[piece] = piece.shape.path(piece.size).transform(matrix.storage);
+      final rect = piece.shape.rect(piece.size);
+      centers[piece] = MatrixUtils.transformPoint(matrix, rect.center);
+      extents[piece] = rect.shortestSide;
+    }
+
+    Path? silhouette;
+    for (final path in contours.values) {
+      silhouette = silhouette == null
+          ? path
+          : Path.combine(PathOperation.union, silhouette, path);
+    }
+    if (spacing > 0) {
+      for (var i = 0; i < pieces.length; i++) {
+        for (var j = i + 1; j < pieces.length; j++) {
+          final a = pieces[i];
+          final b = pieces[j];
+          final ra = contours[a]!.getBounds();
+          final rb = contours[b]!.getBounds();
+          final gap = _boundsGap(ra, rb);
+          final contactRange = spacing * 0.5;
+          if (gap >= contactRange) continue;
+          final ca = centers[a]!;
+          final cb = centers[b]!;
+          final delta = cb - ca;
+          final dist = delta.distance;
+          if (dist < 0.001) continue;
+          final connection = _smoothUnit(1 - gap / contactRange);
+          final thickness =
+              math.min(extents[a]!, extents[b]!) * .55 * connection;
+          final bridge = _bridgePath(ca, cb, thickness);
+          silhouette = Path.combine(PathOperation.union, silhouette!, bridge);
+        }
+      }
+    }
+    return silhouette;
   }
 
   static Path _bridgePath(Offset a, Offset b, double thickness) {

@@ -122,8 +122,15 @@ radius from that shape rather than from the optics, which the build fills
 with the declared radius. A resolved shape with four equal radii is a
 one-radius shape, so concentric members keep batching and merging.
 `PrismShapeClip` resolves an unbound concentric shape against the nearest
-container with its own box. A surface that moves relative to its container
-without repainting keeps its last radii until it repaints.
+container with its own box. A container whose shape or outer container
+changes repaints what resolves against it, even behind a repaint boundary:
+each concentric `RenderPrismShapeClip` and each container box with a
+concentric shape registers with its container while attached
+(`PrismContainer._dependants`), and a container box passes the change on to
+its own dependants. Glass bound to its own container sits under that
+container's box with no boundary between, so it repaints with it. A surface
+that moves relative to its container without repainting keeps its last radii
+until it repaints.
 
 ## Tab foreground pass
 
@@ -222,7 +229,9 @@ pipeline blend modes work there; `lighten`/`darken` do not, which is why the
 blend lives in the shader. Fills fade in by opacity (`FrostPass.scaled`): a
 per-surface sigma would make the filters unequal.
 
-`PrismFillShare` picks the key at composition, in paint order. A surface joins
+`PrismFillShare` picks the key at composition, in paint order, and keeps the
+last surface's layer only until the frame ends (a post-frame callback drops
+it), so the first surface of each frame starts a new key. A surface joins
 the previous surface's key only if nothing but glass was added to the scene
 between them, neither sits inside a saveLayer the other is outside of, their
 fills have one sigma, and it does not overlap glass painted since the key's
@@ -534,7 +543,10 @@ are local evidence, not package assets.
 ## Fallback and lifecycle
 
 Shader initialization is an optimization, not a requirement that removes fallback paths.
-Check supported renderer APIs before installing a filter. Dispose owned images,
+Check supported renderer APIs before installing a filter. A failed
+`PrismShaderCache` load is reported once and is final for the process:
+`PrismShaderCache.loadable` turns false, so surfaces and edge blurs take the
+same fallback as on a renderer without shader filters and never retry. Dispose owned images,
 listeners and animations, and ignore stale async completions after disposal.
 Fallback still needs correct geometry, semantics, colors and controlled input.
 

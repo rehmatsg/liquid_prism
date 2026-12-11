@@ -216,7 +216,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     }
     if (PrismShaderCache.program != null) {
       _shader = PrismShaderCache.createShader();
-    } else if (Prism.isShaderSupported) {
+    } else if (PrismShaderCache.loadable) {
       unawaited(_load());
     }
   }
@@ -226,21 +226,13 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     try {
       await PrismShaderCache.ensureLoaded();
       if (mounted &&
+          PrismShaderCache.program != null &&
           _material.variant != PrismGlassVariant.identity &&
           !_material.isInteractive) {
         setState(() {
           _shader = PrismShaderCache.createShader();
         });
       }
-    } catch (error, stack) {
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'liquid_prism',
-          context: ErrorDescription('while compiling the glass shader'),
-        ),
-      );
     } finally {
       _loadingShader = false;
     }
