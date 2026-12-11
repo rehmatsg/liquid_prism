@@ -35,7 +35,7 @@ Tests mirror `lib/src/`:
 
 ## Leak tracking
 
-`test/flutter_test_config.dart` enables `LeakTesting` for every `testWidgets` in the package tests, so a test fails when a notifier, animation, controller or focus node it created is never disposed. Dispose what you create, in `lib/` and in tests, rather than ignoring the leak. The config creates the app-lifetime singletons (`SystemChromeListener.instance`, `PrismDisplay.headroom`, `PrismPlatform.iosVersion`) before tracking starts, because they are never disposed by design. Pass `experimentalLeakTesting: LeakTesting.settings.withCreationStackTrace()` to a failing `testWidgets` to see where a leaked object was created.
+`test/flutter_test_config.dart` enables `LeakTesting` for every `testWidgets` in the package tests, so a test fails when a notifier, animation, controller or focus node it created is never disposed. Dispose what you create, in `lib/` and in tests, rather than ignoring the leak. The config calls `PrismTesting.ensureInitialized()` from `package:liquid_prism/testing.dart`, which creates the app-lifetime singletons (`SystemChromeListener.instance`, `PrismDisplay.headroom`, `PrismPlatform.iosVersion`) before tracking starts, because they are never disposed by design. Tests reset Prism's global state with `PrismTesting.reset()` and fake menus, the color picker and system chrome through the same library, as an app's tests would; tests of the bridges themselves keep the internal fakes under `test/menu/`. Pass `experimentalLeakTesting: LeakTesting.settings.withCreationStackTrace()` to a failing `testWidgets` to see where a leaked object was created.
 
 ## Real renderer verification
 

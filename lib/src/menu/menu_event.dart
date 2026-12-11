@@ -8,21 +8,6 @@ sealed class PrismMenuEvent with Diagnosticable {
   /// The identifier of the menu associated with this event.
   final String menuId;
 
-  /// Decodes a native event, ignoring unknown event types.
-  static PrismMenuEvent? fromMap(Map<Object?, Object?> map) {
-    final menuId = map['menuId'] as String?;
-    if (menuId == null) return null;
-    return switch (map['event']) {
-      'presented' => PrismMenuPresented(menuId: menuId),
-      'dismissed' => PrismMenuDismissed(menuId: menuId),
-      'action' => PrismMenuActionEvent(
-        menuId: menuId,
-        actionId: map['actionId'] as String? ?? '',
-      ),
-      _ => null,
-    };
-  }
-
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);

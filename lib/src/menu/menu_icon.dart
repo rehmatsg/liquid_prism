@@ -1,13 +1,10 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart' show Color;
+import 'package:flutter/widgets.dart' show Color, IconData, IconDataProperty;
 
-/// An SF Symbol or encoded bitmap used by a menu.
+/// An SF Symbol, encoded bitmap or Flutter icon used by a menu.
 sealed class PrismMenuIcon with Diagnosticable {
   /// Creates a PrismMenuIcon.
   const new();
-
-  /// Serializes native wire fields.
-  Map<String, Object?> toMap();
 }
 
 /// An SF Symbol with optional configuration and palette colors.
@@ -20,6 +17,7 @@ final class PrismMenuSfSymbol extends PrismMenuIcon {
     this.scale,
     this.renderingMode = .automatic,
     this.palette = const [],
+    this.fallback,
   });
 
   /// The SF Symbol name.
@@ -37,6 +35,9 @@ final class PrismMenuSfSymbol extends PrismMenuIcon {
   /// The SF Symbol palette colors in rendering order.
   final List<Color> palette;
 
+  /// The icon the Flutter fallback menu draws; it draws none when null.
+  final IconData? fallback;
+
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
@@ -49,7 +50,10 @@ final class PrismMenuSfSymbol extends PrismMenuIcon {
       ..add(
         EnumProperty<PrismSymbolRenderingMode>('renderingMode', renderingMode),
       )
-      ..add(IterableProperty<Color>('palette', palette));
+      ..add(IterableProperty<Color>('palette', palette))
+      ..add(
+        DiagnosticsProperty<IconData>('fallback', fallback, defaultValue: null),
+      );
   }
 
   /// Whether another value has the same type and fields.
@@ -62,7 +66,8 @@ final class PrismMenuSfSymbol extends PrismMenuIcon {
           weight == other.weight &&
           scale == other.scale &&
           renderingMode == other.renderingMode &&
-          listEquals(palette, other.palette));
+          listEquals(palette, other.palette) &&
+          fallback == other.fallback);
 
   /// The hash of this value and its fields.
   @override
@@ -73,18 +78,8 @@ final class PrismMenuSfSymbol extends PrismMenuIcon {
     scale,
     renderingMode,
     Object.hashAll(palette),
+    fallback,
   );
-
-  /// Serializes native wire fields.
-  @override
-  Map<String, Object?> toMap() => {
-    'kind': 'sfSymbol',
-    'name': name,
-    if (weight != null) 'weight': weight!.name,
-    if (scale != null) 'scale': scale!.name,
-    if (renderingMode != .automatic) 'renderingMode': renderingMode.name,
-    if (palette.isNotEmpty) 'palette': [for (final c in palette) c.toARGB32()],
-  };
 }
 
 /// Encoded bitmap bytes with optional template tinting.
@@ -120,14 +115,37 @@ final class PrismMenuImage extends PrismMenuIcon {
   @override
   int get hashCode =>
       Object.hash(runtimeType, Object.hashAll(bytes), templated);
+}
 
-  /// Serializes native wire fields.
+/// A Flutter icon drawn by the fallback menu; native menus show no image.
+///
+/// To show an icon in both menus, use a [PrismMenuSfSymbol] with a
+/// [PrismMenuSfSymbol.fallback].
+@immutable
+final class PrismMenuIconData extends PrismMenuIcon {
+  /// Creates a menu icon from a Flutter icon glyph.
+  const new(this.icon);
+
+  /// The icon glyph.
+  final IconData icon;
+
   @override
-  Map<String, Object?> toMap() => {
-    'kind': 'image',
-    'bytes': bytes,
-    'templated': templated,
-  };
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(IconDataProperty('icon', icon));
+  }
+
+  /// Whether another value has the same type and fields.
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PrismMenuIconData &&
+          runtimeType == other.runtimeType &&
+          icon == other.icon);
+
+  /// The hash of this value and its fields.
+  @override
+  int get hashCode => Object.hash(runtimeType, icon);
 }
 
 /// The native SF Symbol weight.

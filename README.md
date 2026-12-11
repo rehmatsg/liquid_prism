@@ -319,6 +319,7 @@ Your app's font is picked up automatically, and `PrismColors.of(context)` gives 
 - [Theming & styles](doc/customization.md)
 - [Motion & lenses](doc/motion_and_lenses.md)
 - [Native iOS menus](doc/native_menus.md)
+- [Testing apps that use Liquid Prism](doc/testing.md)
 - [Rendering & performance](doc/rendering.md)
 - [1.0 migration guide](doc/migration-1.0.md)
 - [Agent skill for apps using Liquid Prism](doc/agent_integration.md)

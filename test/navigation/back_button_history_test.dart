@@ -2,20 +2,14 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism/src/menu/menu_engine.dart';
-import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
-
-import '../menu/fake_platform.dart';
+import 'package:liquid_prism/testing.dart';
 
 void main() {
-  late FakePrismMenuPlatform platform;
+  late PrismFakeMenuPlatform menus;
   setUp(() {
-    platform = FakePrismMenuPlatform();
-    PrismMenuPlatform.instance = platform;
-    PrismMenuEngine.instance.resetForTests();
-    PrismMenuEngine.debugTargetPlatformOverride = TargetPlatform.iOS;
+    PrismTesting.reset();
+    PrismTesting.setMenuPlatform(menus = PrismFakeMenuPlatform());
   });
-  tearDown(() => PrismMenuEngine.debugTargetPlatformOverride = null);
 
   const showMenu = CustomSemanticsAction(label: 'Show menu');
   final navigator = GlobalKey<NavigatorState>();
@@ -68,20 +62,10 @@ void main() {
     );
   }
 
-  List<Map<String, Object?>> shownItems() => [
-    for (final item in platform.shows.last.menu['items']! as List<Object?>)
-      item! as Map<String, Object?>,
+  List<String> shownTitles() => [
+    for (final item in menus.presented.last.menu.children)
+      if (item is PrismMenuAction<Object?>) item.title,
   ];
-
-  void select(String title) {
-    final menuId = platform.shows.last.menuId;
-    final item = shownItems().firstWhere((item) => item['title'] == title);
-    platform
-      ..emit(
-        PrismMenuActionEvent(menuId: menuId, actionId: item['id']! as String),
-      )
-      ..emit(PrismMenuDismissed(menuId: menuId));
-  }
 
   testWidgets('a long press lists the earlier pages, nearest first', (
     tester,
@@ -91,13 +75,9 @@ void main() {
 
     await tester.longPress(find.bySemanticsLabel('Back'));
     await tester.pump();
-    expect(platform.shows, hasLength(1));
-    expect(platform.shows.single.anchor['type'], 'rect');
-    expect(shownItems().map((item) => item['title']), [
-      'Thread',
-      'Mailboxes',
-      'Inbox',
-    ]);
+    expect(menus.presented, hasLength(1));
+    expect(menus.presented.single.anchor, isA<PrismMenuRectAnchor>());
+    expect(shownTitles(), ['Thread', 'Mailboxes', 'Inbox']);
     expect(find.text('Message'), findsOneWidget);
   });
 
@@ -107,7 +87,7 @@ void main() {
 
     await tester.longPress(find.bySemanticsLabel('Back'));
     await tester.pump();
-    select('Mailboxes');
+    await menus.select('Mailboxes');
     await tester.pumpAndSettle();
     expect(find.text('Mailboxes'), findsOneWidget);
     expect(find.text('Thread'), findsNothing);
@@ -116,7 +96,7 @@ void main() {
 
     await tester.longPress(find.bySemanticsLabel('Back'));
     await tester.pump();
-    expect(shownItems().map((item) => item['title']), ['Inbox']);
+    expect(shownTitles(), ['Inbox']);
   });
 
   testWidgets('a tap still pops one page', (tester) async {
@@ -125,7 +105,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Thread'), findsOneWidget);
-    expect(platform.shows, isEmpty);
+    expect(menus.presented, isEmpty);
   });
 
   testWidgets('the history is a show-menu action on the back button', (
@@ -158,7 +138,7 @@ void main() {
       CustomSemanticsAction.getIdentifier(showMenu),
     );
     await tester.pump();
-    expect(shownItems().map((item) => item['title']), ['Inbox']);
+    expect(shownTitles(), ['Inbox']);
     semantics.dispose();
   });
 
@@ -179,7 +159,7 @@ void main() {
     );
     await tester.longPress(find.bySemanticsLabel('Back'));
     await tester.pump();
-    expect(platform.shows, isEmpty);
+    expect(menus.presented, isEmpty);
     semantics.dispose();
   });
 
@@ -193,7 +173,7 @@ void main() {
     );
     await tester.longPress(find.bySemanticsLabel('Back'));
     await tester.pump();
-    expect(platform.shows, isEmpty);
+    expect(menus.presented, isEmpty);
   });
 
   testWidgets('a custom menu replaces the history', (tester) async {
@@ -217,8 +197,8 @@ void main() {
     );
     await tester.longPress(find.bySemanticsLabel('Back'));
     await tester.pump();
-    expect(shownItems().map((item) => item['title']), ['Start over']);
-    select('Start over');
+    expect(shownTitles(), ['Start over']);
+    await menus.select('Start over');
     await tester.pumpAndSettle();
     expect(chosen, 1);
     expect(find.text('Detail'), findsOneWidget);
@@ -238,7 +218,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.longPress(find.bySemanticsLabel('Close'));
     await tester.pump();
-    expect(platform.shows, isEmpty);
+    expect(menus.presented, isEmpty);
   });
 
   testWidgets('a page that blocks popping keeps the stack', (tester) async {
@@ -258,7 +238,7 @@ void main() {
     );
     await tester.longPress(find.bySemanticsLabel('Back'));
     await tester.pump();
-    select('Inbox');
+    await menus.select('Inbox');
     await tester.pumpAndSettle();
     expect(find.text('Draft'), findsOneWidget);
     expect(attempts, [false]);
@@ -286,18 +266,20 @@ void main() {
     );
     await tester.longPress(find.bySemanticsLabel('Back'));
     await tester.pump();
-    expect(shownItems().map((item) => item['title']), ['Library', 'Inbox']);
+    expect(shownTitles(), ['Library', 'Inbox']);
   });
 
   testWidgets('without native menus the history opens the fallback popup', (
     tester,
   ) async {
-    PrismMenuEngine.debugTargetPlatformOverride = TargetPlatform.android;
+    PrismTesting.setMenuPlatform(
+      menus = PrismFakeMenuPlatform(nativeMenus: false),
+    );
     await tester.pumpWidget(app());
     await pushStack(tester);
     await tester.longPress(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
-    expect(platform.shows, isEmpty);
+    expect(menus.presented, isEmpty);
     await tester.tap(find.text('Inbox').last);
     await tester.pumpAndSettle();
     expect(find.text('Root'), findsOneWidget);

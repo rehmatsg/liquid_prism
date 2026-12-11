@@ -1,12 +1,8 @@
-import 'dart:async';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
-import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
-    show SystemChromeListener;
+import 'package:liquid_prism/testing.dart';
 
 const _body = Key('body');
 
@@ -370,33 +366,12 @@ void main() {
     'the top, and follows it',
     (tester) async {
       phone(tester);
-      final messenger = tester.binding.defaultBinaryMessenger;
-      late MockStreamHandlerEventSink events;
-      messenger
-        ..setMockMethodCallHandler(
-          const MethodChannel('liquid_prism/menus'),
-          (call) async => 'iOS 27.2',
-        )
-        ..setMockStreamHandler(
-          SystemChromeListener.channel,
-          MockStreamHandler.inline(
-            onListen: (_, sink) {
-              events = sink;
-              sink.success({
-                'supported': false,
-                'island': [138.5, 14.0, 125.0, 36.5],
-              });
-            },
-          ),
-        );
-      addTearDown(() {
-        unawaited(SystemChromeListener.instance.reset());
-        messenger.setMockMethodCallHandler(
-          const MethodChannel('liquid_prism/menus'),
-          null,
-        );
-      });
-      unawaited(SystemChromeListener.instance.reset());
+      addTearDown(PrismTesting.reset);
+      PrismTesting.setIOSVersion(const PrismOSVersion(27, 2));
+      PrismTesting.setSystemChrome(
+        null,
+        dynamicIsland: const Rect.fromLTWH(138.5, 14, 125, 36.5),
+      );
       final controller = ScrollController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
@@ -419,18 +394,16 @@ void main() {
       final blur = find.byType(PrismEdgeBlur);
       expect(tester.getRect(blur).bottom, 50.5 + 14);
 
-      Future<void> report(Map<String, Object?> chrome) async {
-        events.success({'supported': false, ...chrome});
+      Future<void> report([Rect? island]) async {
+        PrismTesting.setSystemChrome(null, dynamicIsland: island);
         await tester.pump();
         await tester.pump();
         expect(tester.takeException(), isNull);
       }
 
-      await report({
-        'island': [138.0, 11.0, 126.0, 37.0],
-      });
+      await report(const Rect.fromLTWH(138, 11, 126, 37));
       expect(tester.getRect(blur).bottom, 48 + 11);
-      await report({});
+      await report();
       expect(
         tester.getRect(blur).bottom,
         62,
@@ -438,9 +411,7 @@ void main() {
       );
 
       await tester.pumpWidget(const SizedBox.shrink());
-      await report({
-        'island': [138.5, 14.0, 125.0, 36.5],
-      });
+      await report(const Rect.fromLTWH(138.5, 14, 125, 36.5));
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );

@@ -6,7 +6,6 @@ import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_anchor.dart';
 import 'package:liquid_prism/src/menu/menu_engine.dart';
 import 'package:liquid_prism/src/menu/menu_event.dart';
-import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
 
 /// The shared facade for presenting menus.
 const PrismMenus prismMenus = PrismMenus.instance;
@@ -40,18 +39,13 @@ final class PrismMenus {
     required PrismMenu menu,
   }) => show<T>(context: context, menu: menu, anchor: .point(position));
 
-  /// Dismisses the current menu, if any.
+  /// Dismisses the open native or fallback menu, if any.
   Future<void> dismiss() => PrismMenuEngine.instance.dismiss();
-
-  /// Selects a native action through the bridge for testing.
-  @visibleForTesting
-  Future<void> debugSelect(String actionId) =>
-      PrismMenuPlatform.instance.debugSelect(actionId);
 
   /// The broadcast stream of native menu events.
   Stream<PrismMenuEvent> get events => PrismMenuEngine.instance.events;
 
-  /// Whether a native menu session is active.
+  /// Whether a native or fallback menu is open or opening.
   bool get isPresented => PrismMenuEngine.instance.isPresented;
 
   /// Whether native menus are supported after a lazy handshake.

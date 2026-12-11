@@ -4,12 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/menu/menu_engine.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
+import 'package:liquid_prism/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_platform.dart';
 
 void main() {
-  late FakePrismMenuPlatform platform;
+  late FakeMenuBridge platform;
   late BuildContext context;
 
   Future<Object?> show(PrismMenu menu, {PrismMenuAnchor? anchor}) {
@@ -21,14 +22,8 @@ void main() {
   }
 
   setUp(() {
-    platform = FakePrismMenuPlatform();
-    PrismMenuPlatform.instance = platform;
-    PrismMenuEngine.instance.resetForTests();
-    PrismMenuEngine.debugTargetPlatformOverride = .iOS;
-  });
-
-  tearDown(() {
-    PrismMenuEngine.debugTargetPlatformOverride = null;
+    PrismTesting.reset();
+    PrismMenuPlatform.instance = platform = FakeMenuBridge();
   });
 
   Future<void> mount(WidgetTester tester) async {
@@ -77,6 +72,38 @@ void main() {
         'keepsMenuPresented': true,
         'discoverabilityTitle': 'Del',
       });
+    });
+
+    testWidgets('only SF Symbols and images reach the wire as icons', (
+      t,
+    ) async {
+      await mount(t);
+      unawaited(
+        show(
+          const PrismMenu(
+            children: [
+              PrismMenuAction<Object?>(
+                title: 'Delete',
+                icon: PrismMenuSfSymbol('trash', fallback: Icons.delete),
+              ),
+              PrismMenuAction<Object?>(
+                title: 'Share',
+                icon: PrismMenuIconData(Icons.share),
+              ),
+              PrismSubmenu(title: 'More', icon: PrismMenuIconData(Icons.add)),
+            ],
+          ),
+        ),
+      );
+      await t.pump();
+      final items = (platform.shows.single.menu['items']! as List<Object?>)
+          .cast<Map<String, Object?>>();
+      expect(items[0]['icon'], {'kind': 'sfSymbol', 'name': 'trash'});
+      expect(items[1].containsKey('icon'), isFalse);
+      expect(
+        (items[2]['menu']! as Map<String, Object?>).containsKey('image'),
+        isFalse,
+      );
     });
 
     testWidgets('explicit action id is preserved on the wire', (t) async {
@@ -404,6 +431,20 @@ void main() {
         ..emit(PrismMenuActionEvent(menuId: menuId, actionId: secondId))
         ..emit(PrismMenuDismissed(menuId: menuId));
       expect(await result, 'two');
+    });
+
+    testWidgets('an error on the event stream leaves the session open', (
+      t,
+    ) async {
+      await mount(t);
+      final result = show(const PrismMenu());
+      await t.pump();
+      platform.emitError(StateError('bridge hiccup'));
+      await t.pump();
+      expect(prismMenus.isPresented, isTrue);
+      platform.emit(PrismMenuDismissed(menuId: platform.shows.single.menuId));
+      expect(await result, isNull);
+      expect(t.takeException(), isNull);
     });
 
     testWidgets('bare dismissal completes null', (t) async {

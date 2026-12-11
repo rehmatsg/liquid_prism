@@ -1,14 +1,10 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
-import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
-    show SystemChromeListener;
 import 'package:liquid_prism/src/rendering/chrome_material.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart'
     show batchLensStride, batchMaxLenses, writeBatchLensUniforms;
@@ -16,6 +12,7 @@ import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart' show RawPrismSurface;
 import 'package:liquid_prism/src/rendering/surface_render.dart'
     show glassUniformCount, resolveSurfaceFrost;
+import 'package:liquid_prism/testing.dart';
 
 import '../support/rendering.dart';
 
@@ -427,43 +424,22 @@ void main() {
     testWidgets('null follows the device setting live; explicit wins', (
       tester,
     ) async {
-      final messenger = tester.binding.defaultBinaryMessenger;
-      late MockStreamHandlerEventSink events;
-      messenger
-        ..setMockMethodCallHandler(
-          const MethodChannel('liquid_prism/menus'),
-          (call) async => 'iOS 27.2',
-        )
-        ..setMockStreamHandler(
-          SystemChromeListener.channel,
-          MockStreamHandler.inline(
-            onListen: (_, sink) {
-              events = sink;
-              sink.success({'supported': false, 'glassTintAmount': .25});
-            },
-          ),
-        );
-      addTearDown(() {
-        unawaited(SystemChromeListener.instance.reset());
-        messenger.setMockMethodCallHandler(
-          const MethodChannel('liquid_prism/menus'),
-          null,
-        );
-      });
-      unawaited(SystemChromeListener.instance.reset());
+      addTearDown(PrismTesting.reset);
+      PrismTesting.setIOSVersion(const PrismOSVersion(27, 2));
+      PrismTesting.setSystemChrome(null, glassTintAmount: .25);
 
       await tester.pumpWidget(app(null));
       await tester.pump();
       expect(PrismSystemChrome.deviceGlassTintAmount.value, .25);
       expect(resolvedTint(tester), .25);
 
-      events.success({'supported': false, 'glassTintAmount': 1.0});
+      PrismTesting.setSystemChrome(null, glassTintAmount: 1);
       await tester.pump();
       await tester.pump();
       expect(PrismSystemChrome.deviceGlassTintAmount.value, 1);
       expect(resolvedTint(tester), 1);
 
-      events.success({'supported': false, 'glassTintAmount': 0.0});
+      PrismTesting.setSystemChrome(null, glassTintAmount: 0);
       await tester.pump();
       await tester.pump();
       expect(PrismSystemChrome.deviceGlassTintAmount.value, 0);
@@ -471,7 +447,7 @@ void main() {
 
       await tester.pumpWidget(app(0));
       expect(resolvedTint(tester), 0, reason: 'the theme overrides the device');
-      events.success({'supported': false, 'glassTintAmount': .5});
+      PrismTesting.setSystemChrome(null, glassTintAmount: .5);
       await tester.pump();
       await tester.pump();
       expect(PrismSystemChrome.deviceGlassTintAmount.value, .5);

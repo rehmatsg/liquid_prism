@@ -4,6 +4,7 @@
 
 - `package:liquid_prism/liquid_prism.dart` exports consumer widgets, styles, themes, motion, haptics, badges, and native menus.
 - `package:liquid_prism/primitives.dart` exports low-level optical, pressable, edge-blur, and system-chrome building blocks (`PrismOptics`, `PrismLensStyle`, `PrismPressable`, `PrismSelection`, `PrismEdgeBlur`, `PrismEdgeFade`, `PrismPresence`, `PrismSystemChrome`, `PrismTabReselection`).
+- `package:liquid_prism/testing.dart` exports test hooks for apps (`PrismTesting`, `PrismFakeMenuPlatform`, `PrismFakeColorPicker`); `lib/src/testing/` implements them over the internal bridges, and nothing in the main barrels imports it.
 - `lib/src/` is private implementation detail organized by domain:
 
 | Directory | Responsibility |

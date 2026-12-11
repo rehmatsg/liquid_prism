@@ -5,13 +5,14 @@ Liquid Prism includes a merged UIKit menu bridge (MIT-licensed; see [LICENSE-liq
 ```dart
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:material_ui/material_ui.dart' show Icons;
 
 final menu = PrismMenu(
   children: [
     PrismMenuAction<String>(
       title: 'Favorite',
       value: 'favorite',
-      icon: const PrismMenuSfSymbol('heart'),
+      icon: const PrismMenuSfSymbol('heart', fallback: Icons.favorite),
       onSelected: () => saveFavorite(),
     ),
     const PrismMenuDivider(),
@@ -19,7 +20,7 @@ final menu = PrismMenu(
       title: 'Delete',
       value: 'delete',
       destructive: true,
-      icon: PrismMenuSfSymbol('trash'),
+      icon: PrismMenuSfSymbol('trash', fallback: Icons.delete),
     ),
   ],
 );
@@ -77,9 +78,19 @@ const PrismMenuAction<String>(
 )
 ```
 
-Supported icons: `PrismMenuSfSymbol` (with `PrismSymbolWeight`, `PrismSymbolScale`, `PrismSymbolRenderingMode`, and palette colors) and `PrismMenuImage` (encoded bitmap bytes).
+Supported icons:
+
+- `PrismMenuSfSymbol`, with `PrismSymbolWeight`, `PrismSymbolScale`, `PrismSymbolRenderingMode` and palette colors. Its optional `fallback` `IconData` is what the Flutter fallback draws; without one the fallback row has no icon.
+- `PrismMenuImage`, encoded bitmap bytes, drawn by both menus.
+- `PrismMenuIconData`, a Flutter `IconData` drawn only by the fallback; native menus show no image for it.
+
+Give every symbol a `fallback` so menus off iOS show distinct icons.
+
+The fallback shows `PrismMenu.title` as a header above the rows, heads an opened submenu with the submenu's title, and draws a destructive submenu in the destructive color. `prismMenus.isPresented` is true while a native or fallback menu is open or loading its rows, and `prismMenus.dismiss()` closes either.
 
 Check `prismMenus.supportsNativeMenu` for iOS 17.4+ native capability after the lazy handshake.
+
+To test screens with menus, use `PrismFakeMenuPlatform` from `package:liquid_prism/testing.dart`; see [Testing](testing.md).
 
 ## Color picker bridge
 

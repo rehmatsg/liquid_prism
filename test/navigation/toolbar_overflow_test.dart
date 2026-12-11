@@ -1,10 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism/src/menu/menu_engine.dart';
-import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
-
-import '../menu/fake_platform.dart';
+import 'package:liquid_prism/testing.dart';
 
 typedef _Window = ({Size size, FakeViewPadding padding});
 
@@ -22,14 +19,11 @@ const _Window _phone = (
 );
 
 void main() {
-  late FakePrismMenuPlatform platform;
+  late PrismFakeMenuPlatform menus;
   setUp(() {
-    platform = FakePrismMenuPlatform();
-    PrismMenuPlatform.instance = platform;
-    PrismMenuEngine.instance.resetForTests();
-    PrismMenuEngine.debugTargetPlatformOverride = TargetPlatform.iOS;
+    PrismTesting.reset();
+    PrismTesting.setMenuPlatform(menus = PrismFakeMenuPlatform());
   });
-  tearDown(() => PrismMenuEngine.debugTargetPlatformOverride = null);
 
   Future<void> pumpScaffold(
     WidgetTester tester,
@@ -72,14 +66,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<List<Map<String, Object?>>> showOverflow(WidgetTester tester) async {
+  Future<List<PrismMenuElement>> showOverflow(WidgetTester tester) async {
     await tester.tap(find.bySemanticsLabel('More'));
     await tester.pump();
-    return (platform.shows.last.menu['items']! as List<Object?>)
-        .cast<Map<String, Object?>>();
+    return menus.presented.last.menu.children;
   }
 
-  Future<List<Map<String, Object?>>> openOverflow(
+  Future<List<PrismMenuElement>> openOverflow(
     WidgetTester tester,
     List<PrismToolbarContent> toolbar,
   ) async {
@@ -108,16 +101,15 @@ void main() {
       if (find.bySemanticsLabel(label).evaluate().isNotEmpty) label,
   ];
 
-  List<Object?> titles(List<Map<String, Object?>> items) => [
-    for (final item in items) item['title'],
+  List<String> titles(List<PrismMenuElement> items) => [
+    for (final item in items)
+      switch (item) {
+        PrismMenuAction<Object?>(:final title) ||
+        PrismSubmenu(:final title) ||
+        PrismMenuSection(:final title) => title,
+        PrismMenuDivider() || PrismMenuDeferred() => '',
+      },
   ];
-
-  void choose(String actionId) {
-    final id = platform.shows.last.menuId;
-    platform
-      ..emit(PrismMenuActionEvent(menuId: id, actionId: actionId))
-      ..emit(PrismMenuDismissed(menuId: id));
-  }
 
   testWidgets('a folded menu item reports its selection to its own callback', (
     tester,
@@ -165,9 +157,9 @@ void main() {
         ),
       ),
     ]);
-    expect(items.map((item) => item['type']), ['submenu', 'submenu']);
+    expect(items, [isA<PrismSubmenu>(), isA<PrismSubmenu>()]);
 
-    choose('by-date');
+    await menus.select('Date');
     await tester.pump();
     expect(sorted, ['date']);
     expect(filtered, isEmpty);
@@ -175,12 +167,7 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('More'));
     await tester.pump();
-    final loaded = await platform.deferredResolver!(
-      platform.shows.last.menuId,
-      'later',
-    );
-    expect((loaded!.single! as Map<String, Object?>)['id'], 'unread');
-    choose('unread');
+    await menus.select('Unread');
     await tester.pump();
     expect(filtered, ['unread']);
     expect(sorted, ['date']);
@@ -208,16 +195,11 @@ void main() {
         onPressed: () => pressed++,
       ),
     ]);
-    expect(items[0], {
-      'type': 'action',
-      'id': startsWith('lm_'),
-      'title': 'Sort',
-      'disabled': true,
-    });
-    expect(items[1]['disabled'], isTrue);
-    expect(items[2].containsKey('disabled'), isFalse);
+    final rows = items.cast<PrismMenuAction<Object?>>();
+    expect(titles(rows), ['Sort', 'Share', 'Star']);
+    expect(rows.map((row) => row.enabled), [false, false, true]);
 
-    choose(items[2]['id']! as String);
+    await menus.select('Star');
     await tester.pump();
     expect(pressed, 1);
   });
@@ -359,7 +341,7 @@ void main() {
     );
     final items = await showOverflow(tester);
     expect(titles(items), ['Archive']);
-    choose(items.single['id']! as String);
+    await menus.select('Archive');
     await tester.pump();
     expect(archived, 1);
   });
@@ -400,9 +382,13 @@ void main() {
       ],
     );
     final items = await showOverflow(tester);
-    expect(items.map((item) => item['type']), ['action', 'divider', 'section']);
-    expect(items.first['title'], 'Archive');
-    choose('export');
+    expect(items, [
+      isA<PrismMenuAction<Object?>>(),
+      isA<PrismMenuDivider>(),
+      isA<PrismMenuSection>(),
+    ]);
+    expect(titles(items).first, 'Archive');
+    await menus.select('Export');
     await tester.pump();
     expect(exported, 1);
   });
@@ -448,13 +434,15 @@ void main() {
         ),
       ),
     ]);
-    expect(items[0]['state'], 'on');
-    expect(items[1]['destructive'], isTrue);
-    final sort = items[2]['menu']! as Map<String, Object?>;
+    expect(
+      (items[0] as PrismMenuAction<Object?>).state,
+      PrismMenuElementState.on,
+    );
+    expect((items[1] as PrismMenuAction<Object?>).destructive, isTrue);
     final date =
-        (sort['items']! as List<Object?>).single! as Map<String, Object?>;
-    expect(date['subtitle'], 'Newest first');
-    expect(date['state'], 'on');
+        (items[2] as PrismSubmenu).children.single as PrismMenuAction<Object?>;
+    expect(date.subtitle, 'Newest first');
+    expect(date.state, PrismMenuElementState.on);
   });
 
   testWidgets('the toolbar style replaces the overflow glyph', (tester) async {

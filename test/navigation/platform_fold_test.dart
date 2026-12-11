@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
-    show SystemChromeListener;
+    show SystemChromeListener, systemChromeFromWire;
 
 void main() {
   test('OS versions parse, compare and have value equality', () {
@@ -24,10 +24,10 @@ void main() {
   });
 
   test('chrome snapshots decode hinge state and default to none', () {
-    final plain = PrismSystemChromeData.fromMap({'supported': true})!;
+    final plain = systemChromeFromWire({'supported': true})!;
     expect(plain.hasHinge, isFalse);
     expect(plain.posture, isNull);
-    final folded = PrismSystemChromeData.fromMap({
+    final folded = systemChromeFromWire({
       'supported': true,
       'hasHinge': true,
       'posture': 'partiallyOpen',
@@ -36,7 +36,7 @@ void main() {
     expect(folded.posture, PrismFoldPosture.partiallyOpen);
     expect(folded, isNot(plain));
     expect(
-      PrismSystemChromeData.fromMap({
+      systemChromeFromWire({
         'supported': true,
         'hasHinge': true,
         'posture': 'sideways',
