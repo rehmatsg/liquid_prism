@@ -8,9 +8,8 @@ Finder _flying(IconData symbol) =>
     find.descendant(of: find.byType(PrismGroup), matching: find.byIcon(symbol));
 
 void main() {
-  testWidgets('bar transitions keep the leading capsule across a push', (
-    tester,
-  ) async {
+  testWidgets('bar transitions keep the leading, trailing and bottom '
+      'capsules across a push', (tester) async {
     await pumpApp(tester);
     await openTab(tester, 'Components');
     await tapVisible(tester, find.byKey(const ValueKey('catalogue-pages')));
@@ -27,9 +26,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 120));
     expect(_flying(CupertinoIcons.xmark), findsOneWidget);
     expect(_flying(CupertinoIcons.chevron_back), findsOneWidget);
+    expect(_flying(CupertinoIcons.folder), findsOneWidget);
+    expect(_flying(CupertinoIcons.trash), findsOneWidget);
+    expect(_flying(CupertinoIcons.square_pencil), findsNWidgets(2));
     await settle(tester);
     expect(find.text('Page 2'), findsWidgets);
     expect(find.bySemanticsLabel('Bell'), findsOneWidget);
+    expect(find.bySemanticsLabel('Trash'), findsOneWidget);
     expect(
       (tester.getCenter(find.byIcon(CupertinoIcons.chevron_back).last) - close)
           .dx

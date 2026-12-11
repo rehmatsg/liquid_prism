@@ -20,7 +20,8 @@ Widget _page(List<PrismToolbarContent> toolbar) => PrismScaffold(
 final Finder _flight = find.byWidgetPredicate(
   (widget) =>
       widget is PrismGroup &&
-      widget.key != const ValueKey(PrismToolbarFlightSlot.leading),
+      (widget.key == const ValueKey(PrismToolbarFlightSlot.trailing) ||
+          widget.key == const ValueKey(PrismToolbarFlightSlot.rail)),
 );
 
 Finder _flightIcon(IconData symbol) =>

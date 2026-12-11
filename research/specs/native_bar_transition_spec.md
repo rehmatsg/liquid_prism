@@ -139,7 +139,14 @@ movement. Springs are `response / damping`, unit step from rest.
 | Materializing capsule size and opacity (back button, `add`, `bottomDrop` pop) | size spring 0.375 / 0.78 from +0.006; opacity 0.34 / 0.84 from +0.011 | 0.043 (runs differ by up to two frames at the start) |
 | Dematerializing capsule size and opacity (`drop`, `bottomDrop`, back button on pop) | spring 0.375 / 0.78 from 0 | 0.017 |
 | Reduce Motion fade in / out (`swap`, `drop`) | spring 0.34 / 0.84 from +0.023; spring 0.375 / 0.78 from +0.012 | 0.025 / 0.027 |
+| Identical bottom glyph, out (1 → 0.7 scale, 1 → 0 opacity) (`bottomSame` push and pop, compose in `bottomSwap`) | size spring 0.354 / 0.798, opacity spring 0.348 / 0.811, both from 0 | 0.020 / 0.020 |
+| Identical bottom glyph, in (0.7 → 1 scale, 0 → 1 opacity) | size spring 0.348 / 0.819, opacity spring 0.318 / 0.877, both from 0 | 0.021 / 0.020 |
 | Reduce Motion capsule frame (`grow` push and pop, captured 2026-12-09) | spring 0.375 / 0.78 from +0.026 (push) and +0.024 (pop), used from +0.025; free fit 0.376 / 0.789 | 0.013 |
+
+The navigation bar's glyph springs fit the bottom cross-fade poorly (incoming
+size rms 0.050), so it has its own springs. The bottom bar's capsule bulge
+(`bottomSwap`) starts about one frame earlier than the navigation bar's and
+otherwise follows the same fit within 0.06 of the 48 pt circle.
 
 The bulge is the same shape on both axes: a spring toward the swollen size,
 held about 0.1 s, then a spring back, which gives the measured peak at +0.13

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
+import 'package:liquid_prism/src/navigation/prism_toolbar.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/tab_bar_metrics.dart';
@@ -23,6 +24,13 @@ abstract final class ScaffoldToolbars {
       },
     );
   }
+
+  static bool canFlyBottomBar(Widget? bar) => switch (bar) {
+    null => true,
+    PrismToolbar(:final items?) => canFlyToolbar(items),
+    PrismToolbar(:final content) => canFlyToolbar(content),
+    _ => false,
+  };
 
   static bool canFlyLeading(BuildContext context, Widget? leading) {
     if (leading == null) return true;

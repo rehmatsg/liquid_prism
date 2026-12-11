@@ -547,8 +547,227 @@ const _reducedGrowCentre = <(double, double)>[
   (0.4333, 1.0115),
 ];
 
+const _sameOutScale = <(double, double)>[
+  (0.0000, 1.0000),
+  (0.0167, 1.0000),
+  (0.0333, 0.9724),
+  (0.0500, 0.9111),
+  (0.0667, 0.8776),
+  (0.0833, 0.8454),
+  (0.1000, 0.8158),
+  (0.1167, 0.7895),
+  (0.1333, 0.7669),
+  (0.1500, 0.7480),
+  (0.1667, 0.7326),
+  (0.1833, 0.7205),
+  (0.2000, 0.7112),
+  (0.2167, 0.7043),
+  (0.2500, 0.6961),
+  (0.2667, 0.6941),
+  (0.2833, 0.6931),
+  (0.3000, 0.6928),
+  (0.3167, 0.6930),
+  (0.3333, 0.6935),
+];
+
+const _sameOutOpacity = <(double, double)>[
+  (0.0000, 1.0000),
+  (0.0167, 1.0000),
+  (0.0333, 0.9080),
+  (0.0500, 0.7040),
+  (0.0667, 0.5920),
+  (0.0833, 0.4850),
+  (0.1000, 0.3860),
+  (0.1167, 0.2980),
+  (0.1333, 0.2230),
+  (0.1500, 0.1600),
+  (0.1667, 0.1090),
+  (0.1833, 0.0680),
+  (0.2000, 0.0370),
+  (0.2167, 0.0140),
+  (0.2500, -0.0130),
+  (0.2667, -0.0200),
+  (0.2833, -0.0230),
+  (0.3000, -0.0240),
+  (0.3167, -0.0230),
+  (0.3333, -0.0220),
+];
+
+const _sameInScale = <(double, double)>[
+  (0.0000, 0.7000),
+  (0.0333, 0.7276),
+  (0.0500, 0.7889),
+  (0.0667, 0.8224),
+  (0.0833, 0.8546),
+  (0.1000, 0.8842),
+  (0.1167, 0.9105),
+  (0.1333, 0.9331),
+  (0.1500, 0.9520),
+  (0.1667, 0.9674),
+  (0.1833, 0.9795),
+  (0.2000, 0.9888),
+  (0.2167, 0.9957),
+  (0.2333, 1.0000),
+  (0.2500, 1.0039),
+  (0.2667, 1.0059),
+  (0.2833, 1.0069),
+  (0.3000, 1.0072),
+  (0.3167, 1.0070),
+  (0.3333, 1.0065),
+  (0.3500, 1.0059),
+  (0.3667, 1.0051),
+  (0.3833, 1.0043),
+  (0.4000, 1.0035),
+  (0.4167, 1.0028),
+  (0.4333, 1.0021),
+];
+
+const _sameInOpacity = <(double, double)>[
+  (0.0000, 0.0000),
+  (0.0167, 0.0000),
+  (0.0333, 0.0920),
+  (0.0500, 0.2960),
+  (0.0667, 0.4080),
+  (0.0833, 0.5150),
+  (0.1000, 0.6140),
+  (0.1167, 0.7020),
+  (0.1333, 0.7770),
+  (0.1500, 0.8400),
+  (0.1667, 0.8910),
+  (0.1833, 0.9320),
+  (0.2000, 0.9630),
+  (0.2167, 0.9860),
+  (0.2333, 1.0000),
+  (0.2500, 1.0000),
+  (0.2667, 1.0000),
+  (0.2833, 1.0000),
+  (0.3000, 1.0000),
+  (0.3167, 1.0000),
+  (0.3333, 1.0000),
+  (0.3500, 1.0000),
+  (0.3667, 1.0000),
+  (0.3833, 1.0000),
+  (0.4000, 1.0000),
+  (0.4167, 1.0000),
+  (0.4333, 1.0000),
+];
+
+const _bottomSwapWidth = <(double, double)>[
+  (0.0000, 1.0000),
+  (0.0167, 1.0000),
+  (0.0333, 1.0095),
+  (0.0500, 1.0819),
+  (0.0667, 1.1211),
+  (0.0833, 1.1568),
+  (0.1000, 1.1861),
+  (0.1167, 1.2079),
+  (0.1333, 1.2198),
+  (0.1500, 1.2235),
+  (0.1667, 1.2110),
+  (0.1833, 1.1816),
+  (0.2000, 1.1501),
+  (0.2167, 1.1166),
+  (0.2500, 1.0536),
+  (0.2667, 1.0323),
+  (0.2833, 1.0100),
+  (0.3000, 0.9896),
+  (0.3167, 0.9779),
+  (0.3333, 0.9703),
+  (0.3500, 0.9663),
+  (0.3667, 0.9654),
+  (0.3833, 0.9663),
+  (0.4000, 0.9690),
+  (0.4167, 0.9729),
+  (0.4333, 0.9786),
+];
+
+const _bottomSwapHeight = <(double, double)>[
+  (0.0000, 1.0000),
+  (0.0167, 1.0000),
+  (0.0333, 1.0095),
+  (0.0500, 1.0819),
+  (0.0667, 1.1211),
+  (0.0833, 1.1568),
+  (0.1000, 1.1861),
+  (0.1167, 1.2031),
+  (0.1333, 1.2003),
+  (0.1500, 1.1874),
+  (0.1667, 1.1651),
+  (0.1833, 1.1316),
+  (0.2000, 1.1020),
+  (0.2167, 1.0735),
+  (0.2500, 1.0292),
+  (0.2667, 1.0117),
+  (0.2833, 0.9976),
+  (0.3000, 0.9860),
+  (0.3167, 0.9801),
+  (0.3333, 0.9772),
+  (0.3500, 0.9766),
+  (0.3667, 0.9774),
+  (0.3833, 0.9792),
+  (0.4000, 0.9819),
+  (0.4167, 0.9849),
+  (0.4333, 0.9889),
+];
+
+const _bottomDropOpacity = <(double, double)>[
+  (0.0000, 1.0000),
+  (0.0167, 0.9240),
+  (0.0333, 0.8330),
+  (0.0500, 0.7260),
+  (0.0667, 0.6140),
+  (0.0833, 0.5060),
+  (0.1000, 0.4050),
+  (0.1167, 0.3150),
+  (0.1333, 0.2370),
+  (0.1500, 0.1720),
+  (0.1667, 0.1180),
+  (0.1833, 0.0760),
+  (0.2000, 0.0430),
+  (0.2167, 0.0180),
+  (0.2333, 0.0010),
+  (0.2500, -0.0110),
+  (0.2667, -0.0180),
+  (0.2833, -0.0220),
+  (0.3000, -0.0240),
+  (0.3333, -0.0220),
+  (0.3500, -0.0200),
+  (0.3667, -0.0170),
+  (0.3833, -0.0150),
+  (0.4000, -0.0120),
+];
+
+const _bottomDropSize = <(double, double)>[
+  (0.0000, 1.0000),
+  (0.0167, 1.0151),
+  (0.0333, 1.0335),
+  (0.0500, 1.0548),
+  (0.0667, 1.0771),
+  (0.0833, 1.0989),
+  (0.1000, 1.1190),
+  (0.1167, 1.1370),
+  (0.1333, 1.1526),
+  (0.1500, 1.1657),
+  (0.1667, 1.1764),
+  (0.1833, 1.1849),
+  (0.2000, 1.1914),
+  (0.2167, 1.1963),
+  (0.2333, 1.1998),
+  (0.2500, 1.2022),
+  (0.2667, 1.2037),
+  (0.2833, 1.2045),
+  (0.3000, 1.2048),
+  (0.3167, 1.2047),
+  (0.3333, 1.2044),
+  (0.3500, 1.2040),
+  (0.3667, 1.2035),
+  (0.3833, 1.2030),
+  (0.4000, 1.2024),
+];
+
 const PrismToolbarFlightSlot _trailing = PrismToolbarFlightSlot.trailing;
 const PrismToolbarFlightSlot _leading = PrismToolbarFlightSlot.leading;
+const PrismToolbarFlightSlot _bottom = PrismToolbarFlightSlot.bottom;
 
 PrismToolbarItem _item(String label, IconData symbol) =>
     PrismToolbarItem(label: label, icon: Icon(symbol), onPressed: () {});
@@ -561,11 +780,33 @@ const (String, IconData) _star = ('Star', CupertinoIcons.star);
 const (String, IconData) _heart = ('Heart', CupertinoIcons.heart);
 const (String, IconData) _bell = ('Bell', CupertinoIcons.bell);
 
+PrismToolbarItem _bottomItem(
+  String label,
+  IconData symbol,
+  PrismToolbarPlacement placement,
+) => PrismToolbarItem(
+  label: label,
+  icon: Icon(symbol),
+  placement: placement,
+  onPressed: () {},
+);
+
+List<PrismToolbarContent> _bottomBar(IconData leading) => [
+  _bottomItem('Files', leading, PrismToolbarPlacement.bottomLeading),
+  _bottomItem(
+    'Compose',
+    CupertinoIcons.square_pencil,
+    PrismToolbarPlacement.bottomTrailing,
+  ),
+];
+
 Widget _page({
   List<PrismToolbarContent> toolbar = const [],
   bool close = false,
+  Widget? bottomBar,
 }) => PrismScaffold(
   title: const Text('Page'),
+  bottomBar: bottomBar,
   toolbar: [
     if (close)
       PrismToolbarItem(
@@ -1194,6 +1435,12 @@ void main() {
       CupertinoIcons.xmark,
       CupertinoIcons.chevron_back,
     ], slot: _leading);
+    await check(
+      _page(toolbar: _bottomBar(CupertinoIcons.folder)),
+      _page(toolbar: _bottomBar(CupertinoIcons.trash)),
+      const [CupertinoIcons.folder, CupertinoIcons.trash],
+      slot: _bottom,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -1290,5 +1537,273 @@ void main() {
       ),
       tolerance: .06,
     );
+  });
+
+  testWidgets('an identical bottom item cross-fades its glyph at 0.7 scale '
+      'in a capsule that stays', (tester) async {
+    final navigator = await _app(
+      tester,
+      _page(toolbar: _bottomBar(CupertinoIcons.folder)),
+    );
+    final folder = tester.getRect(find.byIcon(CupertinoIcons.folder));
+    final capsules = [
+      for (final element in find.byType(RawPrismSurface).evaluate())
+        tester.getRect(find.byElementPredicate((e) => e == element)),
+    ].where((rect) => rect.top > 600).toList();
+    _push(navigator, _page(toolbar: _bottomBar(CupertinoIcons.folder)));
+    final readings = await _record(
+      tester,
+      [_sameOutScale, _sameOutOpacity, _sameInScale, _sameInOpacity],
+      () {
+        final glass = _glass(_bottom);
+        expect(glass, findsNWidgets(capsules.length));
+        for (final element in glass.evaluate()) {
+          final rect = tester.getRect(
+            find.byElementPredicate((e) => e == element),
+          );
+          expect(capsules, contains(rect));
+        }
+        final icons = _icon(_bottom, CupertinoIcons.folder);
+        expect(icons, findsNWidgets(2));
+        final old = icons.first;
+        final next = icons.last;
+        expect((tester.getCenter(old) - folder.center).distance, lessThan(.01));
+        expect(
+          (tester.getCenter(next) - folder.center).distance,
+          lessThan(.01),
+        );
+        return {
+          'out': tester.getRect(old).width / folder.width,
+          'outOpacity': _opacity(tester, old),
+          'in': tester.getRect(next).width / folder.width,
+          'inOpacity': _opacity(tester, next),
+        };
+      },
+    );
+    _compare(
+      'same bottom glyph out scale',
+      _sameOutScale,
+      _read(_sameOutScale, readings, (r, _) => r['out']!),
+      tolerance: .03,
+    );
+    _compare(
+      'same bottom glyph out opacity',
+      _sameOutOpacity,
+      _read(_sameOutOpacity, readings, (r, _) => r['outOpacity']!),
+      tolerance: .06,
+    );
+    _compare(
+      'same bottom glyph in scale',
+      _sameInScale,
+      _read(_sameInScale, readings, (r, _) => r['in']!),
+      tolerance: .03,
+    );
+    _compare(
+      'same bottom glyph in opacity',
+      _sameInOpacity,
+      _read(_sameInOpacity, readings, (r, _) => r['inOpacity']!),
+      tolerance: .06,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a changed bottom item bulges its capsule and swaps glyphs at '
+      '0.2 scale', (tester) async {
+    final navigator = await _app(
+      tester,
+      _page(toolbar: _bottomBar(CupertinoIcons.folder)),
+    );
+    final rest = tester.getRect(
+      find.ancestor(
+        of: find.byIcon(CupertinoIcons.folder),
+        matching: find.byType(RawPrismSurface),
+      ),
+    );
+    _push(navigator, _page(toolbar: _bottomBar(CupertinoIcons.trash)));
+    final readings = await _record(
+      tester,
+      [_bottomSwapWidth, _bottomSwapHeight],
+      () {
+        final glass = _glass(_bottom).evaluate().map(
+          (element) =>
+              tester.getRect(find.byElementPredicate((e) => e == element)),
+        );
+        final leading = glass.reduce((a, b) => a.left < b.left ? a : b);
+        expect(leading.center.dx, closeTo(rest.center.dx, .01));
+        final trash = _icon(_bottom, CupertinoIcons.trash);
+        expect(tester.getRect(trash).width, lessThanOrEqualTo(30));
+        return {'width': leading.width, 'height': leading.height};
+      },
+    );
+    _compare(
+      'bottom swap capsule width',
+      _bottomSwapWidth,
+      _read(_bottomSwapWidth, readings, (r, _) => r['width']! / rest.width),
+      tolerance: .06,
+    );
+    _compare(
+      'bottom swap capsule height',
+      _bottomSwapHeight,
+      _read(_bottomSwapHeight, readings, (r, _) => r['height']! / rest.height),
+      tolerance: .06,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a bottom bar on one page only dematerializes and '
+      'materializes in place', (tester) async {
+    final navigator = await _app(
+      tester,
+      _page(toolbar: _bottomBar(CupertinoIcons.folder)),
+    );
+    final rest = tester.getRect(
+      find.ancestor(
+        of: find.byIcon(CupertinoIcons.folder),
+        matching: find.byType(RawPrismSurface),
+      ),
+    );
+    _push(navigator, _page());
+    final readings = await _record(
+      tester,
+      [_bottomDropOpacity, _bottomDropSize],
+      () {
+        final glass = _glass(_bottom)
+            .evaluate()
+            .map((element) => find.byElementPredicate((e) => e == element));
+        final first = glass.reduce(
+          (a, b) => tester.getRect(a).left < tester.getRect(b).left ? a : b,
+        );
+        final rect = tester.getRect(first);
+        expect(rect.center.dx, closeTo(rest.center.dx, .01));
+        expect(rect.center.dy, closeTo(rest.center.dy, .01));
+        expect(_icon(_bottom, CupertinoIcons.folder), findsOneWidget);
+        return {'opacity': _glassOpacity(tester, first), 'size': rect.width};
+      },
+    );
+    _compare(
+      'bottom drop opacity',
+      _bottomDropOpacity,
+      _read(_bottomDropOpacity, readings, (r, _) => r['opacity']!),
+      tolerance: .06,
+    );
+    _compare(
+      'bottom drop size',
+      _bottomDropSize,
+      _read(_bottomDropSize, readings, (r, _) => r['size']! / rest.width),
+      tolerance: .03,
+    );
+    await tester.pumpAndSettle();
+    navigator.currentState!.pop();
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    final rect = tester.getRect(
+      _glass(_bottom)
+          .evaluate()
+          .map((element) => find.byElementPredicate((e) => e == element))
+          .reduce(
+            (a, b) => tester.getRect(a).left < tester.getRect(b).left ? a : b,
+          ),
+    );
+    expect(rect.center.dx, closeTo(rest.center.dx, .01));
+    expect(rect.width, greaterThan(rest.width));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(
+        find.ancestor(
+          of: find.byIcon(CupertinoIcons.folder),
+          matching: find.byType(RawPrismSurface),
+        ),
+      ),
+      rest,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a toolbar bottom bar flies and other content slides', (
+    tester,
+  ) async {
+    Widget toolbar(IconData symbol) =>
+        _page(bottomBar: PrismToolbar.group(items: [_item('Files', symbol)]));
+    final navigator = await _app(tester, toolbar(CupertinoIcons.folder));
+    _push(navigator, toolbar(CupertinoIcons.trash));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(_icon(_bottom, CupertinoIcons.folder), findsOneWidget);
+    expect(_icon(_bottom, CupertinoIcons.trash), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    final custom = await _app(
+      tester,
+      _page(bottomBar: const SizedBox(height: 40, child: Text('A'))),
+    );
+    _push(
+      custom,
+      _page(bottomBar: const SizedBox(height: 40, child: Text('B'))),
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(_flight(_bottom), findsNothing);
+    expect(
+      find.byWidgetPredicate((w) => w is Hero && w.tag == _bottom),
+      findsNothing,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a page without a bottom bar keeps its insets with the flight '
+      'anchor', (tester) async {
+    late EdgeInsets padding;
+    await _app(
+      tester,
+      PrismScaffold(
+        title: const Text('Page'),
+        body: Builder(
+          builder: (context) {
+            padding = MediaQuery.paddingOf(context);
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+    );
+    expect(
+      find.byWidgetPredicate((w) => w is Hero && w.tag == _bottom),
+      findsOneWidget,
+    );
+    expect(padding.bottom, 34);
+  });
+
+  testWidgets('Reduce Motion cross-fades an identical bottom item at fixed '
+      'size', (tester) async {
+    final navigator = await _app(
+      tester,
+      _page(toolbar: _bottomBar(CupertinoIcons.folder)),
+      reduced: true,
+    );
+    final folder = tester.getRect(find.byIcon(CupertinoIcons.folder));
+    _push(navigator, _page(toolbar: _bottomBar(CupertinoIcons.folder)));
+    await tester.pump();
+    await tester.pump();
+    double? last;
+    for (var frame = 0; frame < 20; frame++) {
+      await tester.pump(const Duration(microseconds: 16667));
+      final icons = _icon(_bottom, CupertinoIcons.folder);
+      if (icons.evaluate().isEmpty) break;
+      for (final element in icons.evaluate()) {
+        expect(
+          tester.getRect(find.byElementPredicate((e) => e == element)),
+          folder,
+        );
+      }
+      final incoming = _opacity(tester, icons.last);
+      if (last != null) expect(incoming, greaterThanOrEqualTo(last - 1e-9));
+      last = incoming;
+    }
+    await tester.pumpAndSettle();
   });
 }

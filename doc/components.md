@@ -1561,6 +1561,14 @@ without a transition never take part. Under Reduce Motion the items still stay
 in place and cross-fade at a fixed size, with no scale or bulge; a capsule
 that changes width springs to it at its own height.
 
+The bottom bar flies the same way when it is made of toolbar items (the
+`bottomLeading`, `bottom` and `bottomTrailing` placements) and `bottomBar` is
+empty or a `PrismToolbar` of standard items. Its capsules stay in place across
+a push or pop: an identical item keeps its capsule and cross-fades its glyph
+through 0.7 scale, a changed item swaps glyphs at 0.2 scale in a bulging
+capsule, and a bottom bar on one page only materializes or dematerializes in
+place. Any other `bottomBar` widget slides with its page.
+
 Several capsules in one bar are one `PrismToolbar`, with typed content
 laid out with style `groupSpacing` (default 12) between them. An empty group can
 reserve its place in the content list while its capsule is hidden:
