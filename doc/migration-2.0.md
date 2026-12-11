@@ -122,6 +122,58 @@ names `PrismScaffold` uses for the same values.
 `PrismThemeData.merge` takes a nullable argument, as every `Prism*Style.merge`
 does; `theme.merge(null)` returns `theme`. Existing calls need no change.
 
+## Testing
+
+Tests that reached into `package:liquid_prism/src/` or stubbed Prism's method
+channels by name move to `package:liquid_prism/testing.dart`. See the
+[testing guide](testing.md).
+
+| 1.3.0 | 2.0 | Migration |
+| --- | --- | --- |
+| `PrismMenuEngine.instance.resetForTests()` (from `lib/src`) | `PrismTesting.reset()` | By hand |
+| `PrismMenuEngine.debugTargetPlatformOverride = TargetPlatform.iOS` | `PrismTesting.setMenuPlatform(PrismFakeMenuPlatform())` | By hand |
+| `PrismMenuEngine.debugTargetPlatformOverride = TargetPlatform.android` | `PrismTesting.setMenuPlatform(PrismFakeMenuPlatform(nativeMenus: false))` | By hand |
+| A mock handler on `liquid_prism/menus` that records `show` | `PrismFakeMenuPlatform.presented`, `select(title)` and `dismiss()` | By hand |
+| A mock handler on `liquid_prism/system_chrome` | `PrismTesting.setSystemChrome(...)` and `PrismTesting.setIOSVersion(...)` | By hand |
+| `prismMenus.debugSelect(id)` | `PrismTesting.selectMenuAction(id)` | By hand |
+
+Call `PrismTesting.ensureInitialized()` in `flutter_test_config.dart` before
+`LeakTesting.enable()`, so leak tracking ignores Prism's app-lifetime
+notifiers.
+
+## Menus
+
+| 1.3.0 | 2.0 | Migration |
+| --- | --- | --- |
+| `menu.toMap()`, `PrismMenuEvent.fromMap(...)`, `PrismSystemChromeData.fromMap(...)` | No replacement; the channel format is internal | By hand |
+| An exhaustive `switch` over `PrismMenuIcon` | Add a `PrismMenuIconData` case | By hand |
+| `PrismMenuSfSymbol('trash')` drawn as a dot off iOS | `PrismMenuSfSymbol('trash', fallback: icon)` to keep an icon off iOS; without one no icon is drawn | By hand |
+
+`prismMenus.isPresented` and `prismMenus.dismiss()` cover the Flutter fallback
+menu as well as the native one.
+
+## Localization and badges
+
+| 1.3.0 | 2.0 | Migration |
+| --- | --- | --- |
+| A class that `implements PrismLocalizations` | Add `colorWellLabel`, `collapsedTabBarValue`, `colorWellValue`, `loadingButtonValue` and `formatBadgeCount`; a subclass of `PrismDefaultLocalizations` needs none of them | By hand |
+| `PrismDefaultLocalizations(cupertino)` | `PrismDefaultLocalizations(cupertino, material)` | By hand |
+| `badge.text` | `PrismLocalizations.of(context).formatBadgeCount(count)` | By hand |
+
+## Color well
+
+`PrismColorWell` takes at least 44 by 44 points of layout around its 28 point
+swatch, and is disabled off iOS unless it has a `fallback`. To keep the 1.x
+box, wrap it in a `SizedBox`; the hit area shrinks with it.
+
+## iOS toolchain
+
+Building for iOS needs Xcode 16 or later: the plugin compiles in the Swift 6
+language mode. `LiquidPrismPlugin` is main-actor isolated, so Swift code that
+calls `LiquidPrismPlugin.register(with:)` directly calls it from the main
+actor, as an app delegate does. The generated plugin registrant needs no
+change.
+
 ## Behaviour changes since 1.3.0
 
 Each change lists how to keep the 1.3.0 behaviour where there is a way.
