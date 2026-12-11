@@ -102,53 +102,24 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
           scale;
       var widest = 0.0;
       var tallest = 0.0;
+      final base = prismTextStyle(
+        context,
+        TextStyle(
+          fontSize: fontSize,
+          fontWeight: glass ? FontWeight.w400 : FontWeight.w500,
+          letterSpacing: tracking,
+        ),
+      ).merge(appearance.labelStyle);
       for (final child in children.values) {
-        final base = prismTextStyle(
-          context,
-          TextStyle(
-            fontSize: fontSize,
-            fontWeight: glass ? FontWeight.w400 : FontWeight.w500,
-            letterSpacing: tracking,
-          ),
-        ).merge(appearance.labelStyle);
-        final span = switch (child) {
-          Text(:final data, :final textSpan, :final style) => TextSpan(
-            text: data,
-            children: textSpan == null ? null : [textSpan],
-            style: base.merge(style),
-          ),
-          RichText(:final text) => text,
-          _ => null,
-        };
+        final measured = _measureLabel(context, child, base);
         assert(
-          span != null || appearance.width != null,
-          'fitLabels needs Text/RichText labels, or an explicit width for custom widgets.',
+          measured != null || appearance.width != null,
+          'fitLabels needs Text, RichText or Icon labels, or an explicit width '
+          'for other widgets.',
         );
-        if (span == null) continue;
-        final painter = TextPainter(
-          text: span,
-          textDirection:
-              (child is Text
-                  ? child.textDirection
-                  : (child as RichText).textDirection) ??
-              Directionality.of(context),
-          textScaler: child is Text
-              ? child.textScaler ?? MediaQuery.textScalerOf(context)
-              : (child as RichText).textScaler,
-          locale:
-              (child is Text ? child.locale : (child as RichText).locale) ??
-              Localizations.maybeLocaleOf(context),
-          strutStyle: child is Text
-              ? child.strutStyle
-              : (child as RichText).strutStyle,
-          textHeightBehavior: child is Text
-              ? child.textHeightBehavior
-              : (child as RichText).textHeightBehavior,
-          maxLines: 1,
-        )..layout();
-        widest = math.max(widest, painter.width);
-        tallest = math.max(tallest, painter.height);
-        painter.dispose();
+        if (measured == null) continue;
+        widest = math.max(widest, measured.width);
+        tallest = math.max(tallest, measured.height);
       }
       if (appearance.width == null) {
         preferredWidth = (widest.ceilToDouble() + padding.horizontal) * count;
@@ -392,6 +363,52 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
         );
       },
     );
+  }
+
+  static Size? _measureLabel(
+    BuildContext context,
+    Widget label,
+    TextStyle base,
+  ) {
+    if (label case Icon(:final size, :final applyTextScaling)) {
+      final theme = IconTheme.of(context);
+      final side = size ?? theme.size ?? kDefaultFontSize;
+      return Size.square(
+        applyTextScaling ?? theme.applyTextScaling ?? false
+            ? MediaQuery.textScalerOf(context).scale(side)
+            : side,
+      );
+    }
+    final painter = switch (label) {
+      Text() => TextPainter(
+        text: TextSpan(
+          text: label.data,
+          children: label.textSpan == null ? null : [label.textSpan!],
+          style: base.merge(label.style),
+        ),
+        textDirection: label.textDirection ?? Directionality.of(context),
+        textScaler: label.textScaler ?? MediaQuery.textScalerOf(context),
+        locale: label.locale ?? Localizations.maybeLocaleOf(context),
+        strutStyle: label.strutStyle,
+        textHeightBehavior: label.textHeightBehavior,
+        maxLines: 1,
+      ),
+      RichText() => TextPainter(
+        text: label.text,
+        textDirection: label.textDirection ?? Directionality.of(context),
+        textScaler: label.textScaler,
+        locale: label.locale ?? Localizations.maybeLocaleOf(context),
+        strutStyle: label.strutStyle,
+        textHeightBehavior: label.textHeightBehavior,
+        maxLines: 1,
+      ),
+      _ => null,
+    };
+    if (painter == null) return null;
+    painter.layout();
+    final size = painter.size;
+    painter.dispose();
+    return size;
   }
 
   @override

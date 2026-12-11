@@ -228,7 +228,7 @@ Defaults come from the SwiftUI `Form` capture in
 
 | Fields | Default / meaning |
 | --- | --- |
-| `size` | 28; the well's diameter and layout size |
+| `size` | 28; the well's diameter, inside a hit area at least 44 square |
 | `ringWidth` | 3; the hue ring, 0 hides it |
 | `ringGap` | 2; clear space between the ring and the color |
 
@@ -292,7 +292,7 @@ separate scopes, native timings and input guarantees.
 
 | Style / field | Default / meaning |
 | --- | --- |
-| `PrismSegmentedStyle.sizing` | `fixed`; opt into `fitLabels` for Text/RichText |
+| `PrismSegmentedStyle.sizing` | `fixed`; opt into `fitLabels` for Text/RichText/Icon |
 | `PrismSegmentedStyle.labelPadding` | Horizontal 10 (measured) / vertical 8, before scale; fit mode only |
 | Tab / toolbar `badgeColor` | System red (measured) |
 | Tab / toolbar `badgeTextStyle` | 12-point medium, white (measured) |

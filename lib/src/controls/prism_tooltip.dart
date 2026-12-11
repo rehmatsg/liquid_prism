@@ -36,7 +36,7 @@ class PrismTooltip extends StatefulWidget {
     this.style,
   });
 
-  /// Text shown in the bubble and announced to assistive technology.
+  /// Text shown in the bubble and announced while [enabled].
   final String? message;
 
   /// Custom bubble content shown instead of [message].
@@ -45,7 +45,7 @@ class PrismTooltip extends StatefulWidget {
   /// Target the bubble describes.
   final Widget child;
 
-  /// Whether a hold or hover shows the bubble.
+  /// Whether a hold or hover shows the bubble and [message] is announced.
   final bool enabled;
 
   /// Whether the bubble shows in the root overlay, above chrome in nested ones.
@@ -245,7 +245,7 @@ class PrismTooltipState extends State<PrismTooltip> {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    tooltip: widget.message,
+    tooltip: widget.enabled ? widget.message : null,
     child: OverlayPortal.overlayChildLayoutBuilder(
       controller: _portal,
       overlayChildBuilder: (overlayContext, info) =>
