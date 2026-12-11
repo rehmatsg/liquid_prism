@@ -4,10 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism/src/menu/menu_engine.dart';
-import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
-
-import '../menu/fake_platform.dart';
+import 'package:liquid_prism/testing.dart';
 
 typedef _Control = Widget Function({
   required bool enabled,
@@ -147,17 +144,11 @@ Future<MouseCursor?> _cursorOver(WidgetTester tester) async {
 }
 
 void main() {
-  late FakePrismMenuPlatform platform;
+  late PrismFakeMenuPlatform menus;
 
   setUp(() {
-    platform = FakePrismMenuPlatform();
-    PrismMenuPlatform.instance = platform;
-    PrismMenuEngine.instance.resetForTests();
-    PrismMenuEngine.debugTargetPlatformOverride = .iOS;
-  });
-
-  tearDown(() {
-    PrismMenuEngine.debugTargetPlatformOverride = null;
+    PrismTesting.reset();
+    PrismTesting.setMenuPlatform(menus = PrismFakeMenuPlatform());
   });
 
   for (final MapEntry(key: name, value: control) in _controls.entries) {
@@ -263,8 +254,8 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
-    expect(platform.shows, hasLength(1));
-    expect(platform.shows.single.anchor['type'], 'rect');
+    expect(menus.presented, hasLength(1));
+    expect(menus.presented.single.anchor, isA<PrismMenuRectAnchor>());
   });
 
   testWidgets('arrow keys move a focused segmented control', (tester) async {
