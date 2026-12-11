@@ -74,20 +74,17 @@ abstract final class TabBarMetrics {
     final textHeight =
         MediaQuery.textScalerOf(context).scale(textStyle.fontSize ?? 10) *
         (textStyle.height ?? 1.2);
+    final labeled = labels != PrismTabLabelBehavior.never;
+    final labelHeight = labeled ? textHeight + 2 : 0.0;
     var height = vertical
         ? math.max<double>(44, iconSize + 8)
-        : math.max(
-            style.height ?? 54,
-            iconSize +
-                (labels == PrismTabLabelBehavior.never ? 0 : textHeight + 2) +
-                8,
-          );
+        : math.max(style.height ?? 54, iconSize + labelHeight + 8);
     final lensStyle = (PrismTheme.of(context).lens ?? const PrismLensStyle())
         .merge(style.lens);
     final selectionShape =
         style.selectionShape ?? lensStyle.shape ?? PrismShape.capsule;
     var contentWidth = iconSize;
-    if (labels != PrismTabLabelBehavior.never) {
+    if (labeled) {
       final effectiveStyle = textStyle.copyWith(
         fontWeight: textStyle.fontWeight ?? FontWeight.w500,
       );
@@ -104,17 +101,12 @@ abstract final class TabBarMetrics {
       }
       painter.dispose();
     }
-    if (vertical && labels != PrismTabLabelBehavior.never) {
+    if (vertical && labeled) {
       height = math.max(height, contentWidth + 16);
     }
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final slot = vertical
-        ? math.max<double>(
-            50,
-            iconSize +
-                25 +
-                (labels == PrismTabLabelBehavior.never ? 0 : textHeight + 2),
-          )
+        ? math.max<double>(50, iconSize + 25 + labelHeight)
         : math.max(
             style.minimumTabWidth ?? 86.0,
             (contentWidth * dpr).ceil() / dpr + (style.labelPadding ?? 32),

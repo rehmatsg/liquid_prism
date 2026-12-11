@@ -159,10 +159,7 @@ class _PrismStretchState extends State<PrismStretch>
   void didUpdateWidget(PrismStretch oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!widget.enabled) {
-      _pointer = null;
-      _downPosition = null;
-      _velocity = null;
-      _lastDrag = Offset.zero;
+      _endContact();
       _resetImmediate();
       return;
     }
@@ -186,6 +183,13 @@ class _PrismStretchState extends State<PrismStretch>
       _lastReported = value;
       callback(value);
     }
+  }
+
+  void _endContact() {
+    _pointer = null;
+    _downPosition = null;
+    _velocity = null;
+    _lastDrag = Offset.zero;
   }
 
   void _resetImmediate() {
@@ -320,39 +324,34 @@ class _PrismStretchState extends State<PrismStretch>
 
   void _onEnd(PointerEvent event) {
     if (_pointer != event.pointer) return;
-    final rawVel = _velocity?.getVelocity().pixelsPerSecond ?? Offset.zero;
-    final curve = widget.physics.rubberBand ?? PrismRubberBand.sheet;
-    final driftVel = widget.physics.directTracking
+    final physics = widget.physics;
+    final velocity = _velocity?.getVelocity().pixelsPerSecond ?? Offset.zero;
+    final curve = physics.rubberBand ?? PrismRubberBand.sheet;
+    final drift = physics.directTracking
         ? Offset(
-            (widget.physics.axes == PrismStretchAxes.vertical
+            (physics.axes == PrismStretchAxes.vertical
                     ? 0
-                    : rawVel.dx * curve.slope(_lastDrag.dx)) *
-                widget.physics.driftFactor,
-            (widget.physics.axes == PrismStretchAxes.horizontal
+                    : velocity.dx * curve.slope(_lastDrag.dx)) *
+                physics.driftFactor,
+            (physics.axes == PrismStretchAxes.horizontal
                     ? 0
-                    : rawVel.dy * curve.slope(_lastDrag.dy)) *
-                widget.physics.driftFactor,
+                    : velocity.dy * curve.slope(_lastDrag.dy)) *
+                physics.driftFactor,
           )
         : Offset(_driftX.velocity, _driftY.velocity);
-    _pointer = null;
-    _downPosition = null;
-    _velocity = null;
-    _lastDrag = Offset.zero;
+    _endContact();
     final size = _measureSize();
     _animateTo(
       PrismStretchTransform.identity,
       tracking: false,
       size: size.isEmpty ? const Size.square(80) : size,
-      driftVelocity: driftVel,
+      driftVelocity: drift,
     );
   }
 
   @override
   void deactivate() {
-    _pointer = null;
-    _downPosition = null;
-    _velocity = null;
-    _lastDrag = Offset.zero;
+    _endContact();
     _scaleX.stop();
     _scaleY.stop();
     _driftX.stop();

@@ -42,6 +42,8 @@ class PrismBackButton extends StatelessWidget {
   final PrismMenu? menu;
 
   /// Receives the value of the item chosen from a custom [menu].
+  ///
+  /// The value is `Object?` by design: a menu mixes action value types.
   final ValueChanged<Object?>? onSelected;
 
   /// Toolbar sizing preset.
@@ -130,6 +132,7 @@ class PrismBackButton extends StatelessWidget {
     super.debugFillProperties(properties);
     properties
       ..add(FlagProperty('close', value: close, ifTrue: 'close'))
+      ..add(DiagnosticsProperty<Widget>('icon', icon, defaultValue: null))
       ..add(StringProperty('label', label, defaultValue: null))
       ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed))
       ..add(DiagnosticsProperty<PrismMenu>('menu', menu, defaultValue: null))

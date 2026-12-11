@@ -79,11 +79,7 @@ class MethodChannelPrismMenu extends PrismMenuPlatform {
   @override
   Stream<PrismMenuEvent> get events => _events ??= _eventChannel
       .receiveBroadcastStream()
-      .map(
-        (e) => e is Map<Object?, Object?>
-            ? menuEventFromWire(e.cast<Object?, Object?>())
-            : null,
-      )
+      .map((e) => e is Map<Object?, Object?> ? menuEventFromWire(e) : null)
       .where((e) => e != null)
       .cast<PrismMenuEvent>();
 

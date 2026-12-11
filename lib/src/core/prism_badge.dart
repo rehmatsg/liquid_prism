@@ -5,6 +5,8 @@ import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
+const double _badgeHeight = 18.33;
+
 /// Badge indicator displayed on a tab or toolbar item.
 @immutable
 final class PrismBadge with Diagnosticable {
@@ -88,7 +90,7 @@ class PrismBadgeView extends StatelessWidget {
   const new({
     super.key,
     required this.badge,
-    this.height = 18.33,
+    this.height = _badgeHeight,
     this.color,
     this.textStyle,
   });
@@ -162,8 +164,8 @@ class PrismBadgedIcon extends StatelessWidget {
       children: [
         child,
         PositionedDirectional(
-          top: size / 2 - 24.5 + 18.33 / 2,
-          start: size - 5 + 18.33 / 2,
+          top: size / 2 - 24.5 + _badgeHeight / 2,
+          start: size - 5 + _badgeHeight / 2,
           child: FractionalTranslation(
             translation: Offset(
               Directionality.of(context) == TextDirection.rtl ? .5 : -.5,

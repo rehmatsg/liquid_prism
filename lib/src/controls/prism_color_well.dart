@@ -16,7 +16,6 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 @internal
 abstract final class NativeColorWell {
   static const double size = 28;
-  static const double hitSize = 44;
   static const double ringWidth = 3;
   static const double ringGap = 2;
   static const double checkerSquare = 4;
@@ -104,7 +103,19 @@ class PrismColorWell extends StatefulWidget {
         ),
       )
       ..add(StringProperty('title', title, defaultValue: null))
+      ..add(StringProperty('label', label, defaultValue: null))
       ..add(ObjectFlagProperty<ValueChanged<Color>>.has('onChanged', onChanged))
+      ..add(
+        ObjectFlagProperty<ValueChanged<Color>>.has('onChangeEnd', onChangeEnd),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('fallback', fallback))
+      ..add(
+        DiagnosticsProperty<PrismColorWellStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
       ..add(
         DiagnosticsProperty<FocusNode>(
           'focusNode',
@@ -190,8 +201,8 @@ class _PrismColorWellState extends State<PrismColorWell> {
           mouseCursor: widget.mouseCursor,
           child: ConstrainedBox(
             constraints: const BoxConstraints(
-              minWidth: NativeColorWell.hitSize,
-              minHeight: NativeColorWell.hitSize,
+              minWidth: NativeControl.hitExtent,
+              minHeight: NativeControl.hitExtent,
             ),
             child: Center(
               widthFactor: 1,
@@ -202,7 +213,7 @@ class _PrismColorWellState extends State<PrismColorWell> {
                   key: _swatch,
                   dimension: style.size ?? NativeColorWell.size,
                   child: CustomPaint(
-                    painter: ColorWellPainter(
+                    painter: _ColorWellPainter(
                       color: widget.color,
                       ringWidth: style.ringWidth ?? NativeColorWell.ringWidth,
                       ringGap: style.ringGap ?? NativeColorWell.ringGap,
@@ -218,9 +229,7 @@ class _PrismColorWellState extends State<PrismColorWell> {
   }
 }
 
-/// Paints the hue ring and, inside it, the color over a checkerboard.
-@internal
-class ColorWellPainter extends CustomPainter {
+class _ColorWellPainter extends CustomPainter {
   const new({
     required this.color,
     required this.ringWidth,
@@ -282,7 +291,7 @@ class ColorWellPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(ColorWellPainter oldDelegate) =>
+  bool shouldRepaint(_ColorWellPainter oldDelegate) =>
       oldDelegate.color != color ||
       oldDelegate.ringWidth != ringWidth ||
       oldDelegate.ringGap != ringGap;

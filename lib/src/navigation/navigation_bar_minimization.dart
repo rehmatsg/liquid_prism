@@ -37,6 +37,8 @@ class NavigationBarMinimization {
   new({required TickerProvider vsync})
     : progress = AnimationController(vsync: vsync);
 
+  static const double _defaultThreshold = 40 / 3;
+
   final AnimationController progress;
 
   double get distance => progress.value * _extent;
@@ -48,7 +50,7 @@ class NavigationBarMinimization {
   double _pixels = 0;
   double _collapseExtent = 0;
   double _extent = 1;
-  double _threshold = 40 / 3;
+  double _threshold = _defaultThreshold;
   double _hidden = 0;
   bool _scheduled = false;
   bool _disposed = false;
@@ -75,7 +77,9 @@ class NavigationBarMinimization {
 
     _threshold =
         style.minimizationThreshold ??
-        (behavior == PrismMinimizationBehavior.onScrollDown ? 0 : 40 / 3);
+        (behavior == PrismMinimizationBehavior.onScrollDown
+            ? 0
+            : _defaultThreshold);
     _hidden = _hidden.clamp(0.0, _extent);
     _publish();
   }
@@ -88,15 +92,8 @@ class NavigationBarMinimization {
 
   void update(ScrollMetrics metrics, {bool dimensionsChanged = false}) {
     if (metrics.axis != Axis.vertical) return;
-    final pixels = metrics.beyondTop
-        .clamp(
-          0.0,
-          math.max(0.0, metrics.maxScrollExtent - metrics.minScrollExtent),
-        )
-        .toDouble();
-    final delta =
-        math.max<double>(0, pixels - _collapseExtent - _threshold) -
-        math.max(0.0, _pixels - _collapseExtent - _threshold);
+    final pixels = metrics.beyondTopInRange;
+    final delta = _pastThreshold(pixels) - _pastThreshold(_pixels);
     _pixels = pixels;
     if (dimensionsChanged && pixels != 0) return;
     switch (_behavior) {
@@ -113,10 +110,7 @@ class NavigationBarMinimization {
           _hidden = (_hidden + delta).clamp(0.0, _extent);
           if (_hidden < previous) _revealed = true;
         } else {
-          _hidden = math.min(
-            _hidden,
-            math.max<double>(0, pixels - _collapseExtent - _threshold),
-          );
+          _hidden = math.min(_hidden, _pastThreshold(pixels));
         }
         if (_hidden >= _extent) _revealed = false;
       case PrismMinimizationBehavior.onScrollUp:
@@ -124,6 +118,9 @@ class NavigationBarMinimization {
     }
     _publish();
   }
+
+  double _pastThreshold(double pixels) =>
+      math.max(0, pixels - _collapseExtent - _threshold);
 
   void _publish() {
     final value = _hidden / _extent;
