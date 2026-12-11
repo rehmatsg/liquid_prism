@@ -187,12 +187,13 @@ class PrismSidebar extends StatelessWidget {
     final tab = tabBar.tabs[index];
     final selected = index == tabBar.selectedIndex;
     final onSelected = tabBar.onSelected;
+    final style =
+        PrismTheme.of(context).tabBar?.merge(tabBar.style) ?? tabBar.style;
+    final haptics = style?.haptics ?? true;
+    final resolver = PrismColorResolver.of(context);
     void select() {
       if (onSelected == null) return;
-      if (!selected &&
-          ((PrismTheme.of(context).tabBar?.merge(tabBar.style) ?? tabBar.style)
-                  ?.haptics ??
-              true)) {
+      if (!selected && haptics) {
         dispatchPrismHaptic(
           context,
           const PrismHapticEvent(
@@ -207,9 +208,7 @@ class PrismSidebar extends StatelessWidget {
 
     void longPress() {
       if (onSelected == null || tabBar.onLongPressed == null) return;
-      final style =
-          PrismTheme.of(context).tabBar?.merge(tabBar.style) ?? tabBar.style;
-      if (style?.haptics ?? true) {
+      if (haptics) {
         dispatchPrismHaptic(
           context,
           const PrismHapticEvent(
@@ -273,18 +272,8 @@ class PrismSidebar extends StatelessWidget {
                         ),
                         child: PrismBadgedIcon(
                           badge: tab.badge,
-                          color: PrismColorResolver.of(context).maybe(
-                            (PrismTheme.of(context).tabBar
-                                        ?.merge(tabBar.style) ??
-                                    tabBar.style)
-                                ?.badgeColor,
-                          ),
-                          textStyle: PrismColorResolver.of(context).text(
-                            (PrismTheme.of(context).tabBar
-                                        ?.merge(tabBar.style) ??
-                                    tabBar.style)
-                                ?.badgeTextStyle,
-                          ),
+                          color: resolver.maybe(style?.badgeColor),
+                          textStyle: resolver.text(style?.badgeTextStyle),
                           child: selected
                               ? tab.selectedIcon ?? tab.icon
                               : tab.icon,

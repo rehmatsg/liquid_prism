@@ -22,6 +22,23 @@ import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 @internal
+PrismTransitionStyle toolbarItemTransition(
+  BuildContext context,
+  PrismToolbarStyle appearance,
+) => (PrismTheme.of(context).transition ?? const PrismTransitionStyle()).merge(
+  appearance.itemTransitionStyle,
+);
+
+@internal
+EdgeInsetsGeometry toolbarAxisPadding({
+  required bool vertical,
+  double start = 0,
+  double end = 0,
+}) => vertical
+    ? EdgeInsets.only(top: start, bottom: end)
+    : EdgeInsetsDirectional.only(start: start, end: end);
+
+@internal
 class ToolbarGroupPresenceOwner extends InheritedWidget {
   const new({super.key, required this.group, required super.child});
   final Widget group;
@@ -65,13 +82,14 @@ class _ToolbarEntry {
   final bool regrouping;
   bool leaving = false;
 
-  double width = 38;
+  double width = prismToolbarItemExtentMin;
 }
 
 class _PrismToolbarGroupState extends State<ToolbarCapsule>
     with TickerProviderStateMixin {
   final _entries = <_ToolbarEntry>[];
   bool _synced = false;
+  bool _hidden = true;
 
   double? _anchorX;
   double? _anchorY;
@@ -141,7 +159,7 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
   }
 
   static Key _keyFor(PrismToolbarItem item, Set<Key> used) {
-    var key = item.key ?? ValueKey<String>(item.label);
+    var key = item.identity;
     for (var n = 2; used.contains(key); n++) {
       key = ValueKey<String>('${item.label}#$n');
     }
@@ -210,33 +228,25 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
     return pairs;
   }
 
-  bool _hidden = true;
-
   void _sync({required bool animated}) {
     final items = widget.items;
     if (items.isEmpty) {
       _hidden = true;
       return;
     }
+    final appearance = _appearance;
     final immediate =
         !animated ||
         _hidden ||
-        _appearance.itemTransition == PrismTransition.identity ||
+        appearance.itemTransition == PrismTransition.identity ||
         prismReducedMotionOf(context);
     _hidden = false;
-    final transition =
-        (PrismTheme.of(context).transition ?? const PrismTransitionStyle())
-            .merge(_appearance.itemTransitionStyle);
+    final transition = toolbarItemTransition(context, appearance);
     final enter =
         transition.enterSpring?.description ??
-        SpringDescription.withDurationAndBounce(
-          duration: const Duration(milliseconds: 280),
-        );
+        NativeGlassTransition.materialize;
     final exit =
-        transition.exitSpring?.description ??
-        SpringDescription.withDurationAndBounce(
-          duration: const Duration(milliseconds: 280),
-        );
+        transition.exitSpring?.description ?? NativeGlassTransition.materialize;
     final used = <Key>{};
     final keys = [for (final item in items) _keyFor(item, used)];
     final byKey = {for (final entry in _entries) entry.identity: entry};
@@ -295,7 +305,9 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
     final appearance = _appearance.resolve(resolver);
     final placement = widget.size ?? appearance.size ?? PrismToolbarSize.bottom;
     final navigation = placement == PrismToolbarSize.navigation;
-    final height = appearance.height ?? (navigation ? 44.0 : 48.0);
+    final height =
+        appearance.height ??
+        (navigation ? prismNavigationToolbarHeight : prismBottomToolbarHeight);
     final inset = appearance.inset ?? (navigation ? 4.0 : 5.0);
     final gap = appearance.spacing ?? (navigation ? 16.0 : 14.0);
     final enabled = widget.items.any((item) => item.isEnabled);
@@ -347,10 +359,7 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
         _observeEdges();
         final anchor = _itemAnchor(vertical);
         final contentBlur =
-            (theme.transition ?? const PrismTransitionStyle())
-                .merge(appearance.itemTransitionStyle)
-                .contentBlur ??
-            4;
+            toolbarItemTransition(context, appearance).contentBlur ?? 4;
         var width = 0.0;
         final cells = <Widget>[];
         final badges = <Widget>[];
@@ -529,9 +538,11 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
               minHeight: vertical ? extent : null,
               maxHeight: vertical ? extent : null,
               child: Padding(
-                padding: vertical
-                    ? EdgeInsets.only(top: left, bottom: right)
-                    : EdgeInsetsDirectional.only(start: left, end: right),
+                padding: toolbarAxisPadding(
+                  vertical: vertical,
+                  start: left,
+                  end: right,
+                ),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
@@ -626,14 +637,17 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
   ) {
     final item = entry.item;
     final extent = entry.width + left + right;
+    final padding = toolbarAxisPadding(
+      vertical: vertical,
+      start: left,
+      end: right,
+    );
     var cell = item.child != null
         ? SizedBox(
             width: vertical ? height : extent,
             height: vertical ? extent : height,
             child: Padding(
-              padding: vertical
-                  ? EdgeInsets.only(top: left, bottom: right)
-                  : EdgeInsetsDirectional.only(start: left, end: right),
+              padding: padding,
               child: Center(child: item.child),
             ),
           )
@@ -661,9 +675,7 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
                     width: vertical ? height : extent,
                     height: vertical ? extent : height,
                     child: Padding(
-                      padding: vertical
-                          ? EdgeInsets.only(top: left, bottom: right)
-                          : EdgeInsetsDirectional.only(start: left, end: right),
+                      padding: padding,
                       child: Stack(
                         alignment: Alignment.center,
                         clipBehavior: Clip.none,
