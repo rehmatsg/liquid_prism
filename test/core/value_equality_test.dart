@@ -281,6 +281,29 @@ void main() {
     },
   );
 
+  test('PrismMotion merges each field and keeps an explicit zero', () {
+    const travel = PrismSpring(response: Duration(milliseconds: 300));
+    const base = PrismMotion(travel: travel, dragProjection: .2);
+    expect(base.merge(null), same(base));
+    expect(
+      base.merge(const PrismMotion(pressScale: 1.05, dragProjection: 0)),
+      const PrismMotion(travel: travel, pressScale: 1.05, dragProjection: 0),
+    );
+    expect(
+      const PrismButtonStyle(motion: base)
+          .merge(const PrismButtonStyle(motion: PrismMotion(pressScale: 1))),
+      const PrismButtonStyle(
+        motion: PrismMotion(travel: travel, pressScale: 1, dragProjection: .2),
+      ),
+    );
+    expect(
+      const PrismThemeData(motion: base)
+          .merge(const PrismThemeData(motion: PrismMotion(pressScale: 1)))
+          .motion,
+      const PrismMotion(travel: travel, pressScale: 1, dragProjection: .2),
+    );
+  });
+
   testWidgets('PrismTheme does not rebuild descendants when data is equal', (
     tester,
   ) async {

@@ -217,7 +217,9 @@ class PrismToolbarStyle with Diagnosticable {
           glass: other.glass ?? glass,
           optics: other.optics ?? optics,
           blur: other.blur ?? blur,
-          motion: other.motion ?? motion,
+          motion: motion == null && other.motion == null
+              ? null
+              : (motion ?? const PrismMotion()).merge(other.motion),
           itemTransition: other.itemTransition ?? itemTransition,
           itemTransitionStyle:
               itemTransitionStyle == null && other.itemTransitionStyle == null

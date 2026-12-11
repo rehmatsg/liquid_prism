@@ -177,6 +177,44 @@ void main() {
     });
   });
 
+  group('PrismMotion.resolveStretch', () {
+    test('an empty motion keeps the size-adaptive native physics', () {
+      expect(const PrismMotion().resolveStretch(), PrismStretchPhysics.native);
+    });
+
+    test('press, release and press scale override the native physics', () {
+      const press = PrismSpring(response: Duration(milliseconds: 200));
+      const release = PrismSpring(bounce: .3);
+      final physics = const PrismMotion(
+        press: press,
+        release: release,
+        pressScale: 1.05,
+      ).resolveStretch();
+      const size = Size(56, 56);
+      expect(physics.trackingSpringFor(size), press);
+      expect(physics.releaseSpringFor(size), release);
+      expect(physics.pressScaleFor(size), 1.05);
+    });
+
+    test('a press scale of one turns off drag stretch', () {
+      final physics = const PrismMotion(pressScale: 1).resolveStretch();
+      expect(
+        physics.evaluate(const Size(80, 44), const Offset(60, 0)).scaleX,
+        1,
+      );
+    });
+
+    test('an explicit stretch wins over every other field', () {
+      expect(
+        const PrismMotion(
+          pressScale: 1,
+          stretch: PrismStretchPhysics.sheet,
+        ).resolveStretch(),
+        PrismStretchPhysics.sheet,
+      );
+    });
+  });
+
   group('PrismStretch widget', () {
     testWidgets('reusable upward bottom sheet stretch anchors bottom edge', (
       tester,

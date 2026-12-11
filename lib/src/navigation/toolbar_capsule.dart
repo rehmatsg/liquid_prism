@@ -479,7 +479,7 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
           child: capsule,
         );
         final body = enabled
-            ? _withFeedback(capsule, width, appearance, theme)
+            ? PrismPressable.feedback(motion: appearance.motion, child: capsule)
             : capsule;
         final owner = context
             .dependOnInheritedWidgetOfExactType<ToolbarGroupPresenceOwner>();
@@ -502,16 +502,6 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
       },
     );
   }
-
-  Widget _withFeedback(
-    Widget capsule,
-    double width,
-    PrismToolbarStyle appearance,
-    PrismThemeData theme,
-  ) => PrismPressable.feedback(
-    motion: appearance.motion ?? theme.motion,
-    child: capsule,
-  );
 
   Widget _badge(
     _ToolbarEntry entry,

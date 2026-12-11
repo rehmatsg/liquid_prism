@@ -351,19 +351,19 @@ and whole groups arrive and leave; `groupSpacing` is the gap between a
 
 ```dart
 const motion = PrismMotion(
-  response: Duration(milliseconds: 400),
-  bounce: 0.15,
-  pressResponse: Duration(milliseconds: 290),
-  pressBounce: 0.35,
-  releaseResponse: Duration(milliseconds: 390),
-  releaseBounce: 0.48,
-  pressScale: 1.1126,
-  dragProjection: 0.12,
+  travel: PrismSpring(response: Duration(milliseconds: 450)),
+  press: PrismSpring(response: Duration(milliseconds: 300), bounce: 0.35),
+  release: PrismSpring(response: Duration(milliseconds: 400), bounce: 0.48),
+  pressScale: 1.08,
+  dragProjection: 0.1,
 );
 ```
 
 Set `PrismMotion` in button, toolbar and tab-bar styles, or the theme's `motion`.
-It controls button press/release and tab travel. Small-control styles instead accept
+It controls button press/release and tab travel. Every field is optional: a
+null field inherits from the component theme, then the theme's `motion`, then
+the native motion, and fields merge individually, so a local
+`PrismMotion(dragProjection: 0)` keeps an inherited `pressScale`. Small-control styles instead accept
 `PrismControlMotion` so travel, tracking, lift, release, flex and minimum lift
 can be overridden independently. See [motion and lenses](motion_and_lenses.md)
 for the scope of each field and physical spring support.
