@@ -728,6 +728,19 @@ class _MatchSource extends SingleChildRenderObjectWidget {
 
 class _RenderMatchSource extends RenderProxyBox {
   bool available = true;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      FlagProperty(
+        'available',
+        value: available,
+        ifTrue: 'available',
+        ifFalse: 'unavailable',
+      ),
+    );
+  }
 }
 
 /// Fitted SwiftUI glass transition constants.

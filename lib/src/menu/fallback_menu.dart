@@ -173,7 +173,16 @@ final class FallbackMenu {
                 exclusive: exclusive,
               ),
             );
-          } on Object catch (_) {}
+          } on Object catch (error, stack) {
+            FlutterError.reportError(
+              FlutterErrorDetails(
+                exception: error,
+                stack: stack,
+                library: 'liquid_prism',
+                context: ErrorDescription('while loading deferred menu items'),
+              ),
+            );
+          }
       }
     }
     return entries;

@@ -221,4 +221,17 @@ class _RenderBarVisibility extends RenderProxyBox {
   void paint(PaintingContext context, Offset offset) {
     if (!_hidden) super.paint(context, offset);
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      FlagProperty(
+        'hidden',
+        value: _hidden,
+        ifTrue: 'hidden',
+        ifFalse: 'visible',
+      ),
+    );
+  }
 }

@@ -203,8 +203,9 @@ final class ColorPickerEngine {
         'anchor': menuAnchorToWire(anchor),
         'appearance': appearance.name,
       });
-    } on Object catch (_) {
+    } on Object catch (error, stack) {
       accepted = false;
+      reportBridgeError(error, stack, 'while presenting the color picker');
     }
     if (!accepted && identical(_current, session)) _current = null;
     return accepted;
@@ -218,7 +219,14 @@ final class ColorPickerEngine {
     unawaited(
       ColorPickerPlatform.instance
           .dismiss(session.id)
-          .then<void>((_) {}, onError: (Object _) {}),
+          .then<void>(
+            (_) {},
+            onError: (Object error, StackTrace stack) => reportBridgeError(
+              error,
+              stack,
+              'while dismissing the color picker',
+            ),
+          ),
     );
   }
 

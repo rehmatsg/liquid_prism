@@ -110,4 +110,20 @@ class RenderToolbarStretch extends RenderProxyBox {
           hitTest: (result, position) =>
               super.hitTestChildren(result, position: position),
         );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DoubleProperty('progress', _motion.progress))
+      ..add(DoubleProperty('initialScale', _motion.initialScale))
+      ..add(DoubleProperty('pulse', _motion.pulse, defaultValue: 0))
+      ..add(
+        FlagProperty(
+          'hasAnchor',
+          value: _motion.anchor != null,
+          ifTrue: 'matched',
+        ),
+      );
+  }
 }

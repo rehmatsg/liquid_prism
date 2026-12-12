@@ -576,6 +576,56 @@ void main() {
       expect(await result, isNull);
     });
 
+    testWidgets('an unexpected show error is reported and falls back', (
+      t,
+    ) async {
+      await mount(t);
+      platform.showError = TypeError();
+      final errors = <FlutterErrorDetails>[];
+      final previous = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      try {
+        final result = show(const PrismMenu());
+        await t.pumpAndSettle();
+        expect(find.byType(ModalBarrier), findsWidgets);
+        await t.tapAt(const Offset(10, 10));
+        await t.pumpAndSettle();
+        expect(await result, isNull);
+      } finally {
+        FlutterError.onError = previous;
+      }
+      expect(errors.single.exception, isA<TypeError>());
+      expect(errors.single.library, 'liquid_prism');
+    });
+
+    testWidgets(
+      'a failed handshake falls back and is retried by the next show',
+      (t) async {
+        await mount(t);
+        platform.handshakeError = ArgumentError('bad reply');
+        final errors = <FlutterErrorDetails>[];
+        final previous = FlutterError.onError;
+        FlutterError.onError = errors.add;
+        try {
+          final first = show(const PrismMenu());
+          await t.pumpAndSettle();
+          expect(platform.shows, isEmpty);
+          await t.tapAt(const Offset(10, 10));
+          await t.pumpAndSettle();
+          expect(await first, isNull);
+        } finally {
+          FlutterError.onError = previous;
+        }
+        expect(errors.single.exception, isA<ArgumentError>());
+
+        platform.handshakeError = null;
+        unawaited(show(const PrismMenu()));
+        await t.pump();
+        expect(platform.handshakeCalls, 2);
+        expect(platform.shows, hasLength(1));
+      },
+    );
+
     testWidgets(
       'dismiss skips platform channel when native menus are unsupported',
       (t) async {

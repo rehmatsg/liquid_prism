@@ -527,6 +527,24 @@ class _RenderSelectionWindow extends RenderProxyBox {
     _clearLayers();
     super.dispose();
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(EnumProperty<_WindowRegion>('region', _region))
+      ..add(DiagnosticsProperty<Rect>('lens', _lens))
+      ..add(DoubleProperty('lift', _lift, defaultValue: 0))
+      ..add(DiagnosticsProperty<PrismShape>('shape', _shape))
+      ..add(DoubleProperty('scale', _scale, defaultValue: 1))
+      ..add(
+        FlagProperty(
+          'refractsContent',
+          value: _refractsContent,
+          ifTrue: 'refracting',
+        ),
+      );
+  }
 }
 
 class _ContentLensLayer extends ContainerLayer {

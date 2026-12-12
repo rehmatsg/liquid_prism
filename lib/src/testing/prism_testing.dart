@@ -10,7 +10,9 @@ import 'package:liquid_prism/src/menu/menu_event.dart';
 import 'package:liquid_prism/src/menu/menu_method_channel.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
+import 'package:liquid_prism/src/rendering/prism.dart';
 import 'package:liquid_prism/src/rendering/prism_display.dart';
+import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 /// Resets and drives Liquid Prism's global state from tests.
 ///
@@ -46,6 +48,9 @@ abstract final class PrismTesting {
     }
     unawaited(SystemChromeListener.instance.reset());
     unawaited(PrismDisplay.reset());
+    resetPrismPlatform();
+    PrismShaderCache.reset();
+    PrismFillShare.reset();
   }
 
   /// Opens menus through [menus] until the next [reset], on any host platform.

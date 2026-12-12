@@ -42,6 +42,12 @@ class PrismGroup extends StatefulWidget {
 
   @override
   State<PrismGroup> createState() => _PrismGroupState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DoubleProperty('spacing', spacing, defaultValue: 8));
+  }
 }
 
 class _PrismGroupState extends State<PrismGroup> {
@@ -219,6 +225,17 @@ class _RenderPrismGroup extends RenderProxyBox {
   void dispose() {
     _layer.layer = null;
     super.dispose();
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DoubleProperty('spacing', data.spacing, defaultValue: 8))
+      ..add(IntProperty('members', data.members.length))
+      ..add(IntProperty('batched', data.prepared.length))
+      ..add(IntProperty('merged', data.merged.length))
+      ..add(IntProperty('shared', data.shared.length));
   }
 }
 

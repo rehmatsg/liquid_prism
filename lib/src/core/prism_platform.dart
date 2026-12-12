@@ -104,3 +104,11 @@ abstract final class PrismPlatform {
   static ValueListenable<double?> get hingeAngle =>
       PrismSystemChrome.hingeAngle;
 }
+
+/// Detaches [PrismPlatform]'s cached iOS version source for the next test.
+@internal
+void resetPrismPlatform() {
+  PrismPlatform._versionSource?.removeListener(PrismPlatform._syncVersion);
+  PrismPlatform._versionSource = null;
+  PrismPlatform._version.value = null;
+}

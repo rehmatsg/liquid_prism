@@ -237,4 +237,12 @@ class _RenderSizeReporter extends RenderProxyBox {
     _reported = height;
     WidgetsBinding.instance.addPostFrameCallback((_) => onHeight(height));
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DoubleProperty('reportedHeight', _reported, defaultValue: null),
+    );
+  }
 }

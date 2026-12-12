@@ -22,7 +22,7 @@ final class PrismMenuEngine {
   bool get nativeSupported => _nativeSupported;
   bool _nativeSupported = false;
 
-  Future<void>? _handshake;
+  Future<bool>? _handshake;
   _MenuSession? _current;
   StreamSubscription<PrismMenuEvent>? _eventSub;
   final StreamController<PrismMenuEvent> _publicEvents =
@@ -53,20 +53,31 @@ final class PrismMenuEngine {
   }
 
   /// Initializes native capabilities and event routing once.
-  Future<void> ensureHandshaken() {
-    return _handshake ??= () async {
-      final platform = PrismMenuPlatform.instance
-        ..deferredResolver = _resolveDeferred;
-      try {
-        final caps = await platform.handshake(MenuIds.session);
-        final capsMap = caps['capabilities'];
-        _nativeSupported =
-            capsMap is Map<Object?, Object?> && capsMap['nativeMenu'] == true;
-      } on Object catch (_) {}
-      if (_nativeSupported) {
-        _eventSub ??= platform.events.listen(_onEvent, onError: (Object _) {});
-      }
-    }();
+  ///
+  /// A failed handshake falls back to the Flutter menu and is retried by the
+  /// next call.
+  Future<void> ensureHandshaken() async {
+    final pending = _handshake ??= _handshakeOnce();
+    if (!await pending && identical(_handshake, pending)) _handshake = null;
+  }
+
+  Future<bool> _handshakeOnce() async {
+    final platform = PrismMenuPlatform.instance
+      ..deferredResolver = _resolveDeferred;
+    try {
+      final caps = await platform.handshake(MenuIds.session);
+      final capsMap = caps['capabilities'];
+      _nativeSupported =
+          capsMap is Map<Object?, Object?> && capsMap['nativeMenu'] == true;
+    } on Object catch (error, stack) {
+      _nativeSupported = false;
+      reportBridgeError(error, stack, 'while starting native menus');
+      return false;
+    }
+    if (_nativeSupported) {
+      _eventSub ??= platform.events.listen(_onEvent, onError: (Object _) {});
+    }
+    return true;
   }
 
   /// Presents a menu and completes with the first selected value on dismissal.
@@ -91,7 +102,9 @@ final class PrismMenuEngine {
           session.wireMenu,
           menuAnchorToWire(anchor),
         );
-      } on Object catch (_) {}
+      } on Object catch (error, stack) {
+        reportBridgeError(error, stack, 'while showing a native menu');
+      }
       if (accepted) {
         return await session.result.future;
       }
@@ -118,7 +131,9 @@ final class PrismMenuEngine {
     _finishCurrent(null);
     try {
       await PrismMenuPlatform.instance.dismiss();
-    } on Object catch (_) {}
+    } on Object catch (error, stack) {
+      reportBridgeError(error, stack, 'while dismissing a native menu');
+    }
   }
 
   void _finishCurrent(Object? value) {
@@ -195,7 +210,15 @@ final class PrismMenuEngine {
     try {
       final children = await loader();
       return [for (final e in children) _serialize(e, session)];
-    } on Object catch (_) {
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'liquid_prism',
+          context: ErrorDescription('while loading deferred menu items'),
+        ),
+      );
       return const [];
     }
   }

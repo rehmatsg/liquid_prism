@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
@@ -138,5 +139,33 @@ void main() {
     expect(errors, hasLength(1));
     expect(PrismShaderCache.linearSampler, isNull);
     expect(PrismShaderCache.loadable, isFalse);
+  });
+
+  testWidgets('a reset discards a shader load that is still running', (
+    tester,
+  ) async {
+    late Completer<void> gate;
+    PrismShaderCache.debugInstall(null, null);
+    PrismShaderCache.debugShaderSupported = true;
+    PrismShaderCache.debugProgramLoader = (asset) async {
+      await gate.future;
+      return await ui.FragmentProgram.fromAsset(
+        asset.replaceFirst('packages/liquid_prism/', ''),
+      );
+    };
+    addTearDown(PrismShaderCache.reset);
+
+    await tester.runAsync(() async {
+      gate = Completer<void>();
+      final loading = PrismShaderCache.ensureLoaded();
+      await Future<void>.delayed(Duration.zero);
+      PrismShaderCache.reset();
+      gate.complete();
+      await loading;
+    });
+
+    expect(PrismShaderCache.program, isNull);
+    expect(PrismShaderCache.edgeProgram, isNull);
+    expect(PrismShaderCache.linearSampler, isNull);
   });
 }

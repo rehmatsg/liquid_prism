@@ -952,6 +952,28 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     _contentTransform.layer = null;
     super.dispose();
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<PrismShape>('shape', _shape))
+      ..add(DiagnosticsProperty<PrismOptics>('style', style))
+      ..add(DoubleProperty('press', press, defaultValue: 0))
+      ..add(DoubleProperty('bleed', _bleed, defaultValue: 0))
+      ..add(DoubleProperty('pixelRatio', pixelRatio))
+      ..add(FlagProperty('sizedLens', value: sizedLens, ifTrue: 'sizedLens'))
+      ..add(FlagProperty('hdrShadow', value: _hdrShadow, ifTrue: 'hdrShadow'))
+      ..add(DiagnosticsProperty<Object>('union', union, defaultValue: null))
+      ..add(ColorProperty('isolatedFace', isolatedFace, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismStretchTransform>(
+          'stretch',
+          stretch,
+          defaultValue: PrismStretchTransform.identity,
+        ),
+      );
+  }
 }
 
 @internal
@@ -1080,6 +1102,26 @@ class RenderPrismStretchBox extends RenderProxyBox with PrismPaintStretch {
         hitTest: (result, position) =>
             super.hitTestChildren(result, position: position),
       );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<PrismStretchTransform>(
+          'held',
+          held,
+          defaultValue: PrismStretchTransform.identity,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismStretchTransform>(
+          'stretch',
+          stretch,
+          defaultValue: PrismStretchTransform.identity,
+        ),
+      );
+  }
 }
 
 @internal
@@ -1276,6 +1318,14 @@ abstract final class PrismFillShare {
   }
 
   static void _endFrame(Duration _) {
+    _last = null;
+    _glass.clear();
+  }
+
+  static void reset() {
+    _keys.clear();
+    _index = 0;
+    _sigma = null;
     _last = null;
     _glass.clear();
   }
