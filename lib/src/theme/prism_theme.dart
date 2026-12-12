@@ -11,6 +11,7 @@ import 'package:liquid_prism/src/controls/prism_slider_style.dart';
 import 'package:liquid_prism/src/controls/prism_switch_style.dart';
 import 'package:liquid_prism/src/controls/prism_text_field_style.dart';
 import 'package:liquid_prism/src/controls/prism_tooltip_style.dart';
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
@@ -25,10 +26,13 @@ import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
+import 'package:material_ui/material_ui.dart'
+    show MaterialBasedCupertinoThemeData, Theme, ThemeExtension;
 
 /// App-wide glass, motion, and component style defaults.
 @immutable
-class PrismThemeData with Diagnosticable {
+class PrismThemeData extends ThemeExtension<PrismThemeData>
+    with Diagnosticable {
   /// Creates theme defaults; null fields inherit or fall back to native values.
   const new({
     this.haptics,
@@ -177,6 +181,7 @@ class PrismThemeData with Diagnosticable {
   final PrismScrollEdgeStyle? scrollEdge;
 
   /// Returns a copy with specified fields replaced.
+  @override
   PrismThemeData copyWith({
     PrismHaptics? haptics,
     Brightness? brightness,
@@ -290,6 +295,69 @@ class PrismThemeData with Diagnosticable {
           transition: transition?.merge(other.transition) ?? other.transition,
           scrollEdge: scrollEdge?.merge(other.scrollEdge) ?? other.scrollEdge,
         );
+
+  /// Linearly interpolates between this theme data and [other].
+  @override
+  PrismThemeData lerp(
+    covariant ThemeExtension<PrismThemeData>? other,
+    double t,
+  ) {
+    if (identical(this, other)) return this;
+    if (other is! PrismThemeData) return this;
+    if (t == 0) return this;
+    if (t == 1) return other;
+    return PrismThemeData(
+      haptics: t < 0.5 ? haptics : other.haptics,
+      brightness: t < 0.5 ? brightness : other.brightness,
+      materialBrightness: t < 0.5
+          ? materialBrightness
+          : other.materialBrightness,
+      tint: Color.lerp(tint, other.tint, t),
+      foregroundColor: Color.lerp(foregroundColor, other.foregroundColor, t),
+      textStyle: TextStyle.lerp(textStyle, other.textStyle, t),
+      glass: PrismGlass.lerp(glass, other.glass, t),
+      optics: PrismOptics.lerp(optics, other.optics, t),
+      blur: prismLerpDouble(blur, other.blur, t, min: 0, max: 12),
+      refraction: prismLerpDouble(refraction, other.refraction, t, min: 0),
+      glassTint: prismLerpDouble(glassTint, other.glassTint, t, min: 0, max: 1),
+      reduceTransparency: t < 0.5
+          ? reduceTransparency
+          : other.reduceTransparency,
+      renderMode: t < 0.5 ? renderMode : other.renderMode,
+      shadow: t < 0.5 ? shadow : other.shadow,
+      shape: PrismShape.lerp(shape, other.shape, t),
+      motion: PrismMotion.lerp(motion, other.motion, t),
+      navigationBar: PrismNavigationBarStyle.lerp(
+        navigationBar,
+        other.navigationBar,
+        t,
+      ),
+      scaffold: PrismScaffoldStyle.lerp(scaffold, other.scaffold, t),
+      tabBar: PrismTabBarStyle.lerp(tabBar, other.tabBar, t),
+      lens: PrismLensStyle.lerp(lens, other.lens, t),
+      button: PrismButtonStyle.lerp(button, other.button, t),
+      switchStyle: PrismSwitchStyle.lerp(switchStyle, other.switchStyle, t),
+      slider: PrismSliderStyle.lerp(slider, other.slider, t),
+      segmentedControl: PrismSegmentedStyle.lerp(
+        segmentedControl,
+        other.segmentedControl,
+        t,
+      ),
+      toolbar: PrismToolbarStyle.lerp(toolbar, other.toolbar, t),
+      search: PrismSearchStyle.lerp(search, other.search, t),
+      textField: PrismTextFieldStyle.lerp(textField, other.textField, t),
+      form: PrismFormStyle.lerp(form, other.form, t),
+      tooltip: PrismTooltipStyle.lerp(tooltip, other.tooltip, t),
+      colorWell: PrismColorWellStyle.lerp(colorWell, other.colorWell, t),
+      controlMotion: PrismControlMotion.lerp(
+        controlMotion,
+        other.controlMotion,
+        t,
+      ),
+      transition: PrismTransitionStyle.lerp(transition, other.transition, t),
+      scrollEdge: PrismScrollEdgeStyle.lerp(scrollEdge, other.scrollEdge, t),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -573,10 +641,22 @@ class PrismTheme extends StatelessWidget {
   /// Subtree that receives the resolved theme.
   final Widget child;
 
+  /// Returns the nearest ancestor [PrismThemeData], or null if none exists.
+  static PrismThemeData? maybeOf(BuildContext context) {
+    final scoped = context
+        .dependOnInheritedWidgetOfExactType<_PrismThemeScope>()
+        ?.data;
+    if (scoped != null) return scoped;
+    if (CupertinoTheme.of(context) is MaterialBasedCupertinoThemeData ||
+        context.findAncestorWidgetOfExactType<Theme>() != null) {
+      return Theme.of(context).extension<PrismThemeData>();
+    }
+    return null;
+  }
+
   /// Returns the resolved [PrismThemeData] for [context].
   static PrismThemeData of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_PrismThemeScope>()?.data ??
-      const PrismThemeData();
+      maybeOf(context) ?? const PrismThemeData();
 
   /// Returns the Prism brightness, else the app theme's, else the platform's.
   static Brightness brightnessOf(BuildContext context) =>
@@ -629,4 +709,67 @@ class _PrismThemeScope extends InheritedTheme {
 
   @override
   bool updateShouldNotify(_PrismThemeScope oldWidget) => data != oldWidget.data;
+}
+
+/// Implicitly animates [PrismTheme] transitions when [data] changes.
+class AnimatedPrismTheme extends ImplicitlyAnimatedWidget {
+  /// Creates an animated theme that interpolates [data] over [duration].
+  const new({
+    super.key,
+    required this.data,
+    required this.child,
+    this.inherit = true,
+    super.curve,
+    super.duration = const Duration(milliseconds: 200),
+    super.onEnd,
+  });
+
+  /// Target theme defaults applied to this subtree.
+  final PrismThemeData data;
+
+  /// Whether unspecified fields inherit from an ancestor [PrismTheme].
+  final bool inherit;
+
+  /// Subtree that receives the interpolated theme.
+  final Widget child;
+
+  @override
+  AnimatedWidgetBaseState<AnimatedPrismTheme> createState() =>
+      _AnimatedPrismThemeState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<PrismThemeData>('data', data))
+      ..add(FlagProperty('inherit', value: inherit, ifTrue: 'inherit'));
+  }
+}
+
+class _PrismThemeDataTween extends Tween<PrismThemeData> {
+  new({super.begin});
+
+  @override
+  PrismThemeData lerp(double t) => begin!.lerp(end, t);
+}
+
+class _AnimatedPrismThemeState
+    extends AnimatedWidgetBaseState<AnimatedPrismTheme> {
+  _PrismThemeDataTween? _data;
+
+  @override
+  void forEachTween(TweenVisitor<dynamic> visitor) {
+    _data = visitor(
+      _data,
+      widget.data,
+      (dynamic value) => _PrismThemeDataTween(begin: value as PrismThemeData),
+    ) as _PrismThemeDataTween?;
+  }
+
+  @override
+  Widget build(BuildContext context) => PrismTheme(
+    data: _data!.evaluate(animation),
+    inherit: widget.inherit,
+    child: widget.child,
+  );
 }

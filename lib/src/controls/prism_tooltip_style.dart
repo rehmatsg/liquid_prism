@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 
@@ -110,6 +111,36 @@ class PrismTooltipStyle with Diagnosticable {
           waitDuration: other.waitDuration ?? waitDuration,
           showDuration: other.showDuration ?? showDuration,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismTooltipStyle? lerp(
+    PrismTooltipStyle? a,
+    PrismTooltipStyle? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismTooltipStyle(
+      glass: PrismGlass.lerp(a?.glass, b?.glass, t),
+      optics: PrismOptics.lerp(a?.optics, b?.optics, t),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: 12),
+      shape: PrismShape.lerp(a?.shape, b?.shape, t),
+      padding: EdgeInsetsGeometry.lerp(a?.padding, b?.padding, t),
+      margin: prismLerpDouble(a?.margin, b?.margin, t, min: 0),
+      maxWidth: prismLerpDouble(
+        a?.maxWidth,
+        b?.maxWidth,
+        t,
+        min: double.minPositive,
+      ),
+      offset: prismLerpDouble(a?.offset, b?.offset, t),
+      preferBelow: t < 0.5 ? a?.preferBelow : b?.preferBelow,
+      textStyle: TextStyle.lerp(a?.textStyle, b?.textStyle, t),
+      waitDuration: prismLerpDuration(a?.waitDuration, b?.waitDuration, t),
+      showDuration: prismLerpDuration(a?.showDuration, b?.showDuration, t),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

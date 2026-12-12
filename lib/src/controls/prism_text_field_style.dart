@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 
@@ -111,6 +112,35 @@ class PrismTextFieldStyle with Diagnosticable {
           optics: other.optics ?? optics,
           blur: other.blur ?? blur,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismTextFieldStyle? lerp(
+    PrismTextFieldStyle? a,
+    PrismTextFieldStyle? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismTextFieldStyle(
+      plain: t < 0.5 ? a?.plain : b?.plain,
+      height: prismLerpDouble(a?.height, b?.height, t, min: 34),
+      padding: EdgeInsetsGeometry.lerp(a?.padding, b?.padding, t),
+      textStyle: TextStyle.lerp(a?.textStyle, b?.textStyle, t),
+      placeholderStyle: TextStyle.lerp(
+        a?.placeholderStyle,
+        b?.placeholderStyle,
+        t,
+      ),
+      cursorColor: Color.lerp(a?.cursorColor, b?.cursorColor, t),
+      showClearButton: t < 0.5 ? a?.showClearButton : b?.showClearButton,
+      clearColor: Color.lerp(a?.clearColor, b?.clearColor, t),
+      shape: PrismShape.lerp(a?.shape, b?.shape, t),
+      glass: PrismGlass.lerp(a?.glass, b?.glass, t),
+      optics: PrismOptics.lerp(a?.optics, b?.optics, t),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: 12),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

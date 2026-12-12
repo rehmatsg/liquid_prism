@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
+
 /// Visual overrides for grouped form sections.
 @immutable
 class PrismFormStyle with Diagnosticable {
@@ -126,6 +128,48 @@ class PrismFormStyle with Diagnosticable {
           errorStyle: errorStyle?.merge(other.errorStyle) ?? other.errorStyle,
           sectionSpacing: other.sectionSpacing ?? sectionSpacing,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismFormStyle? lerp(PrismFormStyle? a, PrismFormStyle? b, double t) {
+    if (identical(a, b)) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismFormStyle(
+      backgroundColor: Color.lerp(a?.backgroundColor, b?.backgroundColor, t),
+      margin: EdgeInsetsGeometry.lerp(a?.margin, b?.margin, t),
+      cornerRadius: prismLerpDouble(
+        a?.cornerRadius,
+        b?.cornerRadius,
+        t,
+        min: 0,
+      ),
+      rowMinHeight: prismLerpDouble(
+        a?.rowMinHeight,
+        b?.rowMinHeight,
+        t,
+        min: 0,
+      ),
+      rowPadding: EdgeInsetsGeometry.lerp(a?.rowPadding, b?.rowPadding, t),
+      separatorColor: Color.lerp(a?.separatorColor, b?.separatorColor, t),
+      separatorInset: prismLerpDouble(
+        a?.separatorInset,
+        b?.separatorInset,
+        t,
+        min: 0,
+      ),
+      showSeparators: t < 0.5 ? a?.showSeparators : b?.showSeparators,
+      headerStyle: TextStyle.lerp(a?.headerStyle, b?.headerStyle, t),
+      footerStyle: TextStyle.lerp(a?.footerStyle, b?.footerStyle, t),
+      labelStyle: TextStyle.lerp(a?.labelStyle, b?.labelStyle, t),
+      errorStyle: TextStyle.lerp(a?.errorStyle, b?.errorStyle, t),
+      sectionSpacing: prismLerpDouble(
+        a?.sectionSpacing,
+        b?.sectionSpacing,
+        t,
+        min: 0,
+      ),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

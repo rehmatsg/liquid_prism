@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 
 /// Geometry and glass overrides for `PrismTitle`.
@@ -137,6 +138,41 @@ final class PrismTitleStyle with Diagnosticable {
           minHeight: other.minHeight ?? minHeight,
           glass: other.glass ?? glass,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismTitleStyle? lerp(
+    PrismTitleStyle? a,
+    PrismTitleStyle? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismTitleStyle(
+      avatarSize: prismLerpDouble(a?.avatarSize, b?.avatarSize, t, min: 0),
+      avatarOverlap: prismLerpDouble(
+        a?.avatarOverlap,
+        b?.avatarOverlap,
+        t,
+        min: 0,
+      ),
+      leadingSize: prismLerpDouble(a?.leadingSize, b?.leadingSize, t, min: 0),
+      leadingCornerRadius: prismLerpDouble(
+        a?.leadingCornerRadius,
+        b?.leadingCornerRadius,
+        t,
+        min: 0,
+      ),
+      leadingPadding: EdgeInsetsDirectional.lerp(
+        a?.leadingPadding,
+        b?.leadingPadding,
+        t,
+      ),
+      padding: EdgeInsetsGeometry.lerp(a?.padding, b?.padding, t),
+      minHeight: prismLerpDouble(a?.minHeight, b?.minHeight, t, min: 0),
+      glass: PrismGlass.lerp(a?.glass, b?.glass, t),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

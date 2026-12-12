@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
+
 /// Page background, status bar, and chrome dock overrides for `PrismScaffold`.
 @immutable
 class PrismScaffoldStyle with Diagnosticable {
@@ -91,6 +93,58 @@ class PrismScaffoldStyle with Diagnosticable {
           setsSystemOverlayStyle:
               other.setsSystemOverlayStyle ?? setsSystemOverlayStyle,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismScaffoldStyle? lerp(
+    PrismScaffoldStyle? a,
+    PrismScaffoldStyle? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismScaffoldStyle(
+      tabBarAlignment: AlignmentGeometry.lerp(
+        a?.tabBarAlignment,
+        b?.tabBarAlignment,
+        t,
+      ),
+      tabBarMargin: EdgeInsetsGeometry.lerp(
+        a?.tabBarMargin,
+        b?.tabBarMargin,
+        t,
+      ),
+      tabBarMaxWidth: prismLerpDouble(
+        a?.tabBarMaxWidth,
+        b?.tabBarMaxWidth,
+        t,
+        min: double.minPositive,
+      ),
+      bottomBarAlignment: AlignmentGeometry.lerp(
+        a?.bottomBarAlignment,
+        b?.bottomBarAlignment,
+        t,
+      ),
+      bottomBarMargin: EdgeInsetsGeometry.lerp(
+        a?.bottomBarMargin,
+        b?.bottomBarMargin,
+        t,
+      ),
+      bottomBarMaxWidth: prismLerpDouble(
+        a?.bottomBarMaxWidth,
+        b?.bottomBarMaxWidth,
+        t,
+        min: double.minPositive,
+      ),
+      backgroundColor: Color.lerp(a?.backgroundColor, b?.backgroundColor, t),
+      systemOverlayStyle: t < 0.5
+          ? a?.systemOverlayStyle
+          : b?.systemOverlayStyle,
+      setsSystemOverlayStyle: t < 0.5
+          ? a?.setsSystemOverlayStyle
+          : b?.setsSystemOverlayStyle,
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

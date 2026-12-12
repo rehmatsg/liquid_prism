@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
@@ -237,6 +238,43 @@ class PrismButtonStyle with Diagnosticable {
           tintColor: other.tintColor ?? tintColor,
           loadingIndicator: other.loadingIndicator ?? loadingIndicator,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismButtonStyle? lerp(
+    PrismButtonStyle? a,
+    PrismButtonStyle? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismButtonStyle(
+      variant: t < 0.5 ? a?.variant : b?.variant,
+      size: t < 0.5 ? a?.size : b?.size,
+      sizing: t < 0.5 ? a?.sizing : b?.sizing,
+      labelPlacement: t < 0.5 ? a?.labelPlacement : b?.labelPlacement,
+      spacing: prismLerpDouble(a?.spacing, b?.spacing, t, min: 0),
+      alignment: AlignmentGeometry.lerp(a?.alignment, b?.alignment, t),
+      glass: PrismGlass.lerp(a?.glass, b?.glass, t),
+      optics: PrismOptics.lerp(a?.optics, b?.optics, t),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: 12),
+      motion: PrismMotion.lerp(a?.motion, b?.motion, t),
+      shape: PrismShape.lerp(a?.shape, b?.shape, t),
+      padding: EdgeInsetsGeometry.lerp(a?.padding, b?.padding, t),
+      minimumSize: Size.lerp(a?.minimumSize, b?.minimumSize, t),
+      maximumSize: Size.lerp(a?.maximumSize, b?.maximumSize, t),
+      textStyle: TextStyle.lerp(a?.textStyle, b?.textStyle, t),
+      iconSize: prismLerpDouble(
+        a?.iconSize,
+        b?.iconSize,
+        t,
+        min: double.minPositive,
+      ),
+      foregroundColor: Color.lerp(a?.foregroundColor, b?.foregroundColor, t),
+      tintColor: Color.lerp(a?.tintColor, b?.tintColor, t),
+      loadingIndicator: t < 0.5 ? a?.loadingIndicator : b?.loadingIndicator,
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

@@ -139,7 +139,9 @@ void main() {
       expect(symbols, isNotEmpty, reason: '$path should export symbols');
       for (final symbol in symbols) {
         expect(
-          symbol.startsWith('Prism') || symbol == 'prismMenus',
+          symbol.startsWith('Prism') ||
+              symbol == 'AnimatedPrismTheme' ||
+              symbol == 'prismMenus',
           isTrue,
           reason: '$path exported non-Prism symbol: $symbol',
         );

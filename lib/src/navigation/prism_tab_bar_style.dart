@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
@@ -262,6 +263,83 @@ class PrismTabBarStyle with Diagnosticable {
           contentDepth: other.contentDepth ?? contentDepth,
           rimRefraction: other.rimRefraction ?? rimRefraction,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismTabBarStyle? lerp(
+    PrismTabBarStyle? a,
+    PrismTabBarStyle? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismTabBarStyle(
+      glass: PrismGlass.lerp(a?.glass, b?.glass, t),
+      optics: PrismOptics.lerp(a?.optics, b?.optics, t),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: 12),
+      motion: PrismMotion.lerp(a?.motion, b?.motion, t),
+      labelBehavior: t < 0.5 ? a?.labelBehavior : b?.labelBehavior,
+      height: prismLerpDouble(a?.height, b?.height, t, min: 44),
+      padding: EdgeInsetsGeometry.lerp(a?.padding, b?.padding, t),
+      iconSize: prismLerpDouble(
+        a?.iconSize,
+        b?.iconSize,
+        t,
+        min: double.minPositive,
+      ),
+      badgeColor: Color.lerp(a?.badgeColor, b?.badgeColor, t),
+      badgeTextStyle: TextStyle.lerp(a?.badgeTextStyle, b?.badgeTextStyle, t),
+      labelStyle: TextStyle.lerp(a?.labelStyle, b?.labelStyle, t),
+      selectedColor: Color.lerp(a?.selectedColor, b?.selectedColor, t),
+      unselectedColor: Color.lerp(a?.unselectedColor, b?.unselectedColor, t),
+      selectionColor: Color.lerp(a?.selectionColor, b?.selectionColor, t),
+      selectionBlur: prismLerpDouble(
+        a?.selectionBlur,
+        b?.selectionBlur,
+        t,
+        min: 0,
+        max: 12,
+      ),
+      shape: PrismShape.lerp(a?.shape, b?.shape, t),
+      selectionShape: PrismShape.lerp(a?.selectionShape, b?.selectionShape, t),
+      haptics: t < 0.5 ? a?.haptics : b?.haptics,
+      sizing: t < 0.5 ? a?.sizing : b?.sizing,
+      minimumTabWidth: prismLerpDouble(
+        a?.minimumTabWidth,
+        b?.minimumTabWidth,
+        t,
+        min: double.minPositive,
+      ),
+      labelPadding: prismLerpDouble(
+        a?.labelPadding,
+        b?.labelPadding,
+        t,
+        min: 0,
+      ),
+      lens: PrismLensStyle.lerp(a?.lens, b?.lens, t),
+      refractContent: t < 0.5 ? a?.refractContent : b?.refractContent,
+      contentRefraction: prismLerpDouble(
+        a?.contentRefraction,
+        b?.contentRefraction,
+        t,
+        min: 0,
+        max: 64,
+      ),
+      contentDepth: prismLerpDouble(
+        a?.contentDepth,
+        b?.contentDepth,
+        t,
+        min: double.minPositive,
+      ),
+      rimRefraction: prismLerpDouble(
+        a?.rimRefraction,
+        b?.rimRefraction,
+        t,
+        min: 0,
+        max: 2,
+      ),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

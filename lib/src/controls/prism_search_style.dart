@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/controls/prism_segmented_style.dart';
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
@@ -241,6 +242,82 @@ class PrismSearchStyle with Diagnosticable {
           tokenColor: other.tokenColor ?? tokenColor,
           selectedTokenColor: other.selectedTokenColor ?? selectedTokenColor,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismSearchStyle? lerp(
+    PrismSearchStyle? a,
+    PrismSearchStyle? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismSearchStyle(
+      height: prismLerpDouble(a?.height, b?.height, t, min: 44),
+      restingInset: prismLerpDouble(
+        a?.restingInset,
+        b?.restingInset,
+        t,
+        min: 0,
+      ),
+      showCancelButton: t < 0.5 ? a?.showCancelButton : b?.showCancelButton,
+      cancelVisibility: t < 0.5 ? a?.cancelVisibility : b?.cancelVisibility,
+      showClearButton: t < 0.5 ? a?.showClearButton : b?.showClearButton,
+      textStyle: TextStyle.lerp(a?.textStyle, b?.textStyle, t),
+      placeholderStyle: TextStyle.lerp(
+        a?.placeholderStyle,
+        b?.placeholderStyle,
+        t,
+      ),
+      iconColor: Color.lerp(a?.iconColor, b?.iconColor, t),
+      cursorColor: Color.lerp(a?.cursorColor, b?.cursorColor, t),
+      clearColor: Color.lerp(a?.clearColor, b?.clearColor, t),
+      iconSize: prismLerpDouble(
+        a?.iconSize,
+        b?.iconSize,
+        t,
+        min: double.minPositive,
+      ),
+      padding: EdgeInsetsGeometry.lerp(a?.padding, b?.padding, t),
+      prefixPadding: EdgeInsetsGeometry.lerp(
+        a?.prefixPadding,
+        b?.prefixPadding,
+        t,
+      ),
+      clearWidth: prismLerpDouble(
+        a?.clearWidth,
+        b?.clearWidth,
+        t,
+        min: double.minPositive,
+      ),
+      cancelWidth: prismLerpDouble(a?.cancelWidth, b?.cancelWidth, t, min: 44),
+      cancelSpacing: prismLerpDouble(
+        a?.cancelSpacing,
+        b?.cancelSpacing,
+        t,
+        min: 0,
+      ),
+      shape: PrismShape.lerp(a?.shape, b?.shape, t),
+      glass: PrismGlass.lerp(a?.glass, b?.glass, t),
+      optics: PrismOptics.lerp(a?.optics, b?.optics, t),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: 12),
+      focusSpring: PrismSpring.lerp(a?.focusSpring, b?.focusSpring, t),
+      cancelSpring: PrismSpring.lerp(a?.cancelSpring, b?.cancelSpring, t),
+      scopeSpacing: prismLerpDouble(
+        a?.scopeSpacing,
+        b?.scopeSpacing,
+        t,
+        min: 0,
+      ),
+      scopeStyle: PrismSegmentedStyle.lerp(a?.scopeStyle, b?.scopeStyle, t),
+      tokenColor: Color.lerp(a?.tokenColor, b?.tokenColor, t),
+      selectedTokenColor: Color.lerp(
+        a?.selectedTokenColor,
+        b?.selectedTokenColor,
+        t,
+      ),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

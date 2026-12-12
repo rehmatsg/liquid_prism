@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
@@ -243,6 +244,63 @@ class PrismToolbarStyle with Diagnosticable {
           backIconMirrors: other.backIconMirrors ?? backIconMirrors,
           showsBackHistory: other.showsBackHistory ?? showsBackHistory,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismToolbarStyle? lerp(
+    PrismToolbarStyle? a,
+    PrismToolbarStyle? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismToolbarStyle(
+      size: t < 0.5 ? a?.size : b?.size,
+      height: prismLerpDouble(a?.height, b?.height, t, min: 44),
+      inset: prismLerpDouble(a?.inset, b?.inset, t, min: 0),
+      spacing: prismLerpDouble(a?.spacing, b?.spacing, t, min: 0),
+      iconSize: prismLerpDouble(
+        a?.iconSize,
+        b?.iconSize,
+        t,
+        min: double.minPositive,
+      ),
+      textStyle: TextStyle.lerp(a?.textStyle, b?.textStyle, t),
+      badgeColor: Color.lerp(a?.badgeColor, b?.badgeColor, t),
+      badgeTextStyle: TextStyle.lerp(a?.badgeTextStyle, b?.badgeTextStyle, t),
+      foregroundColor: Color.lerp(a?.foregroundColor, b?.foregroundColor, t),
+      pressedColor: Color.lerp(a?.pressedColor, b?.pressedColor, t),
+      shape: PrismShape.lerp(a?.shape, b?.shape, t),
+      itemShape: PrismShape.lerp(a?.itemShape, b?.itemShape, t),
+      glass: PrismGlass.lerp(a?.glass, b?.glass, t),
+      optics: PrismOptics.lerp(a?.optics, b?.optics, t),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: 12),
+      motion: PrismMotion.lerp(a?.motion, b?.motion, t),
+      itemTransition: t < 0.5 ? a?.itemTransition : b?.itemTransition,
+      itemTransitionStyle: PrismTransitionStyle.lerp(
+        a?.itemTransitionStyle,
+        b?.itemTransitionStyle,
+        t,
+      ),
+      groupSpacing: prismLerpDouble(
+        a?.groupSpacing,
+        b?.groupSpacing,
+        t,
+        min: 0,
+      ),
+      backIcon: t < 0.5 ? a?.backIcon : b?.backIcon,
+      closeIcon: t < 0.5 ? a?.closeIcon : b?.closeIcon,
+      overflowIcon: t < 0.5 ? a?.overflowIcon : b?.overflowIcon,
+      backIconShift: prismLerpDouble(
+        a?.backIconShift,
+        b?.backIconShift,
+        t,
+        min: 0,
+      ),
+      backIconMirrors: t < 0.5 ? a?.backIconMirrors : b?.backIconMirrors,
+      showsBackHistory: t < 0.5 ? a?.showsBackHistory : b?.showsBackHistory,
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

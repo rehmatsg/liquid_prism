@@ -24,8 +24,13 @@ NOT_DIAGNOSTICABLE = {
     'PrismTabReselection': 'a mutable ChangeNotifier',
 }
 
-WIDGET_BASES = {'StatelessWidget', 'StatefulWidget', 'FormField'}
-STATE_BASES = {'State', 'FormFieldState'}
+WIDGET_BASES = {
+    'StatelessWidget',
+    'StatefulWidget',
+    'FormField',
+    'ImplicitlyAnimatedWidget',
+}
+STATE_BASES = {'State', 'FormFieldState', 'AnimatedWidgetBaseState'}
 
 DECLARATION = re.compile(
     r'^(?P<modifiers>(?:(?:abstract|base|final|interface|sealed|mixin)\s+)*)'

@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
+
 /// Geometry overrides for color wells.
 @immutable
 class PrismColorWellStyle with Diagnosticable {
@@ -40,6 +42,22 @@ class PrismColorWellStyle with Diagnosticable {
           ringWidth: other.ringWidth ?? ringWidth,
           ringGap: other.ringGap ?? ringGap,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismColorWellStyle? lerp(
+    PrismColorWellStyle? a,
+    PrismColorWellStyle? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismColorWellStyle(
+      size: prismLerpDouble(a?.size, b?.size, t, min: double.minPositive),
+      ringWidth: prismLerpDouble(a?.ringWidth, b?.ringWidth, t, min: 0),
+      ringGap: prismLerpDouble(a?.ringGap, b?.ringGap, t, min: 0),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

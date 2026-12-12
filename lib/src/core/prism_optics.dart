@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show ColorProperty;
+import 'package:liquid_prism/src/core/lerp.dart';
 
 /// Complete optical parameter packet for custom glass rendering.
 @immutable
@@ -129,6 +130,70 @@ class PrismOptics with Diagnosticable {
     reflectionReach: reflectionReach ?? this.reflectionReach,
     splay: splay ?? this.splay,
   );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismOptics? lerp(PrismOptics? a, PrismOptics? b, double t) {
+    if (identical(a, b)) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    final from = a ?? clear;
+    final to = b ?? clear;
+    return PrismOptics(
+      edgeWidth: prismLerpDouble(
+        from.edgeWidth,
+        to.edgeWidth,
+        t,
+        min: double.minPositive,
+        max: 64,
+      )!,
+      refraction: prismLerpDouble(
+        from.refraction,
+        to.refraction,
+        t,
+        min: 0,
+        max: 64,
+      )!,
+      frost: prismLerpDouble(from.frost, to.frost, t, min: 0, max: 12)!,
+      dispersion: prismLerpDouble(
+        from.dispersion,
+        to.dispersion,
+        t,
+        min: 0,
+        max: 3,
+      )!,
+      brightness: prismLerpDouble(
+        from.brightness,
+        to.brightness,
+        t,
+        min: -0.5,
+        max: 0.5,
+      )!,
+      tint: Color.lerp(from.tint, to.tint, t)!,
+      saturation: prismLerpDouble(
+        from.saturation,
+        to.saturation,
+        t,
+        min: 0,
+        max: 2,
+      )!,
+      light: prismLerpDouble(from.light, to.light, t, min: 0, max: 2)!,
+      reflection: prismLerpDouble(
+        from.reflection,
+        to.reflection,
+        t,
+        min: 0,
+        max: 2,
+      )!,
+      reflectionReach: prismLerpDouble(
+        from.reflectionReach,
+        to.reflectionReach,
+        t,
+        min: 0,
+        max: 80,
+      )!,
+      splay: prismLerpDouble(from.splay, to.splay, t, min: 0, max: 1)!,
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
