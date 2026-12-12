@@ -228,12 +228,17 @@ enum PrismToastClosedReason {
 
 /// A live reference to one visible or queued toast.
 final class PrismToastHandle with Diagnosticable {
-  new _(this._owner, this._toast, this._id);
+  new _(this._owner, this._toast, this._id, {PrismToastHandle? replacing})
+    : _slot = replacing?._slot ?? UniqueKey(),
+      _layout = ValueNotifier(
+        replacing?._layout.value ?? (progress: 0.0, offset: 0.0),
+      );
 
   _ToastLayerState? _owner;
   PrismToast? _toast;
   final Object? _id;
-  final _presence = ValueNotifier<double>(0);
+  final Key _slot;
+  final ValueNotifier<({double progress, double offset})> _layout;
   final _closed = Completer<PrismToastClosedReason>();
   PrismToastClosedReason? _reason;
   int _revision = 0;
@@ -265,9 +270,12 @@ final class PrismToastHandle with Diagnosticable {
     properties
       ..add(DiagnosticsProperty<Object>('id', _id, defaultValue: null))
       ..add(
-        DoubleProperty(
-          'presence',
-          _presence.value,
+        DiagnosticsProperty<Key>('slot', _slot, level: DiagnosticLevel.fine),
+      )
+      ..add(
+        DiagnosticsProperty(
+          'layout',
+          _layout.value,
           level: DiagnosticLevel.fine,
         ),
       )
@@ -284,7 +292,7 @@ final class PrismToastHandle with Diagnosticable {
   void _finish() {
     _owner = null;
     _toast = null;
-    _presence.dispose();
+    _layout.dispose();
     _closed.complete(_reason ?? PrismToastClosedReason.detached);
   }
 }

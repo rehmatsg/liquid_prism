@@ -35,6 +35,7 @@ class _ToastLayerState extends State<ToastLayer> {
   final _queue = <PrismToastHandle>[];
   final _observers = <Object, EdgeInsets>{};
   final _visible = <PrismToastHandle>{};
+  PrismToastHandle? _acting;
   bool _expanded = false;
   Set<PrismToastHandle> _hidden = {};
 
@@ -73,9 +74,38 @@ class _ToastLayerState extends State<ToastLayer> {
   PrismToastHandle _show(PrismToast toast, Object? id) {
     final existing = id == null ? null : _find(id);
     if (existing != null) return existing..update(toast);
+    final acting = _acting;
+    if (acting != null &&
+        acting == _queue.lastOrNull &&
+        acting._toast!.style?.alignment == toast.style?.alignment &&
+        acting._toast!.style?.margin == toast.style?.margin) {
+      final next = PrismToastHandle._(this, toast, id, replacing: acting);
+      setState(() {
+        _queue.last = next;
+        _visible
+          ..remove(acting)
+          ..add(next);
+        acting._finish();
+      });
+      return next;
+    }
     final handle = PrismToastHandle._(this, toast, id);
     setState(() => _queue.add(handle));
     return handle;
+  }
+
+  FutureOr<void> _act(PrismToastHandle handle, int revision) {
+    if (handle._revision != revision) return null;
+    final action = handle._toast?.onAction;
+    if (action == null || !handle._close(PrismToastClosedReason.action)) {
+      return null;
+    }
+    _acting = handle;
+    try {
+      return action();
+    } finally {
+      _acting = null;
+    }
   }
 
   void _changed(PrismToastHandle handle) {
@@ -206,7 +236,7 @@ class _ToastLayerState extends State<ToastLayer> {
     final revision = handle._revision;
     final behind = stack && slot.depth > 0;
     return LayoutId(
-      key: ObjectKey(handle),
+      key: handle._slot,
       id: handle,
       child: TickerMode(
         enabled: !_hidden.contains(handle),
@@ -234,12 +264,14 @@ class _ToastLayerState extends State<ToastLayer> {
                   toast: handle._toast!,
                   style: slot.style,
                   depth: math.min(4, slot.depth) * overlap,
+                  front: slot.depth == 0,
                   direction: slot.alignment.y < 0 ? -1 : 1,
-                  presence: handle._presence,
+                  layout: handle._layout,
                   revision: revision,
                   closing: handle._reason != null,
                   close: (reason) =>
                       revision == handle._revision && handle._close(reason),
+                  onAction: () => _act(handle, revision),
                   onExit: () => _remove(handle),
                 ),
               ),
@@ -263,7 +295,7 @@ class _ToastLayout extends MultiChildLayoutDelegate {
   new(this.slots, this.overlap, this.onFit)
     : super(
         relayout: Listenable.merge([
-          for (final slot in slots) slot.handle._presence,
+          for (final slot in slots) slot.handle._layout,
         ]),
       );
 
@@ -314,11 +346,13 @@ class _ToastLayout extends MultiChildLayoutDelegate {
         slot.handle,
         Offset(
           margin.left + origin.dx,
-          margin.top + y.clamp(0, math.max(0, available.height - child.height)),
+          margin.top +
+              y.clamp(0, math.max(0, available.height - child.height)) +
+              slot.handle._layout.value.offset,
         ),
       );
       final advance = child.height * (1 - overlap) + spacing;
-      offsets[top] = offset + advance * slot.handle._presence.value;
+      offsets[top] = offset + advance * slot.handle._layout.value.progress;
     }
     onFit(hidden);
   }

@@ -5,6 +5,8 @@ places it above the keyboard, bottom bar, tabs and accessories. The message
 stays within the content column beside a rail or sidebar. It leaves the
 body and sliver insets unchanged.
 
+![Glass toasts over a photo in light and dark appearances](../../assets/readme/toasts.jpg)
+
 ```dart
 PrismScaffold(
   body: Builder(
@@ -86,6 +88,11 @@ final reason = await notice.closed;
 ```
 
 The action closes the message and runs once. It can return a future.
+If the newest toast's action immediately shows another message with the
+same placement, its capsule stays in place while the content changes.
+The original handle closes with `PrismToastClosedReason.action` and
+the new message gets its own handle. Pending messages keep their queue order.
+
 Set `style.actionStyle` to a `PrismButtonStyle` to customize its tint,
 typography and fill. Large text or narrow layouts move the action below
 the message. Use `maxLines` to allow a longer message to wrap.
@@ -174,4 +181,6 @@ releases its clearance.
 
 Try **Components → Toasts** in the showcase. Compose a message, show
 three at once, change the layout or switch to Tasks to test a failed sync
-and Retry. The toolbar can show or clear messages while you scroll.
+and Retry. Tap the photo icon to try your settings over a full-screen
+image. Swipe between photos while a message is visible to see the glass
+adapt. The toolbar can show or clear messages while you scroll.

@@ -4,9 +4,11 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
+import 'package:liquid_prism_example/data/wallpapers.dart';
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// Interactive messages, actions, progress and async results.
 class ToastsDemo extends StatefulWidget {
@@ -31,7 +33,9 @@ class _ToastsDemoState extends State<ToastsDemo> {
   PrismToastKind _kind = PrismToastKind.success;
   _Accent _accent = _Accent.auto;
   _Motion _motion = _Motion.standard;
-  var _iconSize = 19.0;
+  var _iconSize = 24.0;
+  final _photos = PageController(initialPage: 2);
+  var _previewing = false;
   var _tab = 0;
   var _tabs = true;
   var _top = false;
@@ -50,6 +54,7 @@ class _ToastsDemoState extends State<ToastsDemo> {
   @override
   void dispose() {
     _message.dispose();
+    _photos.dispose();
     super.dispose();
   }
 
@@ -137,11 +142,9 @@ class _ToastsDemoState extends State<ToastsDemo> {
           duration: _duration,
           style: PrismToastStyle(
             actionStyle: PrismButtonStyle(
-              tintColor: PrismColors.of(context).red,
-              foregroundColor:
-                  PrismTheme.brightnessOf(context) == Brightness.dark
-                  ? const Color(0xffffb5b5)
-                  : const Color(0xffa41121),
+              tintColor: PrismTheme.brightnessOf(context) == Brightness.dark
+                  ? const Color(0xffffc6cb)
+                  : const Color(0xffae1933),
             ),
           ),
         ),
@@ -272,223 +275,308 @@ class _ToastsDemoState extends State<ToastsDemo> {
           haptic: _haptics ? HapticFeedback.lightImpact : null,
         ),
       ),
-      child: DemoPage(
-        id: 'toasts',
-        toastController: _toasts,
-        wallpaper: 2,
-        previewHeight: 260,
-        toolbar: [
-          PrismToolbarItem(
-            label: 'Clear toasts',
-            icon: const Icon(CupertinoIcons.clear_circled),
-            onPressed: _clear,
-          ),
-          PrismToolbarItem(
-            label: 'Show toast',
-            icon: const Icon(CupertinoIcons.plus),
-            onPressed: _show,
-          ),
-        ],
-        tabBar: _tabs
-            ? PrismTabBar(
-                selectedIndex: _tab,
-                onSelected: (tab) => setState(() => _tab = tab),
-                tabs: const [
-                  PrismTab(
-                    label: 'Compose',
-                    icon: Icon(CupertinoIcons.bell),
-                    selectedIcon: Icon(CupertinoIcons.bell_fill),
-                  ),
-                  PrismTab(
-                    label: 'Tasks',
-                    icon: Icon(CupertinoIcons.cloud),
-                    selectedIcon: Icon(CupertinoIcons.cloud_fill),
-                  ),
-                ],
-              )
-            : null,
-        preview: _preview(),
-        sections: [
-          PrismFormSection(
-            header: const Text('Presentation'),
-            children: [
-              ChoiceRow(
-                label: 'Layout',
-                value: _layout,
-                options: const {
-                  PrismToastLayout.list: 'List',
-                  PrismToastLayout.stack: 'Stack',
-                  PrismToastLayout.queue: 'Queue',
-                },
-                onChanged: (value) => setState(() => _layout = value),
+      child: _previewing ? _photoPreview() : _controls(),
+    );
+  }
+
+  void _showControls() => setState(() => _previewing = false);
+
+  Future<void> _nextPhoto() async {
+    final next = ((_photos.page ?? 2).round() + 1) % wallpapers.length;
+    if (next == 0 ||
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.reduceMotionOf(context)) {
+      _photos.jumpToPage(next);
+      return;
+    }
+    await _photos.animateToPage(
+      next,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  Widget _photoPreview() => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _showControls();
+    },
+    child: PrismScaffold(
+      toastController: _toasts,
+      automaticallyImplyLeading: false,
+      toolbar: [
+        PrismToolbarItem(
+          label: 'Close photo preview',
+          role: PrismButtonRole.close,
+          placement: PrismToolbarPlacement.topLeading,
+          onPressed: _showControls,
+        ),
+        PrismToolbarItem(
+          label: 'Next photo',
+          icon: const Icon(CupertinoIcons.photo_on_rectangle),
+          onPressed: _nextPhoto,
+        ),
+        PrismToolbarItem(
+          label: 'Clear toasts',
+          icon: const Icon(CupertinoIcons.clear_circled),
+          onPressed: _clear,
+        ),
+        PrismToolbarItem(
+          label: 'Show toast',
+          icon: const Icon(CupertinoIcons.bell_fill),
+          placement: PrismToolbarPlacement.bottom,
+          onPressed: _show,
+        ),
+        PrismToolbarItem(
+          label: 'Show three',
+          icon: const Icon(CupertinoIcons.square_stack_3d_up),
+          placement: PrismToolbarPlacement.bottom,
+          onPressed: _burst,
+        ),
+        PrismToolbarItem(
+          label: 'Upload photos',
+          icon: const Icon(CupertinoIcons.cloud_upload),
+          placement: PrismToolbarPlacement.bottom,
+          onPressed: _upload,
+        ),
+        PrismToolbarItem(
+          label: 'Fail sync',
+          icon: const Icon(CupertinoIcons.wifi_slash),
+          placement: PrismToolbarPlacement.bottom,
+          onPressed: () => _sync(fail: true),
+        ),
+      ],
+      body: PageView.builder(
+        controller: _photos,
+        itemCount: wallpapers.length,
+        itemBuilder: (_, index) => WallpaperView(wallpaper: wallpapers[index]),
+      ),
+    ),
+  );
+
+  Widget _controls() => DemoPage(
+    id: 'toasts',
+    toastController: _toasts,
+    wallpaper: 2,
+    previewHeight: 260,
+    toolbar: [
+      PrismToolbarItem(
+        label: 'Photo preview',
+        icon: const Icon(CupertinoIcons.photo),
+        onPressed: () {
+          FocusManager.instance.primaryFocus?.unfocus();
+          setState(() => _previewing = true);
+        },
+      ),
+      PrismToolbarItem(
+        label: 'Clear toasts',
+        icon: const Icon(CupertinoIcons.clear_circled),
+        onPressed: _clear,
+      ),
+      PrismToolbarItem(
+        label: 'Show toast',
+        icon: const Icon(CupertinoIcons.plus),
+        onPressed: _show,
+      ),
+    ],
+    tabBar: _tabs
+        ? PrismTabBar(
+            selectedIndex: _tab,
+            onSelected: (tab) => setState(() => _tab = tab),
+            tabs: const [
+              PrismTab(
+                label: 'Compose',
+                icon: Icon(CupertinoIcons.bell),
+                selectedIcon: Icon(CupertinoIcons.bell_fill),
               ),
-              ChoiceRow(
-                label: 'Surface',
-                value: _surface,
-                options: const {
-                  _Surface.glass: 'Glass',
-                  _Surface.solid: 'Solid',
-                  _Surface.tinted: 'Tinted',
-                },
-                onChanged: (value) => setState(() => _surface = value),
-              ),
-              SwitchRow(
-                label: 'Show at top',
-                value: _top,
-                onChanged: (value) => setState(() => _top = value),
-              ),
-              SwitchRow(
-                label: 'Show tab bar',
-                value: _tabs,
-                onChanged: (value) => setState(() {
-                  _tabs = value;
-                  if (!value) _tab = 0;
-                }),
-              ),
-            ],
-          ),
-          PrismFormSection(
-            header: const Text('Message'),
-            footer: const Text(
-              'Use + in the toolbar to try your settings. '
-              'Set the duration to zero to keep a message until dismissed.',
-            ),
-            children: [
-              ChoiceRow(
-                label: 'Icon',
-                value: _kind,
-                options: const {
-                  PrismToastKind.plain: 'None',
-                  PrismToastKind.success: 'Done',
-                  PrismToastKind.info: 'Info',
-                  PrismToastKind.error: 'Error',
-                },
-                onChanged: (value) => setState(() => _kind = value),
-              ),
-              ChoiceRow(
-                label: 'Icon and action color',
-                value: _accent,
-                options: const {
-                  _Accent.auto: 'Auto',
-                  _Accent.blue: 'Blue',
-                  _Accent.mint: 'Mint',
-                },
-                onChanged: (value) => setState(() => _accent = value),
-              ),
-              SliderRow(
-                label: 'Icon size',
-                value: _iconSize,
-                min: 16,
-                max: 30,
-                divisions: 14,
-                format: (v) => '${v.round()} pt',
-                onChanged: (value) => setState(() => _iconSize = value),
-              ),
-              ChoiceRow(
-                label: 'Entrance and return',
-                value: _motion,
-                options: const {
-                  _Motion.standard: 'Default',
-                  _Motion.quick: 'Quick',
-                  _Motion.bouncy: 'Bouncy',
-                },
-                onChanged: (value) => setState(() => _motion = value),
-              ),
-              SwitchRow(
-                label: 'Undo button',
-                value: _action,
-                onChanged: (value) => setState(() => _action = value),
-              ),
-              SwitchRow(
-                label: 'Allow three lines',
-                value: _wrap,
-                onChanged: (value) => setState(() => _wrap = value),
-              ),
-              SwitchRow(
-                label: 'Tap to dismiss',
-                value: _tap,
-                onChanged: (value) => setState(() => _tap = value),
-              ),
-              SwitchRow(
-                label: 'Haptic feedback',
-                value: _haptics,
-                onChanged: (value) => setState(() => _haptics = value),
-              ),
-              SliderRow(
-                label: 'Duration',
-                value: _seconds.toDouble(),
-                max: 10,
-                divisions: 10,
-                format: (v) => v == 0 ? 'Stay' : '${v.round()} s',
-                onChanged: (v) => setState(() => _seconds = v.round()),
+              PrismTab(
+                label: 'Tasks',
+                icon: Icon(CupertinoIcons.cloud),
+                selectedIcon: Icon(CupertinoIcons.cloud_fill),
               ),
             ],
+          )
+        : null,
+    preview: _preview(),
+    sections: [
+      PrismFormSection(
+        header: const Text('Presentation'),
+        children: [
+          ChoiceRow(
+            label: 'Layout',
+            value: _layout,
+            options: const {
+              PrismToastLayout.list: 'List',
+              PrismToastLayout.stack: 'Stack',
+              PrismToastLayout.queue: 'Queue',
+            },
+            onChanged: (value) => setState(() => _layout = value),
           ),
-          PrismFormSection(
-            header: const Text('Position and spacing'),
-            children: [
-              ChoiceRow(
-                label: 'Alignment',
-                value: _anchor,
-                options: const {-1: 'Start', 0: 'Center', 1: 'End'},
-                onChanged: (value) => setState(() => _anchor = value),
-              ),
-              SliderRow(
-                label: 'Visible limit',
-                value: _limit.toDouble(),
-                min: 1,
-                max: 8,
-                divisions: 7,
-                format: (v) => v.round().toString(),
-                onChanged: (v) => setState(() => _limit = v.round()),
-              ),
-              SliderRow(
-                label: 'Gap',
-                value: _gap,
-                min: 4,
-                max: 24,
-                divisions: 10,
-                format: (v) => '${v.round()} pt',
-                onChanged: (v) => setState(() => _gap = v),
-              ),
-            ],
+          ChoiceRow(
+            label: 'Surface',
+            value: _surface,
+            options: const {
+              _Surface.glass: 'Glass',
+              _Surface.solid: 'Solid',
+              _Surface.tinted: 'Tinted',
+            },
+            onChanged: (value) => setState(() => _surface = value),
           ),
-          PrismFormSection(
-            header: const Text('Examples'),
-            children: [
-              PrismFormRow(
-                leading: const Icon(CupertinoIcons.cloud_upload),
-                label: const Text('Upload with progress'),
-                onTap: _upload,
-              ),
-              PrismFormRow(
-                leading: const Icon(CupertinoIcons.arrow_2_circlepath),
-                label: const Text('Sync successfully'),
-                onTap: _sync,
-              ),
-              PrismFormRow(
-                leading: const Icon(CupertinoIcons.wifi_slash),
-                label: const Text('Fail and retry'),
-                onTap: () => unawaited(_sync(fail: true)),
-              ),
-              PrismFormRow(
-                leading: const Icon(CupertinoIcons.exclamationmark_triangle),
-                label: const Text('Warning with title'),
-                onTap: () => _toasts.show(
-                  PrismToast(
-                    'Remove files to continue.',
-                    title: 'Storage almost full',
-                    kind: PrismToastKind.warning,
-                    duration: _duration,
-                    tapToDismiss: _tap,
-                  ),
-                  id: 'storage',
-                ),
-              ),
-            ],
+          SwitchRow(
+            label: 'Show at top',
+            value: _top,
+            onChanged: (value) => setState(() => _top = value),
+          ),
+          SwitchRow(
+            label: 'Show tab bar',
+            value: _tabs,
+            onChanged: (value) => setState(() {
+              _tabs = value;
+              if (!value) _tab = 0;
+            }),
           ),
         ],
       ),
-    );
-  }
+      PrismFormSection(
+        header: const Text('Message'),
+        footer: const Text(
+          'Use + in the toolbar to try your settings. '
+          'Set the duration to zero to keep a message until dismissed.',
+        ),
+        children: [
+          ChoiceRow(
+            label: 'Icon',
+            value: _kind,
+            options: const {
+              PrismToastKind.plain: 'None',
+              PrismToastKind.success: 'Done',
+              PrismToastKind.info: 'Info',
+              PrismToastKind.error: 'Error',
+            },
+            onChanged: (value) => setState(() => _kind = value),
+          ),
+          ChoiceRow(
+            label: 'Icon and action color',
+            value: _accent,
+            options: const {
+              _Accent.auto: 'Auto',
+              _Accent.blue: 'Blue',
+              _Accent.mint: 'Mint',
+            },
+            onChanged: (value) => setState(() => _accent = value),
+          ),
+          SliderRow(
+            label: 'Icon size',
+            value: _iconSize,
+            min: 16,
+            max: 30,
+            divisions: 14,
+            format: (v) => '${v.round()} pt',
+            onChanged: (value) => setState(() => _iconSize = value),
+          ),
+          ChoiceRow(
+            label: 'Entrance and return',
+            value: _motion,
+            options: const {
+              _Motion.standard: 'Default',
+              _Motion.quick: 'Quick',
+              _Motion.bouncy: 'Bouncy',
+            },
+            onChanged: (value) => setState(() => _motion = value),
+          ),
+          SwitchRow(
+            label: 'Undo button',
+            value: _action,
+            onChanged: (value) => setState(() => _action = value),
+          ),
+          SwitchRow(
+            label: 'Allow three lines',
+            value: _wrap,
+            onChanged: (value) => setState(() => _wrap = value),
+          ),
+          SwitchRow(
+            label: 'Tap to dismiss',
+            value: _tap,
+            onChanged: (value) => setState(() => _tap = value),
+          ),
+          SwitchRow(
+            label: 'Haptic feedback',
+            value: _haptics,
+            onChanged: (value) => setState(() => _haptics = value),
+          ),
+          SliderRow(
+            label: 'Duration',
+            value: _seconds.toDouble(),
+            max: 10,
+            divisions: 10,
+            format: (v) => v == 0 ? 'Stay' : '${v.round()} s',
+            onChanged: (v) => setState(() => _seconds = v.round()),
+          ),
+        ],
+      ),
+      PrismFormSection(
+        header: const Text('Position and spacing'),
+        children: [
+          ChoiceRow(
+            label: 'Alignment',
+            value: _anchor,
+            options: const {-1: 'Start', 0: 'Center', 1: 'End'},
+            onChanged: (value) => setState(() => _anchor = value),
+          ),
+          SliderRow(
+            label: 'Visible limit',
+            value: _limit.toDouble(),
+            min: 1,
+            max: 8,
+            divisions: 7,
+            format: (v) => v.round().toString(),
+            onChanged: (v) => setState(() => _limit = v.round()),
+          ),
+          SliderRow(
+            label: 'Gap',
+            value: _gap,
+            min: 4,
+            max: 24,
+            divisions: 10,
+            format: (v) => '${v.round()} pt',
+            onChanged: (v) => setState(() => _gap = v),
+          ),
+        ],
+      ),
+      PrismFormSection(
+        header: const Text('Examples'),
+        children: [
+          PrismFormRow(
+            leading: const Icon(CupertinoIcons.cloud_upload),
+            label: const Text('Upload with progress'),
+            onTap: _upload,
+          ),
+          PrismFormRow(
+            leading: const Icon(CupertinoIcons.arrow_2_circlepath),
+            label: const Text('Sync successfully'),
+            onTap: _sync,
+          ),
+          PrismFormRow(
+            leading: const Icon(CupertinoIcons.wifi_slash),
+            label: const Text('Fail and retry'),
+            onTap: () => unawaited(_sync(fail: true)),
+          ),
+          PrismFormRow(
+            leading: const Icon(CupertinoIcons.exclamationmark_triangle),
+            label: const Text('Warning with title'),
+            onTap: () => _toasts.show(
+              PrismToast(
+                'Remove files to continue.',
+                title: 'Storage almost full',
+                kind: PrismToastKind.warning,
+                duration: _duration,
+                tapToDismiss: _tap,
+              ),
+              id: 'storage',
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
 }

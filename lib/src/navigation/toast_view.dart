@@ -1,29 +1,33 @@
 part of 'prism_toast.dart';
 
-const _enter = PrismSpring(response: Duration(milliseconds: 300), bounce: .16);
-const _exit = PrismSpring(response: Duration(milliseconds: 300), bounce: 0);
+const _enter = PrismSpring(response: Duration(milliseconds: 360), bounce: .22);
+const _exit = PrismSpring(response: Duration(milliseconds: 260), bounce: 0);
 
 class _ToastView extends StatefulWidget {
   const new({
     required this.toast,
     required this.style,
     required this.depth,
+    required this.front,
     required this.direction,
-    required this.presence,
+    required this.layout,
     required this.revision,
     required this.closing,
     required this.close,
+    required this.onAction,
     required this.onExit,
   });
 
   final PrismToast toast;
   final PrismToastStyle style;
   final double depth;
+  final bool front;
   final double direction;
-  final ValueNotifier<double> presence;
+  final ValueNotifier<({double progress, double offset})> layout;
   final int revision;
   final bool closing;
   final bool Function(PrismToastClosedReason) close;
+  final FutureOr<void> Function() onAction;
   final VoidCallback onExit;
 
   @override
@@ -34,7 +38,8 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   late final _presence = RetargetablePrismSpring(vsync: this)
     ..addListener(_notifyLayout)
     ..addStatusListener(_status);
-  late final _drag = RetargetablePrismSpring(vsync: this);
+  late final _drag = RetargetablePrismSpring(vsync: this)
+    ..addListener(_notifyLayout);
   late final _depth = RetargetablePrismSpring(vsync: this)
     ..value = widget.depth;
   Timer? _timer;
@@ -48,9 +53,16 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   PointerDownEvent? _down;
   VelocityTracker? _tracker;
   double _origin = 0;
+  double _dragGain = 1;
+  double _travel = 42;
+  bool _throwing = false;
+  bool _caught = false;
   bool _moved = false;
 
-  void _notifyLayout() => widget.presence.value = _presence.value;
+  void _notifyLayout() => widget.layout.value = (
+    progress: _presence.value,
+    offset: _drag.value + widget.direction * _travel * (1 - _presence.value),
+  );
 
   @override
   void didChangeDependencies() {
@@ -93,8 +105,12 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     }
     if (widget.closing != oldWidget.closing) {
       _animate();
-    } else if (widget.revision != oldWidget.revision) {
-      if (widget.toast.kind != oldWidget.toast.kind) _feedback();
+    } else if (widget.revision != oldWidget.revision ||
+        widget.layout != oldWidget.layout) {
+      if (widget.layout != oldWidget.layout ||
+          widget.toast.kind != oldWidget.toast.kind) {
+        _feedback();
+      }
       if (widget.toast.onAction == null) _focused = false;
       if (_down != null) _endDrag(null);
       _schedule();
@@ -110,6 +126,9 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   void _animate() {
     _timer?.cancel();
     final target = widget.closing ? 0.0 : 1.0;
+    if (widget.closing && _presence.value >= 1) {
+      _travel = _throwing || !widget.front ? 0 : 42;
+    }
     if (_skipAnimation || _presence.value == target) {
       _presence.value = target;
       _settled();
@@ -160,8 +179,11 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
 
   void _startDrag(PointerDownEvent event) {
     if (_down != null || event.buttons != kPrimaryButton) return;
+    _caught = _presence.isAnimating;
+    if (_caught) _presence.stop();
     _drag.stop();
     _origin = _drag.value;
+    _dragGain = 1;
     _moved = false;
     _down = event;
     _tracker = VelocityTracker.withKind(event.kind)
@@ -174,7 +196,10 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     final delta = event.position - _down!.position;
     _moved = _moved || delta.distance > 6;
     final outward = delta.dy * widget.direction > 0 && widget.toast.dismissible;
-    _drag.value = _origin + delta.dy * (outward ? 1 : .5);
+    final travel = delta.dy.abs();
+    final resistance = 1 / (1 + travel / 30);
+    _dragGain = outward ? 1 : resistance * resistance;
+    _drag.value = _origin + delta.dy * (outward ? 1 : resistance);
   }
 
   bool get _tappable =>
@@ -192,31 +217,41 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   void _endDrag(PointerEvent? event) {
     if (event != null && event.pointer != _down?.pointer) return;
     final up = event is PointerUpEvent;
+    if (up) _tracker!.addPosition(event.timeStamp, event.position);
     final velocity = up
-        ? _tracker!.getVelocity().pixelsPerSecond.dy.clamp(-2500.0, 2500.0)
+        ? (_tracker!.getVelocity().pixelsPerSecond.dy * _dragGain).clamp(
+            -2500.0,
+            2500.0,
+          )
         : 0.0;
     _down = null;
     _tracker = null;
     final distance = widget.direction * _drag.value;
     final speed = widget.direction * velocity;
+    final projected = distance + speed * .10;
     if (up &&
         widget.toast.dismissible &&
-        (distance > 24 || (distance > 6 && speed > 450))) {
+        ((distance > 24 && projected > 0) ||
+            (distance > 6 && projected > 48))) {
       if (widget.close(PrismToastClosedReason.dismissed)) {
+        _throwing = true;
         springPrism(
           _drag,
-          _drag.value,
+          _drag.value + widget.direction * 64,
           (widget.style.exitSpring ?? _exit).description,
           velocity: velocity,
+          immediate: _reduceMotion,
         );
+        return;
       }
-      return;
     }
+    if (_caught && !widget.closing) _animate();
+    _caught = false;
     springPrism(
       _drag,
       0,
       (widget.style.enterSpring ?? _enter).description,
-      velocity: velocity * .5,
+      velocity: velocity,
       immediate: _reduceMotion || (_drag.value == 0 && velocity == 0),
     );
     if (up && !_moved && _tappable) _tap();
@@ -257,20 +292,11 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
         toast.leading ??
         switch (toast.kind) {
           PrismToastKind.plain => null,
-          PrismToastKind.success => const Icon(
-            CupertinoIcons.checkmark_circle_fill,
-          ),
-          PrismToastKind.info => const Icon(CupertinoIcons.info_circle),
-          PrismToastKind.warning => const Icon(
-            CupertinoIcons.exclamationmark_triangle_fill,
-          ),
-          PrismToastKind.error => const Icon(
-            CupertinoIcons.exclamationmark_circle_fill,
-          ),
           PrismToastKind.loading =>
             toast.progress == null
                 ? _Ring(color: accent, animate: !_reduceMotion)
                 : null,
+          _ => _StatusSymbol(kind: toast.kind, animate: !_reduceMotion),
         };
     final content = _content(context, style, label, leading, accent);
     final interactive = ExcludeFocus(
@@ -292,27 +318,47 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
               content
             else
               AnimatedSize(
-                duration: const Duration(milliseconds: 300),
+                duration: const Duration(milliseconds: 280),
                 curve: Curves.easeOutCubic,
-                child: content,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  switchInCurve: Curves.easeInOut,
+                  switchOutCurve: Curves.easeInOut,
+                  layoutBuilder: _replacementLayout,
+                  transitionBuilder: _transition,
+                  child: KeyedSubtree(
+                    key: ValueKey((
+                      toast.kind,
+                      toast.progress == null ? toast.message : null,
+                      toast.title,
+                      toast.actionLabel,
+                    )),
+                    child: content,
+                  ),
+                ),
               ),
           ],
         ),
       ),
     );
-    final shape = style.shape ?? PrismShape.capsule;
+    final shape =
+        style.shape ??
+        (toast.title != null ||
+                toast.progress != null ||
+                MediaQuery.textScalerOf(context).scale(16) > 21
+            ? const PrismShape.rect(cornerRadius: 24)
+            : PrismShape.capsule);
     final background = style.backgroundColor;
     final surface = background == null
         ? PrismPresence(
             progress: _presence,
-            materialize: false,
-            contentBlur: 0,
+            contentBlur: 2,
             child: PrismSurface(
               glass:
                   style.glass ??
                   PrismTheme.of(context).glass ??
                   PrismGlass.regular.tint(
-                    dark ? const Color(0x44000000) : const Color(0x2effffff),
+                    dark ? const Color(0x7006070b) : const Color(0x52ffffff),
                   ),
               optics: style.optics,
               blur: style.blur,
@@ -343,13 +389,14 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     return AnimatedBuilder(
       animation: Listenable.merge([_presence, _drag, _depth]),
       builder: (context, child) {
-        final scale = (1 - .045 * _depth.value) * (.5 + _presence.value * .5);
-        return Transform.translate(
-          offset: Offset(
-            0,
-            _drag.value + widget.direction * 96 * (1 - _presence.value),
-          ),
-          child: Transform.scale(scale: scale, child: child),
+        final pull = _reduceMotion
+            ? 0.0
+            : (_drag.value / 72).clamp(-1.0, 1.0).abs();
+        final scale = (1 - .055 * _depth.value) * (.84 + _presence.value * .16);
+        return Transform.scale(
+          scaleX: scale * (1 - .035 * pull),
+          scaleY: scale * (1 + .035 * pull),
+          child: child,
         );
       },
       child: IgnorePointer(
@@ -377,6 +424,123 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     );
   }
 
+  static Widget _transition(Widget child, Animation<double> progress) =>
+      AnimatedBuilder(
+        animation: progress,
+        builder: (context, child) {
+          final direction = progress.status == AnimationStatus.reverse ? -1 : 1;
+          return Transform.translate(
+            offset: Offset(0, direction * 8 * (1 - progress.value)),
+            child: PrismContentPresence(
+              presence: progress.value,
+              blur: 5,
+              child: child!,
+            ),
+          );
+        },
+        child: child,
+      );
+
+  static Widget _replacementLayout(Widget? current, List<Widget> previous) =>
+      Stack(
+        alignment: Alignment.center,
+        children: [
+          for (final child in [...previous, ?current])
+            Align(
+              key: child.key,
+              widthFactor: child == current ? 1 : 0,
+              heightFactor: child == current ? 1 : 0,
+              child: ExcludeSemantics(
+                excluding: child != current,
+                child: ExcludeFocus(
+                  excluding: child != current,
+                  child: IgnorePointer(
+                    ignoring: child != current,
+                    child: child,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+
+  Widget _actionButton(PrismButtonStyle? override, Color label) {
+    final tint = override?.tintColor ?? label;
+    final light = tint.computeLuminance() > .18;
+    final inline = override?.variant == null && override?.glass == null;
+    final filled = inline || override?.variant == PrismButtonVariant.prominent;
+    final foreground = light
+        ? const Color(0xff131317)
+        : const Color(0xffffffff);
+    final style = PrismButtonStyle(
+      variant: inline ? PrismButtonVariant.plain : PrismButtonVariant.regular,
+      sizing: PrismButtonSizing.intrinsic,
+      foregroundColor:
+          override?.textStyle?.color ?? (filled ? foreground : tint),
+      tintColor: tint,
+      minimumSize: const Size(64, 34),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
+      textStyle: const TextStyle(
+        fontSize: 15,
+        height: 1.25,
+        letterSpacing: -.2,
+        fontWeight: FontWeight.w600,
+      ),
+    ).merge(override);
+    return PrismButton(
+      label: widget.toast.actionLabel,
+      style: inline ? style.copyWith(padding: EdgeInsets.zero) : style,
+      onFocusChange: (focused) {
+        _focused = focused;
+        _schedule();
+      },
+      onPressed: widget.onAction,
+      child: inline
+          ? DecoratedBox(
+              decoration: ShapeDecoration(
+                shape: (style.shape ?? PrismShape.capsule).border(
+                  BorderSide.none,
+                ),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color.lerp(
+                      tint,
+                      const Color(0xffffffff).withValues(alpha: tint.a),
+                      light ? .05 : .2,
+                    )!,
+                    Color.lerp(
+                      tint,
+                      const Color(0xff000000).withValues(alpha: tint.a),
+                      light ? .09 : .05,
+                    )!,
+                  ],
+                ),
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minWidth: style.minimumSize!.width,
+                  minHeight: style.minimumSize!.height,
+                ),
+                child: Padding(
+                  padding: style.padding!,
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Text(
+                      widget.toast.actionLabel!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ),
+            )
+          : null,
+    );
+  }
+
   Widget _content(
     BuildContext context,
     PrismToastStyle style,
@@ -390,12 +554,25 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
       TextStyle(
         fontSize: 16,
         height: 1.25,
-        fontWeight: FontWeight.w500,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -.28,
         color: label,
       ),
     );
     final large = MediaQuery.textScalerOf(context).scale(16) > 21;
     final lines = style.maxLines ?? (large || toast.title != null ? 3 : 1);
+    final messageStyle =
+        (toast.title == null
+                ? text
+                : text.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w400,
+                    letterSpacing: -.1,
+                    color: label.withValues(
+                      alpha: MediaQuery.highContrastOf(context) ? 1 : .82,
+                    ),
+                  ))
+            .merge(style.textStyle);
     final copy = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -405,20 +582,18 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
             title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: text
-                .copyWith(fontWeight: FontWeight.w600)
-                .merge(style.titleStyle),
+            style: text.merge(style.titleStyle),
           ),
           const SizedBox(height: 2),
         ],
         if (toast.richMessage case final rich?)
-          DefaultTextStyle(style: text.merge(style.textStyle), child: rich)
+          DefaultTextStyle(style: messageStyle, child: rich)
         else
           Text(
             toast.message,
             maxLines: lines,
             overflow: TextOverflow.ellipsis,
-            style: text.merge(style.textStyle),
+            style: messageStyle,
           ),
         if (toast.progress case final progress?) ...[
           const SizedBox(height: 7),
@@ -432,50 +607,21 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
         ],
       ],
     );
-    final action = toast.onAction;
-    final button = action == null
+    final button = toast.onAction == null
         ? null
-        : PrismButton(
-            label: toast.actionLabel,
-            style: PrismButtonStyle(
-              variant: PrismButtonVariant.bordered,
-              sizing: PrismButtonSizing.intrinsic,
-              foregroundColor:
-                  style.actionStyle?.textStyle?.color ??
-                  style.actionStyle?.tintColor ??
-                  label,
-              tintColor:
-                  style.actionStyle?.foregroundColor ??
-                  style.actionStyle?.textStyle?.color ??
-                  label,
-              minimumSize: const Size(64, 28),
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              textStyle: const TextStyle(
-                fontSize: 16,
-                height: 1.25,
-                fontWeight: FontWeight.w500,
-              ),
-            ).merge(style.actionStyle),
-            onFocusChange: (focused) {
-              _focused = focused;
-              _schedule();
-            },
-            onPressed: () {
-              if (widget.close(PrismToastClosedReason.action)) return action();
-            },
-          );
+        : _actionButton(style.actionStyle, label);
     return Padding(
       padding:
           style.padding ??
           EdgeInsetsDirectional.fromSTEB(
-            leading == null ? 24 : 15,
+            leading == null || style.iconSize == 0 ? 22 : 12,
             2,
-            button == null ? 24 : 10,
+            button == null ? 22 : 7,
             2,
           ),
       child: LayoutBuilder(
         builder: (context, bounds) {
-          final iconSize = style.iconSize ?? 19;
+          final iconSize = style.iconSize ?? 24;
           final vertical =
               (large || bounds.maxWidth < 156) && bounds.maxHeight >= 100;
           final body = Row(
@@ -489,7 +635,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
                     child: leading,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
               ],
               Flexible(child: copy),
             ],
@@ -511,29 +657,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
                 primary: false,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: _reduceMotion
-                      ? body
-                      : AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 180),
-                          switchInCurve: const Interval(
-                            .25,
-                            1,
-                            curve: Curves.easeOut,
-                          ),
-                          switchOutCurve: const Interval(
-                            .25,
-                            1,
-                            curve: Curves.easeIn,
-                          ),
-                          child: KeyedSubtree(
-                            key: ValueKey((
-                              toast.kind,
-                              toast.message,
-                              toast.title,
-                            )),
-                            child: body,
-                          ),
-                        ),
+                  child: body,
                 ),
               ),
             ),
@@ -553,7 +677,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Flexible(child: message),
-                    SizedBox(width: math.min(10, bounds.maxWidth * .1)),
+                    SizedBox(width: math.min(14, bounds.maxWidth * .1)),
                     ConstrainedBox(
                       constraints: BoxConstraints(
                         maxWidth: bounds.maxWidth * .5,
@@ -573,6 +697,85 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
           );
         },
       ),
+    );
+  }
+}
+
+class _StatusSymbol extends StatelessWidget {
+  const new({required this.kind, required this.animate});
+
+  final PrismToastKind kind;
+  final bool animate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = IconTheme.of(context);
+    final icon = switch (kind) {
+      PrismToastKind.success => CupertinoIcons.checkmark_circle_fill,
+      PrismToastKind.info => CupertinoIcons.info_circle_fill,
+      PrismToastKind.error => CupertinoIcons.exclamationmark_circle_fill,
+      PrismToastKind.warning => CupertinoIcons.exclamationmark_triangle_fill,
+      _ => throw StateError('No status symbol for $kind'),
+    };
+    final size = theme.size!;
+    final color = theme.color!;
+    final circular = kind != PrismToastKind.warning && color.a == 1;
+    final symbol = SizedBox.square(
+      dimension: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (circular)
+            FractionallySizedBox(
+              widthFactor: .68,
+              heightFactor: .68,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: color.computeLuminance() > .65
+                      ? const Color(0xff121214)
+                      : const Color(0xffffffff),
+                  boxShadow: [
+                    BoxShadow(
+                      color: color.withValues(alpha: color.a * .32),
+                      blurRadius: size * .36,
+                      offset: Offset(0, size * .08),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          Icon(icon),
+          if (circular)
+            const FractionallySizedBox(
+              widthFactor: .87,
+              heightFactor: .87,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0x38ffffff),
+                      Color(0x00ffffff),
+                      Color(0x12000000),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (!animate) return symbol;
+    return TweenAnimationBuilder(
+      tween: Tween<double>(begin: .64, end: 1),
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutBack,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+      child: symbol,
     );
   }
 }

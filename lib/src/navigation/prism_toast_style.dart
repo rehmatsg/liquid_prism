@@ -78,7 +78,7 @@ class PrismToastStyle with Diagnosticable {
   /// Minimum capsule height, 48 by default.
   final double? minHeight;
 
-  /// Default leading icon extent, 19 by default.
+  /// Default leading icon extent, 24 by default.
   final double? iconSize;
 
   /// Maximum message lines before truncation, one at standard text sizes.

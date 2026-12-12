@@ -20,6 +20,27 @@ Future<void> _open(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('photo preview keeps the same live toast across backdrops', (
+    tester,
+  ) async {
+    await _open(tester);
+    await tester.tap(find.byIcon(CupertinoIcons.photo));
+    await tester.pumpAndSettle();
+    expect(find.byType(PageView), findsOneWidget);
+    await tester.tap(find.byIcon(CupertinoIcons.bell_fill));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsOneWidget);
+    await tester.drag(find.byType(PageView), const Offset(-320, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Restored to Library'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Show three'), findsOneWidget);
+    expect(find.text('Restored to Library'), findsOneWidget);
+  });
+
   testWidgets('custom text, Undo, and three independent messages', (
     tester,
   ) async {

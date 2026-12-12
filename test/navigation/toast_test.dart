@@ -194,6 +194,64 @@ void main() {
     },
   );
 
+  testWidgets('an action hands its capsule to an immediate follow-up', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    final controller = _toasts(tester);
+    late PrismToastHandle restored;
+    final archived = controller.show(
+      PrismToast(
+        'Archived',
+        actionLabel: 'Undo',
+        onAction: () => restored = controller.show(_persistent),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final glass = tester.element(_glass('Archived'));
+    final center = tester.getCenter(_glass('Archived'));
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    expect(await archived.closed, PrismToastClosedReason.action);
+    expect(controller.activeCount, 1);
+    expect(tester.element(_glass('Saved')), same(glass));
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(tester.getCenter(_glass('Saved')), center);
+    expect(find.semantics.byLabel('Undo').evaluate(), isEmpty);
+    expect(find.semantics.byLabel('Saved').evaluate(), hasLength(1));
+    await tester.pumpAndSettle();
+    restored.dismiss();
+    await tester.pumpAndSettle();
+    expect(await restored.closed, PrismToastClosedReason.removed);
+  });
+
+  testWidgets('a follow-up waits its turn behind queued messages', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(style: const PrismToastStyle(layout: PrismToastLayout.queue)),
+    );
+    final controller = _toasts(tester);
+    controller.show(
+      PrismToast(
+        'Archived',
+        actionLabel: 'Undo',
+        onAction: () => controller.show(_persistent),
+      ),
+    );
+    final earlier = controller.show(
+      const PrismToast('Earlier', duration: null),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Earlier'), findsOneWidget);
+    expect(find.text('Saved'), findsNothing);
+    earlier.dismiss();
+    await tester.pumpAndSettle();
+    expect(find.text('Saved'), findsOneWidget);
+  });
+
   testWidgets('clearing and detaching resolve every queued handle once', (
     tester,
   ) async {
@@ -670,6 +728,26 @@ void main() {
     },
   );
 
+  testWidgets('an entering toast can be caught and released without jumping', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    _toasts(tester).show(_persistent);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 70));
+    final glass = _glass('Saved');
+    final start = tester.getCenter(glass);
+    final finger = await tester.startGesture(start);
+    await tester.pump(const Duration(milliseconds: 180));
+    expect(tester.getCenter(glass), start);
+    await finger.moveBy(const Offset(0, -240));
+    await tester.pump();
+    expect(tester.getCenter(glass).dy, greaterThan(start.dy - 30));
+    await finger.cancel();
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(glass).dy, lessThan(start.dy));
+  });
+
   testWidgets('tap, cancellation and action target are independent', (
     tester,
   ) async {
@@ -832,6 +910,25 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
     expect(controller.activeIds, ['second']);
+  });
+
+  testWidgets('reversing an outward drag before release keeps the toast', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    _toasts(tester).show(_persistent);
+    await tester.pumpAndSettle();
+    final start = tester.getCenter(_glass('Saved'));
+    final finger = await tester.startGesture(start);
+    for (final (index, distance) in [60, 54, 46, 38, 30].indexed) {
+      await finger.moveTo(
+        start.translate(0, distance.toDouble()),
+        timeStamp: Duration(milliseconds: 200 + index * 10),
+      );
+    }
+    await finger.up(timeStamp: const Duration(milliseconds: 241));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(_glass('Saved')), start);
   });
 
   testWidgets(
