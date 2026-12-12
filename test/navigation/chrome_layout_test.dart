@@ -9,7 +9,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/src/navigation/prism_sidebar.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
-    show SystemChromeListener;
+    show MethodChannelSystemChrome, SystemChromeListener;
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
@@ -758,11 +758,11 @@ void main() {
     }) async {
       final messenger = tester.binding.defaultBinaryMessenger
         ..setMockMethodCallHandler(
-          const MethodChannel('liquid_prism/menus'),
+          MethodChannelSystemChrome.methodChannel,
           (call) async => 'iOS 27.1',
         )
         ..setMockStreamHandler(
-          SystemChromeListener.channel,
+          MethodChannelSystemChrome.eventChannel,
           MockStreamHandler.inline(
             onListen: (_, sink) {
               captureEvents?.call(sink.success);
@@ -772,10 +772,12 @@ void main() {
         );
       addTearDown(() {
         unawaited(SystemChromeListener.instance.reset());
-        messenger.setMockMethodCallHandler(
-          const MethodChannel('liquid_prism/menus'),
-          null,
-        );
+        messenger
+          ..setMockMethodCallHandler(
+            MethodChannelSystemChrome.methodChannel,
+            null,
+          )
+          ..setMockStreamHandler(MethodChannelSystemChrome.eventChannel, null);
       });
       unawaited(SystemChromeListener.instance.reset());
     }

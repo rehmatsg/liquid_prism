@@ -2,11 +2,38 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+
+@internal
+abstract class PrismDisplayPlatform extends PlatformInterface {
+  new() : super(token: _token);
+
+  static final Object _token = Object();
+
+  static PrismDisplayPlatform _instance = MethodChannelPrismDisplay();
+
+  static PrismDisplayPlatform get instance => _instance;
+
+  static set instance(PrismDisplayPlatform instance) {
+    PlatformInterface.verifyToken(instance, _token);
+    _instance = instance;
+  }
+
+  Stream<Object?> headroomEvents({required bool enabled});
+}
+
+@internal
+class MethodChannelPrismDisplay extends PrismDisplayPlatform {
+  static const EventChannel eventChannel = EventChannel('liquid_prism/display');
+
+  @override
+  Stream<Object?> headroomEvents({required bool enabled}) =>
+      eventChannel.receiveBroadcastStream({'enabled': enabled});
+}
 
 @internal
 abstract final class PrismDisplay {
   static final ValueNotifier<double> headroom = ValueNotifier<double>(1);
-  static const EventChannel _channel = EventChannel('liquid_prism/display');
   static StreamSubscription<Object?>? _subscription;
   static bool? _enabled;
   static bool? _listening;
@@ -28,8 +55,8 @@ abstract final class PrismDisplay {
     await old?.cancel();
     headroom.value = 1;
     _listening = requested;
-    _subscription = _channel
-        .receiveBroadcastStream({'enabled': requested})
+    _subscription = PrismDisplayPlatform.instance
+        .headroomEvents(enabled: requested)
         .listen(
           (value) {
             if (_enabled != requested) return;
