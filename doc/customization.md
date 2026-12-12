@@ -153,13 +153,15 @@ it last painted with until it repaints.
 
 ## Defaults and precedence
 
-`PrismThemeData` accepts `brightness`, `glass`, `tint`, `foregroundColor`,
-`optics`, `blur`, `refraction`, `glassTint`, `reduceTransparency`,
-`renderMode`, `shape`,
-`motion`, and component
-styles: `button`, `switchStyle`,
-`slider`, `segmentedControl`, `tabBar`, `toolbar`, `search`, shared `lens` and
-`controlMotion`.
+`PrismThemeData` accepts shared defaults (`brightness`, `materialBrightness`,
+`tint`, `foregroundColor`, `textStyle`, `glass`, `optics`, `blur`,
+`refraction`, `glassTint`, `reduceTransparency`, `renderMode`, `shadow`,
+`shape`, `motion` and `haptics`) and component styles (`button`,
+`switchStyle`, `slider`, `segmentedControl`, `tabBar`, `toolbar`, `search`,
+`textField`, `form`, `tooltip`, `colorWell`, `navigationBar`, `scaffold`,
+`scrollEdge`, `transition`, the shared `lens` and `controlMotion`). The
+[component guide](components.md#appearance-at-three-levels) maps each
+component style to its class and the widgets it styles.
 
 1. Local `style` fields merge over the component theme; omitted fields inherit.
 2. Nested themes merge non-null fields, including nested styles and lenses.
@@ -186,9 +188,11 @@ Explicit false and zero count as overrides. For example, local
 and `PrismSearchStyle(restingInset: 0)` beats an inherited inset.
 
 For optics, an explicit widget `blur` wins, then its explicit `optics.frost`,
-then inherited blur and optical defaults. Shape precedence is explicit `shape`,
-explicit `optics.cornerRadius`, inherited `shape`, inherited optical corner radius,
-then capsule. Zero blur and `PrismGlass.identity` are explicit choices.
+then inherited blur and optical defaults. `PrismShape` owns the contour. Shape
+precedence is explicit `shape`, a 32-point rounded rectangle when the widget
+has explicit `optics`, inherited `shape`, the same rounded rectangle when the
+theme has `optics`, then capsule. Zero blur and `PrismGlass.identity` are
+explicit choices.
 
 Let child icons and text inherit the ambient style for consistent semantic colors.
 
@@ -216,19 +220,12 @@ PrismSlider(
 `level` and `changeLevel` above belong to your app. Wrap controls in
 `PrismTheme(data: appDefaults, child: ...)` to apply shared defaults.
 The [style reference](style_reference.md) lists every field with its default.
-Use [the runnable example](../example/lib/api_main.dart) for complete state/layout.
+Use [the runnable example](../example/lib/main.dart) for complete state/layout.
 
-| Component | Local configuration | Theme field |
-| --- | --- | --- |
-| Button | `style: PrismButtonStyle(...)` | `button` |
-| Switch | `style: PrismSwitchStyle(...)` | `switchStyle` |
-| Slider | `style: PrismSliderStyle(...)` | `slider` |
-| Segmented control | `style: PrismSegmentedStyle(...)` | `segmentedControl` |
-| Tab bar | `style: PrismTabBarStyle(...)` | `tabBar` |
-| Toolbar | `style: PrismToolbarStyle(...)` | `toolbar` |
-| Search | `style: PrismSearchStyle(...)` | `search` |
-| All lifted lenses | component style's `lens` | `lens` |
-| Small-control motion | component style's `motion: PrismControlMotion(...)` | `controlMotion` |
+Every component style pairs a theme field with a local override; the
+[component guide's table](components.md#appearance-at-three-levels) lists all
+of them, from `button` (`PrismButtonStyle`) to `scrollEdge`
+(`PrismScrollEdgeStyle`) and `transition` (`PrismTransitionStyle`).
 
 Search typography belongs in `PrismSearchStyle.textStyle`. Style objects configure geometry, colors, contours,
 material and optics. Geometry is in logical pixels; `scale` multiplies the
@@ -356,19 +353,19 @@ and whole groups arrive and leave; `groupSpacing` is the gap between a
 
 ```dart
 const motion = PrismMotion(
-  response: Duration(milliseconds: 400),
-  bounce: 0.15,
-  pressResponse: Duration(milliseconds: 290),
-  pressBounce: 0.35,
-  releaseResponse: Duration(milliseconds: 390),
-  releaseBounce: 0.48,
-  pressScale: 1.1126,
-  dragProjection: 0.12,
+  travel: PrismSpring(response: Duration(milliseconds: 450)),
+  press: PrismSpring(response: Duration(milliseconds: 300), bounce: 0.35),
+  release: PrismSpring(response: Duration(milliseconds: 400), bounce: 0.48),
+  pressScale: 1.08,
+  dragProjection: 0.1,
 );
 ```
 
 Set `PrismMotion` in button, toolbar and tab-bar styles, or the theme's `motion`.
-It controls button press/release and tab travel. Small-control styles instead accept
+It controls button press/release and tab travel. Every field is optional: a
+null field inherits from the component theme, then the theme's `motion`, then
+the native motion, and fields merge individually, so a local
+`PrismMotion(dragProjection: 0)` keeps an inherited `pressScale`. Small-control styles instead accept
 `PrismControlMotion` so travel, tracking, lift, release, flex and minimum lift
 can be overridden independently. See [motion and lenses](motion_and_lenses.md)
 for the scope of each field and physical spring support.
@@ -389,7 +386,7 @@ darker resting calibration the committed tab uses at rest; in dark it keeps the
 lighter resting calibration (native measured 48, 192, 248). It is also
 magnified 1.16× about each item, native's held selected item source transform;
 both follow the lift. See
-[native tab bar spec](../research/specs/native_tab_bar_spec.md) for exact extracted values,
+[native tab bar spec](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_tab_bar_spec.md) for exact extracted values,
 fixture geometry, optical passes and remaining differences.
 
 The housing lens captures the backdrop and bar before the foreground is painted.
@@ -433,8 +430,7 @@ PrismSurface(
 Use `PrismButtonStyle.optics` and `PrismTabBarStyle.optics` for controls,
 or `PrismThemeData.optics` for shared defaults.
 `PrismOptics` also exposes brightness, face tint, saturation, light,
-reflection reach, splay, and corner radius, with `copyWith` and clear/frosted/smoked
-presets. Constructor assertions document the accepted ranges. Explicit optical
+reflection reach and splay, with `copyWith` and clear/frosted/smoked presets. Constructor assertions document the accepted ranges. Explicit optical
 settings replace the default material recipe.
 
 `PrismSelection` provides just the selected fill/blur treatment for custom
@@ -484,7 +480,7 @@ in the same order; explicit width/trackHeight/thumbHeight override fitting.
 `resizeToAvoidBottomInset` is a scaffold input, default true, consuming only the
 body's bottom viewInset when keyboard height is folded into padding.
 
-[Feature evidence and contracts](../research/specs/package_features_spec.md) lists the measured
+[Feature evidence and contracts](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/package_features_spec.md) lists the measured
 values and what remains fitted.
 
 ## Composition and placement
@@ -496,10 +492,14 @@ native size preset, and `PrismButtonSizing.fill` fills a bounded width.
 `alignment`, `minimumSize` and `maximumSize` control the content and visual bounds.
 The input area remains at least 44 points when its parent allows it. The button
 borrows `focusNode` and accepts `autofocus`, `onFocusChange` and `mouseCursor`.
+`PrismSwitch`, `PrismSlider`, `PrismSegmentedControl`, `PrismColorWell`, a
+tappable `PrismTitle` and a `PrismMenuRegion` with a `child` take the same four.
+A segmented control is one focus stop whose arrow keys move the selection. A
+control keeps the cursor of the region behind it unless given `mouseCursor`.
 
 Set scaffold `toolbar` to a list of typed `PrismToolbarContent`: actions, groups, custom
 widgets and spacers. Placement belongs to the content; native menu actions keep
 their iOS bridge. Navigation and scaffold styles control title alignment, row
 geometry, dock alignment, margins and maximum widths. See the
-[1.0 migration guide](migration-1.0.md) and run `example/lib/api_main.dart`
+[1.0 migration guide](migration-1.0.md) and run `example/lib/main.dart`
 for an interactive example.

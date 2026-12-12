@@ -3,27 +3,34 @@ import UIKit
 /// Turns `MenuSpec` trees into `UIMenu`/`UIAction` hierarchies.
 @MainActor
 public enum MenuBuilder {
-
   /// Builds the menu tree, calling `onAction` on every tap, including repeated taps.
   public static func menu(
     from spec: MenuSpec,
+    onAction: @escaping @MainActor (String) -> Void
+  ) -> UIMenu {
+    menu(from: spec, inline: false, onAction: onAction)
+  }
+
+  private static func menu(
+    from spec: MenuSpec,
+    inline: Bool,
     onAction: @escaping @MainActor (String) -> Void
   ) -> UIMenu {
     let menu = UIMenu(
       title: spec.title,
       image: spec.image?.resolved,
       identifier: spec.identifier.map { UIMenu.Identifier(rawValue: $0) },
-      options: spec.options.uiKit,
+      options: inline ? spec.options.uiKit.union(.displayInline) : spec.options.uiKit,
       children: elements(from: spec.children, onAction: onAction)
     )
     if #available(iOS 16.0, *) {
-      menu.subtitle = spec.subtitle
+      if !inline { menu.subtitle = spec.subtitle }
       menu.preferredElementSize = spec.preferredElementSize.uiKit
     }
     return menu
   }
 
-  static func elements(
+  private static func elements(
     from children: [MenuElement],
     onAction: @escaping @MainActor (String) -> Void
   ) -> [UIMenuElement] {
@@ -39,12 +46,12 @@ public enum MenuBuilder {
       case .action(let action):
         run.append(self.action(action, onAction: onAction))
       case .submenu(let spec):
-        run.append(submenu(spec, onAction: onAction))
+        run.append(menu(from: spec, onAction: onAction))
       case .deferred(let deferred):
         run.append(self.deferred(deferred, onAction: onAction))
       case .section(let spec):
         flushRun()
-        out.append(section(spec, onAction: onAction))
+        out.append(menu(from: spec, inline: true, onAction: onAction))
       case .divider:
         flushRun()
       }
@@ -53,7 +60,7 @@ public enum MenuBuilder {
     return out
   }
 
-  static func action(
+  private static func action(
     _ spec: MenuAction,
     onAction: @escaping @MainActor (String) -> Void
   ) -> UIAction {
@@ -78,31 +85,7 @@ public enum MenuBuilder {
     return action
   }
 
-  static func submenu(
-    _ spec: MenuSpec,
-    onAction: @escaping @MainActor (String) -> Void
-  ) -> UIMenu {
-    menu(from: spec, onAction: onAction)
-  }
-
-  static func section(
-    _ spec: MenuSpec,
-    onAction: @escaping @MainActor (String) -> Void
-  ) -> UIMenu {
-    let menu = UIMenu(
-      title: spec.title,
-      image: spec.image?.resolved,
-      identifier: spec.identifier.map { UIMenu.Identifier(rawValue: $0) },
-      options: spec.options.uiKit.union(.displayInline),
-      children: elements(from: spec.children, onAction: onAction)
-    )
-    if #available(iOS 16.0, *) {
-      menu.preferredElementSize = spec.preferredElementSize.uiKit
-    }
-    return menu
-  }
-
-  static func deferred(
+  private static func deferred(
     _ spec: MenuDeferred,
     onAction: @escaping @MainActor (String) -> Void
   ) -> UIMenuElement {
@@ -119,7 +102,6 @@ public enum MenuBuilder {
     return element
   }
 }
-
 
 extension MenuOptions {
   var uiKit: UIMenu.Options {

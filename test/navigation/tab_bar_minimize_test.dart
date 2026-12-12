@@ -6,38 +6,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
-import 'package:liquid_prism/src/rendering/recipe.dart';
-import 'package:liquid_prism/src/rendering/surface.dart';
 
-final _iOS = TargetPlatformVariant.only(TargetPlatform.iOS);
-const _labels = ['Home', 'Library', 'Browse', 'Settings'];
-const _minimizedKey = ValueKey<String>('tab-minimized');
-const _prominentKey = ValueKey<String>('tab-prominent');
-const _searchKey = ValueKey<String>('tab-search');
-
-PrismTab _tab(String label, {PrismTabRole? role}) => PrismTab(
-  label: label,
-  icon: SizedBox(key: ValueKey('icon-$label'), width: 25, height: 25),
-  selectedIcon: SizedBox(
-    key: ValueKey('selected-$label'),
-    width: 25,
-    height: 25,
-  ),
-  role: role,
-);
-
-List<PrismTab> _tabs({bool prominent = false, bool search = false}) => [
-  for (final label in _labels) _tab(label),
-  if (search) _tab('Search', role: PrismTabRole.search),
-  if (prominent) _tab('Add', role: PrismTabRole.prominent),
-];
-
-Finder _housing() => find.byWidgetPredicate(
-  (w) =>
-      w is RawPrismSurface &&
-      w.role == PrismRole.tabBar &&
-      w.shape != PrismShape.circle,
-);
+import '../support/navigation.dart';
+import '../support/view.dart';
 
 Rect _rect(WidgetTester tester, Key key) => tester.getRect(find.byKey(key));
 
@@ -116,34 +87,6 @@ Future<void> _minimize(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-List<String> _traversal(WidgetTester tester) {
-  final labels = <String>[];
-  void visit(SemanticsNode node) {
-    if (node.label.isNotEmpty) labels.add(node.label);
-    node
-        .debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder)
-        .forEach(visit);
-  }
-
-  visit(
-    tester
-        .renderObject(find.byType(PrismTabBar))
-        .owner!
-        .semanticsOwner!
-        .rootSemanticsNode!,
-  );
-  return labels;
-}
-
-void _window(WidgetTester tester, Size size, FakeViewPadding padding) {
-  tester.view
-    ..devicePixelRatio = 1
-    ..physicalSize = size
-    ..padding = padding
-    ..viewPadding = padding;
-  addTearDown(tester.view.reset);
-}
-
 Widget _scaffold({
   required ScrollController scroll,
   PrismTabBarMinimizeBehavior behavior =
@@ -155,7 +98,7 @@ Widget _scaffold({
     scrollController: scroll,
     tabBarMinimizeBehavior: behavior,
     tabBar: PrismTabBar(
-      tabs: tabs ?? _tabs(prominent: true),
+      tabs: tabs ?? sizedTabs(selectedIcons: true, prominent: true),
       selectedIndex: 0,
       onSelected: onSelected ?? (_) {},
     ),
@@ -163,7 +106,7 @@ Widget _scaffold({
   ),
 );
 
-bool _isMinimized() => find.byKey(_minimizedKey).evaluate().isNotEmpty;
+bool _isMinimized() => find.byKey(minimizedTabKey).evaluate().isNotEmpty;
 
 bool _requested(WidgetTester tester) => tester
     .element(find.byType(PrismTabBar))
@@ -201,7 +144,7 @@ void main() {
             await tester.pumpWidget(
               _host(
                 _Bar(
-                  tabs: _tabs(prominent: prominent),
+                  tabs: sizedTabs(selectedIcons: true, prominent: prominent),
                   style: PrismTabBarStyle(sizing: sizing),
                 ),
               ),
@@ -211,19 +154,22 @@ void main() {
             expect(_group(tester), group, reason: 'layout size is unchanged');
             expect(group.height, 62);
             expect(
-              _rect(tester, _minimizedKey),
+              _rect(tester, minimizedTabKey),
               Rect.fromLTWH(group.left + 7, group.top + 7, 48, 48),
             );
-            expect(tester.getRect(_housing()), _rect(tester, _minimizedKey));
+            expect(
+              tester.getRect(tabBarHousing()),
+              _rect(tester, minimizedTabKey),
+            );
             if (prominent) {
               expect(
-                _rect(tester, _prominentKey),
+                _rect(tester, prominentTabKey),
                 Rect.fromLTWH(group.right - 55, group.top + 7, 48, 48),
               );
             } else {
-              expect(find.byKey(_prominentKey), findsNothing);
+              expect(find.byKey(prominentTabKey), findsNothing);
             }
-            for (final label in _labels.skip(1)) {
+            for (final label in tabLabels.skip(1)) {
               expect(find.text(label), findsNothing);
               expect(find.bySemanticsLabel(label), findsNothing);
             }
@@ -235,16 +181,19 @@ void main() {
 
     testWidgets('RTL mirrors both circles', (tester) async {
       await tester.pumpWidget(
-        _host(_Bar(tabs: _tabs(prominent: true)), direction: TextDirection.rtl),
+        _host(
+          _Bar(tabs: sizedTabs(selectedIcons: true, prominent: true)),
+          direction: TextDirection.rtl,
+        ),
       );
       final group = _group(tester);
       await _minimize(tester);
       expect(
-        _rect(tester, _minimizedKey),
+        _rect(tester, minimizedTabKey),
         Rect.fromLTWH(group.right - 55, group.top + 7, 48, 48),
       );
       expect(
-        _rect(tester, _prominentKey),
+        _rect(tester, prominentTabKey),
         Rect.fromLTWH(group.left + 7, group.top + 7, 48, 48),
       );
     });
@@ -252,13 +201,15 @@ void main() {
     testWidgets('a search tab leaves the housing for the trailing circle', (
       tester,
     ) async {
-      await tester.pumpWidget(_host(_Bar(tabs: _tabs(search: true))));
+      await tester.pumpWidget(
+        _host(_Bar(tabs: sizedTabs(selectedIcons: true, search: true))),
+      );
       final group = _group(tester);
       expect(find.text('Search'), findsOneWidget);
-      expect(find.byKey(_searchKey), findsNothing);
+      expect(find.byKey(searchTabKey), findsNothing);
       await _minimize(tester);
       expect(
-        _rect(tester, _searchKey),
+        _rect(tester, searchTabKey),
         Rect.fromLTWH(group.right - 55, group.top + 7, 48, 48),
       );
       expect(find.text('Search'), findsNothing, reason: 'icon only');
@@ -269,40 +220,48 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(_Bar(tabs: _tabs(search: true, prominent: true))),
+        _host(
+          _Bar(
+            tabs: sizedTabs(selectedIcons: true, search: true, prominent: true),
+          ),
+        ),
       );
       await _minimize(tester);
-      expect(find.byKey(_searchKey), findsNothing);
+      expect(find.byKey(searchTabKey), findsNothing);
       expect(find.bySemanticsLabel('Search'), findsNothing);
-      expect(find.byKey(_prominentKey), findsOneWidget);
+      expect(find.byKey(prominentTabKey), findsOneWidget);
     });
 
     testWidgets('a selected search tab is the minimized tab, not a circle', (
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(_Bar(tabs: _tabs(search: true), selected: 4)),
+        _host(
+          _Bar(tabs: sizedTabs(selectedIcons: true, search: true), selected: 4),
+        ),
       );
       await _minimize(tester);
-      expect(find.byKey(_searchKey), findsNothing);
-      expect(tester.getSemantics(find.byKey(_minimizedKey)).label, 'Search');
+      expect(find.byKey(searchTabKey), findsNothing);
+      expect(tester.getSemantics(find.byKey(minimizedTabKey)).label, 'Search');
     });
 
     testWidgets('a selected prominent tab keeps the last ordinary tab in the '
         'leading circle', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(_host(_Bar(tabs: _tabs(prominent: true))));
+      await tester.pumpWidget(
+        _host(_Bar(tabs: sizedTabs(selectedIcons: true, prominent: true))),
+      );
       await tester.tap(find.bySemanticsLabel('Browse'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(_prominentKey));
+      await tester.tap(find.byKey(prominentTabKey));
       await tester.pumpAndSettle();
       await _minimize(tester);
-      final node = tester.getSemantics(find.byKey(_minimizedKey));
+      final node = tester.getSemantics(find.byKey(minimizedTabKey));
       expect(node.label, 'Browse');
       expect(node.flagsCollection.isSelected, ui.Tristate.isFalse);
       expect(
         tester
-            .getSemantics(find.byKey(_prominentKey))
+            .getSemantics(find.byKey(prominentTabKey))
             .flagsCollection
             .isSelected,
         ui.Tristate.isTrue,
@@ -313,17 +272,13 @@ void main() {
     testWidgets('iPhone window matches the native minimized frames', (
       tester,
     ) async {
-      _window(
-        tester,
-        const Size(402, 874),
-        const FakeViewPadding(top: 62, bottom: 34),
-      );
+      window(tester, iPhone);
       Future<EdgeInsets> pump({required bool minimized}) async {
         await tester.pumpWidget(
           CupertinoApp(
             home: PrismScaffold(
               tabBar: PrismTabBar(
-                tabs: _tabs(prominent: true),
+                tabs: sizedTabs(selectedIcons: true, prominent: true),
                 selectedIndex: 0,
                 minimized: minimized,
                 onSelected: (_) {},
@@ -341,29 +296,25 @@ void main() {
       final resting = await pump(minimized: false);
       final minimized = await pump(minimized: true);
       expect(
-        _rect(tester, _minimizedKey),
+        _rect(tester, minimizedTabKey),
         const Rect.fromLTWH(28, 798, 48, 48),
       );
       expect(
-        _rect(tester, _prominentKey),
+        _rect(tester, prominentTabKey),
         const Rect.fromLTWH(326, 798, 48, 48),
       );
       expect(minimized, resting, reason: 'the body inset does not change');
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     testWidgets('open Duo window: circles flush with the ends of the centred '
         'group, as native', (tester) async {
-      _window(
-        tester,
-        const Size(669, 951),
-        const FakeViewPadding(top: 82, bottom: 34),
-      );
+      window(tester, duoUnfoldedPortrait);
       await tester.pumpWidget(
         CupertinoApp(
           home: PrismScaffold(
             style: const PrismScaffoldStyle(tabBarMaxWidth: 400),
             tabBar: PrismTabBar(
-              tabs: _tabs(prominent: true),
+              tabs: sizedTabs(selectedIcons: true, prominent: true),
               selectedIndex: 0,
               minimized: true,
               onSelected: (_) {},
@@ -375,14 +326,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(_group(tester), const Rect.fromLTWH(134.5, 868, 400, 62));
       expect(
-        _rect(tester, _minimizedKey),
+        _rect(tester, minimizedTabKey),
         const Rect.fromLTWH(134.5, 875, 48, 48),
       );
       expect(
-        _rect(tester, _prominentKey),
+        _rect(tester, prominentTabKey),
         const Rect.fromLTWH(534.5 - 48, 875, 48, 48),
       );
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     group('the circles sit at the group ends, inset only when the group '
         'spans its row', () {
@@ -393,7 +344,10 @@ void main() {
         PrismTabBarStyle? style,
         double? maxWidth,
       }) async {
-        _window(tester, size, const FakeViewPadding(top: 62, bottom: 34));
+        window(tester, (
+          size: size,
+          padding: const FakeViewPadding(top: 62, bottom: 34),
+        ));
         await tester.pumpWidget(
           CupertinoApp(
             home: PrismScaffold(
@@ -416,35 +370,38 @@ void main() {
         await pump(
           tester,
           size: const Size(402, 874),
-          tabs: [for (final label in _labels.take(3)) _tab(label)],
+          tabs: [
+            for (final label in tabLabels.take(3))
+              sizedTab(label, selectedIcon: true),
+          ],
         );
         final group = _group(tester);
         expect(group.width, lessThan(360));
         expect(
-          _rect(tester, _minimizedKey),
+          _rect(tester, minimizedTabKey),
           Rect.fromLTWH(group.left, 798, 48, 48),
         );
-      }, variant: _iOS);
+      }, variant: iOS);
 
       testWidgets('a bar spanning the open Duo row: inset, 28 from the '
           'window edges', (tester) async {
         await pump(
           tester,
           size: const Size(669, 951),
-          tabs: _tabs(prominent: true),
+          tabs: sizedTabs(selectedIcons: true, prominent: true),
           style: const PrismTabBarStyle(sizing: PrismTabBarSizing.fill),
           maxWidth: 1000,
         );
         expect(_group(tester), const Rect.fromLTWH(21, 868, 627, 62));
         expect(
-          _rect(tester, _minimizedKey),
+          _rect(tester, minimizedTabKey),
           const Rect.fromLTWH(28, 875, 48, 48),
         );
         expect(
-          _rect(tester, _prominentKey),
+          _rect(tester, prominentTabKey),
           const Rect.fromLTWH(669 - 28 - 48, 875, 48, 48),
         );
-      }, variant: _iOS);
+      }, variant: iOS);
 
       testWidgets('the same bar capped at 440: flush with the group', (
         tester,
@@ -452,59 +409,56 @@ void main() {
         await pump(
           tester,
           size: const Size(669, 951),
-          tabs: _tabs(prominent: true),
+          tabs: sizedTabs(selectedIcons: true, prominent: true),
           style: const PrismTabBarStyle(sizing: PrismTabBarSizing.fill),
         );
         final group = _group(tester);
         expect(group.width, 440);
         expect(
-          _rect(tester, _minimizedKey),
+          _rect(tester, minimizedTabKey),
           Rect.fromLTWH(group.left, 875, 48, 48),
         );
-      }, variant: _iOS);
+      }, variant: iOS);
     });
 
     testWidgets('a vertical bar ignores the flag', (tester) async {
       await tester.pumpWidget(
-        _host(_Bar(tabs: _tabs(prominent: true), axis: Axis.vertical)),
+        _host(
+          _Bar(
+            tabs: sizedTabs(selectedIcons: true, prominent: true),
+            axis: Axis.vertical,
+          ),
+        ),
       );
-      final housing = tester.getRect(_housing());
-      final circle = _rect(tester, _prominentKey);
+      final housing = tester.getRect(tabBarHousing());
+      final circle = _rect(tester, prominentTabKey);
       await _minimize(tester);
-      expect(find.byKey(_minimizedKey), findsNothing);
-      expect(tester.getRect(_housing()), housing);
-      expect(_rect(tester, _prominentKey), circle);
+      expect(find.byKey(minimizedTabKey), findsNothing);
+      expect(tester.getRect(tabBarHousing()), housing);
+      expect(_rect(tester, prominentTabKey), circle);
       expect(find.bySemanticsLabel('Library'), findsOneWidget);
     });
 
     testWidgets('the folded Duo rail ignores the scaffold behaviour', (
       tester,
     ) async {
-      _window(
-        tester,
-        const Size(466, 678),
-        const FakeViewPadding(right: 84, bottom: 34),
-      );
+      window(tester, duo);
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       await tester.pumpWidget(_scaffold(scroll: scroll));
       await tester.pumpAndSettle();
-      final housing = tester.getRect(_housing());
+      final housing = tester.getRect(tabBarHousing());
       expect(housing, const Rect.fromLTWH(394, 382, 48, 212));
       final gesture = await tester.startGesture(const Offset(200, 400));
       await _move(tester, gesture, -200);
       expect(scroll.offset, greaterThan(100));
       expect(_isMinimized(), isFalse);
       await _release(tester, gesture);
-      expect(tester.getRect(_housing()), housing);
+      expect(tester.getRect(tabBarHousing()), housing);
     });
 
     testWidgets('a top dock does not minimize on scroll', (tester) async {
-      _window(
-        tester,
-        const Size(402, 874),
-        const FakeViewPadding(top: 62, bottom: 34),
-      );
+      window(tester, iPhone);
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       await tester.pumpWidget(
@@ -514,7 +468,7 @@ void main() {
             tabBarPlacement: PrismTabBarPlacement.top,
             tabBarMinimizeBehavior: PrismTabBarMinimizeBehavior.onScrollDown,
             tabBar: PrismTabBar(
-              tabs: _tabs(),
+              tabs: sizedTabs(selectedIcons: true),
               selectedIndex: 0,
               onSelected: (_) {},
             ),
@@ -529,17 +483,17 @@ void main() {
       expect(_requested(tester), isFalse);
       expect(_isMinimized(), isFalse);
       await _release(tester, gesture);
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('the sidebar ignores the flag', (tester) async {
-      _window(tester, const Size(1024, 768), const FakeViewPadding(top: 24));
+      window(tester, iPad);
       await tester.pumpWidget(
         CupertinoApp(
           home: PrismScaffold(
             tabBarPlacement: PrismTabBarPlacement.sidebar,
             tabBarMinimizeBehavior: PrismTabBarMinimizeBehavior.onScrollDown,
             tabBar: PrismTabBar(
-              tabs: _tabs(prominent: true),
+              tabs: sizedTabs(selectedIcons: true, prominent: true),
               selectedIndex: 0,
               minimized: true,
               onSelected: (_) {},
@@ -549,8 +503,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byKey(_minimizedKey), findsNothing);
-      for (final label in [..._labels, 'Add']) {
+      expect(find.byKey(minimizedTabKey), findsNothing);
+      for (final label in [...tabLabels, 'Add']) {
         expect(find.text(label), findsOneWidget);
       }
     });
@@ -565,7 +519,7 @@ void main() {
         await tester.pumpWidget(
           _host(
             PrismTabBar(
-              tabs: _tabs(),
+              tabs: sizedTabs(selectedIcons: true),
               selectedIndex: 1,
               style: PrismTabBarStyle(sizing: sizing),
               onSelected: (_) {},
@@ -574,7 +528,7 @@ void main() {
           ),
         );
         return (
-          housing: tester.getRect(_housing()),
+          housing: tester.getRect(tabBarHousing()),
           tab: tester.getRect(find.bySemanticsLabel('Home')),
         );
       }
@@ -589,17 +543,13 @@ void main() {
       expect(fill.housing, const Rect.fromLTRB(150, 269, 650, 331));
       final rtl = await measure(PrismTabBarSizing.compact, TextDirection.rtl);
       expect(rtl.tab, const Rect.fromLTRB(512, 273, 624, 327));
-      expect(find.byKey(_minimizedKey), findsNothing);
+      expect(find.byKey(minimizedTabKey), findsNothing);
     });
 
     testWidgets('a scaffold with the default behaviour never minimizes', (
       tester,
     ) async {
-      _window(
-        tester,
-        const Size(402, 874),
-        const FakeViewPadding(top: 62, bottom: 34),
-      );
+      window(tester, iPhone);
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       await tester.pumpWidget(
@@ -607,7 +557,7 @@ void main() {
           home: PrismScaffold(
             scrollController: scroll,
             tabBar: PrismTabBar(
-              tabs: _tabs(prominent: true),
+              tabs: sizedTabs(selectedIcons: true, prominent: true),
               selectedIndex: 0,
               onSelected: (_) {},
             ),
@@ -615,9 +565,12 @@ void main() {
           ),
         ),
       );
-      expect(tester.getRect(_housing()), const Rect.fromLTWH(21, 791, 290, 62));
       expect(
-        _rect(tester, _prominentKey),
+        tester.getRect(tabBarHousing()),
+        const Rect.fromLTWH(21, 791, 290, 62),
+      );
+      expect(
+        _rect(tester, prominentTabKey),
         const Rect.fromLTWH(319, 791, 62, 62),
       );
       final gesture = await tester.startGesture(const Offset(200, 400));
@@ -625,8 +578,11 @@ void main() {
       expect(scroll.offset, greaterThan(100));
       expect(_isMinimized(), isFalse);
       await _release(tester, gesture);
-      expect(tester.getRect(_housing()), const Rect.fromLTWH(21, 791, 290, 62));
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+      expect(
+        tester.getRect(tabBarHousing()),
+        const Rect.fromLTWH(21, 791, 290, 62),
+      );
+    }, variant: iOS);
   });
 
   group('scaffold', () {
@@ -638,11 +594,7 @@ void main() {
       ValueChanged<int>? onSelected,
       double initial = 0,
     }) async {
-      _window(
-        tester,
-        const Size(402, 874),
-        const FakeViewPadding(top: 62, bottom: 34),
-      );
+      window(tester, iPhone);
       final scroll = ScrollController(initialScrollOffset: initial);
       addTearDown(scroll.dispose);
       await tester.pumpWidget(
@@ -670,10 +622,10 @@ void main() {
       await _release(tester, gesture);
       expect(_isMinimized(), isTrue);
       expect(
-        _rect(tester, _minimizedKey),
+        _rect(tester, minimizedTabKey),
         const Rect.fromLTWH(28, 798, 48, 48),
       );
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('short drags do not add up', (tester) async {
       final scroll = await mount(tester);
@@ -685,7 +637,7 @@ void main() {
       }
       expect(scroll.offset, greaterThan(70));
       expect(_isMinimized(), isFalse);
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('tapping the minimized tab restores the bar', (tester) async {
       await mount(tester, initial: 400);
@@ -693,11 +645,14 @@ void main() {
       await _move(tester, gesture, -100);
       await _release(tester, gesture);
       expect(_isMinimized(), isTrue);
-      await tester.tap(find.byKey(_minimizedKey));
+      await tester.tap(find.byKey(minimizedTabKey));
       await tester.pumpAndSettle();
       expect(_isMinimized(), isFalse);
-      expect(tester.getRect(_housing()), const Rect.fromLTWH(21, 791, 290, 62));
-    }, variant: _iOS);
+      expect(
+        tester.getRect(tabBarHousing()),
+        const Rect.fromLTWH(21, 791, 290, 62),
+      );
+    }, variant: iOS);
 
     testWidgets('the status bar restores the bar when its scroll starts', (
       tester,
@@ -715,7 +670,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(scroll.offset, 0);
       expect(_isMinimized(), isFalse);
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('scrolling back restores only at the top edge', (tester) async {
       final scroll = await mount(tester);
@@ -750,7 +705,7 @@ void main() {
       expect(_isMinimized(), isFalse);
       await gesture.up();
       await tester.pumpAndSettle();
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('onScrollUp mirrors the trigger and restores at the bottom', (
       tester,
@@ -784,34 +739,43 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
       expect(_isMinimized(), isFalse);
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('the minimized circles select and restore', (tester) async {
       final selected = <int>[];
       await mount(
         tester,
-        tabs: _tabs(search: true),
+        tabs: sizedTabs(selectedIcons: true, search: true),
         onSelected: selected.add,
         initial: 400,
       );
       final gesture = await tester.startGesture(const Offset(200, 400));
       await _move(tester, gesture, -100);
       await _release(tester, gesture);
-      expect(_rect(tester, _searchKey), const Rect.fromLTWH(326, 798, 48, 48));
-      await tester.tap(find.byKey(_searchKey));
+      expect(
+        _rect(tester, searchTabKey),
+        const Rect.fromLTWH(326, 798, 48, 48),
+      );
+      await tester.tap(find.byKey(searchTabKey));
       await tester.pumpAndSettle();
       expect(selected, [4]);
       expect(_isMinimized(), isFalse);
-    }, variant: _iOS);
+    }, variant: iOS);
   });
 
   group('interaction', () {
     testWidgets('a tap on the minimized tab calls onExpand', (tester) async {
       await tester.pumpWidget(
-        _host(_Bar(tabs: _tabs(), minimized: true, restores: false)),
+        _host(
+          _Bar(
+            tabs: sizedTabs(selectedIcons: true),
+            minimized: true,
+            restores: false,
+          ),
+        ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(_minimizedKey));
+      await tester.tap(find.byKey(minimizedTabKey));
       await tester.pumpAndSettle();
       expect(_state(tester).expands, 1);
       expect(_state(tester).selections, isEmpty);
@@ -821,9 +785,11 @@ void main() {
     testWidgets('the minimized prominent circle selects and restores', (
       tester,
     ) async {
-      await tester.pumpWidget(_host(_Bar(tabs: _tabs(prominent: true))));
+      await tester.pumpWidget(
+        _host(_Bar(tabs: sizedTabs(selectedIcons: true, prominent: true))),
+      );
       await _minimize(tester);
-      await tester.tap(find.byKey(_prominentKey));
+      await tester.tap(find.byKey(prominentTabKey));
       await tester.pumpAndSettle();
       expect(_state(tester).selections, [4]);
       expect(_state(tester).expands, 1);
@@ -832,9 +798,11 @@ void main() {
 
     testWidgets('the minimized search circle selects the search tab and '
         'restores the bar with it selected', (tester) async {
-      await tester.pumpWidget(_host(_Bar(tabs: _tabs(search: true))));
+      await tester.pumpWidget(
+        _host(_Bar(tabs: sizedTabs(selectedIcons: true, search: true))),
+      );
       await _minimize(tester);
-      await tester.tap(find.byKey(_searchKey));
+      await tester.tap(find.byKey(searchTabKey));
       await tester.pumpAndSettle();
       expect(_state(tester).selections, [4]);
       expect(_state(tester).expands, 1);
@@ -852,26 +820,30 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(_host(_Bar(tabs: _tabs(prominent: true))));
+      await tester.pumpWidget(
+        _host(_Bar(tabs: sizedTabs(selectedIcons: true, prominent: true))),
+      );
       await _minimize(tester);
-      final node = tester.getSemantics(find.byKey(_minimizedKey));
+      final node = tester.getSemantics(find.byKey(minimizedTabKey));
       expect(node.label, 'Home');
       expect(node.value, 'Collapsed');
       expect(node.flagsCollection.isButton, isTrue);
       expect(node.flagsCollection.isSelected, ui.Tristate.isTrue);
       expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
-      expect(_traversal(tester), ['Home', 'Add']);
+      expect(semanticsTraversal(tester), ['Home', 'Add']);
       tester.semantics.tap(find.semantics.byLabel('Home'));
       await tester.pumpAndSettle();
       expect(_state(tester).expands, 1);
-      expect(_traversal(tester), [..._labels, 'Add']);
+      expect(semanticsTraversal(tester), [...tabLabels, 'Add']);
       handle.dispose();
     });
 
     testWidgets('hidden tabs are not focusable while minimized', (
       tester,
     ) async {
-      await tester.pumpWidget(_host(_Bar(tabs: _tabs(prominent: true))));
+      await tester.pumpWidget(
+        _host(_Bar(tabs: sizedTabs(selectedIcons: true, prominent: true))),
+      );
       Set<FocusNode> nodes() => {
         for (final widget in tester.widgetList<Focus>(
           find.descendant(
@@ -891,7 +863,7 @@ void main() {
         tester.element(
           find
               .descendant(
-                of: find.byKey(_minimizedKey),
+                of: find.byKey(minimizedTabKey),
                 matching: find.byType(GestureDetector),
               )
               .first,
@@ -908,7 +880,10 @@ void main() {
       testWidgets('${brightness.name}: the minimized icon is the selected copy '
           'in the selected colour', (tester) async {
         await tester.pumpWidget(
-          _host(_Bar(tabs: _tabs(prominent: true)), brightness: brightness),
+          _host(
+            _Bar(tabs: sizedTabs(selectedIcons: true, prominent: true)),
+            brightness: brightness,
+          ),
         );
         Color? colorOf(Finder finder) =>
             IconTheme.of(tester.element(finder.first)).color;
@@ -916,13 +891,13 @@ void main() {
         final label = tester.widget<Text>(find.text('Library')).style!.color;
         final circle = colorOf(
           find.descendant(
-            of: find.byKey(_prominentKey),
+            of: find.byKey(prominentTabKey),
             matching: find.byKey(const ValueKey('icon-Add')),
           ),
         );
         await _minimize(tester);
         final icon = find.descendant(
-          of: find.byKey(_minimizedKey),
+          of: find.byKey(minimizedTabKey),
           matching: find.byKey(const ValueKey('selected-Home')),
         );
         expect(icon, findsOneWidget);
@@ -930,7 +905,7 @@ void main() {
         expect(
           colorOf(
             find.descendant(
-              of: find.byKey(_prominentKey),
+              of: find.byKey(prominentTabKey),
               matching: find.byKey(const ValueKey('icon-Add')),
             ),
           ),
@@ -950,26 +925,28 @@ void main() {
     testWidgets('one morph spring drives the housing and both circles', (
       tester,
     ) async {
-      await tester.pumpWidget(_host(_Bar(tabs: _tabs(prominent: true))));
+      await tester.pumpWidget(
+        _host(_Bar(tabs: sizedTabs(selectedIcons: true, prominent: true))),
+      );
       final group = _group(tester);
       _state(tester).minimize(true);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 40));
-      final housing = _rect(tester, _minimizedKey);
-      final circle = _rect(tester, _prominentKey);
+      final housing = _rect(tester, minimizedTabKey);
+      final circle = _rect(tester, prominentTabKey);
       expect(housing.width, inExclusiveRange(48, group.width - 70));
       expect(housing.left, inExclusiveRange(group.left, group.left + 7));
       expect(circle.width, inExclusiveRange(48, 62));
       expect(circle.center.dx, closeTo(group.right - 31, 1e-6));
       expect(circle.center.dy, closeTo(group.center.dy, 1e-6));
-      expect(tester.getRect(_housing()), housing);
+      expect(tester.getRect(tabBarHousing()), housing);
       expect(
         find.byKey(const ValueKey('tab-minimizing-content')),
         findsOneWidget,
         reason: 'the other items fade out',
       );
       await tester.pump(const Duration(milliseconds: 180));
-      final contracted = _rect(tester, _minimizedKey);
+      final contracted = _rect(tester, minimizedTabKey);
       expect(contracted.width, lessThan(48), reason: 'the morph overshoots');
       expect(contracted.width, greaterThan(40));
       expect(
@@ -977,19 +954,24 @@ void main() {
         findsNothing,
       );
       await tester.pumpAndSettle();
-      expect(_rect(tester, _minimizedKey).size, const Size(48, 48));
+      expect(_rect(tester, minimizedTabKey).size, const Size(48, 48));
     });
 
     testWidgets('hit testing uses the interpolated rects', (tester) async {
       await tester.pumpWidget(
-        _host(_Bar(tabs: _tabs(prominent: true), restores: false)),
+        _host(
+          _Bar(
+            tabs: sizedTabs(selectedIcons: true, prominent: true),
+            restores: false,
+          ),
+        ),
       );
       final group = _group(tester);
-      final restHousing = tester.getRect(_housing());
+      final restHousing = tester.getRect(tabBarHousing());
       _state(tester).minimize(true);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 40));
-      final housing = _rect(tester, _minimizedKey);
+      final housing = _rect(tester, minimizedTabKey);
       await tester.tapAt(housing.centerRight - const Offset(3, 0));
       await tester.pump();
       expect(_state(tester).expands, 1);
@@ -1002,7 +984,7 @@ void main() {
       await tester.pump();
       expect(_state(tester).expands, 1);
       expect(_state(tester).selections, isEmpty);
-      final circle = _rect(tester, _prominentKey);
+      final circle = _rect(tester, prominentTabKey);
       await tester.tapAt(circle.center);
       await tester.pumpAndSettle();
       expect(_state(tester).selections, [4]);
@@ -1012,13 +994,16 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(_Bar(tabs: _tabs(prominent: true)), reduceMotion: true),
+        _host(
+          _Bar(tabs: sizedTabs(selectedIcons: true, prominent: true)),
+          reduceMotion: true,
+        ),
       );
       final group = _group(tester);
       _state(tester).minimize(true);
       await tester.pump();
       expect(
-        _rect(tester, _minimizedKey),
+        _rect(tester, minimizedTabKey),
         Rect.fromLTWH(group.left + 7, group.top + 7, 48, 48),
       );
       expect(
@@ -1028,14 +1013,14 @@ void main() {
       expect(tester.hasRunningAnimations, isFalse);
       _state(tester).minimize(false);
       await tester.pump();
-      expect(find.byKey(_minimizedKey), findsNothing);
+      expect(find.byKey(minimizedTabKey), findsNothing);
       expect(find.text('Library'), findsOneWidget);
     });
   });
 
   test('diagnostics describe the flag and the behaviour', () {
     final bar = PrismTabBar(
-      tabs: _tabs(),
+      tabs: sizedTabs(selectedIcons: true),
       selectedIndex: 0,
       minimized: true,
       onExpand: () {},
@@ -1046,7 +1031,7 @@ void main() {
     expect(text, contains('has onExpand'));
     expect(
       PrismTabBar(
-        tabs: _tabs(),
+        tabs: sizedTabs(selectedIcons: true),
         selectedIndex: 0,
         onSelected: (_) {},
       ).toDiagnosticsNode().toStringDeep(),

@@ -35,4 +35,26 @@ void main() {
 
   Prism.isShaderSupported;
   Prism.initialize();
+
+  const motion = PrismMotion(
+    travel: PrismSpring(response: Duration(milliseconds: 450), bounce: .2), press: PrismSpring(response: Duration(milliseconds: 300), bounce: 0.35), release: PrismSpring(response: Duration(milliseconds: 390), bounce: .4),
+    pressScale: 1.05,
+  );
+  const PrismMotion(
+    travel: PrismSpring(bounce: .1), press: PrismSpring(response: Duration(milliseconds: 290), bounce: .3), release: PrismSpring(response: Duration(milliseconds: 420), bounce: 0.48),
+  );
+  motion.copyWith(
+    press: PrismSpring(response: const Duration(milliseconds: 250), bounce: .3),
+  );
+
+  final well = PrismColorWell(
+    color: const Color(0xFF000000),
+    onChanged: (_) {},
+    onFallback: () {},
+  );
+  well.onFallback;
+  final sized = PrismToolbarItem(label: 'Add', onPressed: () {}, extent: 60);
+  sized.extent;
+  PrismToolbarItem.menu(label: 'More', menu: const PrismMenu([]), extent: 60);
+  const PrismToolbarItem.custom(child: SizedBox(), extent: 60);
 }

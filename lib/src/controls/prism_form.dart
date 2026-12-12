@@ -35,8 +35,7 @@ class PrismFormScope extends InheritedWidget {
       style != oldWidget.style || inRow != oldWidget.inRow;
 }
 
-@internal
-abstract final class NativeForm {
+abstract final class _NativeForm {
   static const sectionMargin = 20.0;
   static const sectionCornerRadius = 26.0;
   static const rowMinHeight = 52.0;
@@ -52,7 +51,7 @@ abstract final class NativeForm {
     10,
   );
   static const footerRowPadding = EdgeInsetsDirectional.fromSTEB(20, 8, 20, 5);
-  static const gapAboveSectionWithoutHeader = 35.0;
+  static const headerlessGap = 35.0;
 }
 
 PrismFormStyle _resolve(
@@ -104,9 +103,9 @@ _Section _section(
     style: style,
     margin:
         style.margin ??
-        const EdgeInsets.symmetric(horizontal: NativeForm.sectionMargin),
+        const EdgeInsets.symmetric(horizontal: _NativeForm.sectionMargin),
     radius: Radius.circular(
-      style.cornerRadius ?? NativeForm.sectionCornerRadius,
+      style.cornerRadius ?? _NativeForm.sectionCornerRadius,
     ),
     background:
         style.backgroundColor ??
@@ -114,12 +113,9 @@ _Section _section(
             ? const Color(0xFF1C1C1E)
             : const Color(0xFFFFFFFF)),
     top: header == null
-        ? SizedBox(
-            height:
-                style.sectionSpacing ?? NativeForm.gapAboveSectionWithoutHeader,
-          )
+        ? SizedBox(height: style.sectionSpacing ?? _NativeForm.headerlessGap)
         : Padding(
-            padding: NativeForm.headerRowPadding,
+            padding: _NativeForm.headerRowPadding,
             child: DefaultTextStyle.merge(
               style: secondary
                   .copyWith(fontSize: 17, fontWeight: FontWeight.w600)
@@ -130,7 +126,7 @@ _Section _section(
     footer: footer == null
         ? null
         : Padding(
-            padding: NativeForm.footerRowPadding,
+            padding: _NativeForm.footerRowPadding,
             child: DefaultTextStyle.merge(
               style: secondary
                   .copyWith(fontSize: 13, height: 1.3)
@@ -141,7 +137,7 @@ _Section _section(
     separator: style.showSeparators ?? true
         ? Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: style.separatorInset ?? NativeForm.separatorInset,
+              horizontal: style.separatorInset ?? _NativeForm.separatorInset,
             ),
             child: SizedBox(
               height: 1 / MediaQuery.devicePixelRatioOf(context),
@@ -394,10 +390,10 @@ class PrismFormRow extends StatelessWidget {
     );
     final row = ConstrainedBox(
       constraints: BoxConstraints(
-        minHeight: appearance.rowMinHeight ?? NativeForm.rowMinHeight,
+        minHeight: appearance.rowMinHeight ?? _NativeForm.rowMinHeight,
       ),
       child: Padding(
-        padding: appearance.rowPadding ?? NativeForm.rowContentInset,
+        padding: appearance.rowPadding ?? _NativeForm.rowContentInset,
         child: error == null
             ? Align(
                 alignment: AlignmentDirectional.centerStart,
@@ -485,6 +481,14 @@ class PrismTextFormField extends FormField<String> {
     TextAlign? textAlign,
     Widget? prefix,
     Widget? suffix,
+    String? clearLabel,
+    VoidCallback? onTap,
+    TapRegionCallback? onTapOutside,
+    ValueChanged<bool>? onFocusChange,
+    Object groupId = EditableText,
+    Brightness? keyboardAppearance,
+    EditableTextContextMenuBuilder? contextMenuBuilder =
+        prismTextFieldContextMenu,
     PrismTextFieldStyle? style,
     PrismFormStyle? formStyle,
   }) : assert(
@@ -527,6 +531,13 @@ class PrismTextFormField extends FormField<String> {
                  (inForm && rowLabel != null ? TextAlign.end : TextAlign.start),
              prefix: prefix,
              suffix: suffix,
+             clearLabel: clearLabel,
+             onTap: onTap,
+             onTapOutside: onTapOutside,
+             onFocusChange: onFocusChange,
+             groupId: groupId,
+             keyboardAppearance: keyboardAppearance,
+             contextMenuBuilder: contextMenuBuilder,
              style: style,
            );
            if (inForm) {
@@ -541,6 +552,7 @@ class PrismTextFormField extends FormField<String> {
            final error = field.errorText;
            if (error == null) return editor;
            final colors = PrismTheme.colorsOf(context);
+           final appearance = _resolve(context, formStyle);
            return Column(
              mainAxisSize: MainAxisSize.min,
              crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -550,14 +562,10 @@ class PrismTextFormField extends FormField<String> {
                  padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 16, 0),
                  child: Text(
                    error,
-                   style:
-                       prismTextStyle(
-                         context,
-                         TextStyle(fontSize: 13, color: colors.red),
-                       ).merge(
-                         PrismColorResolver.of(context)
-                             .text(formStyle?.errorStyle),
-                       ),
+                   style: prismTextStyle(
+                     context,
+                     TextStyle(fontSize: 13, color: colors.red),
+                   ).merge(appearance.errorStyle),
                  ),
                ),
              ],

@@ -8,51 +8,45 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
 {
   private var eventSink: FlutterEventSink?
   private var methods: FlutterMethodChannel?
-
-  private var _presenter: MenuPresenter?
-
-  private var presenter: MenuPresenter {
-    if let _presenter { return _presenter }
-    let created = MenuPresenter()
-    _presenter = created
-    return created
-  }
-
+  private lazy var presenter = MenuPresenter()
   private var systemChrome: SystemChromeStreamHandler?
   private var display: GlassDisplayStreamHandler?
   private var colorPicker: ColorPickerChannel?
 
-  private var currentMenuId: String?
-
   public static func register(with registrar: FlutterPluginRegistrar) {
-    let methods = FlutterMethodChannel(name: "liquid_prism/menus", binaryMessenger: registrar.messenger())
-    let events = FlutterEventChannel(name: "liquid_prism/menus/events", binaryMessenger: registrar.messenger())
+    let messenger = registrar.messenger()
     let instance = LiquidPrismPlugin()
+    let methods = FlutterMethodChannel(name: "liquid_prism/menus", binaryMessenger: messenger)
     instance.methods = methods
     registrar.addMethodCallDelegate(instance, channel: methods)
-    events.setStreamHandler(instance)
+    FlutterEventChannel(name: "liquid_prism/menus/events", binaryMessenger: messenger)
+      .setStreamHandler(instance)
+
     let chrome = SystemChromeStreamHandler(registrar: registrar)
     instance.systemChrome = chrome
-    let display = GlassDisplayStreamHandler(registrar: registrar)
-    instance.display = display
-    FlutterEventChannel(name: "liquid_prism/display", binaryMessenger: registrar.messenger())
-      .setStreamHandler(display)
-    FlutterEventChannel(name: "liquid_prism/system_chrome", binaryMessenger: registrar.messenger())
+    FlutterEventChannel(name: "liquid_prism/system_chrome", binaryMessenger: messenger)
       .setStreamHandler(chrome)
-    FlutterMethodChannel(name: "liquid_prism/system", binaryMessenger: registrar.messenger())
+    FlutterMethodChannel(name: "liquid_prism/system", binaryMessenger: messenger)
       .setMethodCallHandler { [weak chrome] call, result in
         guard let chrome else { return result(methodNotImplemented) }
         chrome.handle(call, result: result)
       }
+
+    let display = GlassDisplayStreamHandler(registrar: registrar)
+    instance.display = display
+    FlutterEventChannel(name: "liquid_prism/display", binaryMessenger: messenger)
+      .setStreamHandler(display)
+
     let colorPicker = ColorPickerChannel()
     instance.colorPicker = colorPicker
-    FlutterEventChannel(name: "liquid_prism/color_picker/events", binaryMessenger: registrar.messenger())
+    FlutterEventChannel(name: "liquid_prism/color_picker/events", binaryMessenger: messenger)
       .setStreamHandler(colorPicker)
-    FlutterMethodChannel(name: "liquid_prism/color_picker", binaryMessenger: registrar.messenger())
+    FlutterMethodChannel(name: "liquid_prism/color_picker", binaryMessenger: messenger)
       .setMethodCallHandler { [weak colorPicker] call, result in
         guard let colorPicker else { return result(methodNotImplemented) }
         colorPicker.handle(call, result: result)
       }
+
     let host = MenuOverlayHost.shared
     host.preferredWindow = { [weak registrar] in registrar?.viewController?.view.window }
     host.onResize = { [weak instance] in instance?.presenter.dismiss() }
@@ -60,7 +54,7 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
   }
 
   public func detachFromEngine(for registrar: FlutterPluginRegistrar) {
-    _presenter?.dismiss()
+    presenter.dismiss()
     eventSink = nil
     methods = nil
     systemChrome?.detach()
@@ -77,36 +71,23 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
     switch call.method {
     case "handshake":
       presenter.dismiss()
-      currentMenuId = nil
       MenuOverlayHost.shared.ensureInstalled()
       result([
         "capabilities": ["nativeMenu": MenuPresenter.isSupported]
       ])
 
     case "show":
-      MenuOverlayHost.shared.ensureInstalled()
       guard let menuId = args?.string("menuId"),
             let anchor = MenuAnchor(wire: args?["anchor"]),
             let menuMap = args?["menu"] as? [String: Any],
-            let spec = MenuSpec(
-              wire: menuMap,
-              deferred: { [weak self] id in self?.makeDeferred(id, menuId: menuId) ?? MenuDeferred(id: id) { [] } }
-            )
+            let spec = MenuSpec(wire: menuMap, deferred: deferredFactory(menuId: menuId))
       else {
-        result(FlutterError(code: "INVALID_ARGS", message: "show: missing menuId/anchor/menu", details: nil))
-        return
+        return result(FlutterError.invalidArguments("show: missing menuId/anchor/menu"))
       }
-      guard let host = MenuOverlayHost.shared.hostView else {
-        result(["accepted": false, "menuId": menuId, "reason": "no_window"])
-        return
+      guard let host = MenuOverlayHost.shared.installedHostView() else {
+        return result(["accepted": false, "menuId": menuId, "reason": "no_window"])
       }
-
-      currentMenuId = menuId
-      switch menuMap["appearance"] as? String {
-      case "dark": host.overrideUserInterfaceStyle = .dark
-      case "light": host.overrideUserInterfaceStyle = .light
-      default: host.overrideUserInterfaceStyle = .unspecified
-      }
+      host.overrideUserInterfaceStyle = UIUserInterfaceStyle(wire: menuMap["appearance"])
       let accepted = presenter.present(
         spec,
         at: anchor,
@@ -119,7 +100,6 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
             "event": event == .presented ? "presented" : "dismissed",
             "menuId": menuId,
           ])
-          if event == .dismissed { self?.currentMenuId = nil }
         }
       )
       result(["accepted": accepted, "menuId": menuId])
@@ -130,8 +110,7 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
       result(["dismissed": wasPresented])
 
     case "debugSelect":
-      let actionId = (call.arguments as? [String: Any])?["actionId"] as? String ?? ""
-      presenter.debugSelect(actionId)
+      presenter.debugSelect(args?.string("actionId") ?? "")
       result(nil)
 
     case "getPlatformVersion":
@@ -146,8 +125,13 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
     eventSink?(map)
   }
 
+  private func deferredFactory(menuId: String) -> (String) -> MenuDeferred {
+    { [weak self] id in self?.makeDeferred(id, menuId: menuId) ?? MenuDeferred(id: id) { [] } }
+  }
+
   private func makeDeferred(_ id: String, menuId: String) -> MenuDeferred {
-    MenuDeferred(id: id) { [methods] in
+    let makeChild = deferredFactory(menuId: menuId)
+    return MenuDeferred(id: id) { [methods] in
       guard let methods else { return [] }
       var reply: Any?
       await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
@@ -157,11 +141,7 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
         }
       }
       guard let list = reply as? [Any] else { return [] }
-      return list.compactMap {
-        MenuElement.wire($0, deferred: { [weak self] id in
-          self?.makeDeferred(id, menuId: menuId) ?? MenuDeferred(id: id) { [] }
-        })
-      }
+      return list.compactMap { MenuElement.wire($0, deferred: makeChild) }
     }
   }
 
@@ -177,20 +157,60 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
 }
 
 @MainActor
-final class GlassDisplayStreamHandler: NSObject, @preconcurrency FlutterStreamHandler {
+final class FlutterViewLocator {
+  private static let retryInterval: TimeInterval = 0.1
+  private static let maxAttempts = 50
+
   private weak var registrar: (any FlutterPluginRegistrar)?
-  private var sink: FlutterEventSink?
-  private var observer: GlassDisplayObserver?
   private var generation = 0
-  private var enabled = true
 
   init(registrar: any FlutterPluginRegistrar) { self.registrar = registrar }
+
+  var viewController: UIViewController? { registrar?.viewController }
+
+  func locate(
+    found: @escaping @MainActor (UIView) -> Void,
+    missing: @escaping @MainActor () -> Void = {}
+  ) {
+    generation += 1
+    poll(attempt: 0, token: generation, found: found, missing: missing)
+  }
+
+  func cancel() { generation += 1 }
+
+  private func poll(
+    attempt: Int,
+    token: Int,
+    found: @escaping @MainActor (UIView) -> Void,
+    missing: @escaping @MainActor () -> Void
+  ) {
+    guard token == generation else { return }
+    if let view = viewController?.view { return found(view) }
+    guard attempt < Self.maxAttempts else { return missing() }
+    DispatchQueue.main.asyncAfter(deadline: .now() + Self.retryInterval) { [weak self] in
+      self?.poll(attempt: attempt + 1, token: token, found: found, missing: missing)
+    }
+  }
+}
+
+@MainActor
+final class GlassDisplayStreamHandler: NSObject, @preconcurrency FlutterStreamHandler {
+  private let locator: FlutterViewLocator
+  private var sink: FlutterEventSink?
+  private var observer: GlassDisplayObserver?
+  private var enabled = true
+
+  init(registrar: any FlutterPluginRegistrar) {
+    locator = FlutterViewLocator(registrar: registrar)
+  }
 
   func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
     enabled = (arguments as? [String: Any])?["enabled"] as? Bool ?? true
     sink = events
-    generation += 1
-    attach(attempt: 0, token: generation)
+    locator.locate(
+      found: { [weak self] view in self?.observe(view) },
+      missing: { [weak self] in self?.sink?(1.0) }
+    )
     return nil
   }
 
@@ -200,22 +220,13 @@ final class GlassDisplayStreamHandler: NSObject, @preconcurrency FlutterStreamHa
   }
 
   func detach() {
-    generation += 1
+    locator.cancel()
     sink = nil
     observer?.detach()
     observer = nil
   }
 
-  private func attach(attempt: Int, token: Int) {
-    guard sink != nil, token == generation else { return }
-    guard let view = registrar?.viewController?.view else {
-      if attempt < 50 {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
-          self?.attach(attempt: attempt + 1, token: token)
-        }
-      } else { sink?(1.0) }
-      return
-    }
+  private func observe(_ view: UIView) {
     let display = observer ?? GlassDisplayObserver()
     display.onChange = { [weak self] value in self?.sink?(value) }
     observer = display
@@ -225,21 +236,21 @@ final class GlassDisplayStreamHandler: NSObject, @preconcurrency FlutterStreamHa
 
 @MainActor
 final class SystemChromeStreamHandler: NSObject, @preconcurrency FlutterStreamHandler {
-  private weak var registrar: (any FlutterPluginRegistrar)?
+  private let locator: FlutterViewLocator
   private var sink: FlutterEventSink?
   private var observer: SystemChromeObserver?
-  private var generation = 0
 
   init(registrar: any FlutterPluginRegistrar) {
-    self.registrar = registrar
+    locator = FlutterViewLocator(registrar: registrar)
   }
 
-  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink)
-    -> FlutterError?
-  {
+  private var controller: LiquidPrismViewController? {
+    locator.viewController as? LiquidPrismViewController
+  }
+
+  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
     sink = events
-    generation += 1
-    attach(attempt: 0, token: generation)
+    locator.locate(found: { [weak self] view in self?.observe(view) })
     return nil
   }
 
@@ -249,7 +260,7 @@ final class SystemChromeStreamHandler: NSObject, @preconcurrency FlutterStreamHa
   }
 
   func detach() {
-    generation += 1
+    locator.cancel()
     sink = nil
     observer?.detach()
     observer = nil
@@ -258,14 +269,9 @@ final class SystemChromeStreamHandler: NSObject, @preconcurrency FlutterStreamHa
   func handle(_ call: FlutterMethodCall, result: FlutterResult) {
     switch call.method {
     case "setVerticalBarBehavior":
-      guard #available(iOS 27.1, *),
-        let controller = registrar?.viewController as? LiquidPrismViewController
-      else {
-        result(false)
-        return
-      }
+      guard #available(iOS 27.1, *), let controller else { return result(false) }
       let args = call.arguments as? [String: Any]
-      controller.verticalBarDisabled = (args?["behavior"] as? String) == "disabled"
+      controller.verticalBarDisabled = args?.string("behavior") == "disabled"
       observer?.refresh()
       result(true)
     default:
@@ -273,27 +279,18 @@ final class SystemChromeStreamHandler: NSObject, @preconcurrency FlutterStreamHa
     }
   }
 
-  private func attach(attempt: Int, token: Int) {
-    guard sink != nil, token == generation else { return }
-    guard let view = registrar?.viewController?.view else {
-      if attempt < 50 {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
-          self?.attach(attempt: attempt + 1, token: token)
-        }
-      }
-      return
-    }
+  private func observe(_ view: UIView) {
     let observer = self.observer ?? SystemChromeObserver()
     observer.onChange = { [weak self, weak observer] chrome in
       var map = chrome.map
-      map["hingeAngle"] = observer?.hingeAngle.map { $0 as Any } ?? NSNull()
+      map["hingeAngle"] = (observer?.hingeAngle).orNull
       self?.sink?(map)
     }
     observer.onHingeAngle = { [weak self] angle in
-      self?.sink?(["hingeAngle": angle.map { $0 as Any } ?? NSNull()])
+      self?.sink?(["hingeAngle": angle.orNull])
     }
     observer.verticalBarDisabled = { [weak self] in
-      (self?.registrar?.viewController as? LiquidPrismViewController)?.verticalBarDisabled ?? false
+      self?.controller?.verticalBarDisabled ?? false
     }
     self.observer = observer
     observer.attach(to: view)

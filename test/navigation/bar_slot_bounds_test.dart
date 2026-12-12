@@ -2,7 +2,8 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
-import 'scaffold_slivers_test.dart' show phone, rectOf, rows;
+import '../support/navigation.dart';
+import '../support/view.dart';
 
 PrismToolbarItem _item(String label) => PrismToolbarItem(
   icon: const Icon(CupertinoIcons.star),
@@ -276,12 +277,7 @@ void main() {
     testWidgets(
       'a text item stops at the rail (${sliver ? 'sliver bar' : 'scaffold'})',
       (tester) async {
-        tester.view
-          ..devicePixelRatio = 1
-          ..physicalSize = const Size(466, 678)
-          ..padding = const FakeViewPadding(right: 84, bottom: 34)
-          ..viewPadding = const FakeViewPadding(right: 84, bottom: 34);
-        addTearDown(tester.view.reset);
+        window(tester, duo);
         await tester.pumpWidget(
           _bar(
             sliver: sliver,

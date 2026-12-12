@@ -14,8 +14,7 @@ abstract final class ScaffoldToolbars {
     bool supported(PrismToolbarItem item) =>
         item.child == null &&
         item.badge == null &&
-        item.surface != PrismToolbarSurface.none &&
-        (item.icon == null || item.icon is Icon);
+        item.surface != PrismToolbarSurface.none;
     return content.every(
       (entry) => switch (entry) {
         PrismToolbarItem() => supported(entry),
@@ -32,16 +31,8 @@ abstract final class ScaffoldToolbars {
     _ => false,
   };
 
-  static bool canFlyLeading(BuildContext context, Widget? leading) {
-    if (leading == null) return true;
-    if (leading is! PrismBackButton) return false;
-    if (leading.icon case final icon?) return icon is Icon;
-    if (leading.close) return false;
-    final back = (PrismTheme.of(context).toolbar ?? const PrismToolbarStyle())
-        .merge(leading.style)
-        .backIcon;
-    return back == null || back is Icon;
-  }
+  static bool canFlyLeading(Widget? leading) =>
+      leading == null || leading is PrismBackButton;
 
   static ({
     List<PrismToolbarContent> vertical,
@@ -59,53 +50,26 @@ abstract final class ScaffoldToolbars {
     required double railGap,
     bool searchCircle = false,
   }) {
+    final tabsLength = switch (tabs) {
+      PrismTabBar(:final tabs) => _railTabsLength(tabs, searchCircle),
+      _ => 0.0,
+    };
+    bool fits(List<PrismToolbarContent> content) =>
+        railLength(context, content) + railGap + tabsLength <= height;
     List<PrismToolbarContent> rail(Set<PrismToolbarItem> fold) =>
         prismToolbarSplitByAxis(folding(fold)).vertical;
     final unfolded = rail(const {});
-    if (_fitsRail(
-      context,
-      height,
-      unfolded,
-      tabs: tabs,
-      railGap: railGap,
-      searchCircle: searchCircle,
-    )) {
-      return unfolded;
-    }
+    if (fits(unfolded)) return unfolded;
     final fold = Set<PrismToolbarItem>.identity();
     var folded = unfolded;
     for (final item in prismToolbarFoldOrder(unfolded)) {
       fold.add(item);
       folded = rail(fold);
-      if (_fitsRail(
-        context,
-        height,
-        folded,
-        tabs: tabs,
-        railGap: railGap,
-        searchCircle: searchCircle,
-      )) {
-        return folded;
-      }
+      if (fits(folded)) return folded;
     }
     return railLength(context, folded) < railLength(context, unfolded)
         ? folded
         : unfolded;
-  }
-
-  static bool _fitsRail(
-    BuildContext context,
-    double height,
-    List<PrismToolbarContent> content, {
-    required Widget? tabs,
-    required double railGap,
-    required bool searchCircle,
-  }) {
-    final tabsLength = switch (tabs) {
-      PrismTabBar(:final tabs) => _railTabsLength(tabs, searchCircle),
-      _ => 0.0,
-    };
-    return railLength(context, content) + railGap + tabsLength <= height;
   }
 
   static double _railTabsLength(List<PrismTab> tabs, bool searchCircle) {
@@ -129,7 +93,7 @@ abstract final class ScaffoldToolbars {
         length += entry.extent ?? 0;
         gap = 0;
       } else if (entry is PrismToolbarItem) {
-        length += gap + (entry.width ?? 48);
+        length += gap + (entry.extent ?? 48);
         gap = theme.groupSpacing ?? prismToolbarGroupSpacing;
       } else if (entry is PrismToolbarGroup && entry.items.isNotEmpty) {
         final style = theme.merge(entry.style);

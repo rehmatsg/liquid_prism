@@ -11,6 +11,10 @@ abstract final class SearchMetrics {
   static const tokenIconSize = 15.0;
   static const scopeSpacing = 12.0;
   static const actionWidth = 38.0;
+  static const clearWidth = 36.0;
+  static const cancelWidth = 48.0;
+  static const cancelSpacing = 12.0;
+  static const minimumFieldWidth = 100.0;
   static const iconStart = 12.0;
   static const iconEnd = 8.0;
   static const double iconSize = 20 + 1 / 3;

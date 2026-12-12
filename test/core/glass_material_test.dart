@@ -154,8 +154,8 @@ void main() {
           imageKey: imageKey,
           child: PrismSurface(
             glass: glass,
-            shape: shape,
-            optics: PrismOptics.clear.copyWith(cornerRadius: 40),
+            shape: shape ?? const PrismShape.rect(cornerRadius: 40),
+            optics: PrismOptics.clear,
             child: Semantics(
               label: 'Child content',
               button: true,

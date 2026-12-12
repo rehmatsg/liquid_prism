@@ -8,12 +8,24 @@ import 'package:flutter/widgets.dart';
 abstract final class PrismNavigationHistory {
   static final Expando<List<_Page>> _pages = Expando('PrismNavigationHistory');
 
-  /// Records the route of [context] and, when non-null, its history [title].
+  /// Records the route of [context] and the history [title] it declares.
+  ///
+  /// A null [title] withdraws the title [context] declared earlier, leaving
+  /// titles declared by other widgets on the same page in place.
   static void declare(BuildContext context, String? title) {
     final route = ModalRoute.of(context);
     if (route == null) return;
     final page = _pageOf(route);
-    if (title != null) page?.title = title;
+    if (page == null) return;
+    if (title != null) {
+      page
+        ..title = title
+        ..declarer = WeakReference(context);
+    } else if (page.declarer?.target == context) {
+      page
+        ..title = null
+        ..declarer = null;
+    }
   }
 
   /// The titled pages below [route] in its navigator, nearest first.
@@ -49,6 +61,7 @@ final class _Page {
 
   final Route<Object?> route;
   String? title;
+  WeakReference<BuildContext>? declarer;
 
   String? get resolvedTitle {
     final title =

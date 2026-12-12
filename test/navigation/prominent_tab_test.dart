@@ -11,8 +11,8 @@ import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
-const _labels = ['Home', 'Library', 'Browse', 'Settings'];
-const ValueKey<String> _circleKey = ValueKey('tab-prominent');
+import '../support/navigation.dart';
+import '../support/view.dart';
 
 List<PrismTab> _tabs({
   int? prominent = 4,
@@ -22,7 +22,7 @@ List<PrismTab> _tabs({
   for (var i = 0; i < 5; i++)
     if (i < 4 || prominent != null)
       PrismTab(
-        label: i == prominent ? 'Add' : _labels[i < 4 ? i : 3],
+        label: i == prominent ? 'Add' : tabLabels[i < 4 ? i : 3],
         icon: const SizedBox(width: 25, height: 25),
         badge: i == prominent ? badge : null,
         role: i == prominent && role ? PrismTabRole.prominent : null,
@@ -39,17 +39,10 @@ List<PrismTab> _withAddAt(int at) => [
       )
     else
       PrismTab(
-        label: _labels[i < at ? i : i - 1],
+        label: tabLabels[i < at ? i : i - 1],
         icon: const SizedBox(width: 25, height: 25),
       ),
 ];
-
-Finder _housing() => find.byWidgetPredicate(
-  (w) =>
-      w is RawPrismSurface &&
-      w.role == PrismRole.tabBar &&
-      w.shape != PrismShape.circle,
-);
 
 Finder _circle() => find.byWidgetPredicate(
   (w) =>
@@ -118,30 +111,11 @@ class _BarState extends State<_Bar> {
   );
 }
 
-List<String> _traversal(WidgetTester tester) {
-  final labels = <String>[];
-  void visit(SemanticsNode node) {
-    if (node.label.isNotEmpty) labels.add(node.label);
-    node
-        .debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder)
-        .forEach(visit);
-  }
-
-  visit(
-    tester
-        .renderObject(find.byType(PrismTabBar))
-        .owner!
-        .semanticsOwner!
-        .rootSemanticsNode!,
-  );
-  return labels;
-}
-
 double _circleScale(WidgetTester tester) => tester
     .widget<PrismPressFeedback>(
       find
           .descendant(
-            of: find.byKey(_circleKey),
+            of: find.byKey(prominentTabKey),
             matching: find.byType(PrismPressFeedback),
           )
           .first,
@@ -169,10 +143,10 @@ void main() {
           ),
         );
         return (
-          housing: tester.getRect(_housing()),
+          housing: tester.getRect(tabBarHousing()),
           pill: tester.getRect(_pill()),
           tabs: [
-            for (final l in _labels) tester.getRect(find.bySemanticsLabel(l)),
+            for (final l in tabLabels) tester.getRect(find.bySemanticsLabel(l)),
           ],
         );
       }
@@ -223,10 +197,10 @@ void main() {
         await tester.pumpWidget(
           _host(_Bar(tabs: _tabs(role: false), style: style)),
         );
-        final plain = tester.getRect(_housing());
+        final plain = tester.getRect(tabBarHousing());
 
         await tester.pumpWidget(_host(_Bar(key: UniqueKey(), style: style)));
-        final housing = tester.getRect(_housing());
+        final housing = tester.getRect(tabBarHousing());
         final circle = tester.getRect(_circle());
 
         expect(circle.width, housing.height, reason: 'circle is bar height');
@@ -238,7 +212,7 @@ void main() {
         expect(housing.width, plain.width - 62 - 8);
 
         final tabs = [
-          for (final l in _labels) tester.getRect(find.bySemanticsLabel(l)),
+          for (final l in tabLabels) tester.getRect(find.bySemanticsLabel(l)),
         ];
         final pitch = (housing.width - 16) / 4;
         for (var i = 0; i < 4; i++) {
@@ -260,7 +234,7 @@ void main() {
       await tester.pumpWidget(
         _host(const _Bar(), direction: TextDirection.rtl),
       );
-      final housing = tester.getRect(_housing());
+      final housing = tester.getRect(tabBarHousing());
       final circle = tester.getRect(_circle());
       expect(housing.left - circle.right, 8);
       expect(
@@ -279,11 +253,11 @@ void main() {
       await tester.pumpWidget(
         _host(_Bar(tabs: _tabs(prominent: null), axis: Axis.vertical)),
       );
-      final plain = tester.getRect(_housing());
+      final plain = tester.getRect(tabBarHousing());
       await tester.pumpWidget(
         _host(_Bar(key: UniqueKey(), axis: Axis.vertical)),
       );
-      final rail = tester.getRect(_housing());
+      final rail = tester.getRect(tabBarHousing());
       final circle = tester.getRect(_circle());
       expect(rail.size, plain.size, reason: 'rail keeps its length');
       expect(rail.size, const Size(48, 212));
@@ -292,19 +266,14 @@ void main() {
       expect(circle.center.dx, rail.center.dx);
       for (var i = 0; i < 4; i++) {
         expect(
-          tester.getRect(find.bySemanticsLabel(_labels[i])).top,
+          tester.getRect(find.bySemanticsLabel(tabLabels[i])).top,
           rail.top + 6 + 50.0 * i,
         );
       }
     });
 
     testWidgets('folded Duo rail matches the native frames', (tester) async {
-      tester.view
-        ..devicePixelRatio = 1
-        ..physicalSize = const Size(466, 678)
-        ..padding = const FakeViewPadding(right: 84, bottom: 34)
-        ..viewPadding = const FakeViewPadding(right: 84, bottom: 34);
-      addTearDown(tester.view.reset);
+      window(tester, duo);
       await tester.pumpWidget(
         CupertinoApp(
           home: PrismScaffold(
@@ -318,7 +287,7 @@ void main() {
         ),
       );
       expect(
-        tester.getRect(_housing()),
+        tester.getRect(tabBarHousing()),
         const Rect.fromLTWH(394, 382, 48, 212),
       );
       expect(tester.getRect(_circle()), const Rect.fromLTWH(394, 606, 48, 48));
@@ -327,12 +296,7 @@ void main() {
     testWidgets('iPhone bar matches the native housing and circle frames', (
       tester,
     ) async {
-      tester.view
-        ..devicePixelRatio = 1
-        ..physicalSize = const Size(402, 874)
-        ..padding = const FakeViewPadding(top: 62, bottom: 34)
-        ..viewPadding = const FakeViewPadding(top: 62, bottom: 34);
-      addTearDown(tester.view.reset);
+      window(tester, iPhone);
       await tester.pumpWidget(
         CupertinoApp(
           home: PrismScaffold(
@@ -345,9 +309,12 @@ void main() {
           ),
         ),
       );
-      expect(tester.getRect(_housing()), const Rect.fromLTWH(21, 791, 290, 62));
+      expect(
+        tester.getRect(tabBarHousing()),
+        const Rect.fromLTWH(21, 791, 290, 62),
+      );
       expect(tester.getRect(_circle()), const Rect.fromLTWH(319, 791, 62, 62));
-      final housing = tester.element(_housing());
+      final housing = tester.element(tabBarHousing());
       final circle = tester.element(_circle());
       expect(PrismGroupScope.of(housing), isNotNull);
       expect(
@@ -355,18 +322,13 @@ void main() {
         same(PrismGroupScope.of(housing)),
         reason: "both surfaces join the bar's existing group",
       );
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
   });
 
   testWidgets('the sidebar lists the prominent tab as an ordinary row', (
     tester,
   ) async {
-    tester.view
-      ..devicePixelRatio = 1
-      ..physicalSize = const Size(1024, 768)
-      ..padding = const FakeViewPadding(top: 24)
-      ..viewPadding = const FakeViewPadding(top: 24);
-    addTearDown(tester.view.reset);
+    window(tester, iPad);
     final selected = <int>[];
     await tester.pumpWidget(
       CupertinoApp(
@@ -384,7 +346,7 @@ void main() {
     expect(_circle(), findsNothing);
     expect(find.text('Add'), findsOneWidget);
     final rows = [
-      for (final label in [..._labels, 'Add'])
+      for (final label in [...tabLabels, 'Add'])
         tester.getRect(find.bySemanticsLabel(label)),
     ];
     for (var i = 1; i < rows.length; i++) {
@@ -403,7 +365,7 @@ void main() {
       final state = tester.state<_BarState>(find.byType(_Bar));
       final before = tester.getRect(_pill());
 
-      await tester.tap(find.byKey(_circleKey));
+      await tester.tap(find.byKey(prominentTabKey));
       await tester.pump();
       expect(state.requests, [4]);
       expect(tester.getRect(_pill()).center, before.center);
@@ -475,7 +437,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(_host(const _Bar(), reduceMotion: true));
-      await tester.tap(find.byKey(_circleKey));
+      await tester.tap(find.byKey(prominentTabKey));
       await tester.pump();
       expect(_pill(), findsNothing);
       expect(_circleScale(tester), 1);
@@ -499,7 +461,7 @@ void main() {
       final state = tester.state<_BarState>(find.byType(_Bar));
       final start = tester.getCenter(find.bySemanticsLabel('Home'));
       final end =
-          tester.getCenter(find.byKey(_circleKey)) + const Offset(40, 0);
+          tester.getCenter(find.byKey(prominentTabKey)) + const Offset(40, 0);
       final gesture = await tester.startGesture(start);
       for (var i = 1; i <= 20; i++) {
         await gesture.moveTo(Offset.lerp(start, end, i / 20)!);
@@ -544,15 +506,15 @@ void main() {
       final longPresses = <int>[];
       await tester.pumpWidget(_host(_Bar(onLongPressed: longPresses.add)));
       final state = tester.state<_BarState>(find.byType(_Bar));
-      await tester.longPress(find.byKey(_circleKey));
+      await tester.longPress(find.byKey(prominentTabKey));
       await tester.pumpAndSettle();
       expect(longPresses, [4]);
       expect(state.requests, isEmpty, reason: 'a long press does not select');
 
-      await tester.tap(find.byKey(_circleKey));
+      await tester.tap(find.byKey(prominentTabKey));
       await tester.pumpAndSettle();
       expect(state.requests, [4]);
-      await tester.tap(find.byKey(_circleKey));
+      await tester.tap(find.byKey(prominentTabKey));
       await tester.pumpAndSettle();
       expect(state.requests, [4, 4], reason: 'reselection is reported');
 
@@ -589,8 +551,8 @@ void main() {
       await tester.pumpWidget(
         _host(_Bar(enabled: false, onLongPressed: longPresses.add)),
       );
-      await tester.tap(find.byKey(_circleKey), warnIfMissed: false);
-      await tester.longPress(find.byKey(_circleKey), warnIfMissed: false);
+      await tester.tap(find.byKey(prominentTabKey), warnIfMissed: false);
+      await tester.longPress(find.byKey(prominentTabKey), warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(longPresses, isEmpty);
       final node = tester.getSemantics(find.bySemanticsLabel('Add'));
@@ -607,7 +569,7 @@ void main() {
       var node = tester.getSemantics(find.bySemanticsLabel('Add'));
       expect(node.flagsCollection.isButton, isTrue);
       expect(node.flagsCollection.isSelected, ui.Tristate.isFalse);
-      expect(_traversal(tester), [
+      expect(semanticsTraversal(tester), [
         'Home',
         'Add',
         'Library',
@@ -638,7 +600,7 @@ void main() {
       );
       expect(
         find.descendant(
-          of: find.byKey(_circleKey),
+          of: find.byKey(prominentTabKey),
           matching: find.byType(PrismBadgedIcon),
         ),
         findsOneWidget,
@@ -704,7 +666,7 @@ void main() {
       expect(find.text('Search'), findsOneWidget);
       expect(
         tester.getRect(find.bySemanticsLabel('Search')).right,
-        lessThan(tester.getRect(_housing()).right),
+        lessThan(tester.getRect(tabBarHousing()).right),
       );
     });
 

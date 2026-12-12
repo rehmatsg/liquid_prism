@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
+import 'package:liquid_prism/src/core/prism_motion.dart' show NativeMotion;
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart' show RawPrismSurface;
 import 'package:liquid_prism/src/rendering/surface_render.dart'
@@ -388,7 +389,7 @@ void main() {
     await tester.pumpAndSettle();
 
     double lifted(double pressScale) {
-      final factor = (pressScale - 1) / (const PrismMotion().pressScale - 1);
+      final factor = (pressScale - 1) / (NativeMotion.pressScale - 1);
       final bar = find.byWidgetPredicate(
         (widget) =>
             widget is RawPrismSurface && widget.role == PrismRole.tabBar,
@@ -407,6 +408,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(haptics, isEmpty);
+    await render(motion: const PrismMotion(dragProjection: 0));
+    pointer = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('First'))),
+    );
+    await tester.pumpAndSettle();
+    expect(visibleWidth(tester, pill), closeTo(lifted(1.15), .01));
+    await pointer.cancel();
+    await tester.pumpAndSettle();
     await render(motion: const PrismMotion(pressScale: 1.02), feedback: true);
     pointer = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('First'))),
@@ -426,19 +435,12 @@ void main() {
 
   test('theme refraction replaces the material packet field only', () {
     const packet = PrismOptics(refraction: 9, frost: 3);
-    var style = resolveSurfaceOptics(
-      packet,
-      cornerRadius: 12,
-      themeBlur: 6,
-      themeRefraction: 30,
-    );
+    var style = resolveSurfaceOptics(packet, themeBlur: 6, themeRefraction: 30);
     expect(style.refraction, 30);
     expect(style.frost, 6);
-    expect(style.cornerRadius, 12);
 
     style = resolveSurfaceOptics(
       packet,
-      cornerRadius: 12,
       widgetOptics: packet,
       widgetBlur: 1,
       themeBlur: 6,

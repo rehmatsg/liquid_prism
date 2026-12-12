@@ -9,6 +9,7 @@ import 'package:liquid_prism/src/navigation/navigation_history.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
+import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// A navigation capsule that pops the current route by default.
@@ -42,6 +43,8 @@ class PrismBackButton extends StatelessWidget {
   final PrismMenu? menu;
 
   /// Receives the value of the item chosen from a custom [menu].
+  ///
+  /// The value is `Object?` by design: a menu mixes action value types.
   final ValueChanged<Object?>? onSelected;
 
   /// Toolbar sizing preset.
@@ -65,10 +68,12 @@ class PrismBackButton extends StatelessWidget {
       final rtl = Directionality.of(context) == TextDirection.rtl;
       glyph = Transform.translate(
         offset: Offset(mirrors && rtl ? shift : -shift, 0),
-        child:
-            icon ??
-            appearance.backIcon ??
-            const Icon(CupertinoIcons.chevron_back),
+        child: PrismToolbarFlightSymbol(
+          child:
+              icon ??
+              appearance.backIcon ??
+              const Icon(CupertinoIcons.chevron_back),
+        ),
       );
     }
     final name =
@@ -130,6 +135,7 @@ class PrismBackButton extends StatelessWidget {
     super.debugFillProperties(properties);
     properties
       ..add(FlagProperty('close', value: close, ifTrue: 'close'))
+      ..add(DiagnosticsProperty<Widget>('icon', icon, defaultValue: null))
       ..add(StringProperty('label', label, defaultValue: null))
       ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed))
       ..add(DiagnosticsProperty<PrismMenu>('menu', menu, defaultValue: null))

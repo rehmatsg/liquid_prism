@@ -5,6 +5,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
+import 'package:material_ui/material_ui.dart'
+    show
+        DefaultMaterialLocalizations,
+        GlobalMaterialLocalizations,
+        MaterialApp,
+        MaterialLocalizations;
+
+import '../support/view.dart';
+
 void main() {
   testWidgets('zero setup speaks Flutter English wording', (tester) async {
     expect(_strings(const PrismDefaultLocalizations()), [
@@ -249,7 +258,131 @@ void main() {
         (home) =>
             _german(home, delegate: const PrismLocalizationsDelegate(_two)),
       ),
-      'Collapsed',
+      'Minimiert',
+    );
+  });
+
+  testWidgets('Material localizations supply the strings they share', (
+    tester,
+  ) async {
+    Widget host(Widget home) => MaterialApp(
+      locale: const Locale('de'),
+      supportedLocales: const [Locale('de')],
+      localizationsDelegates: const [
+        _Delegate<CupertinoLocalizations>({'de': _GermanCupertino()}),
+        _Delegate<MaterialLocalizations>({'de': _GermanMaterial()}),
+      ],
+      home: home,
+    );
+    await _expectSpoken(tester, host, [
+      'Zurück',
+      'Schließen',
+      'Suche',
+      'Löschen',
+      'Abbrechen',
+      'Löschen',
+      'Mehr',
+      'Show sidebar',
+      'Hide sidebar',
+      'Refreshing',
+      'New activity',
+    ]);
+    final strings = PrismLocalizations.of(
+      tester.element(find.byType(PrismScaffold)),
+    );
+    expect(strings.showMenuActionLabel, 'Menü anzeigen');
+    expect(strings.deleteSearchTokenActionLabel, 'Löschen');
+    expect(strings.collapsedTabBarValue, 'Minimiert');
+
+    const materialOnly = PrismDefaultLocalizations(null, _GermanMaterial());
+    expect(materialOnly.backButtonLabel, 'Zurück');
+    expect(materialOnly.searchFieldPlaceholder, 'Suche');
+    expect(materialOnly.cancelSearchButtonLabel, 'Abbrechen');
+    expect(materialOnly.collapsedTabBarValue, 'Minimiert');
+  });
+
+  testWidgets('the Prism delegate builds once per locale', (tester) async {
+    var builds = 0;
+    final delegate = PrismLocalizationsDelegate((locale, cupertino, material) {
+      builds++;
+      return _Two(cupertino, material);
+    });
+    await tester.pumpWidget(_german(_controls(), delegate: delegate));
+    await tester.pump();
+    expect(_spoken(_toolbar, 'Inbox, New activity'), findsOneWidget);
+    expect(builds, 1);
+    await tester.pumpWidget(_german(_controls(), delegate: delegate));
+    await tester.pump();
+    expect(builds, 1);
+  });
+
+  testWidgets('count badges use the locale number format', (tester) async {
+    Future<void> expectCount(
+      Widget Function(Widget home) host,
+      PrismBadge badge, {
+      required String shown,
+      required String spoken,
+    }) async {
+      await tester.pumpWidget(
+        host(
+          PrismToolbar.group(
+            key: _toolbar,
+            items: [
+              PrismToolbarItem(
+                icon: const Icon(CupertinoIcons.tray),
+                label: 'Inbox',
+                badge: badge,
+                onPressed: () {},
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(shown), findsOneWidget);
+      expect(_spoken(_toolbar, 'Inbox, $spoken'), findsOneWidget);
+    }
+
+    Widget german(Widget home) => MaterialApp(
+      locale: const Locale('de'),
+      supportedLocales: const [Locale('de')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: Center(child: home),
+    );
+    const large = PrismBadge.count(1234567);
+    await expectCount(german, large, shown: '1.234.567', spoken: '1.234.567');
+    await expectCount(
+      german,
+      const PrismBadge.count(1500, overflow: 999),
+      shown: '999+',
+      spoken: '1.500',
+    );
+    await expectCount(
+      (home) => MaterialApp(home: Center(child: home)),
+      large,
+      shown: '1,234,567',
+      spoken: '1,234,567',
+    );
+    await expectCount(
+      (home) => CupertinoApp(home: Center(child: home)),
+      large,
+      shown: '1,234,567',
+      spoken: '1,234,567',
+    );
+    await expectCount(
+      (home) => _german(
+        Center(child: home),
+        delegate: const PrismLocalizationsDelegate(_custom),
+      ),
+      large,
+      shown: '#1234567',
+      spoken: '#1234567',
+    );
+    await expectCount(
+      german,
+      const PrismBadge.count(3, semanticLabel: 'Three unread'),
+      shown: '3',
+      spoken: 'Three unread',
     );
   });
 
@@ -334,11 +467,17 @@ Widget _german(
   home: home,
 );
 
-PrismLocalizations _two(Locale locale, CupertinoLocalizations? cupertino) =>
-    _Two(cupertino);
+PrismLocalizations _two(
+  Locale locale,
+  CupertinoLocalizations? cupertino,
+  MaterialLocalizations? material,
+) => _Two(cupertino, material);
 
-PrismLocalizations _custom(Locale locale, CupertinoLocalizations? cupertino) =>
-    const _Custom();
+PrismLocalizations _custom(
+  Locale locale,
+  CupertinoLocalizations? cupertino,
+  MaterialLocalizations? material,
+) => const _Custom();
 
 bool _french(Locale locale) => locale.languageCode == 'fr';
 
@@ -400,15 +539,6 @@ Widget _controls([List<String>? own]) {
   );
 }
 
-void _window(WidgetTester tester, Size size, FakeViewPadding padding) {
-  tester.view
-    ..devicePixelRatio = 1
-    ..physicalSize = size
-    ..padding = padding
-    ..viewPadding = padding;
-  addTearDown(tester.view.reset);
-}
-
 Finder _spoken(Key scope, String label) => find.descendant(
   of: find.byKey(scope),
   matching: find.bySemanticsLabel(label),
@@ -433,11 +563,10 @@ Future<void> _expectSpoken(
   expect(_spoken(_text, expected[5]), findsOneWidget);
   expect(_spoken(_toolbar, 'Inbox, ${expected[10]}'), findsOneWidget);
 
-  _window(
-    tester,
-    const Size(678, 380),
-    const FakeViewPadding(right: 84, bottom: 21),
-  );
+  window(tester, const (
+    size: Size(678, 380),
+    padding: FakeViewPadding(right: 84, bottom: 21),
+  ));
   await tester.pumpWidget(
     host(
       PrismScaffold(
@@ -457,11 +586,7 @@ Future<void> _expectSpoken(
   );
   expect(find.bySemanticsLabel(expected[6]), findsOneWidget);
 
-  _window(
-    tester,
-    const Size(951, 669),
-    const FakeViewPadding(right: 84, bottom: 34),
-  );
+  window(tester, duoUnfolded);
   await tester.pumpWidget(
     host(
       PrismScaffold(
@@ -477,11 +602,7 @@ Future<void> _expectSpoken(
   await tester.pumpAndSettle();
   expect(find.bySemanticsLabel(expected[7]), findsOneWidget);
 
-  _window(
-    tester,
-    const Size(402, 874),
-    const FakeViewPadding(top: 62, bottom: 34),
-  );
+  window(tester, iPhone);
   final refresh = PrismRefreshController();
   addTearDown(refresh.dispose);
   final pending = Completer<void>();
@@ -535,6 +656,37 @@ class _GermanCupertino extends DefaultCupertinoLocalizations {
 
   @override
   String get cancelButtonLabel => 'Abbrechen';
+
+  @override
+  String get expandedHint => 'Minimiert';
+}
+
+class _GermanMaterial extends DefaultMaterialLocalizations {
+  const new();
+
+  @override
+  String get backButtonTooltip => 'Zurück';
+
+  @override
+  String get closeButtonTooltip => 'Schließen';
+
+  @override
+  String get searchFieldLabel => 'Suche';
+
+  @override
+  String get cancelButtonLabel => 'Abbrechen';
+
+  @override
+  String get moreButtonTooltip => 'Mehr';
+
+  @override
+  String get showMenuTooltip => 'Menü anzeigen';
+
+  @override
+  String get deleteButtonTooltip => 'Löschen';
+
+  @override
+  String get expandedHint => 'Minimiert';
 }
 
 class _Custom extends PrismDefaultLocalizations {
@@ -584,10 +736,13 @@ class _Custom extends PrismDefaultLocalizations {
 
   @override
   String get collapsedTabBarValue => 'Custom collapsed';
+
+  @override
+  String formatBadgeCount(int count) => '#$count';
 }
 
 class _Two extends PrismDefaultLocalizations {
-  const new([super.cupertino]);
+  const new([super.cupertino, super.material]);
 
   @override
   String get moreButtonLabel => 'Mehr';
@@ -597,7 +752,7 @@ class _Two extends PrismDefaultLocalizations {
 }
 
 class FrenchPrismLocalizations extends PrismDefaultLocalizations {
-  const new([super.cupertino]);
+  const new([super.cupertino, super.material]);
 
   @override
   String get moreButtonLabel => 'Plus';
@@ -609,6 +764,7 @@ class FrenchPrismLocalizations extends PrismDefaultLocalizations {
 PrismLocalizations prismStrings(
   Locale locale,
   CupertinoLocalizations? cupertino,
+  MaterialLocalizations? material,
 ) => locale.languageCode == 'fr'
-    ? FrenchPrismLocalizations(cupertino)
-    : PrismDefaultLocalizations(cupertino);
+    ? FrenchPrismLocalizations(cupertino, material)
+    : PrismDefaultLocalizations(cupertino, material);

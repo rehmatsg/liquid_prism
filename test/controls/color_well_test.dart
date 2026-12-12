@@ -2,20 +2,27 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/controls/color_picker_bridge.dart';
+import 'package:liquid_prism/testing.dart';
 
 import '../support/rendering.dart';
+import '../support/view.dart';
 
 final class FakeColorPicker extends ColorPickerPlatform {
   bool accept = true;
+  bool available = true;
   final List<({String id, Map<String, Object?> request})> presents = [];
   final List<String> dismissals = [];
   final _events = StreamController<ColorPickerEvent>.broadcast();
 
   String get lastId => presents.last.id;
+
+  @override
+  bool get isAvailable => available;
 
   void emit(ColorPickerEventKind kind, Color color, {String? id}) => _events
       .add(ColorPickerEvent(kind: kind, pickerId: id ?? lastId, color: color));
@@ -36,17 +43,13 @@ final class FakeColorPicker extends ColorPickerPlatform {
   Stream<ColorPickerEvent> get events => _events.stream;
 }
 
-final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
-
 void main() {
   late FakeColorPicker picker;
 
   setUp(() {
-    picker = FakeColorPicker();
-    ColorPickerPlatform.instance = picker;
+    PrismTesting.reset();
+    ColorPickerPlatform.instance = picker = FakeColorPicker();
   });
-
-  tearDown(ColorPickerEngine.instance.resetForTests);
 
   const blue = Color(0xFF0088FF);
   const red = Color(0xFFFF3B30);
@@ -144,7 +147,12 @@ void main() {
 
       expect(picker.presents, hasLength(1));
       final request = picker.presents.single.request;
-      final bounds = tester.getRect(find.byType(PrismColorWell));
+      final bounds = tester.getRect(
+        find.descendant(
+          of: find.byType(PrismColorWell),
+          matching: find.byType(CustomPaint),
+        ),
+      );
       expect(request, {
         'color': colorToWire(blue),
         'supportsAlpha': false,
@@ -178,7 +186,7 @@ void main() {
       expect(changes, hasLength(2));
       expect(ends, [red]);
     },
-    variant: ios,
+    variant: iOS,
   );
 
   testWidgets('removing the well closes its picker and stops its callbacks', (
@@ -199,7 +207,7 @@ void main() {
     picker.emit(ColorPickerEventKind.changed, red, id: id);
     await tester.pump();
     expect(changes, isEmpty);
-  }, variant: ios);
+  }, variant: iOS);
 
   testWidgets('disabling the well closes its picker', (tester) async {
     Widget well(ValueChanged<Color>? onChanged) =>
@@ -215,7 +223,7 @@ void main() {
     await tester.pump();
     expect(picker.presents, hasLength(1));
     expect(find.byType(ColorFiltered), findsOneWidget);
-  }, variant: ios);
+  }, variant: iOS);
 
   testWidgets(
     "a second well ends the first one's session with its last color",
@@ -259,7 +267,7 @@ void main() {
       expect(first, [red]);
       expect(second, isEmpty);
     },
-    variant: ios,
+    variant: iOS,
   );
 
   testWidgets('falls back to the callback when the native picker is refused', (
@@ -272,7 +280,7 @@ void main() {
         PrismColorWell(
           color: blue,
           onChanged: (_) {},
-          fallback: () => fallbacks++,
+          onFallback: () => fallbacks++,
         ),
       ),
     );
@@ -281,18 +289,19 @@ void main() {
     expect(picker.presents, hasLength(1));
     expect(fallbacks, 1);
     expect(ColorPickerEngine.instance.isPresented, isFalse);
-  }, variant: ios);
+  }, variant: iOS);
 
-  testWidgets('off iOS a tap runs the fallback without the bridge', (
+  testWidgets('an unavailable picker runs the fallback without presenting', (
     tester,
   ) async {
+    picker.available = false;
     var fallbacks = 0;
     await tester.pumpWidget(
       app(
         PrismColorWell(
           color: blue,
           onChanged: (_) {},
-          fallback: () => fallbacks++,
+          onFallback: () => fallbacks++,
         ),
       ),
     );
@@ -307,6 +316,86 @@ void main() {
     await tester.tap(find.byType(PrismColorWell));
     await tester.pump();
     expect(picker.presents, isEmpty);
+  });
+
+  testWidgets('off iOS the plugin bridge is never called', (tester) async {
+    PrismTesting.reset();
+    final calls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('liquid_prism/color_picker'),
+      (call) async {
+        calls.add(call);
+        return {'accepted': true};
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('liquid_prism/color_picker'),
+        null,
+      ),
+    );
+    var fallbacks = 0;
+    await tester.pumpWidget(
+      app(
+        PrismColorWell(
+          color: blue,
+          onChanged: (_) {},
+          onFallback: () => fallbacks++,
+        ),
+      ),
+    );
+    await tester.tap(find.byType(PrismColorWell));
+    await tester.pump();
+    expect(fallbacks, 1);
+    expect(calls, isEmpty);
+  });
+
+  testWidgets('off iOS without a fallback the well is disabled', (
+    tester,
+  ) async {
+    PrismTesting.reset();
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      app(PrismColorWell(color: blue, title: 'Accent', onChanged: (_) {})),
+    );
+    final data = tester
+        .getSemantics(find.byType(PrismColorWell))
+        .getSemanticsData();
+    expect(data.flagsCollection.isEnabled, ui.Tristate.isFalse);
+    expect(data.hasAction(SemanticsAction.tap), isFalse);
+    handle.dispose();
+  });
+
+  testWidgets('a tap just outside the swatch still opens the picker', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(PrismColorWell(color: blue, onChanged: (_) {})),
+    );
+    final swatch = tester.getRect(
+      find.descendant(
+        of: find.byType(PrismColorWell),
+        matching: find.byType(CustomPaint),
+      ),
+    );
+    await tester.tapAt(swatch.centerRight + const Offset(6, 0));
+    await tester.pump();
+    expect(picker.presents, hasLength(1));
+  }, variant: iOS);
+
+  testWidgets('without a title or label the well still has a name', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      app(PrismColorWell(color: blue, onChanged: (_) {})),
+    );
+    final label = tester
+        .getSemantics(find.byType(PrismColorWell))
+        .getSemanticsData()
+        .label;
+    expect(label, isNotEmpty);
+    handle.dispose();
   });
 
   testWidgets('is one button whose value describes the color', (tester) async {
@@ -335,7 +424,7 @@ void main() {
     expect(semantics().value, '#0088FF, 50% opacity');
     expect(semantics().hasAction(SemanticsAction.tap), isFalse);
     handle.dispose();
-  });
+  }, variant: iOS);
 
   testWidgets('takes its geometry from the theme and its own style', (
     tester,
@@ -365,14 +454,14 @@ void main() {
         ),
       ),
     );
-    expect(
-      tester.getSize(find.byKey(const ValueKey('themed'))),
-      const Size.square(36),
+    Size swatch(String key) => tester.getSize(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(CustomPaint),
+      ),
     );
-    expect(
-      tester.getSize(find.byKey(const ValueKey('local'))),
-      const Size.square(44),
-    );
+    expect(swatch('themed'), const Size.square(36));
+    expect(swatch('local'), const Size.square(44));
   });
 
   test('PrismColorWellStyle merges, copies and compares by value', () {
@@ -413,6 +502,7 @@ void main() {
           child: PrismColorWell(
             color: color,
             onChanged: (_) {},
+            onFallback: () {},
             style: const PrismColorWellStyle(size: 40),
           ),
         ),

@@ -15,6 +15,8 @@ import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/shader_uniforms.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
+import '../support/rendering.dart';
+
 late ui.FragmentProgram _program;
 
 RenderPrismSurface _surface({
@@ -38,7 +40,7 @@ RenderPrismSurface _surface({
   ).withPresence(presence);
   return RenderPrismSurface(
     _program.fragmentShader(),
-    recipe.optics(shape.radius),
+    recipe.optics,
     shape,
     recipe,
     frost,
@@ -122,19 +124,6 @@ Map<String, List<double>> _frames(_Packet packet) {
   return frames;
 }
 
-String _digest(Iterable<List<double>> packets) {
-  var hash = 0x811c9dc5;
-  for (final packet in packets) {
-    final rounded = Float64List.fromList([
-      for (final value in packet) (value * 1e6).roundToDouble() + 0.0,
-    ]);
-    for (final byte in rounded.buffer.asUint8List()) {
-      hash = ((hash ^ byte) * 0x01000193) & 0xffffffff;
-    }
-  }
-  return hash.toRadixString(16).padLeft(8, '0');
-}
-
 List<double> _batchLens(List<double> scalar) {
   final lens = Float64List(batchLensStride);
   writeBatchLensUniforms(
@@ -166,9 +155,9 @@ void main() {
     expect(
       {
         for (final MapEntry(:key, :value) in frames.entries)
-          key: _digest([value]),
-        'batch': _digest(frames.values.map(_batchLens)),
-        'merge': _digest(frames.values.map(_mergeMember)),
+          key: uniformDigest([value]),
+        'batch': uniformDigest(frames.values.map(_batchLens)),
+        'merge': uniformDigest(frames.values.map(_mergeMember)),
       },
       {
         'static': '04b3fbad',

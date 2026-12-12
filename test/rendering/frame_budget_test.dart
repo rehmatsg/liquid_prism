@@ -249,7 +249,7 @@ void main() {
               height: 44,
               child: PrismSurfaceRenderWidget(
                 shader: shader,
-                style: recipe.optics(22),
+                style: recipe.optics,
                 shape: PrismShape.capsule,
                 recipe: recipe.withPresence(presence),
                 frost: [

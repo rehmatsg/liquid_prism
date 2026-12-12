@@ -114,6 +114,9 @@ class _PrismToolbarState extends State<PrismToolbar>
         widget.style,
       );
 
+  PrismToolbarStyle _appearanceOf(PrismToolbarContent content) =>
+      _appearance.merge(content is PrismToolbarGroup ? content.style : null);
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -165,7 +168,7 @@ class _PrismToolbarState extends State<PrismToolbar>
     }
     List<Key> identities(List<PrismToolbarGroup> groups) => [
       for (final group in groups)
-        for (final item in group.items) item.key ?? ValueKey(item.label),
+        for (final item in group.items) item.identity,
     ];
     return listEquals(identities(oldGroups), identities(newGroups)) &&
         !listEquals(
@@ -180,8 +183,8 @@ class _PrismToolbarState extends State<PrismToolbar>
         b is PrismToolbarGroup &&
         a.items.isNotEmpty &&
         listEquals(
-          [for (final item in a.items) item.key ?? ValueKey(item.label)],
-          [for (final item in b.items) item.key ?? ValueKey(item.label)],
+          [for (final item in a.items) item.identity],
+          [for (final item in b.items) item.identity],
         );
   }
 
@@ -245,9 +248,7 @@ class _PrismToolbarState extends State<PrismToolbar>
           !prismReducedMotionOf(context) &&
           segment.content is PrismToolbarGroup &&
           segment.spring.value > 0 &&
-          _appearance
-                  .merge((segment.content as PrismToolbarGroup).style)
-                  .itemTransition !=
+          _appearanceOf(segment.content).itemTransition !=
               PrismTransition.identity;
       if (!retiring) {
         segment.spring.dispose();
@@ -261,17 +262,12 @@ class _PrismToolbarState extends State<PrismToolbar>
       ..addAll(next);
 
     for (final segment in _segments) {
-      final entry = segment.content;
-      final appearance = _appearance.merge(
-        entry is PrismToolbarGroup ? entry.style : null,
-      );
+      final appearance = _appearanceOf(segment.content);
       final immediate =
           !animated ||
           appearance.itemTransition == PrismTransition.identity ||
           prismReducedMotionOf(context);
-      final transition =
-          (PrismTheme.of(context).transition ?? const PrismTransitionStyle())
-              .merge(appearance.itemTransitionStyle);
+      final transition = toolbarItemTransition(context, appearance);
       final target = segment.visible ? 1.0 : 0.0;
       final spring = segment.spring;
       if ((spring.value == target && !spring.isAnimating) ||
@@ -439,21 +435,18 @@ class _PrismToolbarState extends State<PrismToolbar>
                   ? 1
                   : Curves.easeIn.transform(presence),
             ),
-            PrismToolbarItem(:final child, :final width) => SizedBox(
+            PrismToolbarItem(:final child, :final extent) => SizedBox(
               key: entry.key,
-              width: vertical ? null : width,
-              height: vertical ? width : null,
+              width: vertical ? null : extent,
+              height: vertical ? extent : null,
               child: child,
             ),
             PrismToolbarSpacer() => const SizedBox.shrink(),
           };
-          final appearance = _appearance.merge(
-            entry is PrismToolbarGroup ? entry.style : null,
+          final transition = toolbarItemTransition(
+            context,
+            _appearanceOf(entry),
           );
-          final transition =
-              (PrismTheme.of(context).transition ??
-                      const PrismTransitionStyle())
-                  .merge(appearance.itemTransitionStyle);
           if (entry is PrismToolbarGroup) {
             final capsule = group;
             group = ToolbarStretch(
@@ -492,9 +485,7 @@ class _PrismToolbarState extends State<PrismToolbar>
             child: group,
           );
           group = Padding(
-            padding: vertical
-                ? EdgeInsets.only(top: gap)
-                : EdgeInsetsDirectional.only(start: gap),
+            padding: toolbarAxisPadding(vertical: vertical, start: gap),
             child: group,
           );
           children.add(

@@ -3,25 +3,33 @@ import 'dart:ui' show ColorSpace;
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoLocalizations;
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show MaterialLocalizations;
 
 /// Labels and announcements that Prism widgets speak.
 abstract class PrismLocalizations {
   /// Creates localizations; subclass [PrismDefaultLocalizations] to override.
   const new();
 
-  /// Registered localizations, else defaults from the ambient Cupertino ones.
+  /// Registered localizations, else defaults from Flutter's ambient ones.
   static PrismLocalizations of(BuildContext context) {
     final cupertino = Localizations.of<CupertinoLocalizations>(
       context,
       CupertinoLocalizations,
     );
+    final material = Localizations.of<MaterialLocalizations>(
+      context,
+      MaterialLocalizations,
+    );
     return switch (Localizations.of<PrismLocalizations>(
       context,
       PrismLocalizations,
     )) {
-      final _PrismLocaleLocalizations loaded => loaded.bind(cupertino),
+      final _PrismLocaleLocalizations loaded => loaded.bind(
+        cupertino,
+        material,
+      ),
       final PrismLocalizations registered => registered,
-      null => PrismDefaultLocalizations(cupertino),
+      null => PrismDefaultLocalizations(cupertino, material),
     };
   }
 
@@ -68,62 +76,70 @@ abstract class PrismLocalizations {
   String get newActivityBadgeLabel;
 
   /// Accessible value of a minimized tab bar's tab.
-  String get collapsedTabBarValue => 'Collapsed';
+  String get collapsedTabBarValue;
+
+  /// Accessible value of a button while it shows its loading indicator.
+  String get loadingButtonValue;
+
+  /// Accessible name of a color well that has no title or label.
+  String get colorWellLabel;
 
   /// Accessible value of a color well: its sRGB hex code and any opacity.
-  String colorWellValue(Color color) {
-    final srgb = color.withValues(colorSpace: ColorSpace.sRGB);
-    String hex(double channel) => (channel.clamp(0, 1) * 255)
-        .round()
-        .toRadixString(16)
-        .padLeft(2, '0')
-        .toUpperCase();
-    final code = '#${hex(srgb.r)}${hex(srgb.g)}${hex(srgb.b)}';
-    final opacity = (srgb.a.clamp(0, 1) * 100).round();
-    return opacity == 100 ? code : '$code, $opacity% opacity';
-  }
+  String colorWellValue(Color color);
+
+  /// A count badge's number, shown and announced, written for the locale.
+  String formatBadgeCount(int count);
 }
 
-/// Prism strings from [cupertino] where Flutter has them, else US English.
+/// Prism strings from Flutter's Cupertino or Material ones, else US English.
 class PrismDefaultLocalizations extends PrismLocalizations {
-  /// Creates the strings, taking Flutter's from [cupertino] when given.
-  const new([this.cupertino]);
+  /// Creates the strings, taking Flutter's from [cupertino] and [material].
+  const new([this.cupertino, this.material]);
 
   /// Flutter's Cupertino strings for the same locale, if any.
   final CupertinoLocalizations? cupertino;
 
-  @override
-  String get backButtonLabel => cupertino?.backButtonLabel ?? 'Back';
+  /// Flutter's Material strings for the same locale, if any.
+  final MaterialLocalizations? material;
 
   @override
-  String get closeButtonLabel => 'Close';
+  String get backButtonLabel =>
+      cupertino?.backButtonLabel ?? material?.backButtonTooltip ?? 'Back';
+
+  @override
+  String get closeButtonLabel => material?.closeButtonTooltip ?? 'Close';
 
   @override
   String get searchFieldPlaceholder =>
-      cupertino?.searchTextFieldPlaceholderLabel ?? 'Search';
+      cupertino?.searchTextFieldPlaceholderLabel ??
+      material?.searchFieldLabel ??
+      'Search';
 
   @override
   String get searchButtonLabel =>
-      cupertino?.searchTextFieldPlaceholderLabel ?? 'Search';
+      cupertino?.searchTextFieldPlaceholderLabel ??
+      material?.searchFieldLabel ??
+      'Search';
 
   @override
   String get clearSearchButtonLabel => cupertino?.clearButtonLabel ?? 'Clear';
 
   @override
   String get cancelSearchButtonLabel =>
-      cupertino?.cancelButtonLabel ?? 'Cancel';
+      cupertino?.cancelButtonLabel ?? material?.cancelButtonLabel ?? 'Cancel';
 
   @override
-  String get deleteSearchTokenActionLabel => 'Delete';
+  String get deleteSearchTokenActionLabel =>
+      material?.deleteButtonTooltip ?? 'Delete';
 
   @override
   String get clearTextButtonLabel => cupertino?.clearButtonLabel ?? 'Clear';
 
   @override
-  String get moreButtonLabel => 'More';
+  String get moreButtonLabel => material?.moreButtonTooltip ?? 'More';
 
   @override
-  String get showMenuActionLabel => 'Show menu';
+  String get showMenuActionLabel => material?.showMenuTooltip ?? 'Show menu';
 
   @override
   String get showSidebarButtonLabel => 'Show sidebar';
@@ -136,6 +152,43 @@ class PrismDefaultLocalizations extends PrismLocalizations {
 
   @override
   String get newActivityBadgeLabel => 'New activity';
+
+  @override
+  String get collapsedTabBarValue =>
+      cupertino?.expandedHint ?? material?.expandedHint ?? 'Collapsed';
+
+  @override
+  String get loadingButtonValue => 'In progress';
+
+  @override
+  String colorWellValue(Color color) {
+    final srgb = color.withValues(colorSpace: ColorSpace.sRGB);
+    String hex(double channel) => (channel.clamp(0, 1) * 255)
+        .round()
+        .toRadixString(16)
+        .padLeft(2, '0')
+        .toUpperCase();
+    final code = '#${hex(srgb.r)}${hex(srgb.g)}${hex(srgb.b)}';
+    final opacity = (srgb.a.clamp(0, 1) * 100).round();
+    return opacity == 100 ? code : '$code, $opacity% opacity';
+  }
+
+  @override
+  String formatBadgeCount(int count) =>
+      material?.formatDecimal(count) ?? _commaGrouped(count);
+
+  static String _commaGrouped(int count) {
+    final digits = '$count';
+    final grouped = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(',');
+      grouped.write(digits[i]);
+    }
+    return grouped.toString();
+  }
+
+  @override
+  String get colorWellLabel => 'Color';
 }
 
 /// Registers app [PrismLocalizations] built per locale with Flutter's strings.
@@ -144,10 +197,11 @@ class PrismLocalizationsDelegate
   /// Builds strings with [builder] for locales `isSupported` accepts, or all.
   const new(this.builder, {this._isSupported});
 
-  /// Builds the strings for a locale from the ambient Cupertino ones, if any.
+  /// Builds the strings for a locale from the ambient Flutter ones, if any.
   final PrismLocalizations Function(
     Locale locale,
     CupertinoLocalizations? cupertino,
+    MaterialLocalizations? material,
   )
   builder;
 
@@ -166,16 +220,36 @@ class PrismLocalizationsDelegate
 }
 
 class _PrismLocaleLocalizations extends PrismLocalizations {
-  const new(this.locale, this.builder);
+  new(this.locale, this.builder);
 
   final Locale locale;
 
-  final PrismLocalizations Function(Locale, CupertinoLocalizations?) builder;
+  final PrismLocalizations Function(
+    Locale,
+    CupertinoLocalizations?,
+    MaterialLocalizations?,
+  )
+  builder;
 
-  PrismLocalizations bind(CupertinoLocalizations? cupertino) =>
-      builder(locale, cupertino);
+  late final PrismLocalizations _unbound = builder(locale, null, null);
 
-  PrismLocalizations get _unbound => bind(null);
+  CupertinoLocalizations? _cupertino;
+  MaterialLocalizations? _material;
+  PrismLocalizations? _bound;
+
+  PrismLocalizations bind(
+    CupertinoLocalizations? cupertino,
+    MaterialLocalizations? material,
+  ) {
+    if (_bound case final bound?
+        when identical(cupertino, _cupertino) &&
+            identical(material, _material)) {
+      return bound;
+    }
+    _cupertino = cupertino;
+    _material = material;
+    return _bound = builder(locale, cupertino, material);
+  }
 
   @override
   String get backButtonLabel => _unbound.backButtonLabel;
@@ -224,5 +298,14 @@ class _PrismLocaleLocalizations extends PrismLocalizations {
   String get collapsedTabBarValue => _unbound.collapsedTabBarValue;
 
   @override
+  String get loadingButtonValue => _unbound.loadingButtonValue;
+
+  @override
+  String get colorWellLabel => _unbound.colorWellLabel;
+
+  @override
   String colorWellValue(Color color) => _unbound.colorWellValue(color);
+
+  @override
+  String formatBadgeCount(int count) => _unbound.formatBadgeCount(count);
 }

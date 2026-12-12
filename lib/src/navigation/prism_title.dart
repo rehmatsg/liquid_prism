@@ -7,6 +7,7 @@ import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/navigation/prism_title_style.dart';
+import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
@@ -85,6 +86,10 @@ class PrismTitle extends StatefulWidget {
     this.onPressed,
     this.semanticLabel,
     this.style,
+    this.focusNode,
+    this.autofocus = false,
+    this.onFocusChange,
+    this.mouseCursor,
   });
 
   /// Content displayed inside this widget.
@@ -105,6 +110,18 @@ class PrismTitle extends StatefulWidget {
   /// Local appearance overrides merged over the component theme.
   final PrismTitleStyle? style;
 
+  /// Optional focus node for keyboard focus while [onPressed] is set.
+  final FocusNode? focusNode;
+
+  /// Whether a tappable title requests focus on mount.
+  final bool autofocus;
+
+  /// Called when keyboard focus changes.
+  final ValueChanged<bool>? onFocusChange;
+
+  /// Pointer cursor while [onPressed] is set; null defers to the region behind.
+  final MouseCursor? mouseCursor;
+
   /// Measures title height including the capsule, subtitle, and avatar.
   @internal
   static double extentOf(
@@ -112,7 +129,7 @@ class PrismTitle extends StatefulWidget {
     PrismTitleStyle style,
     double lineHeight, {
     double subtitleHeight = 0,
-    double controlHeight = 44,
+    double controlHeight = prismNavigationToolbarHeight,
   }) {
     return _capsuleHeight(
           title,
@@ -157,6 +174,27 @@ class PrismTitle extends StatefulWidget {
         DiagnosticsProperty<PrismTitleStyle>(
           'style',
           style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(
+        ObjectFlagProperty<ValueChanged<bool>>.has(
+          'onFocusChange',
+          onFocusChange,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MouseCursor>(
+          'mouseCursor',
+          mouseCursor,
           defaultValue: null,
         ),
       );
@@ -257,7 +295,7 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
             .merge(widget.style);
     final direction = Directionality.of(context);
     final layout = PrismTitleLayout.maybeOf(context);
-    final controlHeight = layout?.controlHeight ?? 44;
+    final controlHeight = layout?.controlHeight ?? prismNavigationToolbarHeight;
     final scaler = MediaQuery.textScalerOf(context);
     final inline = _inline.value.clamp(0.0, 1.0);
     final above = _above.value.clamp(0.0, 1.0);
@@ -271,48 +309,36 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
                 ? 0.0
                 : PrismTitleLayout.subtitleExtent(subtitleStyle, scaler)) *
             subtitle;
-    double capsuleHeight(double textHeight) {
-      final natural = _titleMetrics(
-        resolved,
-        textHeight,
-        controlHeight,
-        direction,
-        compact: false,
-      ).plainHeight;
-      final compact = _titleMetrics(
-        resolved,
-        textHeight,
-        controlHeight,
-        direction,
-        compact: true,
-      );
-      return natural +
-          (compact.inlineHeight - natural) * inline +
-          (compact.plainHeight - natural) *
-              (1 - above - inline).clamp(0.0, 1.0);
-    }
+    _TitleMetrics metrics(double textHeight, {required bool compact}) =>
+        _titleMetrics(
+          resolved,
+          textHeight,
+          controlHeight,
+          direction,
+          compact: compact,
+        );
+    double capsuleHeight(_TitleMetrics natural, _TitleMetrics compact) =>
+        natural.plainHeight +
+        (compact.inlineHeight - natural.plainHeight) * inline +
+        (compact.plainHeight - natural.plainHeight) *
+            (1 - above - inline).clamp(0.0, 1.0);
 
-    final natural = _titleMetrics(
-      resolved,
-      textHeight,
-      controlHeight,
-      direction,
-      compact: false,
-    );
-    final compact = _titleMetrics(
-      resolved,
-      textHeight,
-      controlHeight,
-      direction,
-      compact: true,
-    );
+    final natural = metrics(textHeight, compact: false);
+    final compact = metrics(textHeight, compact: true);
     final padding = EdgeInsets.lerp(compact.padding, natural.padding, above)!;
     final around = compact.around;
     final inlineHeight = compact.inlineHeight;
-    final height = capsuleHeight(textHeight);
+    final height = capsuleHeight(natural, compact);
     final shape = subtitle == 0
         ? PrismShape.capsule
-        : PrismShape.rect(cornerRadius: capsuleHeight(line) / 2);
+        : PrismShape.rect(
+            cornerRadius:
+                capsuleHeight(
+                  metrics(line, compact: false),
+                  metrics(line, compact: true),
+                ) /
+                2,
+          );
     final inset = EdgeInsetsGeometry.lerp(
       padding,
       EdgeInsetsDirectional.only(
@@ -396,6 +422,10 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
           )
         : PrismPressable.glass(
             onPressed: widget.onPressed,
+            focusNode: widget.focusNode,
+            autofocus: widget.autofocus,
+            onFocusChange: widget.onFocusChange,
+            mouseCursor: widget.mouseCursor,
             label:
                 widget.semanticLabel ??
                 switch (widget.child) {
@@ -516,13 +546,14 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
   }
 }
 
-({
+typedef _TitleMetrics = ({
   EdgeInsets padding,
   EdgeInsetsDirectional around,
   double plainHeight,
   double inlineHeight,
-})
-_titleMetrics(
+});
+
+_TitleMetrics _titleMetrics(
   PrismTitleStyle style,
   double textHeight,
   double controlHeight,

@@ -3,16 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/navigation/prism_sidebar.dart';
 
-const _title = Key('title');
+import '../support/view.dart';
 
-void _window(WidgetTester tester, Size size, FakeViewPadding padding) {
-  tester.view
-    ..devicePixelRatio = 1
-    ..physicalSize = size
-    ..padding = padding
-    ..viewPadding = padding;
-  addTearDown(tester.view.reset);
-}
+const _title = Key('title');
 
 Finder _edge(PrismEdge edge) => find.byWidgetPredicate(
   (widget) => widget is PrismScrollEdge && widget.edge == edge,
@@ -50,7 +43,7 @@ void main() {
         'with $name, ${variant.name} edges span the page and the bar keeps '
         'to the content column',
         (tester) async {
-          _window(tester, size, padding);
+          window(tester, (size: size, padding: padding));
           final controller = ScrollController();
           addTearDown(controller.dispose);
           await tester.pumpWidget(
@@ -78,17 +71,16 @@ void main() {
           expect(title.left, greaterThanOrEqualTo(column.$1), reason: name);
           expect(title.right, lessThanOrEqualTo(column.$2), reason: name);
         },
-        variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+        variant: iOS,
       );
     }
   }
 
   testWidgets('a docked sidebar keeps the top edge beside it', (tester) async {
-    _window(
-      tester,
-      const Size(1024, 768),
-      const FakeViewPadding(top: 24, bottom: 20),
-    );
+    window(tester, const (
+      size: Size(1024, 768),
+      padding: FakeViewPadding(top: 24, bottom: 20),
+    ));
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -114,5 +106,5 @@ void main() {
     final edge = tester.getRect(_edge(PrismEdge.top));
     expect(edge.left, NativeSidebar.width);
     expect(edge.right, 1024);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 }

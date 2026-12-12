@@ -23,10 +23,16 @@ They rewrite:
   `destructive: false`;
 - reads of `onMenuSelected` on a `PrismButton` or `PrismToolbarItem` to
   `onSelected`;
+- `width` on `PrismToolbarItem`, `.menu` and `.custom` to `extent`;
+- `fallback` on `PrismColorWell` to `onFallback`;
 - `chromaticAberration` and `chromaticBand` out of `PrismLensStyle(...)` and
   `PrismLensStyle.copyWith(...)`;
 - `PrismPlatform.supportsShaders` to `Prism.isShaderSupported`;
-- `PrismEdgeBlur.preload()` to `Prism.initialize()`.
+- `PrismEdgeBlur.preload()` to `Prism.initialize()`;
+- the `response`/`bounce`, `pressResponse`/`pressBounce` and
+  `releaseResponse`/`releaseBounce` pairs of `PrismMotion(...)` to `travel`,
+  `press` and `release` springs, and of `PrismMotion.copyWith(...)` when both
+  halves of a pair are given.
 
 Whatever the analyzer still reports afterwards is in the tables below, marked
 "by hand".
@@ -40,6 +46,7 @@ Whatever the analyzer still reports afterwards is in the tables below, marked
 | `PrismButton.menu(...).onMenuSelected` | `PrismButton.menu(...).onSelected` | `dart fix`; the constructor's `onSelected:` argument is unchanged |
 | `PrismToolbarItem.menu(...).onMenuSelected` | `PrismToolbarItem.menu(...).onSelected` | `dart fix`; the constructor's `onSelected:` argument is unchanged |
 | `PrismButton(label: 'More', child: Text('More'), ...)` | `PrismButton(label: 'More', ...)`, or `PrismButton(semanticLabel: 'More', child: ..., ...)` | Optional: `label` may be left out when a `child` and a `semanticLabel` are given |
+| `PrismToolbarItem(width: ...)`, also on `.menu` and `.custom`, and `item.width` | `PrismToolbarItem(extent: ...)`, `item.extent` | `dart fix` |
 | Reading `button.label` as a `String` | `button.label` is a `String?` | By hand |
 | `PrismBackButton(menu: ...)` with actions that carry a `value` | `PrismBackButton(menu: ..., onSelected: ...)` | Optional: values reach `onSelected` |
 
@@ -110,6 +117,47 @@ names `PrismScaffold` uses for the same values.
 | --- | --- | --- |
 | `PrismLensStyle(chromaticAberration: ..., chromaticBand: ...)` | Removed; they had no effect in 1.x. Use `dispersion` | `dart fix` |
 
+## Motion
+
+`PrismMotion` takes `PrismSpring`s like `PrismControlMotion`, and every field
+is nullable: null means inherit, then the native motion. It gains `merge`, and
+style and theme `merge` combine it field by field.
+
+```dart
+// 1.3.0
+const PrismMotion(
+  response: Duration(milliseconds: 450),
+  pressResponse: Duration(milliseconds: 300),
+  pressBounce: 0.3,
+)
+
+// 2.0
+const PrismMotion(
+  travel: PrismSpring(response: Duration(milliseconds: 450)),
+  press: PrismSpring(response: Duration(milliseconds: 300), bounce: 0.3),
+)
+```
+
+| 1.3.0 | 2.0 | Migration |
+| --- | --- | --- |
+| `PrismMotion(response: ..., bounce: ...)` | `PrismMotion(travel: PrismSpring(response: ..., bounce: ...))` | `dart fix` |
+| `PrismMotion(pressResponse: ..., pressBounce: ...)` | `PrismMotion(press: PrismSpring(...))` | `dart fix`; a missing half gets its 1.3.0 default (290 ms, 0.35) |
+| `PrismMotion(releaseResponse: ..., releaseBounce: ...)` | `PrismMotion(release: PrismSpring(...))` | `dart fix`; a missing half gets its 1.3.0 default (390 ms, 0.48) |
+| `motion.copyWith(pressResponse: ...)` with one half of a pair | `motion.copyWith(press: PrismSpring(...))` | `dart fix` when both halves are given; by hand otherwise |
+| `motion.response`, `bounce`, `pressResponse`, `pressBounce`, `releaseResponse`, `releaseBounce` | `motion.travel`, `press`, `release`, each a `PrismSpring?` | By hand |
+| `motion.spring`, `pressSpring`, `releaseSpring` | `motion.travel?.description` and so on; null means the native spring | By hand |
+| Reading `motion.pressScale` or `dragProjection` as a `double` | `double?`; null means the native value | By hand |
+
+## Optics
+
+| 1.3.0 | 2.0 | Migration |
+| --- | --- | --- |
+| `PrismOptics(cornerRadius: ...)`, `optics.copyWith(cornerRadius: ...)` | Removed; `PrismShape` owns the contour | By hand: pass `shape: PrismShape.rect(cornerRadius: ...)` beside the `optics`, on the widget, style or theme that set them |
+| `optics.cornerRadius` | `shape.radius` | By hand |
+
+A surface given `optics` without a `shape` keeps the 32-point rounded rectangle
+it had with the 1.x default radius.
+
 ## Capabilities and startup
 
 | 1.3.0 | 2.0 | Migration |
@@ -121,6 +169,62 @@ names `PrismScaffold` uses for the same values.
 
 `PrismThemeData.merge` takes a nullable argument, as every `Prism*Style.merge`
 does; `theme.merge(null)` returns `theme`. Existing calls need no change.
+
+## Testing
+
+Tests that reached into `package:liquid_prism/src/` or stubbed Prism's method
+channels by name move to `package:liquid_prism/testing.dart`. See the
+[testing guide](testing.md).
+
+| 1.3.0 | 2.0 | Migration |
+| --- | --- | --- |
+| `PrismMenuEngine.instance.resetForTests()` (from `lib/src`) | `PrismTesting.reset()` | By hand |
+| `PrismMenuEngine.debugTargetPlatformOverride = TargetPlatform.iOS` | `PrismTesting.setMenuPlatform(PrismFakeMenuPlatform())` | By hand |
+| `PrismMenuEngine.debugTargetPlatformOverride = TargetPlatform.android` | `PrismTesting.setMenuPlatform(PrismFakeMenuPlatform(nativeMenus: false))` | By hand |
+| A mock handler on `liquid_prism/menus` that records `show` | `PrismFakeMenuPlatform.presented`, `select(title)` and `dismiss()` | By hand |
+| A mock handler on `liquid_prism/system_chrome` | `PrismTesting.setSystemChrome(...)` and `PrismTesting.setIOSVersion(...)` | By hand |
+| `prismMenus.debugSelect(id)` | `PrismTesting.selectMenuAction(id)` | By hand |
+
+Call `PrismTesting.ensureInitialized()` in `flutter_test_config.dart` before
+`LeakTesting.enable()`, so leak tracking ignores Prism's app-lifetime
+notifiers.
+
+## Menus
+
+| 1.3.0 | 2.0 | Migration |
+| --- | --- | --- |
+| `menu.toMap()`, `PrismMenuEvent.fromMap(...)`, `PrismSystemChromeData.fromMap(...)` | No replacement; the channel format is internal | By hand |
+| An exhaustive `switch` over `PrismMenuIcon` | Add a `PrismMenuIconData` case | By hand |
+| `PrismMenuSfSymbol('trash')` drawn as a dot off iOS | `PrismMenuSfSymbol('trash', fallback: icon)` to keep an icon off iOS; without one no icon is drawn | By hand |
+
+`prismMenus.isPresented` and `prismMenus.dismiss()` cover the Flutter fallback
+menu as well as the native one.
+
+## Localization and badges
+
+| 1.3.0 | 2.0 | Migration |
+| --- | --- | --- |
+| A class that `implements PrismLocalizations` | Add `colorWellLabel`, `collapsedTabBarValue`, `colorWellValue`, `loadingButtonValue` and `formatBadgeCount`; a subclass of `PrismDefaultLocalizations` needs none of them | By hand |
+| `PrismDefaultLocalizations(cupertino)` | `PrismDefaultLocalizations(cupertino, material)` | By hand |
+| `badge.text` | `PrismLocalizations.of(context).formatBadgeCount(count)` | By hand |
+
+## Color well
+
+`PrismColorWell` takes at least 44 by 44 points of layout around its 28 point
+swatch, and is disabled off iOS unless it has an `onFallback`. To keep the 1.x
+box, wrap it in a `SizedBox`; the hit area shrinks with it.
+
+| 1.3.0 | 2.0 | Migration |
+| --- | --- | --- |
+| `PrismColorWell(fallback: ...)`, `well.fallback` | `PrismColorWell(onFallback: ...)`, `well.onFallback` | `dart fix` |
+
+## iOS toolchain
+
+Building for iOS needs Xcode 16 or later: the plugin compiles in the Swift 6
+language mode. `LiquidPrismPlugin` is main-actor isolated, so Swift code that
+calls `LiquidPrismPlugin.register(with:)` directly calls it from the main
+actor, as an app delegate does. The generated plugin registrant needs no
+change.
 
 ## Behaviour changes since 1.3.0
 
@@ -176,6 +280,11 @@ Each change lists how to keep the 1.3.0 behaviour where there is a way.
   capsule and Back button stay at the leading edge, and bottom toolbar items
   stay in place. To keep a page's toolbars sliding with the page, wrap the
   page in `HeroMode(enabled: false)`.
+- Items whose glyph is a custom widget fly too, and so does a Close button.
+  A custom glyph counts as the same glyph on two pages when its type and key
+  match, or, without a key, when its type matches on the same item. Key custom
+  glyphs by what they show, so a glyph that changes on one item swaps instead
+  of switching halfway through the flight.
 - During an interactive back swipe the bar items follow the native held
   motion instead of the whole swipe, and finish their morph after release.
 - Under Reduce Motion bar items no longer slide with their page; they stay in
@@ -242,6 +351,16 @@ Each change lists how to keep the 1.3.0 behaviour where there is a way.
   `ImageFiltered`, `BackdropFilter`, saveLayer clips, or a `Transform` with a
   `filterQuality` draws a flat tinted face instead of disappearing or drawing
   garbage. Fade glass with `PrismVisibility` to keep the real material.
+
+### Motion
+
+- A local `PrismMotion` merges over the theme's field by field instead of
+  replacing it: `PrismButtonStyle(motion: PrismMotion(pressScale: 1.05))`
+  keeps the springs set in `PrismThemeData.motion`. Set every field locally to
+  keep the 1.3.0 result.
+- A `PrismMotion` field set to its 1.3.0 default value counts as an override.
+  `PrismMotion(pressScale: 1.1126)` holds glass buttons at that scale instead
+  of the size-adaptive native growth; leave the field null for native motion.
 
 ### Scroll fades
 

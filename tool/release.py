@@ -6,8 +6,9 @@
   release.py notes X.Y.Z           print that version's changelog notes
 
 pubspec.yaml holds the version. The podspec and the README install snippet
-mirror it, and CHANGELOG.md keeps one `## X.Y.Z` section per release, with
-pending notes under `## Unreleased`.
+(a pub.dev constraint `liquid_prism: ^X.Y.Z` or a git `ref: vX.Y.Z`) mirror it,
+and CHANGELOG.md keeps one `## X.Y.Z` section per release, with pending notes
+under `## Unreleased`.
 """
 import argparse
 from pathlib import Path
@@ -18,7 +19,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SEMVER = r'\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?'
 PUBSPEC_VERSION = re.compile(rf'^version:\s*({SEMVER})\s*$', re.M)
 PODSPEC_VERSION = re.compile(rf"^(\s*s\.version\s*=\s*)'({SEMVER})'", re.M)
-README_REF = re.compile(rf'^(\s*ref:\s*v)({SEMVER})\b', re.M)
+README_PINS = (
+    re.compile(rf'^(\s*liquid_prism:\s*[\'"]?\^)({SEMVER})', re.M),
+    re.compile(rf'^(\s*ref:\s*v)({SEMVER})', re.M),
+)
 HEADING = re.compile(r'^## (.+?)\s*$', re.M)
 
 
@@ -55,16 +59,26 @@ def check(root, tag=None):
     if not match or match.group(2) != version:
         found = match.group(2) if match else 'none'
         raise ReleaseError(f'podspec version {found} != pubspec {version}')
-    readme = root / 'README.md'
-    ref = README_REF.search(readme.read_text()) if readme.exists() else None
-    if ref and ref.group(2) != version:
-        raise ReleaseError(f'README.md ref v{ref.group(2)} != v{version}')
+    check_readme(root / 'README.md', version)
     headings = [name for name, _ in sections(changelog)]
     if version not in headings:
         raise ReleaseError(f'CHANGELOG.md has no "## {version}" section')
     if tag is not None and tag != f'v{version}':
         raise ReleaseError(f'tag {tag} != v{version} from pubspec.yaml')
     return version
+
+
+def check_readme(readme, version):
+    if not readme.exists():
+        return
+    text = readme.read_text()
+    pins = [m.group(2) for pattern in README_PINS for m in pattern.finditer(text)]
+    if not pins:
+        raise ReleaseError('README.md has no install snippet pinning '
+                           '"liquid_prism: ^X.Y.Z" or "ref: vX.Y.Z"')
+    for pin in pins:
+        if pin != version:
+            raise ReleaseError(f'README.md pins {pin} != {version}')
 
 
 def key(version):
@@ -91,8 +105,10 @@ def bump(root, version):
         rf"\g<1>'{version}'", podspec.read_text(), count=1))
     readme = root / 'README.md'
     if readme.exists():
-        readme.write_text(README_REF.sub(
-            rf'\g<1>{version}', readme.read_text(), count=1))
+        text = readme.read_text()
+        for pattern in README_PINS:
+            text = pattern.sub(rf'\g<1>{version}', text)
+        readme.write_text(text)
     return check(root)
 
 

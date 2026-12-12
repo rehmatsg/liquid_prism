@@ -17,6 +17,8 @@ flutter pub publish --dry-run
 4. `flutter test --timeout=30s` (root and `example/`)
 5. `python3 -m unittest discover -s test/tooling -p 'test_*.py'`
 6. `python3 tool/release.py check`
+7. `python3 tool/check_doc_links.py`, which fails on a relative link in
+   published Markdown that leaves the package archive
 
 ## Native iOS checks
 
@@ -35,10 +37,19 @@ Tests mirror `lib/src/`:
 - `test/navigation/` — scaffold, sliver app bar, navigation title motion/minimization, tab bars, toolbars, scroll edges, refresh, system chrome
 - `test/menu/` — native platform interface, wire serialization, fallback menu, menu regions
 - `test/tooling/` — developer script and version check tests
+- `test/testing/` — the public `package:liquid_prism/testing.dart` hooks
+- `test/fixtures/` — captured native values the parity tests compare against
+
+Shared helpers live in `test/support/`: `view.dart` sizes the test window as
+a device (`phone`, `window` with `iPhone`, `duo`, `iPad` and friends) and holds
+the `iOS` platform variant; `navigation.dart` holds sliver rows, sized tabs,
+tab bar finders and the navigation bar page; `rendering.dart` holds the glass
+harness, pixel reads and the uniform digest. Reach for them before writing a
+local copy, and import them, never another `_test.dart` file.
 
 ## Leak tracking
 
-`test/flutter_test_config.dart` enables `LeakTesting` for every `testWidgets` in the package tests, so a test fails when a notifier, animation, controller or focus node it created is never disposed. Dispose what you create, in `lib/` and in tests, rather than ignoring the leak. The config creates the app-lifetime singletons (`SystemChromeListener.instance`, `PrismDisplay.headroom`, `PrismPlatform.iosVersion`) before tracking starts, because they are never disposed by design. Pass `experimentalLeakTesting: LeakTesting.settings.withCreationStackTrace()` to a failing `testWidgets` to see where a leaked object was created.
+`test/flutter_test_config.dart` enables `LeakTesting` for every `testWidgets` in the package tests, so a test fails when a notifier, animation, controller or focus node it created is never disposed. Dispose what you create, in `lib/` and in tests, rather than ignoring the leak. The config calls `PrismTesting.ensureInitialized()` from `package:liquid_prism/testing.dart`, which creates the app-lifetime singletons (`SystemChromeListener.instance`, `PrismDisplay.headroom`, `PrismPlatform.iosVersion`) before tracking starts, because they are never disposed by design. Tests reset Prism's global state with `PrismTesting.reset()` and fake menus, the color picker and system chrome through the same library, as an app's tests would; tests of the bridges themselves keep the internal fakes under `test/menu/`. Pass `experimentalLeakTesting: LeakTesting.settings.withCreationStackTrace()` to a failing `testWidgets` to see where a leaked object was created.
 
 ## Real renderer verification
 
@@ -99,4 +110,4 @@ the checks and what a failure looks like in each.
 
 ## CI
 
-`.github/workflows/ci.yml` runs the quality gate in parallel jobs on `ubuntu-latest`: `Format · Analyze` (both packages, tooling tests, release check), `Docs · Package` (`dart doc` and publish dry runs), `Tests 0/3`–`2/3` (`flutter test --total-shards 3`) and `Example tests`. The `checks` job requires all of them; together with `ios` and `android` it is a required status check on `main`. The `ios` and `android` builds run only when native files, shaders, either pubspec or the workflow change, and on every push to `main`; skipped, they still satisfy the required checks. `tool/check.sh` remains the single local command covering the same gate.
+`.github/workflows/ci.yml` runs the quality gate in parallel jobs on `ubuntu-latest`: `Format · Analyze` (both packages, tooling tests, release check, doc links), `Docs · Package` (`dart doc` and publish dry runs), `Tests 0/3`–`2/3` (`flutter test --total-shards 3`, whose coverage the `Coverage` job merges into the run summary) and `Example tests`. The `checks` job requires all of them; together with `ios` and `android` it is a required status check on `main`. The `ios` and `android` builds run only when native files, shaders, either pubspec or the workflow change, and on every push to `main`; skipped, they still satisfy the required checks. `tool/check.sh` remains the single local command covering the same gate.

@@ -6,7 +6,7 @@ import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
-import 'chrome_layout_test.dart' show duo, phone, window;
+import '../support/view.dart';
 
 PrismToolbarItem _item(
   String label, {
@@ -354,14 +354,14 @@ void main() {
       }
 
       testWidgets('top trailing', (tester) async {
-        window(tester, phone);
+        window(tester, iPhone);
         await tester.pumpWidget(app(PrismToolbarPlacement.topTrailing));
         await tester.pumpAndSettle();
         expectSplit(tester, Axis.horizontal);
       });
 
       testWidgets('bottom', (tester) async {
-        window(tester, phone);
+        window(tester, iPhone);
         await tester.pumpWidget(app(PrismToolbarPlacement.bottomTrailing));
         await tester.pumpAndSettle();
         expect(tester.getRect(_capsuleOf('Done')).top, greaterThan(874 - 120));

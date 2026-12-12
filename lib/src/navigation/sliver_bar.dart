@@ -118,6 +118,8 @@ class SliverBarDelegate extends SliverPersistentHeaderDelegate {
       old.insets != insets ||
       old.titleStyle != titleStyle ||
       old.largeTitleStyle != largeTitleStyle ||
+      old.subtitleStyle != subtitleStyle ||
+      old.largeSubtitleStyle != largeSubtitleStyle ||
       old.navigation != navigation ||
       old.top != top ||
       old.controlRow != controlRow ||
@@ -341,8 +343,14 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
       return 1 - _d.minimization.value;
     }
 
+    final toolbarStyle = prismToolbarStyleFor(
+      context,
+      PrismToolbarSize.navigation,
+    );
     final titleControlHeight =
-        prismToolbarStyleFor(context, PrismToolbarSize.navigation).height ?? 44;
+        toolbarStyle.height ?? prismNavigationToolbarHeight;
+    final largeTitleAlignment =
+        _d.navigation.largeTitleAlignment ?? PrismTitleAlignment.leading;
     final sharedTitle =
         _d.expandedTitle != null && identical(_d.expandedTitle, _d.inlineTitle);
     Widget titleContent(Widget title) =>
@@ -425,24 +433,21 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
                 LayoutId(
                   id: Slot.largeTitle,
                   child: Align(
-                    alignment: prismTitleBoxAlignment(
-                      _d.navigation.largeTitleAlignment ??
-                          PrismTitleAlignment.leading,
-                    ),
+                    alignment: prismTitleBoxAlignment(largeTitleAlignment),
                     child: _header(
                       prismTitled(
                         titleContent(large),
                         bar.subtitle,
                         _d.largeSubtitleStyle,
                         large: true,
-                        alignment:
-                            _d.navigation.largeTitleAlignment ??
-                            PrismTitleAlignment.leading,
+                        alignment: largeTitleAlignment,
                         subtitleOffset:
-                            MediaQuery.textScalerOf(context)
-                                .scale(_d.largeTitleStyle.fontSize ?? 34) *
-                            38.33 /
-                            34,
+                            MediaQuery.textScalerOf(context).scale(
+                              _d.largeTitleStyle.fontSize ??
+                                  NavigationBarRow.largeTitleFontSize,
+                            ) *
+                            NavigationBarRow.largeTitleLineHeight /
+                            NavigationBarRow.largeTitleFontSize,
                       ),
                       _d.largeTitleStyle,
                       large: true,
@@ -476,7 +481,9 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
                                 collapsed:
                                     offset > 0 &&
                                     offset >=
-                                        (_d.navigation.revealExtent ?? 52),
+                                        (_d.navigation.revealExtent ??
+                                            NavigationBarRow
+                                                .pinnedTitleRevealExtent),
                                 controlHeight: titleControlHeight,
                                 decorate: (child, style) =>
                                     _header(child, style, large: false),
@@ -495,10 +502,7 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
                                 : _d.subtitleStyle,
                             large: false,
                             controlHeight: titleControlHeight,
-                            alignment:
-                                titleAlignment == PrismTitleAlignment.automatic
-                                ? PrismTitleAlignment.center
-                                : titleAlignment,
+                            alignment: prismTitleTextAlignment(titleAlignment),
                           ),
                           _d.largeInRow ? _d.largeTitleStyle : _d.titleStyle,
                           large: false,
@@ -509,13 +513,7 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
               if (content.isNotEmpty)
                 LayoutId(
                   id: Slot.actions,
-                  child: PrismToolbar(
-                    content: content,
-                    style: prismToolbarStyleFor(
-                      context,
-                      PrismToolbarSize.navigation,
-                    ),
-                  ),
+                  child: PrismToolbar(content: content, style: toolbarStyle),
                 ),
               if (bar.trailing case final trailing?)
                 LayoutId(id: Slot.trailing, child: trailing),

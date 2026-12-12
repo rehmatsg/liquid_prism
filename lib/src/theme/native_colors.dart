@@ -1,4 +1,4 @@
-/// Native tint matrices keyed by appearance flags and RGB tint.
+/// Native tint matrices keyed by (clear glass, dark appearance, RGB tint).
 const nativeTintMatrices = <(bool, bool, int), List<double>>{
   (false, true, 0x0091FF): [
     0.04340582713484764,

@@ -26,7 +26,7 @@ Widget _glass(
 }) => PrismSurfaceRenderWidget(
   key: key,
   shader: _program.fragmentShader(),
-  style: _recipe.optics(shape.radius),
+  style: _recipe.optics,
   shape: shape,
   recipe: _recipe,
   frost: frost,
@@ -64,10 +64,7 @@ Widget _row(List<Widget> children, {Axis direction = Axis.horizontal}) =>
 
 RenderPrismSurface _surface(Size size) => RenderPrismSurface(
   _program.fragmentShader(),
-  resolveSurfaceOptics(
-    _recipe.optics(PrismShape.capsule.radius),
-    cornerRadius: PrismShape.capsule.radius,
-  ),
+  resolveSurfaceOptics(_recipe.optics),
   PrismShape.capsule,
   _recipe,
   const [FrostPass(16, depthFade: true)],
@@ -153,10 +150,7 @@ void main() {
   test('a union packet is the packet of one surface of the union size', () {
     RenderPrismSurface surface(Size size) => RenderPrismSurface(
       _program.fragmentShader(),
-      resolveSurfaceOptics(
-        _recipe.optics(PrismShape.capsule.radius),
-        cornerRadius: PrismShape.capsule.radius,
-      ),
+      resolveSurfaceOptics(_recipe.optics),
       PrismShape.capsule,
       _recipe,
       const [],

@@ -205,7 +205,7 @@ void main() {
     );
   });
 
-  testWidgets('explicit shape and optics radius override '
+  testWidgets('explicit shape overrides '
       'app shape while shadow remains exterior', (tester) async {
     final imageKey = GlobalKey();
     Future<List<List<int>>> render({
@@ -231,21 +231,22 @@ void main() {
 
     final inherited = await render();
     expect(inherited.first, isNot([0, 255, 0, 255]));
-    final explicitOptics = await render(
-      optics: PrismOptics.clear.copyWith(cornerRadius: 0),
+    final rectangle = await render(
+      shape: const PrismShape.rect(cornerRadius: 0),
+      optics: PrismOptics.clear,
     );
-    expect(explicitOptics[0], [0, 255, 0, 255]);
-    expect(explicitOptics[1], [0, 255, 0, 255]);
+    expect(rectangle[0], [0, 255, 0, 255]);
+    expect(rectangle[1], [0, 255, 0, 255]);
     expect(
-      explicitOptics[2].first,
+      rectangle[2].first,
       lessThan(102),
       reason: 'Exterior shadow must survive the clip',
     );
-    expect(explicitOptics[3], [102, 102, 102, 255]);
-    final explicitShape = await render(
+    expect(rectangle[3], [102, 102, 102, 255]);
+    final circle = await render(
       shape: PrismShape.circle,
-      optics: PrismOptics.clear.copyWith(cornerRadius: 0),
+      optics: PrismOptics.clear,
     );
-    expect(explicitShape.first, isNot([0, 255, 0, 255]));
+    expect(circle.first, isNot([0, 255, 0, 255]));
   });
 }

@@ -3,20 +3,14 @@ import UIKit
 final class MenuAnchorControl: UIButton {
   var attachmentUnitPoint: CGPoint?
 
-  var onWillPresent: (() -> Void)?
-  var onWillDismiss: (() -> Void)?
-
-  var presentedMenu: UIMenu? {
-    get { menu }
-    set { menu = newValue }
-  }
+  var onWillPresent: (@MainActor () -> Void)?
+  var onWillDismiss: (@MainActor () -> Void)?
 
   override init(frame: CGRect) {
     super.init(frame: frame)
     showsMenuAsPrimaryAction = true
     isOpaque = false
     backgroundColor = .clear
-    setTitle(nil, for: .normal)
   }
 
   @available(*, unavailable)

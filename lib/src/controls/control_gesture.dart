@@ -30,12 +30,12 @@ class ControlGestureRecognizer extends OneSequenceGestureRecognizer {
 
   /// Called for a recognized long press.
   GestureLongPressStartCallback? onLongPress;
-  Timer? _longPressTimer;
-  bool _longPressed = false;
 
   /// Called when the current interaction is cancelled.
   VoidCallback? onCancel;
 
+  Timer? _longPressTimer;
+  bool _longPressed = false;
   int? _pointer;
   PointerDeviceKind _kind = PointerDeviceKind.touch;
   Offset _downGlobal = Offset.zero;
@@ -223,12 +223,16 @@ class ControlGestureRecognizer extends OneSequenceGestureRecognizer {
   }
 
   void _finish(int pointer) {
+    _reset();
+    stopTrackingPointer(pointer);
+  }
+
+  void _reset() {
     _longPressTimer?.cancel();
     _longPressTimer = null;
     _pointer = null;
     _dragging = false;
     _velocity = null;
-    stopTrackingPointer(pointer);
   }
 
   @override
@@ -242,13 +246,7 @@ class ControlGestureRecognizer extends OneSequenceGestureRecognizer {
   }
 
   @override
-  void didStopTrackingLastPointer(int pointer) {
-    _longPressTimer?.cancel();
-    _longPressTimer = null;
-    _pointer = null;
-    _dragging = false;
-    _velocity = null;
-  }
+  void didStopTrackingLastPointer(int pointer) => _reset();
 
   @override
   void dispose() {

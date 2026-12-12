@@ -69,4 +69,37 @@ void main() {
     );
     expect(fit.width - noPadding.width, 72);
   });
+
+  testWidgets('fit labels measures icon segments', (tester) async {
+    Future<Size> mount(double iconSize) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: PrismSegmentedControl<int>(
+              selectedValue: 0,
+              onValueChanged: (_) {},
+              style: const PrismSegmentedStyle(
+                sizing: PrismSegmentedSizing.fitLabels,
+              ),
+              children: {
+                0: Icon(Icons.list, size: iconSize),
+                1: const Text('Grid'),
+              },
+            ),
+          ),
+        ),
+      );
+      return tester.getSize(find.byType(PrismSegmentedControl<int>));
+    }
+
+    final small = await mount(16);
+    expect(tester.takeException(), isNull);
+    final large = await mount(80);
+    expect(large.width, greaterThan(small.width));
+    expect(large.height, greaterThan(small.height));
+    expect(
+      tester.getSize(find.byType(Icon)).width * 2,
+      lessThanOrEqualTo(large.width),
+    );
+  });
 }

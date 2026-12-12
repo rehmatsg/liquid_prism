@@ -4,7 +4,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
-import 'scaffold_slivers_test.dart' show phone;
+import '../support/view.dart';
 
 const IconData _close = CupertinoIcons.xmark;
 const IconData _back = CupertinoIcons.chevron_back;
