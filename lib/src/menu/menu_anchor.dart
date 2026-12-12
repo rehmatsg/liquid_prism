@@ -14,6 +14,8 @@ Rect? globalBoundsOf(BuildContext context) {
 }
 
 /// A menu attachment point or rectangle in global coordinates.
+///
+/// {@category Menus}
 sealed class PrismMenuAnchor with Diagnosticable {
   /// Creates a PrismMenuAnchor.
   const new();
@@ -26,6 +28,8 @@ sealed class PrismMenuAnchor with Diagnosticable {
 }
 
 /// Anchors a menu at a global point.
+///
+/// {@category Menus}
 @immutable
 final class PrismMenuPointAnchor extends PrismMenuAnchor {
   /// Creates a PrismMenuPointAnchor.
@@ -54,6 +58,8 @@ final class PrismMenuPointAnchor extends PrismMenuAnchor {
 }
 
 /// Anchors a menu to global bounds.
+///
+/// {@category Menus}
 @immutable
 final class PrismMenuRectAnchor extends PrismMenuAnchor {
   /// Creates a PrismMenuRectAnchor.

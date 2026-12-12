@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// A removable search token drawn as a chip before the search text.
+///
+/// {@category Controls}
 @immutable
 class PrismSearchToken<T extends Object> with Diagnosticable {
   /// Creates a token for [value] titled [label].
@@ -38,6 +40,8 @@ class PrismSearchToken<T extends Object> with Diagnosticable {
 }
 
 /// A search text controller that also holds the field's tokens.
+///
+/// {@category Controls}
 class PrismSearchController<T extends Object> extends TextEditingController {
   /// Creates a controller with initial [text] and [tokens].
   new({super.text, Iterable<PrismSearchToken<T>> tokens = const []})

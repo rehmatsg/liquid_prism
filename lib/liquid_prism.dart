@@ -1,4 +1,21 @@
-/// Liquid glass surfaces, controls, adaptive chrome, and native iOS menus.
+/// Liquid Glass surfaces, spring-driven controls, adaptive iOS-style app
+/// chrome, and native iOS popup menus for Flutter.
+///
+/// Call `Prism.initialize` before `runApp` to preload the Impeller fragment
+/// shaders, then wrap your app in `PrismTheme` or build pages with
+/// `PrismScaffold`.
+///
+/// ```dart
+/// Future<void> main() async {
+///   WidgetsFlutterBinding.ensureInitialized();
+///   await Prism.initialize();
+///   runApp(const MyApp());
+/// }
+/// ```
+///
+/// For low-level optical and chrome building blocks, import
+/// `package:liquid_prism/primitives.dart`. For test hooks and fakes, import
+/// `package:liquid_prism/testing.dart`.
 library;
 
 export 'src/controls/prism_button.dart' show PrismButton;

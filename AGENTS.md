@@ -27,7 +27,7 @@ Liquid Prism is a Flutter package and iOS native-menu plugin. Keep public APIs s
 - Resolution order: local `style` > `PrismThemeData` > native fallback. Merge nullable fields individually and respect explicit `false`/`0`.
 - Shader role IDs (`PrismRole.shaderId`) are explicit ABI values; never replace them with enum indices.
 - Do not add another gesture owner around a button, menu trigger, or control.
-- Zero inline `//` comments in Dart, Swift, or GLSL (preserve only required third-party license attribution headers and Swift `// swift-tools-version:` directives). Keep concise one-line `///` dartdocs on public APIs only.
+- Zero inline `//` comments in Dart, Swift, or GLSL (preserve only required third-party license attribution headers and Swift `// swift-tools-version:` directives). Document public APIs, and only public APIs, with `///` dartdocs; a dartdoc may be as long as it needs to be, including code samples.
 - Use Conventional Commits (`feat:`, `fix:`, `refactor:`, `perf:`, `docs:`, `test:`, `ci:`, `chore:`).
 
 ## Verification

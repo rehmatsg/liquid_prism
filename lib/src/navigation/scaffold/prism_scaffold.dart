@@ -59,6 +59,20 @@ part 'chrome_layout_delegate.dart';
 part 'sliver_page.dart';
 
 /// Adaptive navigation chrome, scroll insets, and refresh for a page.
+///
+/// Paints an opaque [PrismColors.systemBackground] by default (pass a
+/// transparent `backgroundColor` to show content behind the scaffold) and
+/// adapts bars between iPhone, folded iPhone Duo rails, and wide sidebars.
+///
+/// ```dart
+/// PrismScaffold(
+///   title: const Text('Inbox'),
+///   largeTitle: const Text('Inbox'),
+///   slivers: [SliverList.builder(itemCount: 20, itemBuilder: buildRow)],
+/// )
+/// ```
+///
+/// {@category Navigation & Chrome}
 class PrismScaffold extends StatefulWidget {
   /// Creates a page from either a body or scaffold-owned slivers.
   const new({

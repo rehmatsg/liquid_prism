@@ -5,6 +5,8 @@ import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 
 /// Visual and timing overrides for tooltips.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismTooltipStyle with Diagnosticable {
   /// Creates overrides; null fields inherit.

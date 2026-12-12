@@ -14,7 +14,12 @@ import 'package:liquid_prism/src/rendering/shader_uniforms.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Controls and observes a scaffold refresh operation.
+///
+/// {@category Navigation & Chrome}
 class PrismRefreshController extends ChangeNotifier {
+  /// Creates a controller for observing or triggering a scaffold refresh.
+  new();
+
   PrismRefreshLayerState? _layer;
   bool _refreshing = false;
   bool _disposed = false;

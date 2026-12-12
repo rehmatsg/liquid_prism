@@ -12,6 +12,8 @@ import 'package:liquid_prism/src/rendering/surface_render.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Enter and exit animation mode for [PrismVisibility].
+///
+/// {@category Surfaces & Glass}
 enum PrismTransition {
   /// Shows or hides content immediately.
   identity,
@@ -24,6 +26,8 @@ enum PrismTransition {
 }
 
 /// Timing, blur and geometry overrides for [PrismVisibility].
+///
+/// {@category Surfaces & Glass}
 @immutable
 class PrismTransitionStyle with Diagnosticable {
   /// Creates a partial transition style override.
@@ -160,6 +164,8 @@ class PrismTransitionStyle with Diagnosticable {
 }
 
 /// Drives glass surface presence from an external [Animation].
+///
+/// {@category Primitives}
 class PrismPresence extends StatefulWidget {
   /// Creates a presence scope driven by [progress] in `[0, 1]`.
   const new({
@@ -300,6 +306,8 @@ class PrismPresenceGeometryScope extends InheritedWidget {
 }
 
 /// Shows or hides glass content using a live materialize transition.
+///
+/// {@category Surfaces & Glass}
 class PrismVisibility extends StatefulWidget {
   /// Creates a visibility transition driven by [visible].
   const new({

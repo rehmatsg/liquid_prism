@@ -5,6 +5,8 @@ import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 
 /// Visual overrides for text fields.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismTextFieldStyle with Diagnosticable {
   /// Creates overrides; null fields inherit.

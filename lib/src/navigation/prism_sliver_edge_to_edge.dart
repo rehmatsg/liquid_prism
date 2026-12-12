@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 
 /// A `PrismScaffold.slivers` entry laid out under side chrome such as a rail.
+///
+/// {@category Navigation & Chrome}
 class PrismSliverEdgeToEdge extends StatelessWidget {
   /// Creates a full-width sliver from [sliver].
   const new({super.key, required this.sliver});
