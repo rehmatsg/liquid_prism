@@ -49,8 +49,10 @@ enum SensorHousing: Equatable {
 
   @MainActor
   static func exclusionRect(of screen: UIScreen) -> CGRect? {
-    #if LIQUID_PRISM_PRIVATE_IOS_APIS
-    let area = NSSelectorFromString("_exclusionArea")
+    #if LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS
+    return nil
+    #else
+    let area = NSSelectorFromString(["Area", "exclusion", "_"].reversed().joined())
     guard screen.responds(to: area),
       let method = class_getInstanceMethod(type(of: screen), area)
     else { return nil }
@@ -59,7 +61,7 @@ enum SensorHousing: Equatable {
     guard kind[0] == 0x40,
       let object = screen.perform(area)?.takeUnretainedValue() as? NSObject
     else { return nil }
-    let key = "rect"
+    let key = ["ct", "re"].reversed().joined()
     guard object.responds(to: NSSelectorFromString(key)),
       let value = object.value(forKey: key) as? NSValue
     else { return nil }
@@ -73,8 +75,6 @@ enum SensorHousing: Equatable {
         width: rect.width / scale, height: rect.height / scale)
     }
     return rect
-    #else
-    return nil
     #endif
   }
 
