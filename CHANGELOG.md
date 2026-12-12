@@ -7,6 +7,7 @@
 - A `PrismMenuDeferred` loader that throws is reported through `FlutterError.onError`, in native and fallback menus, instead of being swallowed; the menu still opens without its items.
 - Unexpected errors from the native menu and color picker bridges (anything but a `PlatformException` or `MissingPluginException`) are reported through `FlutterError.onError`; the menu still falls back to Flutter and the picker still reports it did not open. A failed native menu handshake is retried by the next menu.
 - Liquid Prism's render objects and `PrismGroup`, `PrismSystemChrome` and `PrismSliverEdgeToEdge` describe their state in the widget inspector and `debugDumpRenderTree`.
+- Members marked `@internal` are no longer reachable on public classes: `PrismShape.contour`, `boundContainer`, `live`, `bind`, `effectiveRadius`, `cornerRadii`, `resolve` and `border`; `PrismToolbarItem.isEnabled`, `surface`, `standsAlone`, `identity` and `overflowElement`, and `PrismToolbarGroup.surface`; `PrismMenuElement.mapValues`; `PrismSystemChrome.scopeOf` and `isolatedOf`; `PrismPresence.maybeData`; and `PrismEdgeFade.shader`. They were never public API.
 
 ## 2.0.0
 
