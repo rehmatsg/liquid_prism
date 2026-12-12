@@ -50,33 +50,39 @@ MediaQuery(
 
 Keyboard: buttons activate with Space and Enter, sliders step with the arrow
 keys, tab bars and segmented controls move with the arrows. Touching a switch,
-slider or segmented control does not steal focus from a text field.
+slider or segmented control does not steal focus from a text field. Buttons,
+switches, sliders, segmented controls, color wells, tappable titles and
+`PrismMenuRegion(child:)` take `focusNode`, `autofocus`, `onFocusChange` and
+`mouseCursor`; Enter on a focused menu region opens its menu.
 
 ## Localization
 
 Prism speaks a few strings of its own: back and close buttons, the search
 placeholder and button, clear and cancel, the search token Delete action, the
 overflow "More" menu, "Show menu", the sidebar toggles, the refresh
-announcement, a dot badge and the colour well's value. They resolve in three
-levels:
+announcement, a dot badge, a count badge's number, a loading button's busy
+value, a minimized tab bar's "Collapsed" value and the colour well's value.
+They resolve in three levels:
 
-1. With no setup, back, search, clear and cancel come from Flutter's
-   `CupertinoLocalizations`, so registering
-   `GlobalCupertinoLocalizations.delegates` translates them. The rest are
-   English.
+1. With no setup, back, search, clear, cancel and "Collapsed" come from
+   Flutter's `CupertinoLocalizations`; close, "More", "Show menu", Delete and
+   badge digit grouping come from `MaterialLocalizations`. Registering
+   `GlobalMaterialLocalizations.delegates` translates all of them. The rest
+   are English, and badge counts group with commas without Material
+   localizations.
 2. A widget parameter overrides one string: `PrismBackButton(label:)`,
    `PrismSearchField(placeholder:, clearLabel:, cancelLabel:)`,
    `PrismTextField(clearLabel:)`, `PrismBadge.dot(semanticLabel:)`, and
    `PrismScaffold(overflowLabel:, showSidebarLabel:, hideSidebarLabel:,
    refreshingAnnouncement:)`.
 3. App-wide: register a `PrismLocalizationsDelegate`. Its builder receives the
-   locale and the app's `CupertinoLocalizations`; return a
-   `PrismDefaultLocalizations` subclass built with those Cupertino strings, so
-   the labels you do not override keep Flutter's translations.
+   locale and the app's `CupertinoLocalizations` and `MaterialLocalizations`;
+   return a `PrismDefaultLocalizations` subclass built with those Flutter
+   strings, so the labels you do not override keep Flutter's translations.
 
 ```dart
 class FrenchPrismLocalizations extends PrismDefaultLocalizations {
-  const FrenchPrismLocalizations([super.cupertino]);
+  const FrenchPrismLocalizations([super.cupertino, super.material]);
 
   @override
   String get moreButtonLabel => 'Plus';
@@ -88,18 +94,21 @@ class FrenchPrismLocalizations extends PrismDefaultLocalizations {
 PrismLocalizations prismStrings(
   Locale locale,
   CupertinoLocalizations? cupertino,
+  MaterialLocalizations? material,
 ) => locale.languageCode == 'fr'
-    ? FrenchPrismLocalizations(cupertino)
-    : PrismDefaultLocalizations(cupertino);
+    ? FrenchPrismLocalizations(cupertino, material)
+    : PrismDefaultLocalizations(cupertino, material);
 ```
 
 Add `const PrismLocalizationsDelegate(prismStrings)` before
-`...GlobalCupertinoLocalizations.delegates` in the app's
+`...GlobalMaterialLocalizations.delegates` in the app's
 `localizationsDelegates`. Keep the builder a top-level or static function so
 the delegate stays `const`; a new builder reloads the strings. If the
 installed package has no `PrismLocalizationsDelegate`, write a
 `LocalizationsDelegate<PrismLocalizations>` by hand: load the locale's
-`CupertinoLocalizations` in `load` and pass it to the subclass.
+`CupertinoLocalizations` in `load` and pass it to the subclass. On a package
+version before 2.0 the builder and `PrismDefaultLocalizations` take only the
+Cupertino strings.
 
 `PrismLocalizations.of(context)` returns the strings
 in effect. Read the abstract class in the package's

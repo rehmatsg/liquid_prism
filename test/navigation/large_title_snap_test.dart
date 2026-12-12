@@ -2,20 +2,13 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
+import '../support/view.dart';
+
 const _row = 52.0;
 const _content = Key('content');
 const _finger = Offset(201, 500);
 
 void main() {
-  void phone(WidgetTester tester) {
-    tester.view
-      ..devicePixelRatio = 1
-      ..physicalSize = const Size(402, 874)
-      ..padding = const FakeViewPadding(top: 62, bottom: 34)
-      ..viewPadding = const FakeViewPadding(top: 62, bottom: 34);
-    addTearDown(tester.view.reset);
-  }
-
   Widget page(
     ScrollController controller, {
     bool slivers = true,
@@ -96,7 +89,7 @@ void main() {
         await release(tester, controller, 30);
         expect(controller.offset, 0);
       },
-      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      variant: iOS,
     );
   }
 
@@ -119,7 +112,7 @@ void main() {
 
     await release(tester, controller, -22);
     expect(controller.offset, top);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   Future<void> flingDown(WidgetTester tester) async {
     var time = Duration.zero;
@@ -171,7 +164,7 @@ void main() {
         expect(snapped.length, greaterThan(coasted.length));
         expect(snapped.last, settled);
       },
-      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      variant: iOS,
     );
   }
 
@@ -196,7 +189,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.offset, held * 2 < _row ? 0 : _row);
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    variant: iOS,
   );
 
   testWidgets(
@@ -235,7 +228,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.offset, 30);
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    variant: iOS,
   );
 
   testWidgets('a nested scroll view the title does not follow never snaps', (
@@ -270,5 +263,5 @@ void main() {
     await release(tester, inner, -30);
     expect(inner.offset, moreOrLessEquals(30));
     expect(outer.offset, 0);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 }

@@ -64,15 +64,16 @@ class ControlLens extends StatelessWidget {
       (false, true) => role,
       (false, false) => PrismRole.controlLensUnminified,
     };
-    final shadow = switch ((slider, PrismTheme.brightnessOf(context))) {
-      (false, _) => _sharedShadow,
-      (true, Brightness.light) => _sliderShadowLight,
-      (true, Brightness.dark) => _sliderShadow,
-    };
+    final light = PrismTheme.brightnessOf(context) == Brightness.light;
+    final shadow = !slider
+        ? _sharedShadow
+        : light
+        ? _sliderShadowLight
+        : _sliderShadow;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final tabScale = constraints.maxHeight / 70;
-        final smallLensScale = constraints.maxHeight / 37.2;
+        final tabScale = constraints.maxHeight / _tabLensHeight;
+        final smallLensScale = constraints.maxHeight / _sliderLensHeight;
         final captured = _nativeRim(role);
         final nativeScale = constraints.maxHeight / captured.height;
         final rimWidth = appearance.rimWidth == null
@@ -84,7 +85,7 @@ class ControlLens extends StatelessWidget {
         final underlay = minify
             ? (appearance.optics?.refraction ?? 9 * progress)
             : 0.0;
-        final light = appearance.rimLight ?? (slider ? 1.0 : .6);
+        final rimLight = appearance.rimLight ?? (slider ? 1.0 : .6);
         final faceBlack = appearance.faceBlack ?? (slider ? .1 : 0.0);
         final resting =
             ControlDisabled.dims(context) ||
@@ -112,11 +113,7 @@ class ControlLens extends StatelessWidget {
             glass: (appearance.glass ?? PrismGlass.clear).interactive(false),
             resting: resting,
             role: materialRole,
-            lensRim:
-                (slider && PrismTheme.brightnessOf(context) == Brightness.light
-                    ? 1
-                    : rim) *
-                progress,
+            lensRim: (slider && light ? 1 : rim) * progress,
             underlay: underlay,
             shape: contour,
             blur: appearance.blur ?? appearance.optics?.frost ?? 0,
@@ -134,7 +131,7 @@ class ControlLens extends StatelessWidget {
                   reflection: .04 * progress,
                   reflectionReach: (20 * tabScale).clamp(0, 80),
                   splay: .1,
-                  light: light * progress,
+                  light: rimLight * progress,
                   saturation: 1,
                   brightness: 0,
                   tint: const Color(0xFFFFFFFF)
@@ -150,11 +147,22 @@ class ControlLens extends StatelessWidget {
 
 ({double amount, double width, double height}) _nativeRim(PrismRole role) =>
     switch (role) {
-      PrismRole.tabLens => (amount: 10.5, width: 7, height: 70),
+      PrismRole.tabLens => (amount: 10.5, width: 7, height: _tabLensHeight),
       PrismRole.segmentLens => (amount: 8.8, width: 7.04, height: 44),
-      PrismRole.sliderLens => (amount: 11.1, width: 6.66, height: 37.2),
-      _ => (amount: 11.5, width: 6.9, height: 115 / 3),
+      PrismRole.sliderLens => (
+        amount: 11.1,
+        width: 6.66,
+        height: _sliderLensHeight,
+      ),
+      _ => (
+        amount: 11.5,
+        width: 6.9,
+        height: NativeControl.liftedThumbSize.height,
+      ),
     };
+
+const _tabLensHeight = 70.0;
+const _sliderLensHeight = 37.2;
 
 const _sharedShadow = PrismLensStyle(
   heldContactShadow: false,
@@ -201,7 +209,9 @@ class _LensShadow extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (style.shadow == false) return;
     final outline = shape.path(size);
-    final scale = style.scaleShadows == false ? 1.0 : size.height / 37.2;
+    final scale = style.scaleShadows == false
+        ? 1.0
+        : size.height / _sliderLensHeight;
     final ambientReach = style.shadowOffset!.distance + 3 * style.shadowBlur!;
     final ringReach =
         style.ringOffset!.distance + 3 * style.ringBlur! + style.ringWidth!;

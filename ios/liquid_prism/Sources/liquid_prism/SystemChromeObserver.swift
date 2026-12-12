@@ -1,15 +1,17 @@
 import UIKit
 
-
 /// System bar placement and reserved regions in the observed view’s coordinates.
 public struct SystemChrome: Equatable, Sendable {
   /// A reserved region in the observed view's space.
   public struct Region: Equatable, Sendable {
-    /// The region, including [margins] for interactive content.
+    /// The region, including `margins` for interactive content.
     public var frame: CGRect
+    /// The region's margins for interactive content.
     public var margins: UIEdgeInsets
+    /// Whether the region is currently reserved.
     public var active: Bool
 
+    /// Creates a region from its frame, margins, and active flag.
     public init(frame: CGRect, margins: UIEdgeInsets = .zero, active: Bool = true) {
       self.frame = frame
       self.margins = margins
@@ -25,6 +27,7 @@ public struct SystemChrome: Equatable, Sendable {
   public var verticalBarDisabled = false
   /// The view’s horizontal size class.
   public var horizontalSizeClass: UIUserInterfaceSizeClass = .unspecified
+  /// The view’s vertical size class.
   public var verticalSizeClass: UIUserInterfaceSizeClass = .unspecified
   /// Regions covered by system UI, including inactive regions.
   public var occlusions: [Region]
@@ -50,9 +53,11 @@ public struct SystemChrome: Equatable, Sendable {
     case closed, partiallyOpen, fullyOpen
   }
 
+  /// The chrome of an iOS version without vertical bars or reserved regions.
   public static let unsupported = SystemChrome(
     supported: false, verticalBarEdge: nil, occlusions: [], divisions: [])
 
+  /// Reads the chrome that applies to `view` now.
   @MainActor
   public init(view: UIView, verticalBarDisabled: Bool = false) {
     self.verticalBarDisabled = verticalBarDisabled
@@ -65,14 +70,12 @@ public struct SystemChrome: Equatable, Sendable {
     verticalSizeClass = view.traitCollection.verticalSizeClass
     layoutMargins = Self.viewController(of: view)?.systemMinimumLayoutMargins
     reduceTransparency = UIAccessibility.isReduceTransparencyEnabled
+    supported = false
+    verticalBarEdge = nil
+    occlusions = []
+    divisions = []
     #if canImport(UIKit, _version: 9127.0.85)
-    guard #available(iOS 27.1, *) else {
-      supported = false
-      verticalBarEdge = nil
-      occlusions = []
-      divisions = []
-      return
-    }
+    guard #available(iOS 27.1, *) else { return }
     let rtl = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
     switch view.traitCollection.verticalBarEdge {
     case .leading: verticalBarEdge = rtl ? .right : .left
@@ -87,14 +90,10 @@ public struct SystemChrome: Equatable, Sendable {
     }
     occlusions = regions(.occlusion)
     divisions = regions(.division)
-    #else
-    supported = false
-    verticalBarEdge = nil
-    occlusions = []
-    divisions = []
     #endif
   }
 
+  /// Creates chrome from explicit bar and region values.
   public init(
     supported: Bool,
     verticalBarEdge: UIRectEdge?,
@@ -118,8 +117,7 @@ public struct SystemChrome: Equatable, Sendable {
   }
 
   private static func encode(_ rect: CGRect?) -> Any {
-    guard let rect else { return NSNull() }
-    return [Double(rect.minX), Double(rect.minY), Double(rect.width), Double(rect.height)]
+    rect.map { [Double($0.minX), Double($0.minY), Double($0.width), Double($0.height)] }.orNull
   }
 
   private static func name(_ sizeClass: UIUserInterfaceSizeClass) -> Any {
@@ -152,15 +150,13 @@ public struct SystemChrome: Equatable, Sendable {
       "verticalSizeClass": Self.name(verticalSizeClass),
       "occlusions": occlusions.map(encode),
       "divisions": divisions.map(encode),
-      "glassTintAmount": glassTintAmount.map { $0 as Any } ?? NSNull(),
+      "glassTintAmount": glassTintAmount.orNull,
       "reduceTransparency": reduceTransparency,
       "island": Self.encode(island),
       "notch": Self.encode(notch),
       "hasHinge": hasHinge,
-      "posture": posture.map { $0.rawValue as Any } ?? NSNull(),
-      "layoutMargins": layoutMargins.map {
-        [Double($0.leading), Double($0.trailing)] as Any
-      } ?? NSNull(),
+      "posture": (posture?.rawValue).orNull,
+      "layoutMargins": layoutMargins.map { [Double($0.leading), Double($0.trailing)] }.orNull,
     ]
   }
 }
@@ -168,11 +164,13 @@ public struct SystemChrome: Equatable, Sendable {
 /// Reports system chrome changes caused by layout, safe-area, and trait updates.
 @MainActor
 public final class SystemChromeObserver {
+  /// Reports each distinct chrome of the observed view.
   public var onChange: ((SystemChrome) -> Void)?
   /// Reports the app's vertical bar opt-out, which UIKit's trait doesn't.
   public var verticalBarDisabled: (() -> Bool)?
   /// Reports the hinge angle in degrees, 0 closed and 180 flat, as it changes.
   public var onHingeAngle: ((Double?) -> Void)?
+  /// The last reported chrome, or nil before the first report.
   public private(set) var current: SystemChrome?
   /// The latest hinge angle in degrees, or nil without a hinge.
   public private(set) var hingeAngle: Double?
@@ -183,6 +181,7 @@ public final class SystemChromeObserver {
   private var sentinel: SentinelView?
   private let glassObservers = NotificationTokens()
 
+  /// Creates an observer that refreshes on glass tint, transparency, and activation changes.
   public init() {
     let names = [
       DeviceGlass.didChange,
@@ -198,16 +197,16 @@ public final class SystemChromeObserver {
     }
   }
 
+  /// Starts observing `view`, replacing any previously observed view.
   public func attach(to view: UIView) {
     if self.view === view {
       refresh()
       return
     }
-    sentinel?.removeFromSuperview()
-    let sentinel = SentinelView(frame: view.bounds)
-    sentinel.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    sentinel.isUserInteractionEnabled = false
-    sentinel.onUpdate = { [weak self] in self?.refresh() }
+    sentinel?.uninstall()
+    self.view = view
+    current = nil
+    let sentinel = SentinelView.install(in: view) { [weak self] in self?.refresh() }
     #if canImport(UIKit, _version: 9127.0.85)
     if #available(iOS 27.1, *) {
       sentinel.registerForTraitChanges(
@@ -215,16 +214,14 @@ public final class SystemChromeObserver {
       ) { (view: SentinelView, _) in view.onUpdate?() }
     }
     #endif
-    view.insertSubview(sentinel, at: 0)
-    self.view = view
     self.sentinel = sentinel
-    current = nil
     observeHinge(on: sentinel)
     refresh()
   }
 
+  /// Stops observing and forgets the reported chrome and hinge state.
   public func detach() {
-    sentinel?.removeFromSuperview()
+    sentinel?.uninstall()
     sentinel = nil
     view = nil
     current = nil
@@ -268,6 +265,7 @@ public final class SystemChromeObserver {
     if changed { refresh() }
   }
 
+  /// Re-reads the observed view's chrome and reports it if it changed.
   public func refresh() {
     guard let view else { return }
     var chrome = SystemChrome(view: view, verticalBarDisabled: verticalBarDisabled?() ?? false)
@@ -289,6 +287,25 @@ private final class NotificationTokens {
 
 final class SentinelView: UIView {
   var onUpdate: (@MainActor () -> Void)?
+
+  static func install(in host: UIView, onUpdate: @escaping @MainActor () -> Void) -> SentinelView {
+    let sentinel = SentinelView(frame: host.bounds)
+    sentinel.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    sentinel.isUserInteractionEnabled = false
+    sentinel.onUpdate = onUpdate
+    host.insertSubview(sentinel, at: 0)
+    return sentinel
+  }
+
+  func uninstall() {
+    onUpdate = nil
+    removeFromSuperview()
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    onUpdate?()
+  }
 
   override func layoutSubviews() {
     super.layoutSubviews()

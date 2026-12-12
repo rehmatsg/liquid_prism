@@ -9,6 +9,7 @@ import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
+import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -133,15 +134,15 @@ final class PrismToolbarItem extends PrismToolbarContent {
     this.sharedBackground = true,
     this.foregroundColor,
     this.badge,
-    this.width,
+    this.extent,
     this.axisBehavior = PrismToolbarAxisBehavior.automatic,
     this.overflow = PrismToolbarOverflow.automatic,
   }) : icon = icon ?? (role == PrismButtonRole.close ? _closeGlyph : null),
        menu = null,
-       onMenuSelected = null,
+       onSelected = null,
        _menuEnabled = false,
        child = null,
-       assert(width == null || width >= 36, 'width must be >= 36.');
+       assert(extent == null || extent >= 36, 'extent must be >= 36.');
 
   /// Creates a toolbar item that opens a native menu, or runs [primaryAction].
   ///
@@ -150,7 +151,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     required this.label,
     required PrismMenu this.menu,
     Widget? icon,
-    ValueChanged<Object?>? onSelected,
+    this.onSelected,
     VoidCallback? primaryAction,
     bool enabled = true,
     super.key,
@@ -161,20 +162,19 @@ final class PrismToolbarItem extends PrismToolbarContent {
     this.sharedBackground = true,
     this.foregroundColor,
     this.badge,
-    this.width,
+    this.extent,
     this.axisBehavior = PrismToolbarAxisBehavior.automatic,
     this.overflow = PrismToolbarOverflow.automatic,
   }) : icon = icon ?? (role == PrismButtonRole.close ? _closeGlyph : null),
        onPressed = primaryAction,
-       onMenuSelected = onSelected,
        _menuEnabled = enabled,
        child = null,
-       assert(width == null || width >= 36, 'width must be >= 36.');
+       assert(extent == null || extent >= 36, 'extent must be >= 36.');
 
   /// Uses the custom widget's own gestures and semantics.
   const new custom({
     required Widget this.child,
-    this.width,
+    this.extent,
     super.key,
     super.placement,
     this.axisBehavior = PrismToolbarAxisBehavior.automatic,
@@ -182,7 +182,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
        icon = null,
        onPressed = null,
        menu = null,
-       onMenuSelected = null,
+       onSelected = null,
        _menuEnabled = false,
        role = null,
        selected = false,
@@ -191,7 +191,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
        foregroundColor = null,
        badge = null,
        overflow = PrismToolbarOverflow.never,
-       assert(width == null || width >= 0, 'width must be >= 0.');
+       assert(extent == null || extent >= 0, 'extent must be >= 0.');
 
   static const _closeGlyph = PrismCloseGlyph();
 
@@ -208,12 +208,16 @@ final class PrismToolbarItem extends PrismToolbarContent {
   final FutureOr<void> Function()? onPressed;
 
   /// What this action does; sets its default look and glyph.
+  ///
+  /// [PrismButtonRole.confirm] gives the item the [prominent] look.
   final PrismButtonRole? role;
 
   /// Whether this action reports selected semantics.
   final bool selected;
 
   /// Whether this action stands alone in a capsule of tinted glass.
+  ///
+  /// A look, independent of [role]: a prominent destructive item tints red.
   final bool prominent;
 
   /// Whether this action sits on glass; false stands it alone without glass.
@@ -229,7 +233,9 @@ final class PrismToolbarItem extends PrismToolbarContent {
   final PrismMenu? menu;
 
   /// Callback receiving the selected native menu value.
-  final ValueChanged<Object?>? onMenuSelected;
+  ///
+  /// The value is `Object?` by design: a menu mixes action value types.
+  final ValueChanged<Object?>? onSelected;
   final bool _menuEnabled;
 
   /// Whether the action or native menu can be activated.
@@ -248,10 +254,14 @@ final class PrismToolbarItem extends PrismToolbarContent {
   @internal
   bool get standsAlone => surface != PrismToolbarSurface.shared;
 
+  /// Identity that matches this item across updates: its key, else its label.
+  @internal
+  Key get identity => key ?? ValueKey<String>(label);
+
   /// The row this item becomes in an overflow menu.
   ///
   /// An enabled native menu becomes a submenu whose selections reach
-  /// [onMenuSelected] through [prismToolbarOverflowSelected].
+  /// [onSelected] through [prismToolbarOverflowSelected].
   @internal
   PrismMenuElement get overflowElement {
     final menu = this.menu;
@@ -278,7 +288,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
   }
 
   /// Main-axis extent; null uses the native item measurement.
-  final double? width;
+  final double? extent;
 
   /// Axes this item supports in adaptive system chrome.
   final PrismToolbarAxisBehavior axisBehavior;
@@ -315,15 +325,12 @@ final class PrismToolbarItem extends PrismToolbarContent {
       ..add(DiagnosticsProperty<PrismBadge>('badge', badge, defaultValue: null))
       ..add(DiagnosticsProperty<PrismMenu>('menu', menu, defaultValue: null))
       ..add(
-        ObjectFlagProperty<ValueChanged<Object?>>.has(
-          'onMenuSelected',
-          onMenuSelected,
-        ),
+        ObjectFlagProperty<ValueChanged<Object?>>.has('onSelected', onSelected),
       )
       ..add(
         FlagProperty('menuEnabled', value: _menuEnabled, ifTrue: 'menuEnabled'),
       )
-      ..add(DiagnosticsProperty<double>('width', width, defaultValue: null))
+      ..add(DiagnosticsProperty<double>('extent', extent, defaultValue: null))
       ..add(
         EnumProperty<PrismToolbarAxisBehavior>(
           'axisBehavior',
@@ -357,9 +364,9 @@ final class PrismToolbarItem extends PrismToolbarContent {
           other.foregroundColor == foregroundColor &&
           other.badge == badge &&
           other.menu == menu &&
-          other.onMenuSelected == onMenuSelected &&
+          other.onSelected == onSelected &&
           other._menuEnabled == _menuEnabled &&
-          other.width == width &&
+          other.extent == extent &&
           other.axisBehavior == axisBehavior &&
           other.overflow == overflow;
 
@@ -378,9 +385,9 @@ final class PrismToolbarItem extends PrismToolbarContent {
     foregroundColor,
     badge,
     menu,
-    onMenuSelected,
+    onSelected,
     _menuEnabled,
-    width,
+    extent,
     axisBehavior,
     overflow,
   ]);
@@ -397,7 +404,7 @@ final class _OverflowSelection {
 @internal
 void prismToolbarOverflowSelected(Object? selected) {
   if (selected case _OverflowSelection(:final item, :final value)) {
-    item.onMenuSelected?.call(value);
+    item.onSelected?.call(value);
   }
 }
 
@@ -661,11 +668,13 @@ class PrismCloseGlyph extends StatelessWidget {
   final PrismToolbarStyle? style;
 
   @override
-  Widget build(BuildContext context) =>
-      (PrismTheme.of(context).toolbar ?? const PrismToolbarStyle())
-          .merge(style)
-          .closeIcon ??
-      const Icon(CupertinoIcons.xmark);
+  Widget build(BuildContext context) => PrismToolbarFlightSymbol(
+    child:
+        (PrismTheme.of(context).toolbar ?? const PrismToolbarStyle())
+            .merge(style)
+            .closeIcon ??
+        const Icon(CupertinoIcons.xmark),
+  );
 }
 
 @internal
@@ -677,19 +686,25 @@ TextStyle prismToolbarTextStyle(
   const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
 ).merge(style.textStyle);
 
+/// Main-axis extent of a shared glyph item and the minimum of a label item.
+@internal
+const double prismToolbarItemExtentMin = 38;
+
 @internal
 double prismToolbarItemExtent(
   BuildContext context,
   PrismToolbarItem item,
   PrismToolbarStyle style, {
-  bool lone = false,
-  double height = 48,
-  double inset = 5,
-  bool vertical = false,
+  required bool lone,
+  required double height,
+  required double inset,
+  required bool vertical,
 }) {
-  if (item.width != null) return item.width!;
+  if (item.extent != null) return item.extent!;
   if (item.icon != null || item.child != null || vertical) {
-    return lone ? math.max<double>(height - inset * 2, 0) : 38;
+    return lone
+        ? math.max<double>(height - inset * 2, 0)
+        : prismToolbarItemExtentMin;
   }
   final painter = TextPainter(
     text: TextSpan(
@@ -700,20 +715,19 @@ double prismToolbarItemExtent(
     textScaler: MediaQuery.textScalerOf(context),
     maxLines: 1,
   )..layout();
-  final width = math.max<double>(38, painter.width + 16);
+  final width = math.max<double>(prismToolbarItemExtentMin, painter.width + 16);
   painter.dispose();
   return width;
 }
 
-@internal
-bool prismToolbarIsVertical(PrismToolbarContent entry) => switch (entry) {
+bool _isVertical(PrismToolbarContent entry) => switch (entry) {
   PrismToolbarItem(:final axisBehavior) => switch (axisBehavior) {
     PrismToolbarAxisBehavior.horizontalOnly => false,
     PrismToolbarAxisBehavior.verticalPreferred => true,
     PrismToolbarAxisBehavior.automatic =>
       entry.icon != null && entry.child == null,
   },
-  PrismToolbarGroup(:final items) => items.every(prismToolbarIsVertical),
+  PrismToolbarGroup(:final items) => items.every(_isVertical),
   PrismToolbarSpacer() => true,
 };
 
@@ -725,7 +739,7 @@ prismToolbarSplitByAxis(List<PrismToolbarContent> content) {
   for (final entry in content) {
     if (entry is PrismToolbarSpacer) {
       if (entry.extent != null) vertical.add(entry);
-    } else if (prismToolbarIsVertical(entry)) {
+    } else if (_isVertical(entry)) {
       vertical.add(entry);
     } else {
       horizontal.add(entry);

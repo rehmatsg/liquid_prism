@@ -117,6 +117,47 @@ Normalized progress fits; response in seconds. They describe these runs only.
 Opacity is spring-driven: removed elements overshoot to about −0.02 before
 settling at 0 (recorded presentation opacity).
 
+### Fits used by Prism's flight
+
+Refitted with `research/probes/native_bar_transition_probe/fit_flight.py`
+from the raw samples (`part1/samples/*.jsonl`, `part1/samples-reducemotion/`)
+by least squares over every frame from the card's first movement, dropping
+frames where the presentation layer stalled or glitched (one repeated frame
+early in `swap`, `grow` and `swap`-pop runs; single outliers at about +0.23 s
+in `swap` and +0.27 s in `leading`). Times are seconds from the card's first
+movement. Springs are `response / damping`, unit step from rest.
+
+| Property | Model | rms |
+| --- | --- | --- |
+| Capsule frame between two pages (`grow` centre) | spring 0.375 / 0.78 from +0.044 (free fit 0.378 / 0.782) | 0.010 |
+| Capsule height bulge, `h × (1 + 0.2 b(t))` (`swap`, `leading`) | `b = 1.407 (S(t) − S(t − 0.091))`, S = spring 0.362 / 0.561 from +0.020 | 0.021 |
+| Capsule width bulge, `w + min(0.2 w, 16) b(t)` (`leading`; checked on `swap`, `grow`, `bottomSwap`) | `b = 1.298 (S(t) − S(t − 0.116))`, S = spring 0.383 / 0.513 from +0.013 | 0.038 (median error 0.1 to 0.4 pt) |
+| Incoming glyph size (0.2 → 1) | spring 0.28 / 0.69 from +0.034 | 0.021 |
+| Incoming glyph opacity | spring 0.34 / 0.84 from +0.029 | 0.010 |
+| Outgoing glyph size (1 → 0.2) | spring 0.42 / 0.74 from +0.034 | 0.011 |
+| Outgoing glyph opacity | spring 0.375 / 0.78 from +0.025 | 0.010 |
+| Materializing capsule size and opacity (back button, `add`, `bottomDrop` pop) | size spring 0.375 / 0.78 from +0.006; opacity 0.34 / 0.84 from +0.011 | 0.043 (runs differ by up to two frames at the start) |
+| Dematerializing capsule size and opacity (`drop`, `bottomDrop`, back button on pop) | spring 0.375 / 0.78 from 0 | 0.017 |
+| Reduce Motion fade in / out (`swap`, `drop`) | spring 0.34 / 0.84 from +0.023; spring 0.375 / 0.78 from +0.012 | 0.025 / 0.027 |
+| Identical bottom glyph, out (1 → 0.7 scale, 1 → 0 opacity) (`bottomSame` push and pop, compose in `bottomSwap`) | size spring 0.354 / 0.798, opacity spring 0.348 / 0.811, both from 0 | 0.020 / 0.020 |
+| Identical bottom glyph, in (0.7 → 1 scale, 0 → 1 opacity) | size spring 0.348 / 0.819, opacity spring 0.318 / 0.877, both from 0 | 0.021 / 0.020 |
+| Reduce Motion capsule frame (`grow` push and pop, captured 2026-12-09) | spring 0.375 / 0.78 from +0.026 (push) and +0.024 (pop), used from +0.025; free fit 0.376 / 0.789 | 0.013 |
+
+The navigation bar's glyph springs fit the bottom cross-fade poorly (incoming
+size rms 0.050), so it has its own springs. The bottom bar's capsule bulge
+(`bottomSwap`) starts about one frame earlier than the navigation bar's and
+otherwise follows the same fit within 0.06 of the 48 pt circle.
+
+The bulge is the same shape on both axes: a spring toward the swollen size,
+held about 0.1 s, then a spring back, which gives the measured peak at +0.13
+to +0.17 s and the undershoot near +0.37 s. The kept glyph scales with the
+bulged capsule; swapped glyphs keep their own size and only move with it.
+Under Reduce Motion a capsule's frame moves on the same frame spring, without
+the bulge: `grow` captured with Reduce Motion on (`reduceMotion: true` in the
+sample header; `artifacts/native_bar_transition_probe/part1-reducemotion-grow/`,
+throwaway iPhone 17 Pro simulator, iOS 27.0) widens 44 → 108.9 → 107.3 over
++0.03 to +0.43 s at constant height, its star sliding with it at fixed size.
+
 ## Title
 
 | Phase | Outgoing title | Incoming title |
@@ -163,6 +204,57 @@ pt) the bell moved 1 pt during the drag.
 Frame strips: `frames/swap-held-swipe-3fps.png` (hold, items fixed, titles
 clipped by the card) and `frames/swap-swipe-release-15fps.png`.
 
+### By hand on a phone
+
+Captured on 2026-12-09 for issue 301 by the owner's finger, on a physical
+iPhone Duo held open in portrait (669 × 951 pt, iOS 27.2.1, classic bar
+layout), with the probe's `swap` scene (`--scene swap`, run name `manual`).
+Per-frame samples, in the format `analyze.py` reads:
+`artifacts/native_bar_transition_probe/phone-hand/swap-open-portrait/swap-manual.jsonl`.
+
+- Two long holds: the page card at about x 300 for about 5 s (finger at 355
+  to 371), and at about x 190 for about 3 s (finger at 214 to 225). For the
+  whole drag and both holds page B's bar items kept their frames and opacity:
+  back capsule 20, 48 × 48 at opacity 1; trailing capsule x 418.7, 106.3 × 48
+  at opacity 1; glyphs `chevron.backward`, `star` (x 429.7, 28.3 wide) and
+  `bell` (x 488, 26 wide) at opacity 1.
+- The only change during the drag was the trailing capsule's width,
+  106.3 → 106.7 (and x 418.7 → 418.3) as the card passed x 223 (p 0.333);
+  page A's capsule is 107.3 wide. On the phone's 1/3 pt grid that step means
+  the capsule had covered about half of the width change at that progress,
+  and the second hold (p up to about 0.28) stayed below the next step. Both
+  agree with the simulator's 0.48 p below.
+- Both long swipes completed after release (the path count went to 0 at
+  touch-up; released at finger x 371 and 225 with forward motion). A short
+  quick swipe (finger 7 → 86 in 0.4 s) cancelled with no change to the bar.
+- The glyph swap and the back button's dematerialize ran only after touch-up.
+  In the second completed swipe the new capsule and glyph views appear 0.04 s
+  after touch-up and every morph (trailing capsule, back capsule, chevron fade,
+  bell, heart) starts 0.086 s after touch-up, together. The scripted runs had
+  the chevron fading from touch-up and the capsules 0.06 to 0.08 s later.
+
+Apple Music on the same phone, held swipes from Playlists back to Library,
+seen in screenshots taken about every 2 s
+(`artifacts/native_bar_transition_probe/phone-hand/apple-notes-open-portrait/`;
+the folder says notes, the app is Music), not per-frame samples: at rest
+Playlists has a back button, a "+, list" capsule and a separate "…" circle
+8 pt apart, and Library has one two-item capsule. During the held swipe the
+back button and every Playlists glyph stay at full opacity and in place,
+while the "…" circle shifts toward the "+, list" capsule and the two glass
+shapes merge into one connected shape with a neck, further the further the
+page is dragged. After release the shapes become Library's single capsule
+and the glyphs swap.
+
+So the scripted result holds by hand: glyphs, labels and materialization
+wait for the release, and only the geometry of glass that persists tracks
+the gesture, part of the way, including neighbours merging.
+
+Fits from the `grow` swipe runs (`fit_flight.py`, 85 samples): the persisting
+capsule's width follows 0.480 p (rms 0.0055), and its kept glyph travels
+0.253 p of its distance (rms 0.0029), which is the capsule centre's share:
+every glyph of the outgoing page rides with its capsule's centre at its own
+size, the leaving heart included.
+
 ## Presented cover and sheet
 
 | Scene | Observation |
@@ -186,8 +278,12 @@ With Reduce Motion on (`ReduceMotionEnabled` in `com.apple.Accessibility`;
 - Bar items do not scale or bulge. Removed and added glyphs and capsules only
   cross-fade at fixed size (outgoing gone by +0.35 s, incoming opaque by
   +0.25 s).
-- A persisting capsule whose width changes (`swap`: 107.3 → 105.7) jumps to the
-  new width within two frames, and its kept glyph jumps with it.
+- A persisting capsule whose width changes keeps its height and springs to the
+  new width and position (`grow` 44 → 107.3: spring 0.375 / 0.78, about 2 %
+  overshoot, settled by +0.43 s); its kept glyph moves with it at fixed size.
+  An earlier reading of `swap` (107.3 → 105.7) as a jump within two frames
+  came from the 0.5 pt change threshold of `analyze.py`; the samples show the
+  same smooth change.
 
 ## Appearance
 
@@ -212,9 +308,10 @@ and `bottomSwap` push and pop (within one frame). Only colours differ.
   exists.
 - Bottom bars follow the same rules except that an identical bottom item
   still cross-fades its glyph at 0.7 scale.
-- During an interactive swipe only width changes of a persisting capsule
-  track the finger (about half the gesture progress); glyph fades and
-  materialization wait for the release.
+- During an interactive swipe only the geometry of a persisting capsule
+  tracks the finger (0.48 of the gesture progress, confirmed by hand on a
+  phone), its glyphs riding with its centre; glyph fades and materialization
+  wait for the release.
 - Titles never fade; they move with their page (incoming on the card,
   outgoing with the 30 % parallax) and are clipped by the card edge.
 - Presented covers and sheets slide over the bars, which stay unchanged.
@@ -227,7 +324,9 @@ and `bottomSwap` push and pop (within one frame). Only colours differ.
 - Large-title motion itself (only the bar items were checked with `--large`).
 - Interactive swipes with a non-zero release velocity (flicks); all swipes here
   were held still before release.
-- A real device, ProMotion rates, and iOS versions other than 27.0.
+- A real device for tapped pushes and pops (the interactive swipe was
+  recorded by hand on a phone, above), ProMotion rates, and iOS versions
+  other than 27.0 and 27.2.1.
 - Toolbar items under a `TabView`, and search fields in bars.
 - Sheet and cover dismissal by gesture.
 - Increase Contrast and Reduce Transparency.

@@ -238,6 +238,17 @@ void main() {
         const PrismScrollEdgeStyle(sigma: 4, hairline: true),
         equals(const PrismScrollEdgeStyle(sigma: 4, hairline: true)),
       );
+      expect(
+        const PrismScrollEdgeStyle(extent: 30),
+        isNot(const PrismScrollEdgeStyle(endExtent: 30)),
+      );
+      expect(
+        const PrismScrollEdgeStyle(
+          extent: 30,
+          plateau: .5,
+        ).merge(const PrismScrollEdgeStyle(endExtent: 20, plateau: 0)),
+        const PrismScrollEdgeStyle(extent: 30, endExtent: 20, plateau: 0),
+      );
       expect(const PrismBadge.count(42), equals(const PrismBadge.count(42)));
       expect(PrismColors.dark, equals(PrismColors.dark));
       expect(
@@ -266,8 +277,32 @@ void main() {
       expect(a, equals(b));
       expect(a.hashCode, equals(b.hashCode));
       expect(a.merge(const PrismThemeData()), equals(a));
+      expect(a.merge(null), same(a));
     },
   );
+
+  test('PrismMotion merges each field and keeps an explicit zero', () {
+    const travel = PrismSpring(response: Duration(milliseconds: 300));
+    const base = PrismMotion(travel: travel, dragProjection: .2);
+    expect(base.merge(null), same(base));
+    expect(
+      base.merge(const PrismMotion(pressScale: 1.05, dragProjection: 0)),
+      const PrismMotion(travel: travel, pressScale: 1.05, dragProjection: 0),
+    );
+    expect(
+      const PrismButtonStyle(motion: base)
+          .merge(const PrismButtonStyle(motion: PrismMotion(pressScale: 1))),
+      const PrismButtonStyle(
+        motion: PrismMotion(travel: travel, pressScale: 1, dragProjection: .2),
+      ),
+    );
+    expect(
+      const PrismThemeData(motion: base)
+          .merge(const PrismThemeData(motion: PrismMotion(pressScale: 1)))
+          .motion,
+      const PrismMotion(travel: travel, pressScale: 1, dragProjection: .2),
+    );
+  });
 
   testWidgets('PrismTheme does not rebuild descendants when data is equal', (
     tester,

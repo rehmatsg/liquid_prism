@@ -27,8 +27,6 @@ class PrismLensStyle with Diagnosticable {
     this.rimRefraction,
     this.rimLight,
     this.dispersion,
-    @Deprecated('Has no effect. Use dispersion.') this.chromaticAberration,
-    @Deprecated('Has no effect. Use dispersion.') this.chromaticBand,
     this.faceBlack,
     this.heldContactShadow,
   }) : assert(
@@ -50,14 +48,6 @@ class PrismLensStyle with Diagnosticable {
        assert(
          dispersion == null || (dispersion >= 0 && dispersion <= 3),
          'dispersion must be between 0 and 3.',
-       ),
-       assert(
-         chromaticAberration == null || chromaticAberration >= 0,
-         'chromaticAberration must be non-negative.',
-       ),
-       assert(
-         chromaticBand == null || chromaticBand >= 0,
-         'chromaticBand must be non-negative.',
        ),
        assert(
          faceBlack == null || (faceBlack >= 0 && faceBlack <= 1),
@@ -138,14 +128,6 @@ class PrismLensStyle with Diagnosticable {
   /// Rim dispersion at full lift, as [PrismOptics.dispersion].
   final double? dispersion;
 
-  /// Former along-rim chromatic split; no longer has an effect.
-  @Deprecated('Has no effect. Use dispersion.')
-  final double? chromaticAberration;
-
-  /// Former chromatic rim band depth; no longer has an effect.
-  @Deprecated('Has no effect. Use dispersion.')
-  final double? chromaticBand;
-
   /// Black-point lift applied to the lens face.
   final double? faceBlack;
 
@@ -172,8 +154,6 @@ class PrismLensStyle with Diagnosticable {
     double? rimRefraction,
     double? rimLight,
     double? dispersion,
-    double? chromaticAberration,
-    double? chromaticBand,
     double? faceBlack,
     bool? heldContactShadow,
   }) => PrismLensStyle(
@@ -195,8 +175,6 @@ class PrismLensStyle with Diagnosticable {
     rimRefraction: rimRefraction ?? this.rimRefraction,
     rimLight: rimLight ?? this.rimLight,
     dispersion: dispersion ?? this.dispersion,
-    chromaticAberration: chromaticAberration ?? this.chromaticAberration,
-    chromaticBand: chromaticBand ?? this.chromaticBand,
     faceBlack: faceBlack ?? this.faceBlack,
     heldContactShadow: heldContactShadow ?? this.heldContactShadow,
   );
@@ -223,8 +201,6 @@ class PrismLensStyle with Diagnosticable {
           rimRefraction: other.rimRefraction ?? rimRefraction,
           rimLight: other.rimLight ?? rimLight,
           dispersion: other.dispersion ?? dispersion,
-          chromaticAberration: other.chromaticAberration ?? chromaticAberration,
-          chromaticBand: other.chromaticBand ?? chromaticBand,
           faceBlack: other.faceBlack ?? faceBlack,
           heldContactShadow: other.heldContactShadow ?? heldContactShadow,
         );
@@ -316,20 +292,6 @@ class PrismLensStyle with Diagnosticable {
         ),
       )
       ..add(
-        DiagnosticsProperty<double>(
-          'chromaticAberration',
-          chromaticAberration,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'chromaticBand',
-          chromaticBand,
-          defaultValue: null,
-        ),
-      )
-      ..add(
         DiagnosticsProperty<double>('faceBlack', faceBlack, defaultValue: null),
       )
       ..add(
@@ -363,8 +325,6 @@ class PrismLensStyle with Diagnosticable {
           other.rimRefraction == rimRefraction &&
           other.rimLight == rimLight &&
           other.dispersion == dispersion &&
-          other.chromaticAberration == chromaticAberration &&
-          other.chromaticBand == chromaticBand &&
           other.faceBlack == faceBlack &&
           other.heldContactShadow == heldContactShadow;
 
@@ -388,8 +348,6 @@ class PrismLensStyle with Diagnosticable {
     rimRefraction,
     rimLight,
     dispersion,
-    chromaticAberration,
-    chromaticBand,
     faceBlack,
     heldContactShadow,
   ]);

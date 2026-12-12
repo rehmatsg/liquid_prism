@@ -6,7 +6,7 @@ Also import `package:liquid_prism/primitives.dart` for examples using
 `PrismOptics`, `PrismLensStyle`, `PrismEdgeBlur`, `PrismEdgeBlurStrip`,
 `PrismEdgeFade`, `PrismSystemChrome` or `PrismTabReselection`.
 The snippets below use values and callbacks owned by your widget's State. A
-runnable customization example is in `example/lib/api_main.dart`.
+runnable customization example is in `example/lib/main.dart`.
 
 ## Appearance at three levels
 
@@ -14,17 +14,32 @@ Keep semantic and behavioral inputs on widgets. Put visual, optical, geometry,
 motion and haptic overrides in immutable `Prism*Style` objects, and use
 `PrismThemeData` for shared defaults.
 
-| Widget | Local style | Theme field |
-| --- | --- | --- |
-| Button | `style: PrismButtonStyle` | `button` |
-| Switch | `style: PrismSwitchStyle` | `switchStyle` |
-| Slider | `style: PrismSliderStyle` | `slider` |
-| Segmented control | `style: PrismSegmentedStyle` | `segmentedControl` |
-| Tab bar | `style: PrismTabBarStyle` | `tabBar` |
-| Toolbar | `style: PrismToolbarStyle` | `toolbar` |
-| Search | `style: PrismSearchStyle` | `search` |
-| Every lifted lens | component style's `lens` | `lens` |
-| Small-control motion | component style's `motion: PrismControlMotion` | `controlMotion` |
+| Theme field | Style class | Styles | Local override |
+| --- | --- | --- | --- |
+| `button` | `PrismButtonStyle` | `PrismButton` | `style:` |
+| `switchStyle` | `PrismSwitchStyle` | `PrismSwitch` | `style:` |
+| `slider` | `PrismSliderStyle` | `PrismSlider` | `style:` |
+| `segmentedControl` | `PrismSegmentedStyle` | `PrismSegmentedControl` | `style:` |
+| `tabBar` | `PrismTabBarStyle` | `PrismTabBar`, including the scaffold's tab bar and sidebar | `style:` |
+| `toolbar` | `PrismToolbarStyle` | `PrismToolbar`, `PrismToolbarGroup`, `PrismBackButton` and the scaffold's toolbars | `style:` |
+| `search` | `PrismSearchStyle` | `PrismSearchField`, `PrismTabBarSearch` | `style:` |
+| `textField` | `PrismTextFieldStyle` | `PrismTextField` | `style:` |
+| `form` | `PrismFormStyle` | `PrismFormSection`, `PrismSliverFormSection`, `PrismFormRow` | `style:` |
+| `tooltip` | `PrismTooltipStyle` | `PrismTooltip` | `style:` |
+| `colorWell` | `PrismColorWellStyle` | `PrismColorWell` | `style:` |
+| `navigationBar` | `PrismNavigationBarStyle` | Titles, layout and minimization of `PrismScaffold` and `PrismSliverAppBar` | `navigationBarStyle:` |
+| `navigationBar.titleCapsule` | `PrismTitleStyle` | `PrismTitle` | `style:` |
+| `scaffold` | `PrismScaffoldStyle` | `PrismScaffold` docks, background and status bar | `style:` |
+| `scrollEdge` | `PrismScrollEdgeStyle` | `PrismScrollEdge`, and the scroll edges of `PrismScaffold` and `PrismSliverAppBar` | `style:`, or `scrollEdgeStyle:` on the scaffold and app bar |
+| `transition` | `PrismTransitionStyle` | `PrismVisibility` | `style:` |
+| `lens` | `PrismLensStyle` | Every lifted lens: switch and slider thumbs, segment and tab pills | The component style's `lens` |
+| `controlMotion` | `PrismControlMotion` | `PrismSwitch`, `PrismSlider`, `PrismSegmentedControl` | The component style's `motion` |
+
+The theme's other fields are shared defaults rather than component styles:
+`brightness`, `materialBrightness`, `tint`, `foregroundColor`, `textStyle`,
+`glass`, `optics`, `blur`, `refraction`, `glassTint`, `reduceTransparency`,
+`renderMode`, `shadow`, `shape`, `motion` (`PrismMotion` for buttons, toolbars
+and tab travel) and `haptics`.
 
 See [all style fields and defaults](style_reference.md),
 [customization](customization.md) for precedence and [motion/lenses](motion_and_lenses.md)
@@ -192,7 +207,6 @@ PrismButton(
     minimumSize: Size(120, 48),
     padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
   ),
-  child: const Text('Save'),
 )
 
 PrismButton.icon(
@@ -222,7 +236,8 @@ disabled.
 Null callbacks and `enabled: false` disable every activation path.
 `isLoading`, or `autoLoading` while the future `onPressed` returns is pending,
 swaps the content for an activity indicator in the same space and ignores
-activation while keeping its colors, focus and enabled semantics;
+activation while keeping its colors, focus and enabled semantics, and announces
+`PrismLocalizations.loadingButtonValue` as its value;
 `PrismButtonStyle.loadingIndicator` replaces the built-in indicator. Without either, async callbacks can
 overlap. `role` says what the action does, as SwiftUI's `ButtonRole` does:
 `PrismButtonRole.confirm` takes the prominent look unless `variant` says
@@ -234,12 +249,13 @@ the regular look; `destructive` draws the system red as a regular button's
 foreground and a prominent button's tint, over a component theme's foreground
 (the local style's `foregroundColor` still wins). Flutter's semantics have no
 role for these, so a role changes the look only, not what assistive
-technologies hear. The `destructive` flag is deprecated in favour of
-`role: PrismButtonRole.destructive`. Style `tintColor` tints the glass directly. `icon`
+technologies hear. Style `tintColor` tints the glass directly. `icon`
 sits beside the label at the style's `labelPlacement` and `trailingIcon`
 follows both. `onLongPress` plays the theme's long-press haptic
 (`PrismHapticComponent.button`) and wins over the tap once recognized.
-`semanticLabel` replaces the accessible name. Every button keeps a 44-point
+`semanticLabel` replaces the accessible name; a button whose `child` replaces
+the generated content can drop `label` and name itself with `semanticLabel`
+alone. Every button keeps a 44-point
 hit area, so `PrismControlSize.small` (28 points) suits text actions in a
 bar's `trailing` slot.
 
@@ -576,9 +592,14 @@ on the iPhone. The default, `never`, keeps the bar as it is.
   into the selected tab's pill. Tapping the minimized tab presses it like a
   glass button, and the bar grows back from the pressed size without a
   bounce. A prominent tab's circle shrinks to 48
-  points at the trailing end. Both circles sit inside the resting bar, inset
-  by (bar height - 48) / 2 from its ends, on its centre line; right-to-left
-  layouts mirror them. The bar keeps its size, so the body's bottom inset does
+  points at the trailing end. Both circles sit inside the resting bar on its
+  centre line, at its ends. In a scaffold, when the bar spans its whole row
+  (the window less the bar's side margins, as on the iPhone) they are inset
+  by (bar height - 48) / 2, which puts them 28 points from the window's
+  edges; when the bar is narrower and centred (the 400 point bar on the open
+  iPhone Duo, or a compact bar with few tabs) they are flush with its ends.
+  A bar outside a scaffold always takes the inset. Right-to-left layouts
+  mirror them. The bar keeps its size, so the body's bottom inset does
   not change.
 - A `PrismTabRole.search` tab leaves the housing and becomes the 48 point
   trailing circle while minimized, unless a prominent tab has the circle.
@@ -685,6 +706,81 @@ a `PrismTabRole.search` tab in a `PrismTabBar` (a debug assert checks this).
 Not supported yet: on the open iPhone Duo in landscape a code-driven selection
 of the native search tab showed no bottom field and kept the field in the
 navigation bar; Prism uses the folded rail behaviour in every rail posture.
+
+### Tab bar accessory
+
+```dart
+PrismScaffold(
+  tabBarMinimizeBehavior: PrismTabBarMinimizeBehavior.onScrollDown,
+  tabBarAccessory: Builder(
+    builder: (context) => Row(
+      children: [
+        const Icon(CupertinoIcons.music_note),
+        Expanded(
+          child: Text(
+            PrismTabBarAccessoryPlacement.of(context) ==
+                    PrismTabBarAccessoryPlacement.inline
+                ? 'Song'
+                : 'Song by Artist',
+          ),
+        ),
+        PrismButton(
+          variant: PrismButtonVariant.borderless,
+          label: 'Play',
+          onPressed: play,
+          child: const Icon(CupertinoIcons.play_fill),
+        ),
+      ],
+    ),
+  ),
+  tabBar: PrismTabBar(
+    tabs: tabs,
+    selectedIndex: selected,
+    onSelected: select,
+  ),
+  slivers: slivers,
+)
+```
+
+`tabBarAccessory` shows any widget in a 48 point glass capsule that belongs
+to the tab bar, as UIKit's tab view bottom accessory does on iOS 27, for
+content such as a mini player. The scaffold draws the capsule with the tab
+bar's glass and gives the child its bounds, label-coloured icons and text.
+The child reads `PrismTabBarAccessoryPlacement.of(context)` to switch layouts
+(`maybeOf` is null outside an accessory).
+
+- On a bottom bar it is `expanded`: 8 points above the bar, as wide as the
+  bar with its trailing circle (21, 735, 360 x 48 on a 402 point iPhone
+  window; 400 points wide on the open iPhone Duo). The body's bottom inset
+  grows by 56 points.
+- While the bar is minimized it is `inline`: in the bar's row between the
+  minimized tab circle and the trailing circle, 14 points from each, or
+  ending at the trailing circle's outer edge when there is none (90, 798,
+  284 x 48 with four tabs; 222 wide with a prominent tab). The body's bottom
+  inset returns to the bar's own.
+- The placement and the inset change in the frame the bar starts to
+  minimize or restore. The capsule moves on its own native springs, started
+  in the same frame as the bar's morph: minimizing, its width first and its
+  drop into the row 0.03 s later; restoring, its rise first and its width
+  0.05 s later. It is drawn under the tab bar, so where the two meet during
+  a restore the bar's tabs stay on top, and it never touches the circles.
+- While `tabBarSearch` is open it stays `expanded`, 8 points above the bar's
+  row and inset to the minimized circles' edges (28, 742, 346 x 48 on the
+  iPhone), under the keyboard.
+- On the rail (the iPhone Duo's vertical bar) it is always `expanded`, in the
+  content column at the row of the rail's bottom circle, 50 points from the
+  content's outer edge and 42 from its edge at the rail (50, 606, 290 x 48
+  folded; 50, 597, 775 x 48 open in landscape), and the body's bottom inset
+  is 72. While search is open it sits 56 points higher, above the field's
+  starting row.
+- With the tabs in the sidebar, in a top or side dock, or without a tab bar,
+  it sits at the bottom of the content column with the bottom bar's margins,
+  at most `PrismScaffoldStyle.tabBarMaxWidth` wide. Native does not show
+  this case on the iPhone or the iPhone Duo; the layout is Prism's choice.
+- It hides with the bottom bar while a software keyboard is up.
+- Reduce Motion switches between the placements without the travel.
+
+Scaffolds without `tabBarAccessory` lay out exactly as before.
 
 ## Scrolling pages
 
@@ -907,7 +1003,7 @@ interactive at the top. The Duo keeps 16 points between a top accessory and the
 body by default, which `contentSpacing` can override. A top-docked tab bar follows the
 navigation bar. Other docks remain independent. Minimization is scroll-driven
 and also works with `scrollEdge: false`. Use `header` for custom page content
-that scrolls away below the navigation bar. See [the measurements](../research/specs/navigation_bar_spec.json).
+that scrolls away below the navigation bar. See [the measurements](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/navigation_bar_spec.json).
 
 `trailing:` places a widget of your own before the action capsules, such as a
 credits pill or a counter, centred on the control row 8 points from the first
@@ -981,7 +1077,7 @@ PrismScaffold(
     leading: ClipOval(child: Image.asset('spacy.png')),
     child: const Text('Spacy'),
   ),
-  trailing: PrismButton(label: 'Invite', onPressed: invite, child: const Text('Invite')),
+  trailing: PrismButton(label: 'Invite', onPressed: invite),
   body: conversation,
 )
 ```
@@ -1128,7 +1224,8 @@ PrismScaffold(
 )
 ```
 
-Pass `PrismBackButton(menu: ...)` to show your own menu instead, or set
+Pass `PrismBackButton(menu: ..., onSelected: ...)` to show your own menu
+instead, with `onSelected` receiving the chosen action's value, or set
 `PrismToolbarStyle(showsBackHistory: false)` in the theme to turn the history
 off.
 
@@ -1160,7 +1257,7 @@ bars on the inner display in portrait), and the status bar's reserved region
 sets where the rail's actions begin. Elsewhere, `PrismChromePlacement.resolve`
 picks the rail when one side's safe area is at least 48 pt deeper than the
 other. Pass `placement` to force one. The [adaptive layout
-measurements](../research/specs/native_adaptive_layout.md) record the native frames this follows.
+measurements](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_adaptive_layout.md) record the native frames this follows.
 
 The body receives `MediaQuery.padding` that includes the space the chrome
 covers plus 12 points below the top bar's capsules (16 beside a rail or
@@ -1212,6 +1309,21 @@ between its tabs, and it reads top to bottom in both text directions.
 The scaffold hides a bottom tab bar while the keyboard is up and adds the
 keyboard height to the body's bottom padding. Native popup menus close when the
 window resizes, as UIKit menus do.
+
+Pass the `PrismTabBar` itself as `tabBar`: the sidebar, `tabBarSearch` and
+`tabBarAccessory` read its tabs. To put your own widget around the bar, for
+example to animate or measure it, use `tabBarBuilder`:
+
+```dart
+PrismScaffold(
+  tabBar: PrismTabBar(tabs: tabs, selectedIndex: index, onSelected: select),
+  tabBarBuilder: (context, tabBar) => MyBarEffect(child: tabBar),
+  body: body,
+)
+```
+
+The builder wraps the bar wherever the scaffold draws it as a bar or rail. The
+sidebar lists the tabs without it.
 
 Set `tabBarPlacement: PrismTabBarPlacement.sidebar` to list a
 `PrismTabBar`'s tabs in a leading sidebar while the window has regular
@@ -1325,7 +1437,7 @@ not one that changes as people navigate.
 `PrismToolbarItem` renders its label when `icon` is omitted. Native menus use
 `.menu`; `.custom(child: ...)` hosts app-owned input without a second gesture or
 semantics owner. Custom content has no additional glass unless placed inside an
-explicit `PrismToolbarGroup`. `width` sets its main-axis extent inside a group;
+explicit `PrismToolbarGroup`. `extent` sets its main-axis extent inside a group;
 ungrouped custom content may size intrinsically.
 
 `PrismScaffold.toolbar` and `PrismSliverAppBar.toolbar` accept
@@ -1343,8 +1455,10 @@ bottom.
 Consecutive loose actions share one capsule. `PrismToolbarGroup(items: [...])`
 starts a separate capsule, with an optional local `style`. A
 `PrismToolbarItem(prominent: true)` action, such as Done or Add, always stands
-alone in a capsule of tinted glass, like a native `.glassProminent` bar button:
-`role: PrismButtonRole.confirm` does the same. It splits the loose run or
+alone in a capsule of tinted glass, like a native `.glassProminent` bar button.
+`role: PrismButtonRole.confirm` gives an item that look by meaning; `prominent`
+is the look alone, so `prominent: true, role: PrismButtonRole.destructive`
+makes a prominent red action. It splits the loose run or
 group it is declared in, and the items before and
 after it form their own capsules, in every placement including the rail. It is
 tinted with the theme accent and draws a white glyph, as a prominent
@@ -1436,10 +1550,10 @@ PrismToolbar.group(
 ```
 
 Navigation/bottom presets are 44/48 points high. Style can override height,
-inset, spacing, shapes, colors, material and motion. Each item has its own width,
+inset, spacing, shapes, colors, material and motion. Each item has its own extent,
 key, selected flag and optional literal foreground. A group with one item and
-an icon and no explicit width is a circle as tall as the bar (44 or 48 points), like a lone
-native bar button; give the item a width to keep a wider capsule. Narrow groups scroll rather
+an icon and no explicit `extent` is a circle as tall as the bar (44 or 48 points), like a lone
+native bar button; give the item an `extent` to keep a wider capsule. Narrow groups scroll rather
 than shrink icons. Direct `size` wins over the theme, even when explicitly bottom.
 Null callbacks disable individual actions; menu items use `enabled: false`.
 
@@ -1462,9 +1576,66 @@ Keep an explicit group key when its items and position can both change.
 
 `PrismScaffold` carries its top action capsules through ordinary page pushes
 and pops. A surviving capsule anchors new and departing glass, including an
-existing Back button on the Duo rail. Replaced icons crossfade through blur
-inside the shared capsule. The effect applies to standard icon and text actions
-on full pages. Reduce Motion disables the glass flight.
+existing Back button on the Duo rail. Inside a capsule that stays, a glyph
+that leaves shrinks to 0.2 scale about its centre and fades, a glyph that
+arrives grows from 0.2 scale at its final centre, and the capsule bulges about
+16 points wider and 1.2 times taller before settling with a small undershoot;
+an identical capsule does not change. A capsule with no counterpart and no
+neighbour materializes from, or dematerializes to, 1.2 times its height and up
+to 16 points of extra width in place. These run on the springs measured from
+UIKit and on their own clock from the start of the transition, so a longer or
+shorter route animation does not stretch them. The leading capsule flies the same way: a leading
+item and the Back button share one capsule at the leading edge, so the item's
+glyph leaves and the chevron arrives inside it, and back on pop. With no
+leading item on the page below, the Back button materializes in place on push
+and dematerializes on pop instead of sliding with its page. The effect applies
+to standard icon and text actions and to a `PrismBackButton`, back or close,
+on full opaque pages; dialogs, sheets, fullscreen dialogs and routes
+without a transition never take part. Under Reduce Motion the items still stay
+in place and cross-fade at a fixed size, with no scale or bulge; a capsule
+that changes width springs to it at its own height.
+
+A glyph may be any widget, including an app's own icon widget that reads
+`IconTheme`; the flight draws a second copy of it under the same inherited
+themes, so it must not carry a `GlobalKey`. An `Icon` is the same glyph on two
+pages when its `IconData` matches. A keyed custom glyph is the same when its
+type and key match, and an unkeyed one when its type matches on the same item
+(the item's key, else its label). An unkeyed glyph that changes on one item
+switches halfway through the flight instead of swapping, so key custom glyphs
+by what they show, for example with a `ValueKey` of the symbol they draw.
+
+The bottom bar flies the same way when it is made of toolbar items (the
+`bottomLeading`, `bottom` and `bottomTrailing` placements) and `bottomBar` is
+empty or a `PrismToolbar` of standard items. Its capsules stay in place across
+a push or pop: an identical item keeps its capsule and cross-fades its glyph
+through 0.7 scale, a changed item swaps glyphs at 0.2 scale in a bulging
+capsule, and a bottom bar on one page only materializes or dematerializes in
+place. Any other `bottomBar` widget slides with its page.
+
+During an interactive back swipe the bar items of the page being swiped away
+stay in place at full opacity and size; only a capsule that also exists on the
+page below moves, about half the swipe's progress toward its place there, its
+glyphs riding with it, and a capsule that will merge into a neighbour moves
+toward it so the group's liquid merge joins them. Releasing to complete the
+pop runs the morph above from that geometry; releasing to cancel returns the
+capsules with the page. A morph still running when the route animation ends
+finishes over the resting bar, which stays tappable underneath.
+
+The flight runs between two opaque `PageRoute`s of one navigator that has a
+`HeroController`, as Flutter's `Hero` does. A route that is not a `PageRoute`
+(a custom `ModalRoute` that expands a card into a page, for example), a
+dialog, a sheet or a route without a transition never takes part, and its
+toolbars move with its page. A nested navigator, such as one per tab, has no
+`HeroController` unless the app gives it one: pass `HeroController()` in its
+`observers` or wrap it in `HeroControllerScope` to fly its toolbars too.
+
+An app that animates whole pages as still images (a `SnapshotWidget` or a
+`toImage` capture taken when the transition starts) sees the toolbar doubled
+or missing during that transition, because the flight hides the page's own
+toolbar while it draws the travelling one. Wrap those pages in
+`HeroMode(enabled: false)`: every flight slot (leading, trailing, rail and
+bottom) is then off for the subtree, and its toolbars slide with the page as
+before.
 
 Several capsules in one bar are one `PrismToolbar`, with typed content
 laid out with style `groupSpacing` (default 12) between them. An empty group can
@@ -1492,7 +1663,7 @@ transparent one blurs only). `scrollEdge: false` turns it off and
 `scrollEdgeStyle`, or the theme's `scrollEdge`, tunes it. A scaffold bottom bar
 always uses the soft variant, including when its top edge is hard;
 `scrollEdge: false` disables both edges. The defaults are
-measured from iOS 27's own effect ([spec](../research/specs/native_scroll_edge_spec.md)): a
+measured from iOS 27's own effect ([spec](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_scroll_edge_spec.md)): a
 3-point variable blur and a half-opacity fade held over the top third of the
 strip and falling along a smoothstep over its last 98 points, a 32-point haze
 blended in at half opacity, 50 points of reach below the bar, and a 16-point
@@ -1548,8 +1719,19 @@ first; it keeps its own passes, and the capsules refract its output. See
 [rendering](rendering.md#shared-captures-and-edge-effects).
 
 `PrismScrollEdge.fade` wraps a scroll view and springs the same blur and fade
-in at each edge while content extends past it, with `extent`, `sigma`,
-`fadeOpacity` and `plateau` to tune. Both build on the primitive `PrismEdgeBlur`, which
+in at each edge while content extends past it; its `PrismScrollEdgeStyle`
+tunes `extent`, `endExtent`, `sigma`, `fadeColor`, `fadeOpacity` and
+`plateau`:
+
+```dart
+PrismScrollEdge.fade(
+  axis: Axis.horizontal,
+  style: const PrismScrollEdgeStyle(extent: 48, sigma: 3),
+  child: ListView(scrollDirection: Axis.horizontal, children: chips),
+)
+```
+
+Both build on the primitive `PrismEdgeBlur`, which
 blurs and fades up to two opposite edges of any child per pixel along
 `PrismEdgeFade.curve`, a smoothstep fade:
 
@@ -1858,20 +2040,23 @@ closes. Opening another well's picker ends the first one's session with its
 last color. Removing the well, or setting `onChanged` to null, closes its
 picker without further callbacks. `supportsAlpha: false` hides the opacity
 slider, and `title` heads the picker. The well is one button: its label is
-`label`, else `title`, and its value is the color's sRGB hex code with any
-opacity (`PrismLocalizations.colorWellValue`). Colors outside sRGB come back as
+`label`, else `title`, else `PrismLocalizations.colorWellLabel`, and its value
+is the color's sRGB hex code with any opacity
+(`PrismLocalizations.colorWellValue`). Its hit area is at least 44 points
+square around the smaller swatch. Colors outside sRGB come back as
 `ColorSpace.extendedSRGB`.
 
-There is no native picker off iOS, so a tap there runs `fallback`, where an app
-can open a picker of its own and update `color`; with no `fallback` the tap does
-nothing. `fallback` also runs on iOS if the plugin cannot present, for example
+There is no native picker off iOS, so a tap there runs `onFallback`, where an app
+can open a picker of its own and update `color`; with no `onFallback` the well is
+disabled there. `onFallback` also runs on iOS if the plugin cannot present, for example
 before the app has a window. Size the well, its ring and the gap inside it with
 `PrismColorWellStyle` through `style` or theme `colorWell`.
 
 ## Tooltips
 
 `PrismTooltip` shows a glass bubble after a hold, or a pointer hover, and
-reports its message to assistive technology.
+reports its message to assistive technology. With `enabled: false` it does
+neither.
 
 ```dart
 PrismTooltip(
@@ -1913,8 +2098,9 @@ ValueListenableBuilder<PrismOSVersion?>(
 )
 ```
 
-- `iosVersion`, `isIOSAtLeast`, `hasNativeLiquidGlass`, `supportsVerticalBars`
-  and `supportsShaders` answer capability questions.
+- `iosVersion`, `isIOSAtLeast`, `hasNativeLiquidGlass` and
+  `supportsVerticalBars` answer capability questions; `Prism.isShaderSupported`
+  says whether the renderer can run the glass shaders.
 - `systemChrome` is the live `PrismSystemChromeData`: size classes, vertical
   bar edge, reserved regions, `hasHinge` and `posture`.
 - `hingeAngle` is a separate listenable in degrees, 0 closed and 180 flat. Use
@@ -1937,7 +2123,6 @@ PrismButton.menu(
     PrismMenuAction<String>(title: 'Delete', value: 'delete', destructive: true),
   ]),
   onSelected: handleMenuValue,
-  child: const Text('More'),
 )
 ```
 
@@ -1945,8 +2130,29 @@ Use `PrismToolbarItem.menu` inside a toolbar or `PrismMenuRegion` for custom
 triggers. Pass `primaryAction` to either menu constructor to run it on tap and
 open the menu on long press; VoiceOver then offers a "Show menu" action. UIKit owns the iOS popup; customize its model (symbols, subtitles,
 sections, submenus, selected/disabled/destructive items and deferred actions),
-not its renderer. For typed imperative results use `prismMenus.show<T>`. See the
-[menu guide](native_menus.md) for setup and callback/dismissal semantics.
+not its renderer. See the [menu guide](native_menus.md) for setup and
+callback/dismissal semantics.
+
+Menus do not carry a result type, by design: one menu can mix actions whose
+values have different types, so `PrismMenuAction<T>` types only its own
+`value` and every menu `onSelected` callback receives an `Object?`. Match the
+value to a type in the callback, or await `prismMenus.show<T>`, which casts the
+selected value to `T` and throws a `TypeError` when it is not one.
+
+```dart
+PrismButton.menu(
+  label: 'Sort',
+  menu: const PrismMenu(children: [
+    PrismMenuAction<SortOrder>(title: 'Newest', value: SortOrder.newest),
+    PrismMenuAction<SortOrder>(title: 'Oldest', value: SortOrder.oldest),
+  ]),
+  onSelected: (value) {
+    if (value case final SortOrder order) setOrder(order);
+  },
+)
+
+final action = await prismMenus.show<String>(context: context, menu: shareMenu);
+```
 
 ## Tab actions, feedback, badges and navigation titles
 
@@ -1958,16 +2164,19 @@ Set theme `haptics: PrismHaptics((context, event) { ... })` for a shared app
 feedback policy. Component `haptics: false` still silences feedback. Null retains
 existing native calls. Segmented controls do not generate package haptics.
 
-Text/RichText segments can opt into
+Text, RichText and Icon segments can opt into
 `PrismSegmentedStyle(sizing: PrismSegmentedSizing.fitLabels)`; equal widths fit
-the widest label and text scaling. Custom widget labels need explicit width.
+the widest label and text scaling. Other widget labels need explicit width.
 
 Add `badge: PrismBadge.count(7)`, `PrismBadge.text('New')` or an empty
 `PrismBadge.dot()` to a tab or toolbar item. As on iOS 27, counts are never
-shortened (1000 draws `1,000`); pass `overflow: 99` to draw `99+`. The full value
-is announced; supply a localized `semanticLabel` (and `PrismBadge.text` for a
-locale's digit grouping). A dot announces
-`PrismLocalizations.newActivityBadgeLabel` unless given a `semanticLabel`. Styles expose `badgeColor` and `badgeTextStyle`.
+shortened; pass `overflow: 99` to draw `99+`. A count is written by
+`PrismLocalizations.formatBadgeCount`, which groups digits the way the app's
+Material localizations do (1000 draws `1,000` in English and `1.000` in German)
+and groups them with commas without Material localizations. The full count is
+announced in the same format unless given a `semanticLabel`. A dot announces
+`PrismLocalizations.newActivityBadgeLabel` unless given a `semanticLabel`.
+Styles expose `badgeColor` and `badgeTextStyle`.
 
 `PrismScaffold(title: Text('Inbox'), largeTitle: Text('Inbox'), body: list)`
 adds a header that follows the outermost vertical scroll view, even with
@@ -1979,7 +2188,7 @@ below the title rows. Keyboard height enters body padding once; the body's
 bottom viewInset is consumed. Set `resizeToAvoidBottomInset: false` to delegate
 keyboard avoidance to descendants.
 
-See [feature contracts and adoption](../research/specs/package_features_spec.md) for per-item
+See [feature contracts and adoption](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/package_features_spec.md) for per-item
 changes, native measurements and remaining gaps.
 
 ## Spoken labels and localization
@@ -1987,34 +2196,40 @@ changes, native measurements and remaining gaps.
 Prism speaks a few strings of its own: the back and close buttons, the search
 placeholder and minimized button, the clear and cancel actions, the search
 token Delete action, the toolbar overflow menu, the Show menu action, the
-sidebar toggles, the refresh announcement, a dot badge, a minimized tab
-bar's "Collapsed" value and a color well's value. They come from `PrismLocalizations` and follow the app locale at three
-levels.
+sidebar toggles, the refresh announcement, a dot badge, a count badge's
+number, a loading button's busy value, a minimized tab bar's "Collapsed" value
+and a color well's name and value. They come from `PrismLocalizations` and
+follow the app locale at three levels.
 
-1. With no setup, the back label, search placeholder, clear and cancel actions
-   use Flutter's `CupertinoLocalizations`, so an app that registers
-   `GlobalCupertinoLocalizations.delegates` gets them in every language Flutter
-   ships. The other strings are English. Without Cupertino localizations, as in
-   a bare `WidgetsApp`, every string is English.
+1. With no setup, the strings Flutter already translates come from its
+   localizations: the back label, search placeholder, clear and cancel actions
+   and the "Collapsed" value from `CupertinoLocalizations`, and the close
+   button, overflow "More", "Show menu", the token Delete action and badge
+   digit grouping from `MaterialLocalizations`. An app that registers
+   `GlobalMaterialLocalizations.delegates` gets them in every language Flutter
+   ships; `GlobalCupertinoLocalizations.delegates` alone covers the Cupertino
+   ones. The other strings are English. Without Flutter localizations, as in a
+   bare `WidgetsApp`, every string is English.
 2. A widget parameter overrides one string: `PrismBackButton.label`,
    `PrismSearchField.placeholder`, `clearLabel` and `cancelLabel`,
    `PrismTextField.clearLabel`, `PrismBadge.dot(semanticLabel:)`, and
    `PrismScaffold.overflowLabel`, `showSidebarLabel`, `hideSidebarLabel` and
    `refreshingAnnouncement`.
 3. A `PrismLocalizationsDelegate` supplies the strings app-wide. Its builder
-   receives the locale and the app's `CupertinoLocalizations` where the strings
-   are used; extend `PrismDefaultLocalizations`, override only the strings you
-   translate, and pass it those Cupertino strings to keep Flutter's
+   receives the locale and the app's `CupertinoLocalizations` and
+   `MaterialLocalizations` where the strings are used, and runs once per
+   locale; extend `PrismDefaultLocalizations`, override only the strings you
+   translate, and pass it those Flutter strings to keep Flutter's
    translations for the rest. `isSupported` limits the delegate to some
    locales; like any delegate, it should support each locale the app supports,
    or Flutter reports a warning in debug builds.
 
 This delegate translates two strings into French and keeps Flutter's French
-back, search, clear and cancel labels:
+strings for the rest:
 
 ```dart
 class FrenchPrismLocalizations extends PrismDefaultLocalizations {
-  const FrenchPrismLocalizations([super.cupertino]);
+  const FrenchPrismLocalizations([super.cupertino, super.material]);
 
   @override
   String get moreButtonLabel => 'Plus';
@@ -2026,25 +2241,28 @@ class FrenchPrismLocalizations extends PrismDefaultLocalizations {
 PrismLocalizations prismStrings(
   Locale locale,
   CupertinoLocalizations? cupertino,
+  MaterialLocalizations? material,
 ) => locale.languageCode == 'fr'
-    ? FrenchPrismLocalizations(cupertino)
-    : PrismDefaultLocalizations(cupertino);
+    ? FrenchPrismLocalizations(cupertino, material)
+    : PrismDefaultLocalizations(cupertino, material);
 
 CupertinoApp(
   supportedLocales: const [Locale('en'), Locale('fr')],
   localizationsDelegates: const [
     PrismLocalizationsDelegate(prismStrings),
-    ...GlobalCupertinoLocalizations.delegates,
+    ...GlobalMaterialLocalizations.delegates,
   ],
   home: home,
 )
 ```
 
-`GlobalCupertinoLocalizations` comes from `package:cupertino_ui`. Pass a
-top-level or static builder so the delegate can be `const`; a new builder
-reloads the strings. Your own `LocalizationsDelegate<PrismLocalizations>` also
-works; a subclass it constructs with no `CupertinoLocalizations` uses English
-for every string it does not override.
+`GlobalMaterialLocalizations` comes from `package:material_ui` and includes
+the Cupertino and widgets delegates. Pass a top-level or static builder so the
+delegate can be `const`; a new builder reloads the strings. Your own
+`LocalizationsDelegate<PrismLocalizations>` also works; a subclass it
+constructs with no Flutter localizations uses English for every string it does
+not override. A class that implements `PrismLocalizations` directly must
+translate every string.
 
 `PrismLocalizations.of(context)` returns the strings in effect. Labels resolve
 when the widget builds, so a locale change updates them.
@@ -2116,5 +2334,6 @@ Large navigation titles scroll with the content and fade out over 200 ms with
 ease-in-out when replaced. They do not receive the compact title’s blur or
 15-point translation. The compact title uses its separate reveal/hide motion.
 A custom `header` is ordinary scrolling content and has no added exit animation;
-its disappearance triggers the compact title. See `research/specs/navigation_bar_spec.json`
+its disappearance triggers the compact title. See
+[the navigation bar spec](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/navigation_bar_spec.json)
 for native capture details.

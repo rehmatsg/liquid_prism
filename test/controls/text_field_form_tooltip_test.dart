@@ -392,6 +392,28 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('a disabled tooltip is not announced', (tester) async {
+    Future<String> announced({required bool enabled}) async {
+      await tester.pumpWidget(
+        _app(
+          PrismTooltip(
+            message: 'Refresh now',
+            enabled: enabled,
+            child: PrismButton(
+              label: 'Refresh',
+              onPressed: () {},
+              child: const Text('Go'),
+            ),
+          ),
+        ),
+      );
+      return tester.getSemantics(find.byType(PrismTooltip)).tooltip;
+    }
+
+    expect(await announced(enabled: false), isEmpty);
+    expect(await announced(enabled: true), 'Refresh now');
+  });
+
   testWidgets('tooltips follow hover, placement and programmatic control', (
     tester,
   ) async {

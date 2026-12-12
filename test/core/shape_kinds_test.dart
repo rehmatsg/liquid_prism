@@ -346,4 +346,44 @@ void main() {
       const PrismShape.custom(StarBorder()),
     );
   });
+
+  test('path places leading corners for the text direction it is given', () {
+    const size = Size(200, 100);
+    const uneven = PrismShape.uneven(topLeading: 40, smooth: false);
+    const topLeft = Offset(4, 4);
+    const topRight = Offset(196, 4);
+    expect(uneven.path(size).contains(topLeft), isFalse);
+    expect(uneven.path(size).contains(topRight), isTrue);
+    final rtl = uneven.path(size, textDirection: TextDirection.rtl);
+    expect(rtl.contains(topLeft), isTrue);
+    expect(rtl.contains(topRight), isFalse);
+    expect(
+      uneven
+          .resolve(TextDirection.ltr)
+          .path(size, textDirection: TextDirection.rtl)
+          .contains(topLeft),
+      isFalse,
+      reason: 'a resolved shape keeps its own direction',
+    );
+
+    const directional = PrismShape.custom(
+      RoundedRectangleBorder(
+        borderRadius: BorderRadiusDirectional.only(
+          topStart: Radius.circular(40),
+        ),
+      ),
+    );
+    expect(
+      directional
+          .path(size, textDirection: TextDirection.rtl)
+          .contains(topRight),
+      isFalse,
+    );
+    expect(
+      directional
+          .path(size, textDirection: TextDirection.rtl)
+          .contains(topLeft),
+      isTrue,
+    );
+  });
 }

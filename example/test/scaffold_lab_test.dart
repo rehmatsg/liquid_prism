@@ -4,15 +4,15 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/features/components/pages/scaffold_lab/scaffold_lab_options.dart';
 import 'package:liquid_prism_example/features/components/pages/scaffold_lab/scaffold_lab_page.dart';
 
+import 'support.dart';
+
 void main() {
   for (final width in [320.0, 440.0]) {
     for (final mode in ['slivers', 'body', 'nested', 'standalone']) {
       testWidgets('lab $mode lays out customized chrome at $width', (
         tester,
       ) async {
-        tester.view.physicalSize = Size(width, 900);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
+        useWindow(tester, Size(width, 900));
         final options = ScaffoldLabOptions()
           ..bodyMode = mode == 'body'
           ..scrollDepth = mode == 'nested' ? 1 : 0
@@ -89,10 +89,7 @@ void main() {
   testWidgets('search activation opens the bottom field from the search tab', (
     tester,
   ) async {
-    tester.view
-      ..physicalSize = const Size(402, 874)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useWindow(tester, phone);
     final options = ScaffoldLabOptions()..tabs = true;
     await tester.pumpWidget(
       CupertinoApp(home: ScaffoldLabPage(initialOptions: options)),
@@ -124,12 +121,51 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the mini player rides above the tab bar and goes inline when '
+      'the bar minimizes', (tester) async {
+    useWindow(tester, phone);
+    final options = ScaffoldLabOptions()..tabs = true;
+    await tester.pumpWidget(
+      CupertinoApp(home: ScaffoldLabPage(initialOptions: options)),
+    );
+    await tester.pumpAndSettle();
+    final scroll = find
+        .byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        )
+        .first;
+    for (final title in ['Mini player', 'Minimize tab bar']) {
+      final toggle = find.byKey(ValueKey('lab-$title'));
+      await tester.scrollUntilVisible(toggle, 250, scrollable: scroll);
+      tester.widget<PrismSwitch>(toggle).onChanged!(true);
+      await tester.pumpAndSettle();
+    }
+    final player = find.byKey(const ValueKey('lab-mini-player'));
+    PrismTabBarAccessoryPlacement placement() =>
+        PrismTabBarAccessoryPlacement.of(tester.element(player));
+    await tester.drag(scroll, const Offset(0, 300));
+    await tester.pumpAndSettle();
+    expect(placement(), PrismTabBarAccessoryPlacement.expanded);
+    expect(find.text('The Refractions'), findsOneWidget);
+    final bar = tester.getRect(find.byType(PrismTabBar));
+    expect(tester.getRect(player).bottom, lessThan(bar.top));
+    await tester.drag(scroll, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(placement(), PrismTabBarAccessoryPlacement.inline);
+    expect(find.text('The Refractions'), findsNothing);
+    expect(tester.getRect(player).center.dy, closeTo(bar.center.dy, 1));
+    await tester.tap(find.byKey(const ValueKey('lab-mini-player-play')));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Pause'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('all advanced sections fit a narrow screen with larger text', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(320, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useWindow(tester, const Size(320, 800));
     const sections = [
       'Structure and placement',
       'Alignment and minimization',

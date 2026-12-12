@@ -4,7 +4,7 @@ The [Liquid Prism skill](../skills/liquid-prism/SKILL.md) teaches coding agents
 working in an app that depends on Liquid Prism how to find the installed
 version, compose screens with the package's widgets, keep its native defaults
 and diagnose glass that renders wrong. It is consumer guidance, separate from
-the package's [maintainer instructions](agents/README.md).
+the package's [maintainer instructions](https://github.com/rehmatsg/liquid_prism/blob/main/doc/agents/README.md).
 
 ## Install in a consuming project
 

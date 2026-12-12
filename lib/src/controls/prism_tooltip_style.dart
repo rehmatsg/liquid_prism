@@ -106,9 +106,7 @@ class PrismTooltipStyle with Diagnosticable {
           maxWidth: other.maxWidth ?? maxWidth,
           offset: other.offset ?? offset,
           preferBelow: other.preferBelow ?? preferBelow,
-          textStyle: other.textStyle == null
-              ? textStyle
-              : (textStyle?.merge(other.textStyle) ?? other.textStyle),
+          textStyle: textStyle?.merge(other.textStyle) ?? other.textStyle,
           waitDuration: other.waitDuration ?? waitDuration,
           showDuration: other.showDuration ?? showDuration,
         );

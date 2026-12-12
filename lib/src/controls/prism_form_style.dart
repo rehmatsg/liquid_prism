@@ -118,18 +118,12 @@ class PrismFormStyle with Diagnosticable {
           separatorColor: other.separatorColor ?? separatorColor,
           separatorInset: other.separatorInset ?? separatorInset,
           showSeparators: other.showSeparators ?? showSeparators,
-          headerStyle: other.headerStyle == null
-              ? headerStyle
-              : (headerStyle?.merge(other.headerStyle) ?? other.headerStyle),
-          footerStyle: other.footerStyle == null
-              ? footerStyle
-              : (footerStyle?.merge(other.footerStyle) ?? other.footerStyle),
-          labelStyle: other.labelStyle == null
-              ? labelStyle
-              : (labelStyle?.merge(other.labelStyle) ?? other.labelStyle),
-          errorStyle: other.errorStyle == null
-              ? errorStyle
-              : (errorStyle?.merge(other.errorStyle) ?? other.errorStyle),
+          headerStyle:
+              headerStyle?.merge(other.headerStyle) ?? other.headerStyle,
+          footerStyle:
+              footerStyle?.merge(other.footerStyle) ?? other.footerStyle,
+          labelStyle: labelStyle?.merge(other.labelStyle) ?? other.labelStyle,
+          errorStyle: errorStyle?.merge(other.errorStyle) ?? other.errorStyle,
           sectionSpacing: other.sectionSpacing ?? sectionSpacing,
         );
 

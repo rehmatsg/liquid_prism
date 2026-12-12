@@ -2,9 +2,10 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
+import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
-import 'chrome_layout_test.dart' show duo, phone, window;
+import '../support/view.dart';
 
 const _avatar = Key('avatar');
 
@@ -21,6 +22,9 @@ PrismToolbarItem _bare({VoidCallback? onPressed, PrismBadge? badge}) =>
     );
 
 final Finder _glass = find.byType(RawPrismSurface);
+final Finder _trailingFlight = find.byWidgetPredicate(
+  (widget) => widget is Hero && widget.tag == PrismToolbarFlightSlot.trailing,
+);
 
 void main() {
   testWidgets('an item off the shared background draws no glass and splits '
@@ -135,8 +139,8 @@ void main() {
         );
 
     for (final (device, placement) in [
-      (phone, PrismToolbarPlacement.topTrailing),
-      (phone, PrismToolbarPlacement.bottomTrailing),
+      (iPhone, PrismToolbarPlacement.topTrailing),
+      (iPhone, PrismToolbarPlacement.bottomTrailing),
       (duo, PrismToolbarPlacement.topTrailing),
     ]) {
       window(tester, device);
@@ -149,13 +153,13 @@ void main() {
       );
     }
 
-    window(tester, phone);
+    window(tester, iPhone);
     await tester.pumpWidget(app(PrismToolbarPlacement.topTrailing));
-    expect(find.byType(Hero), findsNothing);
+    expect(_trailingFlight, findsNothing);
     await tester.pumpWidget(
       app(PrismToolbarPlacement.topTrailing, shared: true),
     );
-    expect(find.byType(Hero), findsOneWidget);
+    expect(_trailingFlight, findsOneWidget);
   });
 
   test('sharedBackground takes part in item equality', () {

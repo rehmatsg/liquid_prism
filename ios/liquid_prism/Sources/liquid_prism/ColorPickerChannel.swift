@@ -1,32 +1,21 @@
 import Flutter
 import UIKit
 
-final class ColorPickerChannel: NSObject, FlutterStreamHandler {
+@MainActor
+final class ColorPickerChannel: NSObject, @preconcurrency FlutterStreamHandler {
   private var sink: FlutterEventSink?
-  private var _presenter: ColorPickerPresenter?
+  private lazy var presenter = ColorPickerPresenter()
 
-  @MainActor
-  private var presenter: ColorPickerPresenter {
-    if let _presenter { return _presenter }
-    let created = ColorPickerPresenter()
-    _presenter = created
-    return created
-  }
-
-  @MainActor
   func handle(_ call: FlutterMethodCall, result: FlutterResult) {
     let args = call.arguments as? [String: Any]
     switch call.method {
     case "present":
       guard let request = ColorPickerRequest(wire: args) else {
-        result(FlutterError(code: "INVALID_ARGS", message: "present: missing pickerId/color/anchor", details: nil))
-        return
+        return result(FlutterError.invalidArguments("present: missing pickerId/color/anchor"))
       }
       let pickerId = request.pickerId
-      MenuOverlayHost.shared.ensureInstalled()
-      guard let host = MenuOverlayHost.shared.hostView else {
-        result(["accepted": false, "pickerId": pickerId, "reason": "no_window"])
-        return
+      guard let host = MenuOverlayHost.shared.installedHostView() else {
+        return result(["accepted": false, "pickerId": pickerId, "reason": "no_window"])
       }
       let accepted = presenter.present(
         request,
@@ -38,19 +27,17 @@ final class ColorPickerChannel: NSObject, FlutterStreamHandler {
 
     case "dismiss":
       guard let pickerId = args?.string("pickerId") else {
-        result(FlutterError(code: "INVALID_ARGS", message: "dismiss: missing pickerId", details: nil))
-        return
+        return result(FlutterError.invalidArguments("dismiss: missing pickerId"))
       }
       result(["dismissed": presenter.dismiss(pickerId: pickerId)])
 
     default:
-      result(FlutterMethodNotImplemented)
+      result(methodNotImplemented)
     }
   }
 
-  @MainActor
   func detach() {
-    _presenter?.dismiss()
+    presenter.dismiss()
     sink = nil
   }
 

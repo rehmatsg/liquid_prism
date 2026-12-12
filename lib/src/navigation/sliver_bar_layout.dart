@@ -46,19 +46,16 @@ class SliverBarLayout extends MultiChildLayoutDelegate {
   final double accessoryHeight;
   final double gutter;
   final double gap;
-
   final double safeTop;
-
   final double lead;
   final double largeTitleTop;
-
   final double edgeFrame;
-
   final double edgeInset;
 
   @override
   void performLayout(Size size) {
     final largeHeight = math.max<double>(0, lead + largeRow - shrink);
+    final belowBar = top + barRow + largeHeight;
     final row = NavigationBarRow(
       this,
       size: size,
@@ -82,9 +79,7 @@ class SliverBarLayout extends MultiChildLayoutDelegate {
             size.width,
             math.max<double>(
               0,
-              (accessoryHeight > 0
-                      ? math.max(safeTop, top + barRow + largeHeight)
-                      : top + barRow + largeHeight) +
+              (accessoryHeight > 0 ? math.max(safeTop, belowBar) : belowBar) +
                   accessoryHeight +
                   edgeFrame -
                   edgeInset -
@@ -112,10 +107,7 @@ class SliverBarLayout extends MultiChildLayoutDelegate {
         Slot.accessory,
         BoxConstraints.tightFor(width: size.width, height: accessoryHeight),
       );
-      positionChild(
-        Slot.accessory,
-        Offset(0, math.max(safeTop, top + barRow + largeHeight)),
-      );
+      positionChild(Slot.accessory, Offset(0, math.max(safeTop, belowBar)));
     }
   }
 

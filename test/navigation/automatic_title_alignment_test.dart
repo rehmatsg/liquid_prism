@@ -2,6 +2,8 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
+import '../support/view.dart';
+
 void main() {
   testWidgets('folded rail titles lead unless set or glass', (tester) async {
     PrismToolbarItem item(PrismToolbarPlacement placement) => PrismToolbarItem(
@@ -20,12 +22,7 @@ void main() {
         right: left ? 0 : 84,
         bottom: 34,
       );
-      tester.view
-        ..devicePixelRatio = 1
-        ..physicalSize = const Size(466, 678)
-        ..padding = padding
-        ..viewPadding = padding;
-      addTearDown(tester.view.reset);
+      window(tester, (size: const Size(466, 678), padding: padding));
       for (final (name, expected, title, trailingWidget, toolbar, explicit)
           in <
             (
@@ -125,12 +122,7 @@ void main() {
     for (final rtl in [false, true]) {
       testWidgets('automatic title uses remaining room before truncating '
           '(sliver $sliver, RTL $rtl)', (tester) async {
-        tester.view
-          ..devicePixelRatio = 1
-          ..physicalSize = const Size(402, 874)
-          ..padding = const FakeViewPadding(top: 62, bottom: 34)
-          ..viewPadding = const FakeViewPadding(top: 62, bottom: 34);
-        addTearDown(tester.view.reset);
+        window(tester, iPhone);
         const titleKey = Key('interactive title');
         var taps = 0;
         Widget app(double actionWidth, {PrismTitleAlignment? alignment}) {
@@ -210,38 +202,17 @@ void main() {
       icon: const Icon(CupertinoIcons.star),
       onPressed: () {},
     );
-    void view(Size size, FakeViewPadding padding) {
-      tester.view
-        ..devicePixelRatio = 1
-        ..physicalSize = size
-        ..padding = padding
-        ..viewPadding = padding;
-    }
-
-    addTearDown(tester.view.reset);
-    const phone = Size(402, 874);
-    const phonePadding = FakeViewPadding(top: 62, bottom: 34);
-    const folded = Size(466, 678);
-    const unfolded = Size(951, 669);
-    const railPadding = FakeViewPadding(right: 84, bottom: 34);
-    for (final (name, size, padding, actions, sheet, centered)
-        in <(String, Size, FakeViewPadding, int, bool, bool)>[
-          ('iPhone, one action', phone, phonePadding, 1, false, true),
-          ('iPhone, two actions', phone, phonePadding, 2, false, false),
-          ('folded Duo sheet', folded, railPadding, 1, true, true),
-          (
-            'folded Duo sheet, two actions',
-            folded,
-            railPadding,
-            2,
-            true,
-            false,
-          ),
-          ('unfolded Duo, one action', unfolded, railPadding, 1, false, true),
-          ('unfolded Duo, two actions', unfolded, railPadding, 2, false, false),
+    for (final (name, device, actions, sheet, centered)
+        in <(String, TestDevice, int, bool, bool)>[
+          ('iPhone, one action', iPhone, 1, false, true),
+          ('iPhone, two actions', iPhone, 2, false, false),
+          ('folded Duo sheet', duo, 1, true, true),
+          ('folded Duo sheet, two actions', duo, 2, true, false),
+          ('unfolded Duo, one action', duoUnfolded, 1, false, true),
+          ('unfolded Duo, two actions', duoUnfolded, 2, false, false),
         ]) {
       await tester.pumpWidget(const SizedBox.shrink());
-      view(size, padding);
+      window(tester, device);
       await tester.pumpWidget(
         CupertinoApp(
           home: PrismScaffold(
@@ -259,7 +230,7 @@ void main() {
       if (centered) {
         expect(
           text.center.dx,
-          closeTo((inset.left + size.width - inset.right) / 2, .01),
+          closeTo((inset.left + device.size.width - inset.right) / 2, .01),
           reason: name,
         );
       } else {

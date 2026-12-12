@@ -24,7 +24,7 @@ work is to close the gaps between that flight and the measured behaviour.
 | A persisting capsule whose content changes bulges about 16 pt wider and 1.2x taller, peaks 0.13 to 0.17 s after the slide starts, settles by about 0.57 s | The capsule interpolates between its two rects with the route's progress | Drive the bulge and the glyph swap from their own springs, started by the transition |
 | A capsule with no counterpart fades in from, or out to, 1.2x height and 16 pt extra width, in place | It grows from or shrinks into the nearest capsule, or materializes | Match the measured start size and timing when there is no neighbour |
 | Glyphs that leave shrink to 0.2 scale about their centre; glyphs that arrive grow from 0.2 at their final centre; they cross about 0.12 s in | Icons cross-fade through blur | Add the scale to the existing cross-fade |
-| Reduce Motion: items cross-fade at fixed size; width changes jump | The flight is off, so capsules slide with the page | Keep the items pinned and cross-fade them |
+| Reduce Motion: items cross-fade at fixed size; width changes spring without a bulge | The flight is off, so capsules slide with the page | Keep the items pinned and cross-fade them |
 | A cover or sheet slides over the bars, which do not change | The same (a presented route is not a flight target) | None; add a test |
 | An identical item on both pages shows no change | The same | None |
 
@@ -33,13 +33,18 @@ work is to close the gaps between that flight and the measured behaviour.
 The simulator's scripted swipe showed bar items holding still while the
 finger moved, with the morph running after release; only a width change of a
 persisting capsule tracked the drag, at about half the gesture's progress.
-Prism's flight tracks the gesture all the way.
 
-Scripted gestures have already misled once in this round of captures (the tab
-bar's restore at the top edge), so this is not adopted from the simulator
-alone. The phase that touches the swipe first records a slow back swipe by
-hand on a phone, in the probe and in an Apple app with changing bar items,
-and follows what that shows.
+Scripted gestures had misled once in this round of captures (the tab bar's
+restore at the top edge), so the swipe was recorded by hand on a phone, in
+the probe and in Apple Music (spec, "By hand on a phone"). The hand capture
+confirms the scripted result: glyphs and materialization wait for the
+release, and persisting glass follows part of the gesture, neighbours that
+end as one capsule merging on the way. The flight now does that: while the
+finger is down, persisting capsules move 0.48 of the gesture progress toward
+their destination with the outgoing glyphs riding at full opacity and size,
+and everything else holds; a completed release runs the phase 2 morph from
+the held geometry 0.07 s after touch-up; a cancelled one returns with the
+page and changes nothing else.
 
 ## Pitfalls from the issue
 
@@ -64,7 +69,9 @@ and follows what that shows.
    0.2-scale glyph swap, the measured start sizes for capsules with no
    counterpart, and the Reduce Motion cross-fade.
 3. Bottom bar slot: `bottomBar` items stay in place and cross-fade.
-4. Interactive swipe: capture by hand, then match.
+4. Interactive swipe: captured by hand on a phone, which confirmed the
+   scripted result; the flight holds items during the drag and morphs after
+   release.
 
 Starting values for the springs are the fitted ones in the spec (back button
 size: response 0.375 s, damping 0.78; incoming glyph: 0.28 s, 0.69; outgoing

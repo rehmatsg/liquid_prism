@@ -23,7 +23,6 @@ for component styles; `PrismLensStyle` and `PrismOptics` require
 | `shadowOpacity` / `shadowBlur` / `shadowOffset` | Lifted ambient shadow: .1 / 5 / (0, 6) |
 | `ringOpacity` / `ringBlur` / `ringWidth` / `ringOffset` | Lifted shadow ring: .055 / 4 / 2 / (0, 4); slider .2 / 3 / 4 / (0, 8) |
 | `dispersion` | Full-lift colour split as `PrismOptics.dispersion`, 1, 0–3; explicit 0 off |
-| `chromaticAberration` / `chromaticBand` | Deprecated; no effect |
 | `rimWidth` / `rimRefraction` | Rim band and its displacement for a 37.2-point lens; defaults are each lens's native rim at its own height: slider 6.66 / 11.1, switch 6.9 / 11.5, segment 7.04 / 8.8, tab pill 7 / 10.5 |
 | `rimLight` | Rim key/fill highlight strength at full lift: slider 1, others .6 |
 | `faceBlack` | Lens face black point, 0–1: slider .1, others 0 |
@@ -152,7 +151,7 @@ and glyph refraction are separate effects. Tab motion uses style/theme
 | `backIconShift`, `backIconMirrors` | .5 toward the tip / true, the shift mirrors in RTL |
 | `showsBackHistory` | True; a long press on `PrismBackButton` lists the earlier pages |
 
-Each `PrismToolbarItem` owns its width (38 default, at least 36), selected state,
+Each `PrismToolbarItem` owns its extent (38 default, at least 36), selected state,
 prominence, shared background, label, callback/menu, key and optional
 foreground. An item off the shared background keeps the lone-capsule slot and
 gaps but draws no glass. A prominent item
@@ -161,7 +160,7 @@ the toolbar `glass` tint, else the theme `PrismButtonStyle.tintColor`, else the
 accent, and its glyph the toolbar `foregroundColor`, else the button style's,
 else white. These match native `.glassProminent` and `role: .confirm` bar items
 on iOS 27.1: a 48-point circle on the rail, system blue fill, white glyph and
-the same gap as between two ordinary groups (`research/probes/native_state_probe`,
+the same gap as between two ordinary groups ([native state probe](https://github.com/rehmatsg/liquid_prism/tree/main/research/probes/native_state_probe),
 scene `bars`). Style `groupSpacing` defaults
 to 12 between capsules. `itemTransition` defaults to `PrismTransition.materialize`;
 `itemTransitionStyle` overrides its springs and blur. Badge colors/typography
@@ -223,13 +222,13 @@ stays on the widget.
 Apply through `PrismFormSection.style`, `PrismSliverFormSection.style`,
 `PrismFormRow.style` or theme `form`.
 Defaults come from the SwiftUI `Form` capture in
-[native defaults](../research/specs/native_defaults.md).
+[native defaults](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_defaults.md).
 
 ## Color wells: `PrismColorWellStyle`
 
 | Fields | Default / meaning |
 | --- | --- |
-| `size` | 28; the well's diameter and layout size |
+| `size` | 28; the well's diameter, inside a hit area at least 44 square |
 | `ringWidth` | 3; the hue ring, 0 hides it |
 | `ringGap` | 2; clear space between the ring and the color |
 
@@ -259,8 +258,27 @@ tooltip, so these defaults are chosen, not captured.
 | `matchedScale` | 0.2; the size matched glass has on its neighbour's centre |
 | `pulse` | 0.245; the fraction the neighbour swells by at its peak, 0 disables it |
 
-The springs and blur are fitted by eye; the scales and the pulse are measured (see `research/specs/native_stretch_merge_spec.md`, section 5, which also records native's 0.5 s materialize spring).
+The springs and blur are fitted by eye; the scales and the pulse are measured (see [the stretch and merge spec](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_stretch_merge_spec.md), section 5, which also records native's 0.5 s materialize spring).
 Apply through `PrismVisibility.style` or theme `transition`.
+
+## Scroll edges: `PrismScrollEdgeStyle`
+
+| Fields | Default / meaning |
+| --- | --- |
+| `variant` | `soft`; `hard` stops at the bar's edge, as under a bar with a background |
+| `sigma` | Full-strength blur sigma: soft 3 / hard 4 |
+| `falloff` | Depth over which the effect falls off toward the content: soft 98 / hard 51 |
+| `extension` | Reach past the bar: soft 50 / hard 0 |
+| `floor` | Strength kept at the inner end: soft 0 / hard .25 |
+| `fadeColor`, `fadeOpacity` | The scaffold's page background; a widget's `color` wins / .5 at a top edge, .45 at a bottom edge |
+| `haze`, `hazeOpacity` | 32-point heavy blur blended in at .5 |
+| `hairline` | Hard only: a one-device-pixel line, 10% black in light and 10% white in dark; false removes it |
+| `revealExtent` | 16; scroll distance over which the effect arrives |
+| `spring` | 320 ms, zero bounce; presence changes of `PrismScrollEdge.fade` |
+
+Apply through `PrismScrollEdge.style`, the `scrollEdgeStyle` of
+`PrismScaffold` or `PrismSliverAppBar`, or theme `scrollEdge`. The soft values
+are the `PrismScrollEdgeStyle.default*` constants.
 
 ## Motion
 
@@ -274,7 +292,7 @@ separate scopes, native timings and input guarantees.
 
 | Style / field | Default / meaning |
 | --- | --- |
-| `PrismSegmentedStyle.sizing` | `fixed`; opt into `fitLabels` for Text/RichText |
+| `PrismSegmentedStyle.sizing` | `fixed`; opt into `fitLabels` for Text/RichText/Icon |
 | `PrismSegmentedStyle.labelPadding` | Horizontal 10 (measured) / vertical 8, before scale; fit mode only |
 | Tab / toolbar `badgeColor` | System red (measured) |
 | Tab / toolbar `badgeTextStyle` | 12-point medium, white (measured) |
@@ -299,7 +317,7 @@ Measured on iOS 27: badges are 18.33-point capsules (18 on toolbar items) with
 trailing edge, its top 24.5 above the glyph's centre; a toolbar badge sits 2.8
 points above the capsule and overhangs the item by 3. The icon-only tab pitch is
 86, as for labelled tabs.
-See [evidence and adoption](../research/specs/package_features_spec.md).
+See [evidence and adoption](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/package_features_spec.md).
 
 Theme `haptics` replaces native calls with `PrismHaptics`, subject to component
 haptics flags. Scaffold titles resolve `navigationBarStyle` above theme
@@ -317,9 +335,6 @@ haptics flags. Scaffold titles resolve `navigationBarStyle` above theme
 | `controlRowHeight`, `contentPadding`, `largeTitleExtent` | 44 for standard bars or 48 for the Duo title row, whose bar frame ends 10 points lower / zero / measured typography |
 | `PrismScaffoldStyle.tabBarMargin`, `tabBarMaxWidth`, `tabBarAlignment` | Bottom 21 at the sides and bottom (native); explicit top/side 12 all around / 440 / center |
 | `bottomBarMargin`, `bottomBarMaxWidth`, `bottomBarAlignment` | iOS: 28 from the bottom, 10 above the keyboard (native); 8 above tabs / unbounded / center |
-
-| `PrismScaffoldStyle.tabBarMargin`, `tabBarMaxWidth`, `tabBarAlignment` | Bottom horizontal 24, native bottom gap; explicit top/side 12 all around / 440 / center |
-| `bottomBarMargin`, `bottomBarMaxWidth`, `bottomBarAlignment` | Native bottom gap or 8 above tabs / unbounded / center |
 | `backgroundColor` | `PrismColors.systemBackground`, `#1C1C1E` in dark on an elevated surface such as a sheet; the widget's `backgroundColor` wins; fully transparent paints nothing |
 | `systemOverlayStyle`, `setsSystemOverlayStyle` | Status bar content follows `PrismTheme.brightnessOf` on the outermost scaffold / true |
 

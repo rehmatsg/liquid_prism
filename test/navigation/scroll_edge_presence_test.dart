@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 
-import 'app_bar_scroll_test.dart' as scrolling;
-import 'scaffold_slivers_test.dart' show phone, rows;
+import '../support/navigation.dart';
+import '../support/view.dart';
 
 void main() {
   for (final sliver in [false, true]) {
@@ -29,7 +29,7 @@ void main() {
           final controller = ScrollController();
           addTearDown(controller.dispose);
           await tester.pumpWidget(
-            scrolling.page(
+            navigationBarPage(
               sliver: sliver,
               scroll: controller,
               style: mode.value,

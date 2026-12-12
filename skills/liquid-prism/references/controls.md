@@ -42,9 +42,11 @@ PrismButton(
 )
 ```
 
-- `label` is required everywhere: it is the generated text and the accessible
-  name. `child` replaces the generated content; `icon` and `trailingIcon`
-  sit beside the label. `semanticLabel` overrides only the spoken name.
+- `label` is the generated text and the accessible name. `child` replaces the
+  generated content; a button with a `child` and no `label` needs a
+  `semanticLabel`, which otherwise overrides only the spoken name. `icon` and
+  `trailingIcon` sit beside the label. `PrismButton.icon` always takes a
+  `label` as its name.
 - `variant`: `regular` glass (default), `prominent` tinted glass for the main
   action, and the non-glass `bordered`, `borderless` and `plain` for buttons
   inside content such as cards, forms and list rows. Do not wrap Cupertino or
@@ -53,7 +55,7 @@ PrismButton(
   (and gets its own tinted capsule in a toolbar), `destructive` uses the
   system red, `close` supplies the system close glyph when no icon is given,
   `cancel` keeps the regular look. Roles change the look only; assistive
-  technologies hear the label. The old `destructive: true` flag is deprecated.
+  technologies hear the label.
 - `size`: `PrismControlSize.mini` to `extraLarge`; `small` (28 points) suits
   text actions in a bar's `trailing` slot. `PrismButtonStyle(sizing:
   PrismButtonSizing.fill)` fills a bounded width.
@@ -173,7 +175,7 @@ Map order is display order; use two or more unique keys and a
 glass variant, `PrismSegmentedStyle(variant: PrismSegmentedVariant.glass)`,
 44 points tall; in a 48-point bar (bottom toolbar, iPhone Duo rail) also set
 `trackHeight: 48, thumbHeight: 40`. `sizing: PrismSegmentedSizing.fitLabels`
-sizes text segments to the widest label.
+sizes text and icon segments to the widest label.
 
 ## Search field
 
@@ -203,7 +205,7 @@ PrismSearchField(
 - Autocomplete: wrap the capsule through `fieldBuilder` (for an
   `OverlayPortal` and `CompositedTransformTarget`), share `groupId` with the
   dropdown's `TapRegion`, and react to `onFocusChange`. `suffixBuilder`
-  receives the clear button to keep or replace. `example/lib/api_main.dart`
+  receives the clear button to keep or replace. `example/lib/main.dart`
   in the package root has a working dropdown.
 
 Here `query` is a `PrismSearchController<Tag>` the State owns and disposes,
@@ -281,7 +283,7 @@ PrismColorWell(
 
 `onChanged` streams selections, `onChangeEnd` gets the final colour when the
 picker closes, `supportsAlpha: false` hides opacity. Off iOS there is no
-picker: a tap runs `fallback`, or does nothing without it.
+picker: a tap runs `fallback`, and without one the well is disabled.
 
 ## Tooltip and badges
 

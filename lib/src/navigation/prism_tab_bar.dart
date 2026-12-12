@@ -112,6 +112,13 @@ final class PrismTab with Diagnosticable {
   int get hashCode => Object.hash(label, icon, selectedIcon, badge, role);
 }
 
+@internal
+bool prismMinimizedTrailing(List<PrismTab> tabs, int selectedIndex) {
+  if (tabs.any((tab) => tab.role == PrismTabRole.prominent)) return true;
+  final search = tabs.indexWhere((tab) => tab.role == PrismTabRole.search);
+  return search >= 0 && search != selectedIndex;
+}
+
 /// A controlled tab bar with a draggable glass selection lens.
 class PrismTabBar extends StatefulWidget {
   /// Creates a controlled tab bar with component-style appearance.
@@ -445,18 +452,21 @@ class _PrismTabBarState extends State<PrismTabBar>
   }
 
   PrismMotion get _motion =>
-      _style.motion ?? PrismTheme.of(context).motion ?? const PrismMotion();
+      (PrismTheme.of(context).motion ?? const PrismMotion()).merge(
+        _style.motion,
+      );
   PrismTabBarStyle get _style =>
       (PrismTheme.of(context).tabBar ?? const PrismTabBarStyle()).merge(
         widget.style,
       );
-  bool get _spatial => !_reduceMotion && _motion.pressScale > 1;
+  double get _pressScale => _motion.pressScale ?? NativeMotion.pressScale;
+
+  bool get _spatial => !_reduceMotion && _pressScale > 1;
 
   double get _liftFactor =>
-      ((_motion.pressScale - 1) / (const PrismMotion().pressScale - 1)).clamp(
-        0.0,
-        2.0,
-      );
+      ((_pressScale - 1) / (NativeMotion.pressScale - 1)).clamp(0.0, 2.0);
+
+  PrismSpring get _travel => _motion.travel ?? NativeMotion.selectionTravel;
 
   bool get _mirrored => _rtl && !_vertical;
   double _physical(int index) {
@@ -541,7 +551,9 @@ class _PrismTabBarState extends State<PrismTabBar>
     _deformationTarget = target;
     final distance = (target - _position.value).abs().clamp(0.0, 1.0);
     final travel = distance * _liftFactor;
-    final timeScale = _motion.response.inMicroseconds / 400000;
+    final timeScale =
+        _travel.response.inMicroseconds /
+        NativeMotion.selectionTravel.response.inMicroseconds;
     for (final axis in [(_stretch, false), (_crossStretch, true)]) {
       unawaited(
         axis.$1.animateWith(
@@ -672,7 +684,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     springPrism(
       _position,
       _physical(widget.selectedIndex),
-      _motion.spring,
+      _travel.description,
       velocity: velocity,
       immediate: _reduceMotion,
       precision: _positionPrecision,
@@ -828,7 +840,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     springPrism(
       _position,
       slot,
-      _motion.spring,
+      _travel.description,
       immediate: _reduceMotion,
       precision: _positionPrecision,
     );
@@ -958,7 +970,9 @@ class _PrismTabBarState extends State<PrismTabBar>
     }
     _dragging = false;
     final velocity = (details.primaryVelocity ?? 0) / _slotWidth;
-    final projected = _fingerSlot + velocity * _motion.dragProjection;
+    final projected =
+        _fingerSlot +
+        velocity * (_motion.dragProjection ?? NativeMotion.dragProjection);
     _commit(_logical(projected), velocity: _position.velocity, fromDrag: true);
   }
 
@@ -1537,7 +1551,11 @@ class _PrismTabBarState extends State<PrismTabBar>
     final progress = driven ? searchProgress : _minimize.value;
     final centring = driven ? searchProgress : _minimizeCentre.value;
     const extent = TabBarMetrics.minimizedExtent;
-    final inset = (barHeight - extent) / 2;
+    final inset = TabBarMetrics.minimizedInset(
+      barHeight,
+      group: groupWidth,
+      row: PrismChrome.maybeOf(context)?.tabBarRow,
+    );
     Rect place(Rect rect) => _rtl
         ? Rect.fromLTWH(
             groupWidth - rect.right,

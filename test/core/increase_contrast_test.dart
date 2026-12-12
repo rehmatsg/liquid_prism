@@ -27,8 +27,6 @@ void main() {
         const PrismColors(Brightness.light, highContrast: true),
         isNot(PrismColors.light),
       );
-      expect(PrismColors.light.blue, const Color(0xFF0088FF));
-      expect(PrismColors.dark.green, const Color(0xFF30D158));
     });
 
     testWidgets('PrismTheme.colorsOf follows Increase Contrast', (

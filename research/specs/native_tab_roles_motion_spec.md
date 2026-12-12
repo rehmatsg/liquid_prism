@@ -31,6 +31,10 @@ captures in `artifacts/native_tab_roles_probe/motion/` (git-ignored):
 | `iphone/prominent` | `--prominent` | `testMotionProminent` |
 | `iphone/reduce-min-tap`, `iphone/reduce-search` | Reduce Motion on | as above |
 | `duo-sim/search-activation`, `duo-sim/prominent` | rail | as above |
+| `iphone/min-tap-accessory`, `iphone/min-tap-accessory-prominent` | `--accessory` (+ `--prominent`), `--min onScrollDown` | `testMotionMinimizeTap` |
+| `iphone/min-slow-accessory-prominent` | same, 60 pt/s drag | `testMotionMinimizeSlow` |
+| `iphone/reduce-min-tap-accessory-prominent` | Reduce Motion on, `--accessory --prominent --min onScrollDown` | `testMotionMinimizeTap` |
+| `iphone/search-accessory`, `duo-sim/search-accessory` | `--accessory --search --searchOnTabView --searchActivation` | `testMotionSearch` (3 and 2 rounds) |
 
 ## Method
 
@@ -169,6 +173,84 @@ same elements, on a faster, critically damped curve: minimize bounds fit
 **0.152 s / 0.996** (rms 0.013 pt), restore **0.150 s / 1.000** (rms
 0.004 pt); about 0.38 s to settle instead of 0.75 s.
 
+With a bottom accessory and a prominent tab
+(`iphone/reduce-min-tap-accessory-prominent`, captured 2026-12-09) the bar's
+restore morph fits 0.155 s / 0.987 (rms 0.08 pt), as above, but the
+accessory keeps its full springs: row 0.299 s / 0.721 and span
+0.360 s / 0.720, the span starting 0.04 s after the row (rms 0.05 pt and
+0.009 pt), with the same 3.8 % overshoot, and the same per-frame widths as
+without Reduce Motion. The minimize samples match the ones without Reduce
+Motion as well. So under Reduce Motion native shortens the bar's morph and
+leaves the accessory's motion unchanged; nothing switches without travel.
+
+## Bottom accessory (iPhone)
+
+Captured on 2026-12-08 on a throwaway iPhone 17 Pro simulator (iOS 27.0)
+and, for the rail, a throwaway iPhone Duo simulator (iOS 27.1, folded); the
+earlier `min-tap-accessory` capture was not in the artifacts folder and was
+re-taken. The accessory is `_UITabAccessoryContainer`; its glass is a
+`CASDFElementLayer` in the same SDF view as the bar, which reports the same
+frame on every sample.
+
+### What drives it
+
+The accessory is not part of the bar's morph: no `MagicMorph` layers are
+created for it, and the bar's morph spring (0.300 / 0.800 with an initial
+velocity) does not fit it. UIKit sets the container's frame every frame from
+two springs of its own, one for its row (`y`, the vertical centre) and one
+for its span (`x` and width, which share one curve: their progress is equal
+on every sample). Both start from rest. Their values repeat exactly across
+captures and rounds; a sample sometimes repeats the previous frame's value
+(a missed update), and those duplicates are dropped before fitting.
+
+| Transition | First | Second |
+| --- | --- | --- |
+| Restore (tap, 4 restores in 2 captures) | row: response **0.300 s**, ratio **0.720**, velocity 0, from the first frame of the bar's restore morph; rms 0.0017 pt (`min-tap-accessory-prominent`, 14.85 s) | span: response **0.360 s**, ratio **0.720**, velocity 0, starting **0.050 s** after the row; rms 0.0029 pt (x), 0.0057 pt (width) |
+| Minimize (during the drag, 3 minimizes in 3 captures) | span, from the first frame of the morph; overshoot 3.8 % (width 222 → 216.72) | row, about **0.02 to 0.03 s** later: response 0.43 to 0.475 s, ratio 0.745 to 0.751; overshoot 2.5 % (1.59 pt below 798) |
+
+- Restore, per frame from the morph's first frame (row progress):
+  0.051, 0.172, 0.324, 0.480, 0.624, 0.746, 0.844, 0.918, 0.971, 1.006,
+  1.026, 1.036, 1.038; span progress from its first moving frame 0.037,
+  0.127, 0.246, 0.377, 0.505, 0.624, 0.727, 0.814, 0.884, 0.938, 0.978,
+  1.006, 1.023, 1.034, 1.038. Both overshoot by 3.8 % of their travel
+  (2.4 pt up, 2.6 pt left, width +2.9 pt).
+- Minimize fits are rough: the scroll keeps the main thread busy and the
+  samples arrive at irregular times (rms 0.63 pt for the row on the 60 pt/s
+  drag, 1.0 pt on the fast swipe; 1.9 to 2.7 pt for the span). The span's
+  3.8 % overshoot is the restore springs' ratio (0.72); with the row's fitted
+  ratio the overshoot would be 2.9 %. Liquid Prism uses 0.300 / 0.720 for the
+  span and 0.475 / 0.745, 0.03 s later, for the row (the 60 pt/s drag fit).
+- The order flips between the directions: minimizing, the accessory narrows
+  above the bar first and drops into the row as the housing clears it;
+  restoring, it rises out of the row first and widens as the housing grows.
+  It never meets the prominent circle (closest shapes about 8 pt apart). It
+  does overlap the housing: minimizing by up to 8 pt for 2 to 3 frames while
+  the housing's items are below 20 % opacity, and restoring by up to about
+  40 pt for 7 frames while the housing's items fade in. Native draws both as
+  one SDF union, so they merge there.
+- `placement` and the safe area change at the trigger, before the first
+  morph frame is drawn (the marks are SwiftUI updates logged during the
+  stall that follows the trigger), as the first spec found.
+- The drag's squeeze of the bar (`m` scale 0.95 at the trigger) also scales
+  the accessory's glass in its window frame; its bounds are not changed by
+  it.
+
+### Search with an accessory
+
+- Bottom bar (`iphone/search-accessory`, 3 rounds): the accessory stays
+  `expanded` (no placement change is reported) and moves from
+  `21, 735, 360 × 48` to `28, 742, 346 × 48`: 8 pt above the 48 pt bar row
+  the collapsed tab circle and the field start from, inset 28 pt from the
+  window edges like the minimized circles. It is under the keyboard
+  (top 546). The safe area bottom is 132 (`874 − 742`) until the keyboard's
+  328 takes over. Closing returns it to `21, 735, 360 × 48` and 139.
+- Rail (`duo-sim/search-accessory`, folded, 2 rounds): it stays `expanded`
+  and moves from `50, 606, 290 × 48` up to `50, 550, 290 × 48`, 8 pt above
+  the circle's row the field starts in, keeping its width; safe area bottom
+  128 (`678 − 550`) until the keyboard's 304.
+- Both moves fall in the main-thread stall after the search tap and close, so
+  they have no samples; only the end frames are measured.
+
 ## Search activation (iPhone, `.searchTabSelection`)
 
 Warm rounds (`search-activation` round 2, `search-activation-warm` rounds 2 to
@@ -255,8 +337,8 @@ this flex press and release of the whole circle, read from view frames.
 - The housing-to-circle collapse during search open: mostly inside the stall
   after touch up; the samples that exist are consistent with the shared morph
   spring but were not fitted.
-- The bottom accessory's motion (`min-tap-accessory` was captured but not
-  analysed).
+- The bottom accessory's move when search opens and closes (inside the
+  stall).
 - Any spring constant behind the AnimationKit morph: the values above are
   fits, not intercepted constants.
 - Physical devices.

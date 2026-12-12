@@ -132,8 +132,9 @@ trailing region; `placement:` moves them to `topLeading`, `principal`
 
 - Consecutive `PrismToolbarItem`s share one glass capsule.
   `PrismToolbarGroup(items: [...])` starts a separate capsule.
-- `prominent: true` or `role: PrismButtonRole.confirm` makes a primary action
-  (Done, Add) that stands alone in a tinted capsule.
+- `role: PrismButtonRole.confirm` makes a primary action (Done, Add) that
+  stands alone in a tinted capsule; `prominent: true` gives that look to any
+  role, such as a prominent destructive action.
 - `sharedBackground: false` keeps an item, such as an account avatar, in the
   bar without glass.
 - `PrismToolbarItem.menu(...)` opens a native menu. `PrismToolbarItem.custom(
@@ -196,6 +197,14 @@ on a fullscreen dialog). `automaticallyImplyLeading: false` removes it.
   `PrismToolbarStyle(showsBackHistory: false)` turns it off.
 - `PrismToolbarStyle(backIcon:, closeIcon:)` in the theme swaps the glyphs
   everywhere, including the implied button.
+- On a push or pop between full pages the Back button stays at the leading
+  edge: it takes over a leading toolbar item's capsule, or materializes in
+  place when the page below has no leading item. A custom `leading` widget
+  other than `PrismBackButton` slides with its page.
+- Bar capsules that change content across a push bulge and swap glyphs at
+  0.2 scale on measured springs; under Reduce Motion they cross-fade in place.
+- During a back swipe the outgoing bar items hold still; capsules shared with
+  the page below follow about half the swipe, and the morph runs on release.
 
 ## Tab bar, sidebar and docks
 
@@ -231,6 +240,13 @@ bottom tab bar while the keyboard is up.
   `onSelected`. Show results in the search tab's page; the app keeps the
   query text. A prominent tab takes the circle instead, and the sidebar and
   side docks show no bottom field. Do not build a bottom search bar by hand.
+- For a mini player or other persistent control tied to the tabs, pass
+  `tabBarAccessory:` to the scaffold. It draws a 48 point glass capsule above
+  the bottom bar (in the content column beside the iPhone Duo rail), moves it
+  into the bar's row while the bar is minimized, and adjusts the body's
+  bottom inset. Inside, read `PrismTabBarAccessoryPlacement.of(context)`
+  (`expanded` or `inline`) to switch to a compact layout. Do not stack your
+  own glass bar above the tab bar.
 - A `slivers` page scrolls to the top when its tab is tapped again and when
   the iOS status bar is tapped. `PrismTabReselection.maybeOf(context)` (from
   `primitives.dart`) reports reselection for other uses.
@@ -245,6 +261,10 @@ special cases.
 indicator, tab bar or keyboard, and adds its height to the content's bottom
 padding. It is offered the full height and must size to its content: wrap an
 `Align` or animation that expands in `Column(mainAxisSize: MainAxisSize.min)`.
+
+Bottom toolbar items (placements `bottomLeading`, `bottom`, `bottomTrailing`)
+and a `bottomBar` that is a `PrismToolbar` stay in place across a push or pop
+and cross-fade their glyphs; any other `bottomBar` slides with its page.
 
 ## Pull to refresh
 
@@ -273,7 +293,8 @@ scrolls there. It is on by default; do not add a blur or gradient of your own.
   PrismScrollEdgeVariant.hard)` gives the hard edge with a hairline, for a bar
   with a background.
 - For a scroll view of your own (a horizontal carousel, a panel), wrap it in
-  `PrismScrollEdge.fade(child: ...)`.
+  `PrismScrollEdge.fade(child: ...)`; its `style:` takes the strip depth
+  (`extent`, `endExtent`), `sigma`, `fadeOpacity` and `plateau`.
 - For your own bar, paint `PrismScrollEdge(progress:
   PrismScrollEdge.progressFor(offset))` as the bar background, below its
   controls, and put the bar in a `PrismGroup`.

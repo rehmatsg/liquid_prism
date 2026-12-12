@@ -42,6 +42,13 @@ final class NavigationBarRow {
   static const double groupGap = prismToolbarGroupSpacing;
   static const minimumTop = 24.0;
   static const sheetTop = 16.0;
+  static const largeTitleFontSize = 34.0;
+  static const largeTitleLineHeight = 38.33;
+  static const largeTitleRowPadding = 11.33;
+  static const largeSubtitleRowPadding = 6.13;
+  static const largeTitleTop = 3.67;
+  static const largeTitleTopWithSubtitle = 6.67;
+  static const pinnedTitleRevealExtent = 52.0;
 
   static double gutterOf(
     PrismNavigationBarStyle style,

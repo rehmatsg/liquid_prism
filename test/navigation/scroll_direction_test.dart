@@ -4,14 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 
-void phone(WidgetTester tester) {
-  tester.view
-    ..devicePixelRatio = 1
-    ..physicalSize = const Size(402, 874)
-    ..padding = const FakeViewPadding(top: 62, bottom: 34)
-    ..viewPadding = const FakeViewPadding(top: 62, bottom: 34);
-  addTearDown(tester.view.reset);
-}
+import '../support/navigation.dart';
+import '../support/view.dart';
 
 Widget chat({
   required bool reverse,
@@ -49,12 +43,6 @@ List<PrismEdge> fadeEdges(WidgetTester tester) => [
       in tester.widget<PrismEdgeBlur>(find.byType(PrismEdgeBlur)).edges)
     strip.edge,
 ];
-
-Future<void> finish(WidgetTester tester) async {
-  await tester.pump(const Duration(seconds: 1));
-  await tester.pump(const Duration(seconds: 2));
-  await tester.pumpAndSettle();
-}
 
 void main() {
   for (final reverse in [false, true]) {
@@ -110,8 +98,10 @@ void main() {
         await tester.pumpWidget(
           CupertinoApp(
             home: PrismScrollEdge.fade(
-              color: const Color(0xFF000000),
-              sigma: 0,
+              style: const PrismScrollEdgeStyle(
+                fadeColor: Color(0xFF000000),
+                sigma: 0,
+              ),
               child: ListView.builder(
                 controller: controller,
                 reverse: reverse,
@@ -211,7 +201,7 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(find.text('Large')).dy, rest);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     testWidgets('$name hide on scroll moves the bar one for one', (
       tester,
@@ -258,7 +248,7 @@ void main() {
       );
       await gesture.up();
       await tester.pumpAndSettle();
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
       testWidgets('$name pull to refresh starts at the visual top, '
@@ -281,22 +271,22 @@ void main() {
         controller.jumpTo(reverse ? 300 : max - 300);
         await tester.pumpAndSettle();
         await tester.drag(find.byType(ListView), const Offset(0, 300));
-        await finish(tester);
+        await finishRefresh(tester);
         expect(refreshed, 0, reason: 'a pull that only reaches the top');
 
         controller.jumpTo(reverse ? max : 0);
         await tester.pumpAndSettle();
         await tester.drag(find.byType(ListView), const Offset(0, 60));
-        await finish(tester);
+        await finishRefresh(tester);
         expect(refreshed, 0, reason: 'short of the trigger');
         await tester.drag(find.byType(ListView), const Offset(0, 300));
-        await finish(tester);
+        await finishRefresh(tester);
         expect(refreshed, 1, reason: 'past the trigger at the visual top');
 
         controller.jumpTo(reverse ? 0 : max);
         await tester.pumpAndSettle();
         await tester.drag(find.byType(ListView), const Offset(0, -300));
-        await finish(tester);
+        await finishRefresh(tester);
         expect(refreshed, 1, reason: 'a push past the visual bottom');
         debugDefaultTargetPlatformOverride = null;
       });
@@ -319,9 +309,9 @@ void main() {
         ),
       );
       await tester.drag(find.byType(ListView), const Offset(0, 300));
-      await finish(tester);
+      await finishRefresh(tester);
       expect(refreshed, 1);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     testWidgets('$name status bar tap scrolls to the visual top', (
       tester,
@@ -338,7 +328,7 @@ void main() {
         reverse ? controller.position.maxScrollExtent : 0,
       );
       expect(edge(tester, PrismEdge.top), 0);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    }, variant: iOS);
 
     testWidgets('$name list settles when its estimated end shrinks', (
       tester,
@@ -404,7 +394,7 @@ void main() {
     expect(controller.position.minScrollExtent, lessThan(0));
     expect(controller.offset, controller.position.minScrollExtent);
     expect(edge(tester, PrismEdge.top), 0);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   testWidgets('flipping reverse at runtime flips the edges', (tester) async {
     phone(tester);
@@ -435,7 +425,7 @@ void main() {
           textDirection: TextDirection.rtl,
           child: PrismScrollEdge.fade(
             axis: Axis.horizontal,
-            sigma: 0,
+            style: const PrismScrollEdgeStyle(sigma: 0),
             child: ListView.builder(
               controller: controller,
               scrollDirection: Axis.horizontal,

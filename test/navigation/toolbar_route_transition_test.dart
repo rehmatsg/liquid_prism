@@ -2,9 +2,10 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
+import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
-import 'scaffold_slivers_test.dart' show phone;
+import '../support/view.dart';
 
 PrismToolbarGroup _action(String label, IconData symbol) => PrismToolbarGroup(
   items: [PrismToolbarItem(label: label, icon: Icon(symbol), onPressed: () {})],
@@ -16,8 +17,15 @@ Widget _page(List<PrismToolbarContent> toolbar) => PrismScaffold(
   body: const SizedBox.expand(),
 );
 
+final Finder _flight = find.byWidgetPredicate(
+  (widget) =>
+      widget is PrismGroup &&
+      (widget.key == const ValueKey(PrismToolbarFlightSlot.trailing) ||
+          widget.key == const ValueKey(PrismToolbarFlightSlot.rail)),
+);
+
 Finder _flightIcon(IconData symbol) =>
-    find.descendant(of: find.byType(PrismGroup), matching: find.byIcon(symbol));
+    find.descendant(of: _flight, matching: find.byIcon(symbol));
 
 void _push(
   GlobalKey<NavigatorState> navigator,
@@ -98,10 +106,7 @@ void main() {
     final early = tester.getCenter(entering);
     expect(_flightIcon(CupertinoIcons.ellipsis), findsOneWidget);
     expect(
-      find.descendant(
-        of: find.byType(PrismGroup),
-        matching: find.byType(RawPrismSurface),
-      ),
+      find.descendant(of: _flight, matching: find.byType(RawPrismSurface)),
       findsNWidgets(2),
     );
     await tester.pump(const Duration(milliseconds: 110));
@@ -125,7 +130,7 @@ void main() {
     final entering = _flightIcon(CupertinoIcons.plus);
     final early = tester.getCenter(entering);
     final glass = find.descendant(
-      of: find.byType(PrismGroup),
+      of: _flight,
       matching: find.byType(RawPrismSurface),
     );
     expect(PrismPresence.of(tester.element(glass)), inExclusiveRange(0, 1));
@@ -148,7 +153,7 @@ void main() {
       _action('Add', CupertinoIcons.plus),
       _action('Star', CupertinoIcons.star),
     ]);
-    final group = find.byType(PrismGroup);
+    final group = _flight;
     final glass = find.descendant(
       of: group,
       matching: find.byType(RawPrismSurface),
@@ -206,10 +211,7 @@ void main() {
       expect(next, findsOneWidget);
       expect(tester.getCenter(next), tester.getCenter(old));
       expect(
-        find.descendant(
-          of: find.byType(PrismGroup),
-          matching: find.byType(RawPrismSurface),
-        ),
+        find.descendant(of: _flight, matching: find.byType(RawPrismSurface)),
         findsOneWidget,
       );
       await tester.pumpAndSettle();
@@ -247,10 +249,7 @@ void main() {
 
   testWidgets('Back anchors a new action on the Duo rail', (tester) async {
     phone(tester);
-    tester.view
-      ..physicalSize = const Size(466, 678)
-      ..padding = const FakeViewPadding(right: 84, bottom: 34)
-      ..viewPadding = const FakeViewPadding(right: 84, bottom: 34);
+    window(tester, duo);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       CupertinoApp(navigatorKey: navigator, home: _page([])),
@@ -267,7 +266,7 @@ void main() {
     expect(early.dx, closeTo(back.dx, 1));
     expect(early.dy, closeTo(back.dy, 28));
     final glass = find.descendant(
-      of: find.byType(PrismGroup),
+      of: _flight,
       matching: find.byType(RawPrismSurface),
     );
     final restingBack = tester.getSize(glass.first).width;

@@ -2,9 +2,13 @@
 
 Liquid Prism draws glass entirely in Flutter. Impeller's shader filters provide
 live backdrop refraction; `Prism.isShaderSupported` reports that capability.
-Unsupported renderers use a frosted fallback retaining content and interaction.
-Glass does not use platform views or an OS-native glass renderer. The separate
-iOS plugin presents popup menus using UIKit. Web and desktop support is outside this package's contract.
+Renderers without them, such as web and Android with Impeller turned off, use a
+frosted fallback retaining content and interaction. Glass does not use platform
+views or an OS-native glass renderer. The separate iOS plugin presents popup
+menus using UIKit. iOS and Android are the supported platforms. Desktop and web
+compile and run, desktop with shader glass under Impeller and web on the
+frosted fallback, but they are not built or tested in CI and are not part of
+the support contract. See [platform integration](platform_integration.md).
 
 ## Composition
 
@@ -57,10 +61,10 @@ glyphs pop between pixels against the unfiltered ones.
 
 Default regular glass also draws an inner ring shadow and a negative edge
 highlight. Shadow inputs were extracted from the iOS Simulator; the compositor
-mapping and its measured limits are described in [native shadows](../research/specs/native_shadows.md).
+mapping and its measured limits are described in [native shadows](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_shadows.md).
 
 Regular frost follows the device Liquid Glass setting as native does (see
-[native defaults](../research/specs/native_defaults.md)): the backdrop stays sharp under a wide
+[native defaults](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_defaults.md)): the backdrop stays sharp under a wide
 blur fill that is blended twice, lighten (darken in dark appearance) and then
 normally, the normal share growing with the setting until the fill covers the
 face. Surfaces taller than 64 points add a size-scaled base blur, and in dark
@@ -108,11 +112,12 @@ Transform.scale(scale: scale, alignment: Alignment.topCenter, child: page)
 ```
 
 The plain transform rasterizes the scaled page directly, which is also how
-Impeller samples text and images under it. `research/benchmarks/transform_main.dart`
+Impeller samples text and images under it. In a clone of the repository,
+[`research/benchmarks/transform_main.dart`](https://github.com/rehmatsg/liquid_prism/blob/main/research/benchmarks/transform_main.dart)
 shows both compositions; from `research/`, run
 `flutter run -t benchmarks/transform_main.dart` with
 `--dart-define=PRISM_TRANSFORM_MODE=filter` or `transform`, and
-`PRISM_TRANSFORM_T=-1` to animate (see the [research README](../research/README.md)).
+`PRISM_TRANSFORM_T=-1` to animate (see the [research README](https://github.com/rehmatsg/liquid_prism/blob/main/research/README.md)).
 
 ## Cost
 
@@ -233,10 +238,8 @@ on top: the members' captures include the blurred, faded content, which their
 optical passes refract, as SwiftUI glass does over a scroll edge effect. The
 effect costs its own two backdrop captures beside the group's.
 
-Earlier releases hoisted the effect into the group's captures and cut it out of
-every member's contour, so glass refracted the unblurred content; that is off,
-and the hoisting code is unused. Paint the effect before the group's glass, as
-a bar's background comes before its controls.
+Paint the effect before the group's glass, as a bar's background comes before
+its controls.
 Outside a group, or under an isolating ancestor, an effect takes two backdrop
 passes of its own and glass painted after it refracts the finished blur.
 
@@ -262,7 +265,7 @@ surface and adapts to available headroom. SDR displays retain the SDR path.
 To disable HDR rim lighting for the engine, call
 `await Prism.initialize(enableHDR: false)` after initializing Flutter bindings.
 Later calls without the option preserve that choice. See
-[HDR measurements and limits](../research/specs/native_hdr_rim.md).
+[HDR measurements and limits](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_hdr_rim.md).
 
 Regular and clear glass use vertical key/fill highlights and a thin dark
 exterior rim, calibrated against iOS 27 references; regular glass uses the
@@ -274,7 +277,7 @@ The built-in regular surface, button and tab-bar face recipes use the extracted
 iOS 27 black/white levels, saturation and fill alpha. Clear glass uses its own
 extracted face values. Named material tints use full RGB matrices, and the tab
 pill uses the decoded native color matrix with normalized offsets converted to
-Flutter units. [Native color provenance](../research/specs/native_colors.md) records the source and
+Flutter units. [Native color provenance](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_colors.md) records the source and
 scope. Selected tabs retain their separately calibrated resting foreground;
 regular glass buttons use the label color, explicit foreground overrides remain
 literal, and prominent buttons default to white.
@@ -284,7 +287,7 @@ each surface is its measured opaque fill, its exterior shadow and a hairline
 rim drawn on the canvas, selection pills and the sidebar are opaque fills, and
 edge blurs keep only their fades. Opaque chrome is therefore also the cheapest
 way to render it. Native values and the differences that remain are in
-[native accessibility display](../research/specs/native_accessibility_display.md).
+[native accessibility display](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_accessibility_display.md).
 
 The shader does not reproduce Apple's complete compositor, backdrop-dependent
 appearance switching, or system blur preference. `materialBrightness` can select

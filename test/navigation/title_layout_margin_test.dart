@@ -1,8 +1,11 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
     show SystemChromeScope;
+
+import '../support/view.dart';
 
 const _rows = [SliverToBoxAdapter(child: SizedBox(height: 2400))];
 
@@ -10,15 +13,6 @@ const _duoRail = PrismSystemChromeData(
   verticalBarEdge: AxisDirection.right,
   layoutMargins: EdgeInsetsDirectional.only(start: 20),
 );
-
-void _window(WidgetTester tester, Size size, FakeViewPadding padding) {
-  tester.view
-    ..devicePixelRatio = 1
-    ..physicalSize = size
-    ..viewPadding = padding
-    ..padding = padding;
-  addTearDown(tester.view.reset);
-}
 
 Widget _page({
   required bool sliver,
@@ -62,11 +56,7 @@ void main() {
     testWidgets('a Duo $kind title sits on the reported 20-point margin', (
       tester,
     ) async {
-      _window(
-        tester,
-        const Size(466, 678),
-        const FakeViewPadding(right: 84, bottom: 34),
-      );
+      window(tester, duo);
       await tester.pumpWidget(_page(sliver: sliver, system: _duoRail));
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(find.text('Settings')).dx, 20);
@@ -106,11 +96,10 @@ void main() {
     testWidgets('a right-to-left Duo $kind title follows the leading margin', (
       tester,
     ) async {
-      _window(
-        tester,
-        const Size(466, 678),
-        const FakeViewPadding(left: 84, bottom: 34),
-      );
+      window(tester, const (
+        size: Size(466, 678),
+        padding: FakeViewPadding(left: 84, bottom: 34),
+      ));
       await tester.pumpWidget(
         _page(
           sliver: sliver,
@@ -126,11 +115,7 @@ void main() {
     });
 
     testWidgets('a phone $kind keeps its 16-point title inset', (tester) async {
-      _window(
-        tester,
-        const Size(402, 874),
-        const FakeViewPadding(top: 62, bottom: 34),
-      );
+      window(tester, iPhone);
       for (final system in [null, const PrismSystemChromeData()]) {
         await tester.pumpWidget(
           _page(

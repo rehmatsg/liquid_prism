@@ -76,4 +76,4 @@ Add a line for user-visible changes under `## Unreleased` in `CHANGELOG.md`.
 Releases start from a version tag:
 1. A release PR runs `python3 tool/release.py bump X.Y.Z`, which moves the pending changelog notes under the new version and updates `pubspec.yaml`, `ios/liquid_prism.podspec` and the README install ref.
 2. A maintainer tags the merged commit and pushes the tag (`git tag vX.Y.Z && git push origin vX.Y.Z`).
-3. The Release workflow verifies the versions, runs the checks, and creates the GitHub Release from the changelog section. See [doc/agents/release.md](doc/agents/release.md).
+3. The Release workflow verifies the versions, runs the checks, and creates the GitHub Release from the changelog section. See [doc/agents/release.md](https://github.com/rehmatsg/liquid_prism/blob/main/doc/agents/release.md).

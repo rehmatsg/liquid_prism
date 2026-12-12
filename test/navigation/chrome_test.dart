@@ -28,13 +28,13 @@ void main() {
             PrismToolbarItem(
               icon: const Icon(CupertinoIcons.star),
               label: 'Favorite',
-              width: 42 + 1 / 3,
+              extent: 42 + 1 / 3,
               onPressed: () => taps++,
             ),
             PrismToolbarItem(
               icon: const Icon(CupertinoIcons.share),
               label: 'Share',
-              width: 38 + 2 / 3,
+              extent: 38 + 2 / 3,
               onPressed: () => taps++,
             ),
             const PrismToolbarItem(
@@ -83,7 +83,7 @@ void main() {
     PrismToolbarItem item({double? width}) => PrismToolbarItem(
       icon: const Icon(CupertinoIcons.slider_horizontal_3),
       label: 'Preferences',
-      width: width,
+      extent: width,
       onPressed: () {},
     );
 

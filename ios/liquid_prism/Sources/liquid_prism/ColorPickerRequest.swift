@@ -19,11 +19,7 @@ struct ColorPickerRequest {
     self.supportsAlpha = map.bool("supportsAlpha", default: true)
     self.title = map.string("title")
     self.anchor = anchor
-    switch map.string("appearance") {
-    case "dark": appearance = .dark
-    case "light": appearance = .light
-    default: appearance = .unspecified
-    }
+    self.appearance = UIUserInterfaceStyle(wire: map["appearance"])
   }
 }
 
