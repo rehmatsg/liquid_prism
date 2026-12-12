@@ -163,7 +163,7 @@ class PrismSliderStyle with Diagnosticable {
     PrismSliderStyle? b,
     double t,
   ) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     return PrismSliderStyle(
@@ -176,12 +176,22 @@ class PrismSliderStyle with Diagnosticable {
         t,
         min: double.minPositive,
       ),
-      thumbSize: Size.lerp(a?.thumbSize, b?.thumbSize, t),
+      thumbSize: prismLerpSize(a?.thumbSize, b?.thumbSize, t),
       heldScale: prismLerpDouble(a?.heldScale, b?.heldScale, t, min: 1),
-      activeColor: Color.lerp(a?.activeColor, b?.activeColor, t),
-      inactiveColor: Color.lerp(a?.inactiveColor, b?.inactiveColor, t),
-      thumbColor: Color.lerp(a?.thumbColor, b?.thumbColor, t),
-      tickColor: Color.lerp(a?.tickColor, b?.tickColor, t),
+      activeColor: prismLerpWhenSet(
+        a?.activeColor,
+        b?.activeColor,
+        t,
+        Color.lerp,
+      ),
+      inactiveColor: prismLerpWhenSet(
+        a?.inactiveColor,
+        b?.inactiveColor,
+        t,
+        Color.lerp,
+      ),
+      thumbColor: prismLerpWhenSet(a?.thumbColor, b?.thumbColor, t, Color.lerp),
+      tickColor: prismLerpWhenSet(a?.tickColor, b?.tickColor, t, Color.lerp),
       showTicks: t < 0.5 ? a?.showTicks : b?.showTicks,
       valueLabelSpacing: prismLerpDouble(
         a?.valueLabelSpacing,

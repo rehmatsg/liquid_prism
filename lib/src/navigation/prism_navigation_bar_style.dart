@@ -312,11 +312,16 @@ class PrismNavigationBarStyle with Diagnosticable {
     PrismNavigationBarStyle? b,
     double t,
   ) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     return PrismNavigationBarStyle(
-      titleStyle: TextStyle.lerp(a?.titleStyle, b?.titleStyle, t),
+      titleStyle: prismLerpWhenSet(
+        a?.titleStyle,
+        b?.titleStyle,
+        t,
+        TextStyle.lerp,
+      ),
       titleDisplayMode: t < 0.5 ? a?.titleDisplayMode : b?.titleDisplayMode,
       titleAlignment: t < 0.5 ? a?.titleAlignment : b?.titleAlignment,
       largeTitleAlignment: t < 0.5
@@ -343,27 +348,30 @@ class PrismNavigationBarStyle with Diagnosticable {
         t,
         min: 44,
       ),
-      contentPadding: EdgeInsetsGeometry.lerp(
-        a?.contentPadding,
-        b?.contentPadding,
-        t,
-      ),
+      contentPadding: prismLerpInsets(a?.contentPadding, b?.contentPadding, t),
       largeTitleExtent: prismLerpDouble(
         a?.largeTitleExtent,
         b?.largeTitleExtent,
         t,
         min: 0,
       ),
-      largeTitleStyle: TextStyle.lerp(
+      largeTitleStyle: prismLerpWhenSet(
         a?.largeTitleStyle,
         b?.largeTitleStyle,
         t,
+        TextStyle.lerp,
       ),
-      subtitleStyle: TextStyle.lerp(a?.subtitleStyle, b?.subtitleStyle, t),
-      largeSubtitleStyle: TextStyle.lerp(
+      subtitleStyle: prismLerpWhenSet(
+        a?.subtitleStyle,
+        b?.subtitleStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      largeSubtitleStyle: prismLerpWhenSet(
         a?.largeSubtitleStyle,
         b?.largeSubtitleStyle,
         t,
+        TextStyle.lerp,
       ),
       gutter: prismLerpDouble(a?.gutter, b?.gutter, t, min: 0),
       controlGap: prismLerpDouble(a?.controlGap, b?.controlGap, t, min: 0),

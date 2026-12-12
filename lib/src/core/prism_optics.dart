@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show ColorProperty;
 import 'package:liquid_prism/src/core/lerp.dart';
+import 'package:liquid_prism/src/core/prism_glass.dart';
 
 /// Complete optical parameter packet for custom glass rendering.
 @immutable
@@ -28,7 +29,10 @@ class PrismOptics with Diagnosticable {
          refraction >= 0 && refraction <= 64,
          'refraction must be between 0 and 64.',
        ),
-       assert(frost >= 0 && frost <= 12, 'frost must be between 0 and 12.'),
+       assert(
+         frost >= 0 && frost <= prismMaxBlur,
+         'frost must be between 0 and $prismMaxBlur.',
+       ),
        assert(
          dispersion >= 0 && dispersion <= 3,
          'dispersion must be between 0 and 3.',
@@ -133,65 +137,64 @@ class PrismOptics with Diagnosticable {
 
   /// Linearly interpolates between [a] and [b].
   static PrismOptics? lerp(PrismOptics? a, PrismOptics? b, double t) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
-    final from = a ?? clear;
-    final to = b ?? clear;
+    if (a == null || b == null) return t < 0.5 ? a : b;
     return PrismOptics(
       edgeWidth: prismLerpDouble(
-        from.edgeWidth,
-        to.edgeWidth,
+        a.edgeWidth,
+        b.edgeWidth,
         t,
         min: double.minPositive,
         max: 64,
       )!,
       refraction: prismLerpDouble(
-        from.refraction,
-        to.refraction,
+        a.refraction,
+        b.refraction,
         t,
         min: 0,
         max: 64,
       )!,
-      frost: prismLerpDouble(from.frost, to.frost, t, min: 0, max: 12)!,
+      frost: prismLerpDouble(a.frost, b.frost, t, min: 0, max: prismMaxBlur)!,
       dispersion: prismLerpDouble(
-        from.dispersion,
-        to.dispersion,
+        a.dispersion,
+        b.dispersion,
         t,
         min: 0,
         max: 3,
       )!,
       brightness: prismLerpDouble(
-        from.brightness,
-        to.brightness,
+        a.brightness,
+        b.brightness,
         t,
         min: -0.5,
         max: 0.5,
       )!,
-      tint: Color.lerp(from.tint, to.tint, t)!,
+      tint: Color.lerp(a.tint, b.tint, t)!,
       saturation: prismLerpDouble(
-        from.saturation,
-        to.saturation,
+        a.saturation,
+        b.saturation,
         t,
         min: 0,
         max: 2,
       )!,
-      light: prismLerpDouble(from.light, to.light, t, min: 0, max: 2)!,
+      light: prismLerpDouble(a.light, b.light, t, min: 0, max: 2)!,
       reflection: prismLerpDouble(
-        from.reflection,
-        to.reflection,
+        a.reflection,
+        b.reflection,
         t,
         min: 0,
         max: 2,
       )!,
       reflectionReach: prismLerpDouble(
-        from.reflectionReach,
-        to.reflectionReach,
+        a.reflectionReach,
+        b.reflectionReach,
         t,
         min: 0,
         max: 80,
       )!,
-      splay: prismLerpDouble(from.splay, to.splay, t, min: 0, max: 1)!,
+      splay: prismLerpDouble(a.splay, b.splay, t, min: 0, max: 1)!,
     );
   }
 

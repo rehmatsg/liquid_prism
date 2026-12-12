@@ -60,14 +60,15 @@ class PrismTabBarStyle with Diagnosticable {
     this.contentDepth,
     this.rimRefraction,
   }) : assert(
-         blur == null || (blur >= 0 && blur <= 12),
-         'blur must be >= 0 and <= 12.',
+         blur == null || (blur >= 0 && blur <= prismMaxBlur),
+         'blur must be >= 0 and <= $prismMaxBlur.',
        ),
        assert(height == null || height >= 44, 'height must be >= 44.'),
        assert(iconSize == null || iconSize > 0, 'iconSize must be > 0.'),
        assert(
-         selectionBlur == null || (selectionBlur >= 0 && selectionBlur <= 12),
-         'selectionBlur must be >= 0 and <= 12.',
+         selectionBlur == null ||
+             (selectionBlur >= 0 && selectionBlur <= prismMaxBlur),
+         'selectionBlur must be >= 0 and <= $prismMaxBlur.',
        ),
        assert(
          minimumTabWidth == null || minimumTabWidth > 0,
@@ -270,35 +271,60 @@ class PrismTabBarStyle with Diagnosticable {
     PrismTabBarStyle? b,
     double t,
   ) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     return PrismTabBarStyle(
       glass: PrismGlass.lerp(a?.glass, b?.glass, t),
       optics: PrismOptics.lerp(a?.optics, b?.optics, t),
-      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: 12),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: prismMaxBlur),
       motion: PrismMotion.lerp(a?.motion, b?.motion, t),
       labelBehavior: t < 0.5 ? a?.labelBehavior : b?.labelBehavior,
       height: prismLerpDouble(a?.height, b?.height, t, min: 44),
-      padding: EdgeInsetsGeometry.lerp(a?.padding, b?.padding, t),
+      padding: prismLerpInsets(a?.padding, b?.padding, t),
       iconSize: prismLerpDouble(
         a?.iconSize,
         b?.iconSize,
         t,
         min: double.minPositive,
       ),
-      badgeColor: Color.lerp(a?.badgeColor, b?.badgeColor, t),
-      badgeTextStyle: TextStyle.lerp(a?.badgeTextStyle, b?.badgeTextStyle, t),
-      labelStyle: TextStyle.lerp(a?.labelStyle, b?.labelStyle, t),
-      selectedColor: Color.lerp(a?.selectedColor, b?.selectedColor, t),
-      unselectedColor: Color.lerp(a?.unselectedColor, b?.unselectedColor, t),
-      selectionColor: Color.lerp(a?.selectionColor, b?.selectionColor, t),
+      badgeColor: prismLerpWhenSet(a?.badgeColor, b?.badgeColor, t, Color.lerp),
+      badgeTextStyle: prismLerpWhenSet(
+        a?.badgeTextStyle,
+        b?.badgeTextStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      labelStyle: prismLerpWhenSet(
+        a?.labelStyle,
+        b?.labelStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      selectedColor: prismLerpWhenSet(
+        a?.selectedColor,
+        b?.selectedColor,
+        t,
+        Color.lerp,
+      ),
+      unselectedColor: prismLerpWhenSet(
+        a?.unselectedColor,
+        b?.unselectedColor,
+        t,
+        Color.lerp,
+      ),
+      selectionColor: prismLerpWhenSet(
+        a?.selectionColor,
+        b?.selectionColor,
+        t,
+        Color.lerp,
+      ),
       selectionBlur: prismLerpDouble(
         a?.selectionBlur,
         b?.selectionBlur,
         t,
         min: 0,
-        max: 12,
+        max: prismMaxBlur,
       ),
       shape: PrismShape.lerp(a?.shape, b?.shape, t),
       selectionShape: PrismShape.lerp(a?.selectionShape, b?.selectionShape, t),

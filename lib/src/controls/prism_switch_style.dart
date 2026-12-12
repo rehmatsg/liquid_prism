@@ -142,7 +142,7 @@ class PrismSwitchStyle with Diagnosticable {
     PrismSwitchStyle? b,
     double t,
   ) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     return PrismSwitchStyle(
@@ -156,11 +156,21 @@ class PrismSwitchStyle with Diagnosticable {
       ),
       hitHeight: prismLerpDouble(a?.hitHeight, b?.hitHeight, t, min: 44),
       inset: prismLerpDouble(a?.inset, b?.inset, t, min: 0),
-      thumbSize: Size.lerp(a?.thumbSize, b?.thumbSize, t),
-      liftedThumbSize: Size.lerp(a?.liftedThumbSize, b?.liftedThumbSize, t),
-      activeColor: Color.lerp(a?.activeColor, b?.activeColor, t),
-      inactiveColor: Color.lerp(a?.inactiveColor, b?.inactiveColor, t),
-      thumbColor: Color.lerp(a?.thumbColor, b?.thumbColor, t),
+      thumbSize: prismLerpSize(a?.thumbSize, b?.thumbSize, t),
+      liftedThumbSize: prismLerpSize(a?.liftedThumbSize, b?.liftedThumbSize, t),
+      activeColor: prismLerpWhenSet(
+        a?.activeColor,
+        b?.activeColor,
+        t,
+        Color.lerp,
+      ),
+      inactiveColor: prismLerpWhenSet(
+        a?.inactiveColor,
+        b?.inactiveColor,
+        t,
+        Color.lerp,
+      ),
+      thumbColor: prismLerpWhenSet(a?.thumbColor, b?.thumbColor, t, Color.lerp),
       haptics: t < 0.5 ? a?.haptics : b?.haptics,
       trackShape: PrismShape.lerp(a?.trackShape, b?.trackShape, t),
       lens: PrismLensStyle.lerp(a?.lens, b?.lens, t),

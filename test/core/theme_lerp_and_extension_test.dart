@@ -63,7 +63,12 @@ void main() {
         reflectionReach: 50,
         splay: 0.9,
       );
-      _expectLerpEdges(a: a, b: b, lerp: PrismOptics.lerp);
+      _expectLerpEdges(
+        a: a,
+        b: b,
+        lerp: PrismOptics.lerp,
+        discreteOnNull: true,
+      );
       final mid = PrismOptics.lerp(a, b, 0.5)!;
       expect(mid.edgeWidth, closeTo(20, 1e-6));
       expect(mid.refraction, closeTo(40, 1e-6));
@@ -183,6 +188,197 @@ void main() {
       expect(midControl.flexStrength, closeTo(2, 1e-6));
       expect(midControl.maxStretch, closeTo(0.3, 1e-6));
     });
+  });
+
+  group('lerp with one side unset', () {
+    test('switches optics at the midpoint instead of starting from clear', () {
+      const optics = PrismOptics(frost: 10);
+      expect(PrismOptics.lerp(null, optics, 0.1), isNull);
+      expect(PrismOptics.lerp(null, optics, 0.5), optics);
+      expect(PrismOptics.lerp(optics, null, 0.4), optics);
+      expect(PrismOptics.lerp(optics, null, 0.6), isNull);
+      const themed = PrismThemeData(optics: optics);
+      expect(const PrismThemeData().lerp(themed, 0.1).optics, isNull);
+      expect(const PrismThemeData().lerp(themed, 0.5).optics, optics);
+    });
+
+    test('switches sizes at the midpoint instead of growing from zero', () {
+      const capped = PrismButtonStyle(maximumSize: Size(300, 60));
+      expect(
+        PrismButtonStyle.lerp(
+          const PrismButtonStyle(),
+          capped,
+          0.1,
+        )!.maximumSize,
+        isNull,
+      );
+      expect(
+        PrismButtonStyle.lerp(
+          const PrismButtonStyle(),
+          capped,
+          0.5,
+        )!.maximumSize,
+        const Size(300, 60),
+      );
+      const thumb = PrismSwitchStyle(thumbSize: Size(37, 24));
+      expect(PrismSwitchStyle.lerp(null, thumb, 0.1)!.thumbSize, isNull);
+      expect(
+        PrismSwitchStyle.lerp(thumb, null, 0.4)!.thumbSize,
+        thumb.thumbSize,
+      );
+    });
+
+    test('switches insets at the midpoint instead of growing from zero', () {
+      const padded = PrismButtonStyle(padding: EdgeInsets.all(12));
+      expect(
+        PrismButtonStyle.lerp(const PrismButtonStyle(), padded, 0.1)!.padding,
+        isNull,
+      );
+      expect(
+        PrismButtonStyle.lerp(const PrismButtonStyle(), padded, 0.5)!.padding,
+        const EdgeInsets.all(12),
+      );
+    });
+
+    test('switches colours at the midpoint instead of fading in', () {
+      const red = Color(0xFFFF0000);
+      const tinted = PrismThemeData(tint: red);
+      expect(const PrismThemeData().lerp(tinted, 0.1).tint, isNull);
+      expect(const PrismThemeData().lerp(tinted, 0.5).tint, red);
+      expect(tinted.lerp(const PrismThemeData(), 0.4).tint, red);
+    });
+
+    test(
+      'switches between a rounded rectangle and a capsule at the midpoint',
+      () {
+        const rounded = PrismShape.rect(cornerRadius: 16);
+        expect(PrismShape.lerp(rounded, PrismShape.capsule, 0.1), rounded);
+        expect(
+          PrismShape.lerp(rounded, PrismShape.capsule, 0.5),
+          PrismShape.capsule,
+        );
+        expect(
+          PrismShape.lerp(PrismShape.capsule, rounded, 0.4),
+          PrismShape.capsule,
+        );
+      },
+    );
+  });
+
+  group('lerp under an overshooting curve', () {
+    final below = Curves.easeInBack.transform(0.2);
+    final above = Curves.easeOutBack.transform(0.7);
+
+    test('keeps durations between their endpoints', () {
+      expect(below, lessThan(0));
+      expect(above, greaterThan(1));
+      const quick = PrismSpring(response: Duration(milliseconds: 100));
+      const slow = PrismSpring(response: Duration(milliseconds: 500));
+      for (final t in [below, above]) {
+        final spring = PrismSpring.lerp(quick, slow, t)!;
+        expect(
+          spring.response,
+          greaterThanOrEqualTo(const Duration(milliseconds: 100)),
+        );
+        expect(
+          spring.response,
+          lessThanOrEqualTo(const Duration(milliseconds: 500)),
+        );
+        expect(spring.description.mass, greaterThan(0));
+      }
+      final tooltip = PrismTooltipStyle.lerp(
+        const PrismTooltipStyle(waitDuration: Duration.zero),
+        const PrismTooltipStyle(waitDuration: Duration(milliseconds: 500)),
+        below,
+      )!;
+      expect(tooltip.waitDuration, Duration.zero);
+    });
+
+    test('keeps insets and sizes non-negative', () {
+      final button = PrismButtonStyle.lerp(
+        const PrismButtonStyle(
+          padding: EdgeInsets.zero,
+          minimumSize: Size.zero,
+        ),
+        const PrismButtonStyle(
+          padding: EdgeInsets.all(8),
+          minimumSize: Size(10, 10),
+        ),
+        below,
+      )!;
+      expect(button.padding, EdgeInsets.zero);
+      expect(button.minimumSize, Size.zero);
+      final title = PrismTitleStyle.lerp(
+        const PrismTitleStyle(leadingPadding: EdgeInsetsDirectional.zero),
+        const PrismTitleStyle(
+          leadingPadding: EdgeInsetsDirectional.only(start: 8),
+        ),
+        below,
+      )!;
+      expect(title.leadingPadding, EdgeInsetsDirectional.zero);
+    });
+
+    testWidgets('a back-eased theme change keeps tooltip durations valid', (
+      tester,
+    ) async {
+      Widget tree(Duration duration) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: PrismAnimatedTheme(
+          curve: Curves.easeInBack,
+          data: PrismThemeData(
+            tooltip: PrismTooltipStyle(
+              waitDuration: duration,
+              showDuration: duration,
+            ),
+          ),
+          child: const PrismTooltip(
+            message: 'Tip',
+            child: SizedBox(width: 20, height: 20),
+          ),
+        ),
+      );
+      await tester.pumpWidget(tree(Duration.zero));
+      await tester.pumpWidget(tree(const Duration(milliseconds: 500)));
+      for (var frame = 0; frame < 10; frame++) {
+        await tester.pump(const Duration(milliseconds: 20));
+        expect(tester.takeException(), isNull);
+      }
+    });
+  });
+
+  test('lerp of equal but distinct values returns an equal value', () {
+    PrismButtonStyle button(double size) => PrismButtonStyle(
+      iconSize: size,
+      padding: EdgeInsets.all(size),
+      maximumSize: Size(size * 10, size * 2),
+      foregroundColor: Color.fromARGB(255, size.round(), 0, 0),
+      textStyle: TextStyle(fontSize: size),
+      shape: PrismShape.rect(cornerRadius: size),
+      optics: PrismOptics(frost: size / 4),
+    );
+    PrismTooltipStyle tooltip(int milliseconds) =>
+        PrismTooltipStyle(waitDuration: Duration(milliseconds: milliseconds));
+    PrismThemeData theme(double size) => PrismThemeData(
+      tint: Color.fromARGB(255, 0, size.round(), 0),
+      blur: size / 4,
+      button: button(size),
+      tooltip: tooltip(size.round()),
+    );
+    final a = theme(13);
+    final b = theme(13);
+    expect(a, isNot(same(b)));
+    expect(a, b);
+    for (final t in [0.1, 0.3, 0.5, 0.7]) {
+      expect(a.lerp(b, t), a);
+      expect(PrismButtonStyle.lerp(button(13), button(13), t), button(13));
+      expect(PrismTooltipStyle.lerp(tooltip(13), tooltip(13), t), tooltip(13));
+      final resized = PrismButtonStyle.lerp(
+        button(13),
+        button(13).copyWith(iconSize: 20),
+        t,
+      )!;
+      expect(resized.copyWith(iconSize: 13), button(13));
+    }
   });
 
   group('all 17 Prism*Style classes lerp', () {

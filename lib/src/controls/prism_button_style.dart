@@ -106,8 +106,8 @@ class PrismButtonStyle with Diagnosticable {
     this.tintColor,
     this.loadingIndicator,
   }) : assert(
-         blur == null || (blur >= 0 && blur <= 12),
-         'Blur must be between 0 and 12.',
+         blur == null || (blur >= 0 && blur <= prismMaxBlur),
+         'Blur must be between 0 and $prismMaxBlur.',
        ),
        assert(iconSize == null || iconSize > 0, 'Icon size must be positive.'),
        assert(spacing == null || spacing >= 0, 'Spacing must be non-negative.');
@@ -245,7 +245,7 @@ class PrismButtonStyle with Diagnosticable {
     PrismButtonStyle? b,
     double t,
   ) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     return PrismButtonStyle(
@@ -254,24 +254,39 @@ class PrismButtonStyle with Diagnosticable {
       sizing: t < 0.5 ? a?.sizing : b?.sizing,
       labelPlacement: t < 0.5 ? a?.labelPlacement : b?.labelPlacement,
       spacing: prismLerpDouble(a?.spacing, b?.spacing, t, min: 0),
-      alignment: AlignmentGeometry.lerp(a?.alignment, b?.alignment, t),
+      alignment: prismLerpWhenSet(
+        a?.alignment,
+        b?.alignment,
+        t,
+        AlignmentGeometry.lerp,
+      ),
       glass: PrismGlass.lerp(a?.glass, b?.glass, t),
       optics: PrismOptics.lerp(a?.optics, b?.optics, t),
-      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: 12),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: prismMaxBlur),
       motion: PrismMotion.lerp(a?.motion, b?.motion, t),
       shape: PrismShape.lerp(a?.shape, b?.shape, t),
-      padding: EdgeInsetsGeometry.lerp(a?.padding, b?.padding, t),
-      minimumSize: Size.lerp(a?.minimumSize, b?.minimumSize, t),
-      maximumSize: Size.lerp(a?.maximumSize, b?.maximumSize, t),
-      textStyle: TextStyle.lerp(a?.textStyle, b?.textStyle, t),
+      padding: prismLerpInsets(a?.padding, b?.padding, t),
+      minimumSize: prismLerpSize(a?.minimumSize, b?.minimumSize, t),
+      maximumSize: prismLerpSize(a?.maximumSize, b?.maximumSize, t),
+      textStyle: prismLerpWhenSet(
+        a?.textStyle,
+        b?.textStyle,
+        t,
+        TextStyle.lerp,
+      ),
       iconSize: prismLerpDouble(
         a?.iconSize,
         b?.iconSize,
         t,
         min: double.minPositive,
       ),
-      foregroundColor: Color.lerp(a?.foregroundColor, b?.foregroundColor, t),
-      tintColor: Color.lerp(a?.tintColor, b?.tintColor, t),
+      foregroundColor: prismLerpWhenSet(
+        a?.foregroundColor,
+        b?.foregroundColor,
+        t,
+        Color.lerp,
+      ),
+      tintColor: prismLerpWhenSet(a?.tintColor, b?.tintColor, t, Color.lerp),
       loadingIndicator: t < 0.5 ? a?.loadingIndicator : b?.loadingIndicator,
     );
   }

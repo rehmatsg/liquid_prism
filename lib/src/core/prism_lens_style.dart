@@ -31,8 +31,8 @@ class PrismLensStyle with Diagnosticable {
     this.faceBlack,
     this.heldContactShadow,
   }) : assert(
-         blur == null || (blur >= 0 && blur <= 12),
-         'blur must be between 0 and 12.',
+         blur == null || (blur >= 0 && blur <= prismMaxBlur),
+         'blur must be between 0 and $prismMaxBlur.',
        ),
        assert(
          rimWidth == null || rimWidth >= 0,
@@ -208,13 +208,13 @@ class PrismLensStyle with Diagnosticable {
 
   /// Linearly interpolates between [a] and [b].
   static PrismLensStyle? lerp(PrismLensStyle? a, PrismLensStyle? b, double t) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     return PrismLensStyle(
       glass: PrismGlass.lerp(a?.glass, b?.glass, t),
       optics: PrismOptics.lerp(a?.optics, b?.optics, t),
-      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: 12),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: prismMaxBlur),
       shape: PrismShape.lerp(a?.shape, b?.shape, t),
       minifyUnderlay: t < 0.5 ? a?.minifyUnderlay : b?.minifyUnderlay,
       shadow: t < 0.5 ? a?.shadow : b?.shadow,
@@ -227,7 +227,12 @@ class PrismLensStyle with Diagnosticable {
         max: 1,
       ),
       shadowBlur: prismLerpDouble(a?.shadowBlur, b?.shadowBlur, t, min: 0),
-      shadowOffset: Offset.lerp(a?.shadowOffset, b?.shadowOffset, t),
+      shadowOffset: prismLerpWhenSet(
+        a?.shadowOffset,
+        b?.shadowOffset,
+        t,
+        Offset.lerp,
+      ),
       ringOpacity: prismLerpDouble(
         a?.ringOpacity,
         b?.ringOpacity,
@@ -237,7 +242,12 @@ class PrismLensStyle with Diagnosticable {
       ),
       ringBlur: prismLerpDouble(a?.ringBlur, b?.ringBlur, t, min: 0),
       ringWidth: prismLerpDouble(a?.ringWidth, b?.ringWidth, t, min: 0),
-      ringOffset: Offset.lerp(a?.ringOffset, b?.ringOffset, t),
+      ringOffset: prismLerpWhenSet(
+        a?.ringOffset,
+        b?.ringOffset,
+        t,
+        Offset.lerp,
+      ),
       rimWidth: prismLerpDouble(a?.rimWidth, b?.rimWidth, t, min: 0),
       rimRefraction: prismLerpDouble(
         a?.rimRefraction,

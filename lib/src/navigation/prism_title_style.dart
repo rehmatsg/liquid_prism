@@ -145,7 +145,7 @@ final class PrismTitleStyle with Diagnosticable {
     PrismTitleStyle? b,
     double t,
   ) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     return PrismTitleStyle(
@@ -163,12 +163,8 @@ final class PrismTitleStyle with Diagnosticable {
         t,
         min: 0,
       ),
-      leadingPadding: EdgeInsetsDirectional.lerp(
-        a?.leadingPadding,
-        b?.leadingPadding,
-        t,
-      ),
-      padding: EdgeInsetsGeometry.lerp(a?.padding, b?.padding, t),
+      leadingPadding: prismLerpInsets(a?.leadingPadding, b?.leadingPadding, t),
+      padding: prismLerpInsets(a?.padding, b?.padding, t),
       minHeight: prismLerpDouble(a?.minHeight, b?.minHeight, t, min: 0),
       glass: PrismGlass.lerp(a?.glass, b?.glass, t),
     );

@@ -102,7 +102,7 @@ class PrismTransitionStyle with Diagnosticable {
     PrismTransitionStyle? b,
     double t,
   ) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     return PrismTransitionStyle(

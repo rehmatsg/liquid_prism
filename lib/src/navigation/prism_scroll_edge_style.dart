@@ -248,7 +248,7 @@ class PrismScrollEdgeStyle with Diagnosticable {
     PrismScrollEdgeStyle? b,
     double t,
   ) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     return PrismScrollEdgeStyle(
@@ -257,7 +257,7 @@ class PrismScrollEdgeStyle with Diagnosticable {
       falloff: prismLerpDouble(a?.falloff, b?.falloff, t, min: 0),
       extension: prismLerpDouble(a?.extension, b?.extension, t, min: 0),
       floor: prismLerpDouble(a?.floor, b?.floor, t, min: 0, max: 1),
-      fadeColor: Color.lerp(a?.fadeColor, b?.fadeColor, t),
+      fadeColor: prismLerpWhenSet(a?.fadeColor, b?.fadeColor, t, Color.lerp),
       fadeOpacity: prismLerpDouble(
         a?.fadeOpacity,
         b?.fadeOpacity,

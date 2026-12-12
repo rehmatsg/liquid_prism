@@ -69,8 +69,8 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     this.transition,
     this.scrollEdge,
   }) : assert(
-         blur == null || (blur >= 0 && blur <= 12),
-         'blur must be between 0 and 12.',
+         blur == null || (blur >= 0 && blur <= prismMaxBlur),
+         'blur must be between 0 and $prismMaxBlur.',
        ),
        assert(
          refraction == null || refraction >= 0,
@@ -302,7 +302,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     covariant ThemeExtension<PrismThemeData>? other,
     double t,
   ) {
-    if (identical(this, other)) return this;
+    if (this == other) return this;
     if (other is! PrismThemeData) return this;
     if (t == 0) return this;
     if (t == 1) return other;
@@ -312,12 +312,22 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
       materialBrightness: t < 0.5
           ? materialBrightness
           : other.materialBrightness,
-      tint: Color.lerp(tint, other.tint, t),
-      foregroundColor: Color.lerp(foregroundColor, other.foregroundColor, t),
-      textStyle: TextStyle.lerp(textStyle, other.textStyle, t),
+      tint: prismLerpWhenSet(tint, other.tint, t, Color.lerp),
+      foregroundColor: prismLerpWhenSet(
+        foregroundColor,
+        other.foregroundColor,
+        t,
+        Color.lerp,
+      ),
+      textStyle: prismLerpWhenSet(
+        textStyle,
+        other.textStyle,
+        t,
+        TextStyle.lerp,
+      ),
       glass: PrismGlass.lerp(glass, other.glass, t),
       optics: PrismOptics.lerp(optics, other.optics, t),
-      blur: prismLerpDouble(blur, other.blur, t, min: 0, max: 12),
+      blur: prismLerpDouble(blur, other.blur, t, min: 0, max: prismMaxBlur),
       refraction: prismLerpDouble(refraction, other.refraction, t, min: 0),
       glassTint: prismLerpDouble(glassTint, other.glassTint, t, min: 0, max: 1),
       reduceTransparency: t < 0.5

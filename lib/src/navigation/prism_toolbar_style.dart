@@ -63,8 +63,8 @@ class PrismToolbarStyle with Diagnosticable {
        assert(spacing == null || spacing >= 0, 'spacing must be >= 0.'),
        assert(iconSize == null || iconSize > 0, 'iconSize must be > 0.'),
        assert(
-         blur == null || (blur >= 0 && blur <= 12),
-         'blur must be >= 0 and <= 12.',
+         blur == null || (blur >= 0 && blur <= prismMaxBlur),
+         'blur must be >= 0 and <= $prismMaxBlur.',
        ),
        assert(
          groupSpacing == null || groupSpacing >= 0,
@@ -251,7 +251,7 @@ class PrismToolbarStyle with Diagnosticable {
     PrismToolbarStyle? b,
     double t,
   ) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     return PrismToolbarStyle(
@@ -265,16 +265,36 @@ class PrismToolbarStyle with Diagnosticable {
         t,
         min: double.minPositive,
       ),
-      textStyle: TextStyle.lerp(a?.textStyle, b?.textStyle, t),
-      badgeColor: Color.lerp(a?.badgeColor, b?.badgeColor, t),
-      badgeTextStyle: TextStyle.lerp(a?.badgeTextStyle, b?.badgeTextStyle, t),
-      foregroundColor: Color.lerp(a?.foregroundColor, b?.foregroundColor, t),
-      pressedColor: Color.lerp(a?.pressedColor, b?.pressedColor, t),
+      textStyle: prismLerpWhenSet(
+        a?.textStyle,
+        b?.textStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      badgeColor: prismLerpWhenSet(a?.badgeColor, b?.badgeColor, t, Color.lerp),
+      badgeTextStyle: prismLerpWhenSet(
+        a?.badgeTextStyle,
+        b?.badgeTextStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      foregroundColor: prismLerpWhenSet(
+        a?.foregroundColor,
+        b?.foregroundColor,
+        t,
+        Color.lerp,
+      ),
+      pressedColor: prismLerpWhenSet(
+        a?.pressedColor,
+        b?.pressedColor,
+        t,
+        Color.lerp,
+      ),
       shape: PrismShape.lerp(a?.shape, b?.shape, t),
       itemShape: PrismShape.lerp(a?.itemShape, b?.itemShape, t),
       glass: PrismGlass.lerp(a?.glass, b?.glass, t),
       optics: PrismOptics.lerp(a?.optics, b?.optics, t),
-      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: 12),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: prismMaxBlur),
       motion: PrismMotion.lerp(a?.motion, b?.motion, t),
       itemTransition: t < 0.5 ? a?.itemTransition : b?.itemTransition,
       itemTransitionStyle: PrismTransitionStyle.lerp(

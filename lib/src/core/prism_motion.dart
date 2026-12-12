@@ -59,7 +59,7 @@ class PrismSpring with Diagnosticable {
 
   /// Linearly interpolates between [a] and [b].
   static PrismSpring? lerp(PrismSpring? a, PrismSpring? b, double t) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     if (a == null || b == null) return t < 0.5 ? a : b;
@@ -217,7 +217,7 @@ class PrismControlMotion with Diagnosticable {
     PrismControlMotion? b,
     double t,
   ) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     return PrismControlMotion(
@@ -399,7 +399,7 @@ class PrismMotion with Diagnosticable {
 
   /// Linearly interpolates between [a] and [b].
   static PrismMotion? lerp(PrismMotion? a, PrismMotion? b, double t) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     return PrismMotion(

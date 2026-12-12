@@ -100,32 +100,30 @@ class PrismScaffoldStyle with Diagnosticable {
     PrismScaffoldStyle? b,
     double t,
   ) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     return PrismScaffoldStyle(
-      tabBarAlignment: AlignmentGeometry.lerp(
+      tabBarAlignment: prismLerpWhenSet(
         a?.tabBarAlignment,
         b?.tabBarAlignment,
         t,
+        AlignmentGeometry.lerp,
       ),
-      tabBarMargin: EdgeInsetsGeometry.lerp(
-        a?.tabBarMargin,
-        b?.tabBarMargin,
-        t,
-      ),
+      tabBarMargin: prismLerpInsets(a?.tabBarMargin, b?.tabBarMargin, t),
       tabBarMaxWidth: prismLerpDouble(
         a?.tabBarMaxWidth,
         b?.tabBarMaxWidth,
         t,
         min: double.minPositive,
       ),
-      bottomBarAlignment: AlignmentGeometry.lerp(
+      bottomBarAlignment: prismLerpWhenSet(
         a?.bottomBarAlignment,
         b?.bottomBarAlignment,
         t,
+        AlignmentGeometry.lerp,
       ),
-      bottomBarMargin: EdgeInsetsGeometry.lerp(
+      bottomBarMargin: prismLerpInsets(
         a?.bottomBarMargin,
         b?.bottomBarMargin,
         t,
@@ -136,7 +134,12 @@ class PrismScaffoldStyle with Diagnosticable {
         t,
         min: double.minPositive,
       ),
-      backgroundColor: Color.lerp(a?.backgroundColor, b?.backgroundColor, t),
+      backgroundColor: prismLerpWhenSet(
+        a?.backgroundColor,
+        b?.backgroundColor,
+        t,
+        Color.lerp,
+      ),
       systemOverlayStyle: t < 0.5
           ? a?.systemOverlayStyle
           : b?.systemOverlayStyle,

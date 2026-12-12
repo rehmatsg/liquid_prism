@@ -66,8 +66,8 @@ class PrismSearchStyle with Diagnosticable {
          'Cancel spacing must be non-negative.',
        ),
        assert(
-         blur == null || (blur >= 0 && blur <= 12),
-         'Blur must be between 0 and 12.',
+         blur == null || (blur >= 0 && blur <= prismMaxBlur),
+         'Blur must be between 0 and $prismMaxBlur.',
        ),
        assert(
          scopeSpacing == null || scopeSpacing >= 0,
@@ -249,7 +249,7 @@ class PrismSearchStyle with Diagnosticable {
     PrismSearchStyle? b,
     double t,
   ) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     return PrismSearchStyle(
@@ -263,27 +263,34 @@ class PrismSearchStyle with Diagnosticable {
       showCancelButton: t < 0.5 ? a?.showCancelButton : b?.showCancelButton,
       cancelVisibility: t < 0.5 ? a?.cancelVisibility : b?.cancelVisibility,
       showClearButton: t < 0.5 ? a?.showClearButton : b?.showClearButton,
-      textStyle: TextStyle.lerp(a?.textStyle, b?.textStyle, t),
-      placeholderStyle: TextStyle.lerp(
+      textStyle: prismLerpWhenSet(
+        a?.textStyle,
+        b?.textStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      placeholderStyle: prismLerpWhenSet(
         a?.placeholderStyle,
         b?.placeholderStyle,
         t,
+        TextStyle.lerp,
       ),
-      iconColor: Color.lerp(a?.iconColor, b?.iconColor, t),
-      cursorColor: Color.lerp(a?.cursorColor, b?.cursorColor, t),
-      clearColor: Color.lerp(a?.clearColor, b?.clearColor, t),
+      iconColor: prismLerpWhenSet(a?.iconColor, b?.iconColor, t, Color.lerp),
+      cursorColor: prismLerpWhenSet(
+        a?.cursorColor,
+        b?.cursorColor,
+        t,
+        Color.lerp,
+      ),
+      clearColor: prismLerpWhenSet(a?.clearColor, b?.clearColor, t, Color.lerp),
       iconSize: prismLerpDouble(
         a?.iconSize,
         b?.iconSize,
         t,
         min: double.minPositive,
       ),
-      padding: EdgeInsetsGeometry.lerp(a?.padding, b?.padding, t),
-      prefixPadding: EdgeInsetsGeometry.lerp(
-        a?.prefixPadding,
-        b?.prefixPadding,
-        t,
-      ),
+      padding: prismLerpInsets(a?.padding, b?.padding, t),
+      prefixPadding: prismLerpInsets(a?.prefixPadding, b?.prefixPadding, t),
       clearWidth: prismLerpDouble(
         a?.clearWidth,
         b?.clearWidth,
@@ -300,7 +307,7 @@ class PrismSearchStyle with Diagnosticable {
       shape: PrismShape.lerp(a?.shape, b?.shape, t),
       glass: PrismGlass.lerp(a?.glass, b?.glass, t),
       optics: PrismOptics.lerp(a?.optics, b?.optics, t),
-      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: 12),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: prismMaxBlur),
       focusSpring: PrismSpring.lerp(a?.focusSpring, b?.focusSpring, t),
       cancelSpring: PrismSpring.lerp(a?.cancelSpring, b?.cancelSpring, t),
       scopeSpacing: prismLerpDouble(
@@ -310,11 +317,12 @@ class PrismSearchStyle with Diagnosticable {
         min: 0,
       ),
       scopeStyle: PrismSegmentedStyle.lerp(a?.scopeStyle, b?.scopeStyle, t),
-      tokenColor: Color.lerp(a?.tokenColor, b?.tokenColor, t),
-      selectedTokenColor: Color.lerp(
+      tokenColor: prismLerpWhenSet(a?.tokenColor, b?.tokenColor, t, Color.lerp),
+      selectedTokenColor: prismLerpWhenSet(
         a?.selectedTokenColor,
         b?.selectedTokenColor,
         t,
+        Color.lerp,
       ),
     );
   }

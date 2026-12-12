@@ -9,6 +9,10 @@ import 'package:liquid_prism/src/core/prism_container_shape.dart';
 @internal
 const double prismMaxCornerRadius = 10000;
 
+/// The largest backdrop blur sigma a surface, style or optics packet accepts.
+@internal
+const double prismMaxBlur = 12;
+
 /// Material recipes supported by [PrismGlass].
 enum PrismGlassVariant {
   /// Adaptive frosted glass.
@@ -65,13 +69,13 @@ final class PrismGlass with Diagnosticable {
 
   /// Linearly interpolates between [a] and [b].
   static PrismGlass? lerp(PrismGlass? a, PrismGlass? b, double t) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     if (a == null || b == null) return t < 0.5 ? a : b;
     return PrismGlass._(
       t < 0.5 ? a.variant : b.variant,
-      Color.lerp(a.tintColor, b.tintColor, t),
+      prismLerpWhenSet(a.tintColor, b.tintColor, t, Color.lerp),
       t < 0.5 ? a.isInteractive : b.isInteractive,
     );
   }
@@ -476,7 +480,7 @@ final class PrismShape with Diagnosticable {
 
   /// Linearly interpolates between [a] and [b].
   static PrismShape? lerp(PrismShape? a, PrismShape? b, double t) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     if (a == null || b == null) return t < 0.5 ? a : b;
@@ -484,6 +488,8 @@ final class PrismShape with Diagnosticable {
         b.contour == PrismContour.box &&
         !a.isCircle &&
         !b.isCircle &&
+        a.radius < prismMaxCornerRadius &&
+        b.radius < prismMaxCornerRadius &&
         a.isSmooth == b.isSmooth) {
       final r = prismLerpDouble(
         a.radius,

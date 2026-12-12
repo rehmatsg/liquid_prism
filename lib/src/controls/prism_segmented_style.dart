@@ -234,7 +234,7 @@ class PrismSegmentedStyle with Diagnosticable {
     PrismSegmentedStyle? b,
     double t,
   ) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     return PrismSegmentedStyle(
@@ -242,11 +242,7 @@ class PrismSegmentedStyle with Diagnosticable {
       glass: PrismGlass.lerp(a?.glass, b?.glass, t),
       width: prismLerpDouble(a?.width, b?.width, t, min: double.minPositive),
       sizing: t < 0.5 ? a?.sizing : b?.sizing,
-      labelPadding: EdgeInsetsGeometry.lerp(
-        a?.labelPadding,
-        b?.labelPadding,
-        t,
-      ),
+      labelPadding: prismLerpInsets(a?.labelPadding, b?.labelPadding, t),
       scale: prismLerpDouble(a?.scale, b?.scale, t, min: double.minPositive),
       hitHeight: prismLerpDouble(a?.hitHeight, b?.hitHeight, t, min: 44),
       trackHeight: prismLerpDouble(
@@ -267,15 +263,31 @@ class PrismSegmentedStyle with Diagnosticable {
         t,
         min: 0,
       ),
-      liftInset: Size.lerp(a?.liftInset, b?.liftInset, t),
-      labelStyle: TextStyle.lerp(a?.labelStyle, b?.labelStyle, t),
-      backgroundColor: Color.lerp(a?.backgroundColor, b?.backgroundColor, t),
-      thumbColor: Color.lerp(a?.thumbColor, b?.thumbColor, t),
-      foregroundColor: Color.lerp(a?.foregroundColor, b?.foregroundColor, t),
-      selectedForegroundColor: Color.lerp(
+      liftInset: prismLerpSize(a?.liftInset, b?.liftInset, t),
+      labelStyle: prismLerpWhenSet(
+        a?.labelStyle,
+        b?.labelStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      backgroundColor: prismLerpWhenSet(
+        a?.backgroundColor,
+        b?.backgroundColor,
+        t,
+        Color.lerp,
+      ),
+      thumbColor: prismLerpWhenSet(a?.thumbColor, b?.thumbColor, t, Color.lerp),
+      foregroundColor: prismLerpWhenSet(
+        a?.foregroundColor,
+        b?.foregroundColor,
+        t,
+        Color.lerp,
+      ),
+      selectedForegroundColor: prismLerpWhenSet(
         a?.selectedForegroundColor,
         b?.selectedForegroundColor,
         t,
+        Color.lerp,
       ),
       trackShape: PrismShape.lerp(a?.trackShape, b?.trackShape, t),
       lens: PrismLensStyle.lerp(a?.lens, b?.lens, t),

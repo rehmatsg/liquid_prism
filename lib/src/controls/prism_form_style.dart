@@ -131,12 +131,17 @@ class PrismFormStyle with Diagnosticable {
 
   /// Linearly interpolates between [a] and [b].
   static PrismFormStyle? lerp(PrismFormStyle? a, PrismFormStyle? b, double t) {
-    if (identical(a, b)) return a;
+    if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
     return PrismFormStyle(
-      backgroundColor: Color.lerp(a?.backgroundColor, b?.backgroundColor, t),
-      margin: EdgeInsetsGeometry.lerp(a?.margin, b?.margin, t),
+      backgroundColor: prismLerpWhenSet(
+        a?.backgroundColor,
+        b?.backgroundColor,
+        t,
+        Color.lerp,
+      ),
+      margin: prismLerpInsets(a?.margin, b?.margin, t),
       cornerRadius: prismLerpDouble(
         a?.cornerRadius,
         b?.cornerRadius,
@@ -149,8 +154,13 @@ class PrismFormStyle with Diagnosticable {
         t,
         min: 0,
       ),
-      rowPadding: EdgeInsetsGeometry.lerp(a?.rowPadding, b?.rowPadding, t),
-      separatorColor: Color.lerp(a?.separatorColor, b?.separatorColor, t),
+      rowPadding: prismLerpInsets(a?.rowPadding, b?.rowPadding, t),
+      separatorColor: prismLerpWhenSet(
+        a?.separatorColor,
+        b?.separatorColor,
+        t,
+        Color.lerp,
+      ),
       separatorInset: prismLerpDouble(
         a?.separatorInset,
         b?.separatorInset,
@@ -158,10 +168,30 @@ class PrismFormStyle with Diagnosticable {
         min: 0,
       ),
       showSeparators: t < 0.5 ? a?.showSeparators : b?.showSeparators,
-      headerStyle: TextStyle.lerp(a?.headerStyle, b?.headerStyle, t),
-      footerStyle: TextStyle.lerp(a?.footerStyle, b?.footerStyle, t),
-      labelStyle: TextStyle.lerp(a?.labelStyle, b?.labelStyle, t),
-      errorStyle: TextStyle.lerp(a?.errorStyle, b?.errorStyle, t),
+      headerStyle: prismLerpWhenSet(
+        a?.headerStyle,
+        b?.headerStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      footerStyle: prismLerpWhenSet(
+        a?.footerStyle,
+        b?.footerStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      labelStyle: prismLerpWhenSet(
+        a?.labelStyle,
+        b?.labelStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      errorStyle: prismLerpWhenSet(
+        a?.errorStyle,
+        b?.errorStyle,
+        t,
+        TextStyle.lerp,
+      ),
       sectionSpacing: prismLerpDouble(
         a?.sectionSpacing,
         b?.sectionSpacing,
