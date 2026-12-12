@@ -3,9 +3,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 
-export 'package:liquid_prism/src/core/prism_glass.dart'
-    show PrismContainer, PrismContainerBox;
-
 /// Publishes the shape that concentric shapes inside [child] follow.
 class PrismContainerShape extends StatefulWidget {
   /// Makes [shape] the container shape of [child].

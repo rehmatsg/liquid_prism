@@ -22,6 +22,7 @@ import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/scaffold/prism_scaffold.dart';
 import 'package:liquid_prism/src/navigation/sliver_bar_layout.dart';
+import 'package:liquid_prism/src/navigation/system_chrome_data.dart';
 import 'package:liquid_prism/src/navigation/toolbar_back_button.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';

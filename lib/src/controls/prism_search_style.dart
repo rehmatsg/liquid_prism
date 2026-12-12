@@ -1,10 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-
 import 'package:liquid_prism/src/controls/prism_segmented_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
-import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
+import 'package:liquid_prism/src/core/prism_spring.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// Visibility behavior for a search field's cancel button.

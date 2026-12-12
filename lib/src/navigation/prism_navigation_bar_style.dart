@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-
-import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/core/prism_spring.dart';
 import 'package:liquid_prism/src/navigation/prism_title_style.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 

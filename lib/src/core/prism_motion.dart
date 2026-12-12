@@ -6,8 +6,6 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_spring.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 
-export 'package:liquid_prism/src/core/prism_spring.dart' show PrismSpring;
-
 /// Partial motion overrides for switches, sliders, and segmented controls.
 @immutable
 class PrismControlMotion with Diagnosticable {

@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/core/prism_spring.dart';
 import 'package:liquid_prism/src/navigation/prism_title_style.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';

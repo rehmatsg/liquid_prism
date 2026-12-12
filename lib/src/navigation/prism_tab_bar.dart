@@ -17,6 +17,7 @@ import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/core/prism_spring.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/core/prism_stretch_controller.dart';
 import 'package:liquid_prism/src/navigation/prism_tab.dart';
@@ -33,13 +34,6 @@ import 'package:liquid_prism/src/rendering/tab_content_lens.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/foreground.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
-
-export 'package:liquid_prism/src/navigation/prism_tab.dart'
-    show
-        PrismTab,
-        PrismTabBarMinimizeBehavior,
-        PrismTabRole,
-        prismMinimizedTrailing;
 
 part 'tab_bar_collapsed.dart';
 part 'tab_bar_items.dart';

@@ -13,11 +13,6 @@ import 'package:liquid_prism/src/rendering/prism_transition_style.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
-export 'package:liquid_prism/src/rendering/presence_geometry.dart'
-    show PrismPresenceGeometry, PrismPresenceGeometryScope;
-export 'package:liquid_prism/src/rendering/prism_transition_style.dart'
-    show PrismTransition, PrismTransitionStyle;
-
 /// Returns the nearest inherited presence scope, if any.
 @internal
 PrismPresenceScope? prismPresenceScopeOf(BuildContext context) =>

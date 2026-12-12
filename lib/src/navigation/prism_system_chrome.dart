@@ -5,19 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/system_chrome_data.dart';
 
-export 'package:liquid_prism/src/navigation/system_chrome_data.dart'
-    show
-        PrismFoldPosture,
-        PrismReservedRegion,
-        PrismSizeClass,
-        PrismSystemChromeData,
-        PrismVerticalBarBehavior,
-        SystemChromeListener,
-        SystemChromeScope,
-        isSystemChromeIsolated,
-        systemChromeFromWire,
-        systemChromeScopeOf;
-
 /// Publishes system chrome metrics and active fold display features.
 class PrismSystemChrome extends StatelessWidget {
   /// Creates a system chrome scope around [child].

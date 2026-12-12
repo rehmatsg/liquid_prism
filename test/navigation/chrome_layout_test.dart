@@ -8,10 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/src/navigation/prism_sidebar.dart';
-import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
-    show SystemChromeListener;
 import 'package:liquid_prism/src/navigation/prism_title.dart';
 import 'package:liquid_prism/src/navigation/prism_title_style.dart';
+import 'package:liquid_prism/src/navigation/system_chrome_data.dart'
+    show SystemChromeListener;
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';

@@ -14,6 +14,7 @@ import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_platform.dart';
+import 'package:liquid_prism/src/core/prism_spring.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_elements.dart';
@@ -31,6 +32,7 @@ import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/src/navigation/prism_sidebar.dart';
 import 'package:liquid_prism/src/navigation/prism_sliver_edge_to_edge.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
+import 'package:liquid_prism/src/navigation/prism_tab.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_search.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
@@ -45,23 +47,26 @@ import 'package:liquid_prism/src/navigation/scaffold/scaffold_toolbars.dart';
 import 'package:liquid_prism/src/navigation/scaffold/status_bar_tap.dart';
 import 'package:liquid_prism/src/navigation/scaffold/tab_bar_accessory.dart';
 import 'package:liquid_prism/src/navigation/scaffold/tab_bar_minimization.dart';
+import 'package:liquid_prism/src/navigation/system_chrome_data.dart';
 import 'package:liquid_prism/src/navigation/tab_bar_metrics.dart';
 import 'package:liquid_prism/src/navigation/toolbar_back_button.dart';
 import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/edge_fade.dart' show PrismEdge;
 import 'package:liquid_prism/src/rendering/glass_group.dart';
+import 'package:liquid_prism/src/rendering/presence_geometry.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
+import 'package:liquid_prism/src/rendering/prism_transition_style.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 part 'chrome_layout_delegate.dart';
-part 'sliver_page.dart';
 part 'scaffold_chrome_builder.dart';
 part 'scaffold_chrome_metrics.dart';
 part 'scaffold_chrome_slots.dart';
 part 'scaffold_scroll.dart';
 part 'scaffold_search.dart';
+part 'sliver_page.dart';
 
 /// Adaptive navigation chrome, scroll insets, and refresh for a page.
 class PrismScaffold extends StatefulWidget {

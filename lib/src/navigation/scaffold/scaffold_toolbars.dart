@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/navigation/prism_tab.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
