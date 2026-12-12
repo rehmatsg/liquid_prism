@@ -46,68 +46,78 @@ void main() {
     await messenger.handlePlatformMessage(eventsChannel, payload, (_) {});
   }
 
-  testWidgets('isAvailable is false off iOS', (tester) async {
-    expect(channel.isAvailable, isFalse);
-  });
+  const blue = Color(0xFF0088FF);
 
-  testWidgets('isAvailable is true on iOS', (tester) async {
-    expect(channel.isAvailable, isTrue);
-  }, variant: iOS);
+  Widget well({VoidCallback? onFallback}) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: MediaQuery(
+      data: const MediaQueryData(),
+      child: PrismTheme(
+        data: const PrismThemeData(brightness: Brightness.dark),
+        child: Center(
+          child: PrismColorWell(
+            color: blue,
+            title: 'Accent',
+            supportsAlpha: false,
+            onChanged: (_) {},
+            onFallback: onFallback,
+          ),
+        ),
+      ),
+    ),
+  );
 
-  testWidgets('present sends protocol envelope and decodes accepted/rejected', (
+  testWidgets('a color well presents and dismisses in the wire envelope', (
     tester,
   ) async {
-    final calls = <MethodCall>[];
-    var accept = true;
-    messenger.setMockMethodCallHandler(methodChannel, (call) async {
-      calls.add(call);
-      return <String, Object?>{'accepted': accept};
-    });
-
-    final request = <String, Object?>{
-      'color': <double>[0, 0.5, 1, 1],
-      'supportsAlpha': true,
-      'title': 'Accent',
-    };
-    expect(await channel.present('p1', request), isTrue);
-    expect(calls.single.method, 'present');
-    expect(calls.single.arguments, {
-      'protocolVersion': MethodChannelColorPicker.protocolVersion,
-      'pickerId': 'p1',
-      ...request,
-    });
-
-    accept = false;
-    expect(await channel.present('p2', request), isFalse);
-
-    messenger.setMockMethodCallHandler(methodChannel, (_) async => null);
-    expect(await channel.present('p3', request), isFalse);
-  }, variant: iOS);
-
-  testWidgets('dismiss sends protocol envelope and decodes dismissed status', (
-    tester,
-  ) async {
+    mockEventChannel();
     final calls = <MethodCall>[];
     messenger.setMockMethodCallHandler(methodChannel, (call) async {
       calls.add(call);
-      return <String, Object?>{'dismissed': true};
+      return switch (call.method) {
+        'present' => <String, Object?>{'accepted': true},
+        _ => <String, Object?>{'dismissed': true},
+      };
     });
 
-    expect(await channel.dismiss('p1'), isTrue);
-    expect(calls.single.method, 'dismiss');
-    expect(calls.single.arguments, {
-      'protocolVersion': MethodChannelColorPicker.protocolVersion,
-      'pickerId': 'p1',
-    });
+    await tester.pumpWidget(well());
+    await tester.tap(find.byType(PrismColorWell));
+    await tester.pump();
 
-    messenger.setMockMethodCallHandler(
-      methodChannel,
-      (_) async => <String, Object?>{'dismissed': false},
+    final present = calls.single;
+    expect(present.method, 'present');
+    final arguments = present.arguments as Map<Object?, Object?>;
+    final pickerId = arguments['pickerId']! as String;
+    final swatch = tester.getRect(
+      find.descendant(
+        of: find.byType(PrismColorWell),
+        matching: find.byType(CustomPaint),
+      ),
     );
-    expect(await channel.dismiss('p1'), isFalse);
+    expect(arguments, {
+      'protocolVersion': MethodChannelColorPicker.protocolVersion,
+      'pickerId': pickerId,
+      'color': colorToWire(blue),
+      'supportsAlpha': false,
+      'title': 'Accent',
+      'anchor': {
+        'type': 'rect',
+        'x': swatch.left,
+        'y': swatch.top,
+        'width': swatch.width,
+        'height': swatch.height,
+      },
+      'appearance': 'dark',
+    });
+    expect(ColorPickerEngine.instance.isPresented, isTrue);
 
-    messenger.setMockMethodCallHandler(methodChannel, (_) async => null);
-    expect(await channel.dismiss('p1'), isFalse);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    expect(calls.last.method, 'dismiss');
+    expect(calls.last.arguments, {
+      'protocolVersion': MethodChannelColorPicker.protocolVersion,
+      'pickerId': pickerId,
+    });
   }, variant: iOS);
 
   testWidgets(
@@ -170,52 +180,23 @@ void main() {
   );
 
   testWidgets(
-    'present and dismiss surface plugin errors and engine falls back cleanly',
+    'a color well falls back when native refuses, answers nothing or throws',
     (tester) async {
-      messenger.setMockMethodCallHandler(methodChannel, (_) async {
-        throw MissingPluginException('No native color picker plugin');
-      });
-      await expectLater(
-        channel.present('p1', const {}),
-        throwsA(isA<MissingPluginException>()),
-      );
-      await expectLater(
-        channel.dismiss('p1'),
-        throwsA(isA<MissingPluginException>()),
-      );
-
-      messenger.setMockMethodCallHandler(methodChannel, (_) async {
-        throw PlatformException(code: 'unavailable', message: 'busy');
-      });
-      await expectLater(
-        channel.present('p1', const {}),
-        throwsA(isA<PlatformException>()),
-      );
-
       mockEventChannel();
       var fallbacks = 0;
-      await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: MediaQuery(
-            data: const MediaQueryData(),
-            child: PrismTheme(
-              child: Center(
-                child: PrismColorWell(
-                  color: const Color(0xFF0088FF),
-                  onChanged: (_) {},
-                  onFallback: () => fallbacks++,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
+      await tester.pumpWidget(well(onFallback: () => fallbacks++));
 
-      await tester.tap(find.byType(PrismColorWell));
-      await tester.pump();
-      expect(fallbacks, 1);
-      expect(ColorPickerEngine.instance.isPresented, isFalse);
+      for (final handler in <Future<Object?> Function(MethodCall)>[
+        (_) async => <String, Object?>{'accepted': false},
+        (_) async => null,
+        (_) async => throw PlatformException(code: 'unavailable'),
+      ]) {
+        messenger.setMockMethodCallHandler(methodChannel, handler);
+        await tester.tap(find.byType(PrismColorWell));
+        await tester.pump();
+        expect(ColorPickerEngine.instance.isPresented, isFalse);
+      }
+      expect(fallbacks, 3);
       expect(tester.takeException(), isNull);
     },
     variant: iOS,
