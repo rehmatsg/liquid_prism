@@ -56,17 +56,12 @@ jobs:
             native:
               - 'Package.swift'
               - 'ios/**'
-              - 'lib/src/core/prism_android_plugin.dart'
-              - 'lib/src/menu/**'
-              - 'lib/src/controls/color_picker_bridge.dart'
-              - 'lib/src/navigation/prism_system_chrome.dart'
-              - 'lib/src/rendering/prism_display.dart'
               - 'example/ios/**'
               - 'example/android/**'
-              - 'example/lib/**'
               - 'shaders/**'
               - 'pubspec.yaml'
               - 'example/pubspec.yaml'
+              - 'example/pubspec.lock'
               - '.github/workflows/ci.yml'
 
   static:
@@ -153,7 +148,9 @@ jobs:
           path: coverage/shards
           merge-multiple: true
       - name: Summarize and enforce line coverage
-        run: python3 tool/coverage.py --min-coverage 80 --output coverage/lcov.info coverage/shards/*.info >> "$GITHUB_STEP_SUMMARY"
+        env:
+          COVERAGE_FLOOR: 80
+        run: python3 tool/coverage.py --min-coverage "$COVERAGE_FLOOR" --output coverage/lcov.info coverage/shards/*.info >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         continue-on-error: true
         with:
