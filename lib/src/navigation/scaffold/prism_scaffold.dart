@@ -133,8 +133,10 @@ class PrismScaffold extends StatefulWidget {
 
   /// Refresh callback; null disables pull to refresh.
   ///
-  /// A future that completes with `false` or throws ends the refresh as failed.
-  final Future<Object?> Function()? onRefresh;
+  /// When the future completes with `false` or throws, the refresh ends as
+  /// failed: the spinner returns without the success check or haptic. Any
+  /// other result, including none from an empty `async` body, is a success.
+  final Future<dynamic> Function()? onRefresh;
 
   /// Borrowed controller for programmatic refresh.
   final PrismRefreshController? refreshController;
@@ -302,7 +304,7 @@ class PrismScaffold extends StatefulWidget {
         ),
       )
       ..add(
-        ObjectFlagProperty<Future<Object?> Function()>.has(
+        ObjectFlagProperty<Future<dynamic> Function()>.has(
           'onRefresh',
           onRefresh,
         ),

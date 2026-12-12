@@ -4,6 +4,8 @@
 
 - Export `PrismOptics`, `PrismLensStyle` and `PrismVerticalBarBehavior` from `package:liquid_prism/liquid_prism.dart` as well as `primitives.dart`, so setting `optics:` or `lens:` needs only the main import. A file that imports `primitives.dart` only for these types may now see an `unnecessary_import` lint; remove that import.
 
+- `PrismScaffold.onRefresh` is a `Future<dynamic> Function()?`, so a block-bodied `async` callback can `return false;` to end the refresh as failed. Callbacks that return nothing, including `() async {}`, compile as before.
+
 - In debug builds, `PrismSurface` asserts that `blur` is between 0 and 12, and `PrismTooltip` asserts that its resolved `waitDuration` and `showDuration`, from its `style` or the theme, are not negative.
 
 ## 2.0.0

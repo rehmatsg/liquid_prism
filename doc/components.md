@@ -898,9 +898,10 @@ final isRefreshing = refresh.isRefreshing;
 when `isRefreshing` changes; dispose it when its owner is disposed.
 
 **Report a failure.** A callback whose future completes with `false`, such as
-`() => feed.reload()` for a `Future<bool> reload()`, or one that throws, ends
-without the check and without the success haptic: the spinner just returns.
-Any other value, or none, is a success.
+`() => feed.reload()` for a `Future<bool> reload()` or an `async` block that
+returns `false`, or one that throws, ends without the check and without the
+success haptic: the spinner just returns. Any other value, or none, is a
+success.
 
 **Turn it on and off freely.** `onRefresh: canRefresh ? reload : null` keeps
 the page's scroll position, focus and bar when it changes; the scaffold builds
