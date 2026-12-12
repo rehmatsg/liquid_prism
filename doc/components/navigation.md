@@ -28,7 +28,10 @@ briefly have two instances. Keep custom icon widgets free of repaint boundaries.
 A touch anywhere on the bar claims the pointer and moves the pill to that tab.
 A drag at any angle, or a quick flick without a hold, then moves the pill along
 the bar and commits the projected tab on release; an enclosing scroll view does
-not take it. A cancelled pointer commits nothing.
+not take it. A cancelled pointer commits nothing. Inside a `PrismScaffold`,
+tapping the selected tab again notifies `PrismTabReselection.maybeOf(context)`,
+which `slivers` pages use to scroll back to the top and apps can listen to for
+actions such as focusing a search field.
 
 Housing material/motion, layout, typography, colors, contours, haptics and independent resting selection
 blur are customizable. `lens` customizes the lifted face; `refractContent: false`

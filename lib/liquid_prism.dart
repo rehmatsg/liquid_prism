@@ -143,6 +143,7 @@ export 'src/navigation/prism_tab_bar.dart'
 export 'src/navigation/prism_tab_bar_search.dart' show PrismTabBarSearch;
 export 'src/navigation/prism_tab_bar_style.dart'
     show PrismTabBarSizing, PrismTabBarStyle, PrismTabLabelBehavior;
+export 'src/navigation/prism_tab_reselection.dart' show PrismTabReselection;
 export 'src/navigation/prism_title.dart' show PrismTitle;
 export 'src/navigation/prism_title_style.dart' show PrismTitleStyle;
 export 'src/navigation/prism_toolbar.dart' show PrismToolbar;
