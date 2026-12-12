@@ -99,6 +99,8 @@ jobs:
       - run: flutter pub get
       - run: dart doc --dry-run
       - run: flutter pub publish --dry-run
+      - name: Install WebP tools for pana's screenshot check
+        run: sudo apt-get update && sudo apt-get install -y webp
       - name: Pana keeps every pub point (160/160)
         env:
           PANA_VERSION: 0.23.19

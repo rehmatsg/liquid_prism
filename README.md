@@ -20,14 +20,7 @@ Liquid Glass for Flutter. Real refraction, spring-driven controls and iOS-style 
 
 ## Install
 
-Requires **Flutter 3.50+ / Dart 3.14+**. Add Liquid Prism to your `pubspec.yaml`:
-
-```yaml
-dependencies:
-  liquid_prism: ^2.0.0
-```
-
-Or depend directly on the matching GitHub release tag:
+Requires **Flutter 3.50+ / Dart 3.14+**. Add Liquid Prism from GitHub, pinned to a release tag:
 
 ```yaml
 dependencies:
