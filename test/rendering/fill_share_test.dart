@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/rendering/layer_transform.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
@@ -125,7 +126,12 @@ void main() {
       tester.binding.scheduleFrameCallback((_) {
         final shared = [
           for (final surface in surfaces)
-            PrismFillShare.keyFor(surface, surface.frostLayer!, sigma),
+            PrismFillShare.keyFor(
+              surface,
+              surface.frostLayer!,
+              sigma,
+              compositedTransform(surface.frostLayer!),
+            ),
         ];
         composed = (shared, PrismFillShare.debugLastLayer);
       });
@@ -155,6 +161,46 @@ void main() {
       expect(first[2], isNot(same(first[1])));
       final (second, _) = await frame(tester, keys);
       expect(second, first);
+    });
+
+    testWidgets('fill sharing follows scale changes on either axis', (
+      tester,
+    ) async {
+      const keys = [ValueKey('a'), ValueKey('b'), ValueKey('c')];
+      for (final (x, y) in [
+        (1.0, 1.0),
+        (.5, .5),
+        (1.0, .5),
+        (.5, 1.0),
+        (1.0, 1.0),
+      ]) {
+        await tester.pumpWidget(
+          row([
+            Transform.scale(scaleX: x, scaleY: y, child: glass(keys[0])),
+            Transform.translate(
+              offset: const Offset(1, 2),
+              child: glass(keys[1]),
+            ),
+            glass(keys[2]),
+          ]),
+        );
+        final (shared, _) = await frame(tester, keys);
+        expect(shared[0] == shared[1], x == 1 && y == 1);
+        expect(shared[1], same(shared[2]));
+      }
+    });
+
+    testWidgets('equally scaled neighbors still share across translations', (
+      tester,
+    ) async {
+      const keys = [ValueKey('a'), ValueKey('b')];
+      await tester.pumpWidget(
+        row([
+          for (final key in keys) Transform.scale(scale: .5, child: glass(key)),
+        ]),
+      );
+      final (shared, _) = await frame(tester, keys);
+      expect(shared.first, same(shared.last));
     });
 
     testWidgets('fill sharing holds no layer once its frame ends', (

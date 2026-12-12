@@ -472,7 +472,12 @@ class PrismMergeCluster {
       _frost
         ..configureFill(
           clusterFillSigma,
-          PrismFillShare.keyFor(host, host.shadowLayer!, clusterFillSigma),
+          PrismFillShare.keyFor(
+            host,
+            host.shadowLayer!,
+            clusterFillSigma,
+            toDevice,
+          ),
         )
         ..addFill(builder, hostBounds, toDevice);
     }
@@ -729,7 +734,13 @@ class PrismGroupData {
       if (sigma != null) {
         frost.configureFill(
           sigma,
-          PrismFillShare.keyFor(member, host.shadowLayer!, sigma, join: joined),
+          PrismFillShare.keyFor(
+            member,
+            host.shadowLayer!,
+            sigma,
+            toDevice,
+            join: joined,
+          ),
         );
         joined = true;
         frost.addFill(builder, contour.getBounds(), toDevice);
