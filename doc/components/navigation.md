@@ -338,7 +338,7 @@ height and must size to its content: an `Align` or a presence animation that
 fills its constraints would cover the page, so wrap one in
 `Column(mainAxisSize: MainAxisSize.min)`. A `body` still works for content that builds its own scrollable:
 the insets arrive as `MediaQuery.padding` ([Content under
-glass](#content-under-glass) covers explicit padding). When that body's lists sit one level
+glass](chrome_and_transitions.md#content-under-glass) covers explicit padding). When that body's lists sit one level
 down, as in a tab view, pass `scrollDepth: 1`. A reversed body, such as a
 chat's `ListView(reverse: true)`, is read as it appears on screen: the edge
 effects, large title, hide on scroll, pull to refresh and the status-bar tap
