@@ -8,6 +8,8 @@ import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/controls/prism_text_field_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
+import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart'
+    show PrismChromeInsetsScope;
 import 'package:liquid_prism/src/rendering/chrome_material.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
@@ -52,6 +54,7 @@ class PrismTextField extends StatefulWidget {
     this.groupId = EditableText,
     this.keyboardAppearance,
     this.contextMenuBuilder = prismTextFieldContextMenu,
+    this.scrollPadding = const EdgeInsets.all(20),
     this.style,
   }) : assert(maxLines == null || maxLines > 0, 'maxLines must be positive.'),
        assert(minLines == null || minLines > 0, 'minLines must be positive.'),
@@ -160,6 +163,13 @@ class PrismTextField extends StatefulWidget {
 
   /// Builds the selection context menu; null shows none.
   final EditableTextContextMenuBuilder? contextMenuBuilder;
+
+  /// Margin around the caret kept visible when scrolled into view.
+  ///
+  /// Inside a vertical scrollable in a `PrismScaffold`, the scaffold's applied
+  /// bottom inset is added automatically so the caret stays above the bottom
+  /// bar and keyboard.
+  final EdgeInsets scrollPadding;
 
   /// Visual overrides merged over the text field theme.
   final PrismTextFieldStyle? style;
@@ -296,6 +306,13 @@ class PrismTextField extends StatefulWidget {
         ObjectFlagProperty<EditableTextContextMenuBuilder>.has(
           'contextMenuBuilder',
           contextMenuBuilder,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsets>(
+          'scrollPadding',
+          scrollPadding,
+          defaultValue: const EdgeInsets.all(20),
         ),
       )
       ..add(
@@ -436,6 +453,7 @@ class _PrismTextFieldState extends State<PrismTextField> {
       groupId: widget.groupId,
       keyboardAppearance: widget.keyboardAppearance,
       contextMenuBuilder: widget.contextMenuBuilder,
+      scrollPadding: prismScrollPadding(context, widget.scrollPadding),
       placeholder: widget.placeholder,
       placeholderStyle: style
           .copyWith(color: colors.tertiaryLabel)
@@ -507,6 +525,21 @@ class _PrismTextFieldState extends State<PrismTextField> {
   final line = MediaQuery.textScalerOf(context)
       .scale(style.fontSize ?? fontSize);
   return (style: style, height: math.max(height ?? 48.0, line + 28));
+}
+
+@internal
+EdgeInsets prismScrollPadding(BuildContext context, EdgeInsets scrollPadding) {
+  final scrollable = Scrollable.maybeOf(context);
+  if (scrollable == null ||
+      axisDirectionToAxis(scrollable.axisDirection) != Axis.vertical) {
+    return scrollPadding;
+  }
+  final bottom = math.max(
+    PrismChromeInsetsScope.of(context).bottom,
+    MediaQuery.maybePaddingOf(scrollable.context)?.bottom ?? 0,
+  );
+  if (bottom <= 0) return scrollPadding;
+  return scrollPadding.copyWith(bottom: scrollPadding.bottom + bottom);
 }
 
 @internal

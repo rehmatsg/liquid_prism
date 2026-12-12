@@ -202,6 +202,14 @@ class PrismScaffold extends StatefulWidget {
   final PrismScaffoldStyle? style;
 
   /// Whether body layout consumes the keyboard inset.
+  ///
+  /// When true, the keyboard height is folded into the body's bottom padding
+  /// rather than shrinking the viewport. `PrismTextField`,
+  /// `PrismTextFormField`, and `PrismSearchField` add [chromeInsetsOf]`.bottom`
+  /// to their `scrollPadding` automatically; app-built `TextField` or
+  /// `CupertinoTextField` widgets inside the scaffold should add
+  /// `PrismScaffold.chromeInsetsOf(context).bottom` to their `scrollPadding`
+  /// so the caret stays above the bottom bar and keyboard.
   final bool resizeToAvoidBottomInset;
 
   /// Leading navigation control or inline title content.
