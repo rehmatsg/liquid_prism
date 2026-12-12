@@ -4,6 +4,7 @@ import 'dart:ui' show SemanticsAction;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/primitives.dart' show PrismPresence;
 import 'package:material_ui/material_ui.dart' show MaterialApp, Scaffold;
 
 import '../support/navigation.dart';
@@ -1094,7 +1095,11 @@ void main() {
       for (final (index, message) in ['I', 'Wide'].indexed) {
         final back = tester.getRect(_glass(message));
         expect(back.center.dx, closeTo(front.center.dx, .01));
-        expect(tester.getSize(_glass(message)), front.size);
+        expect(back.height, closeTo(front.height, .01));
+        expect(
+          back.width,
+          closeTo(front.width * (index == 0 ? .88 : .76), .01),
+        );
         expect(
           tester.widget<PrismSurface>(_glass(message)).shape,
           PrismShape.capsule,
@@ -1117,6 +1122,104 @@ void main() {
       expect(tester.getRect(_glass('Saved')), front);
     });
   }
+
+  testWidgets(
+    'a covered toast eases into its inset without sliding past the margin',
+    (tester) async {
+      await tester.pumpWidget(
+        _app(
+          style: const PrismToastStyle(
+            layout: PrismToastLayout.stack,
+            alignment: Alignment.bottomLeft,
+          ),
+        ),
+      );
+      final controller = _toasts(tester)
+        ..show(
+          const PrismToast('Upload complete', title: 'Photos', duration: null),
+        );
+      await tester.pumpAndSettle();
+      final back = _glass('Photos');
+      final before = tester.getRect(back);
+      controller.show(_persistent);
+      await tester.pump();
+      final target = tester.getSize(_glass('Saved')).width * .88;
+      expect(tester.getRect(back), before);
+      var width = before.width;
+      for (var step = 1; step <= 10; step++) {
+        await tester.pump(const Duration(milliseconds: 28));
+        final rect = tester.getRect(back);
+        expect(rect.left, greaterThanOrEqualTo(before.left - .01));
+        expect(rect.width, inInclusiveRange(target - .01, width + .01));
+        width = rect.width;
+        if (step == 2) {
+          expect(
+            width,
+            greaterThan(before.width - (before.width - target) * .2),
+          );
+        }
+        if (step == 5) {
+          expect(PrismPresence.of(tester.element(back)), lessThan(.6));
+          expect(
+            PrismPresence.of(tester.element(_glass('Saved'))),
+            greaterThan(.75),
+          );
+        }
+      }
+      expect(width, closeTo(target, .01));
+      expect(PrismPresence.of(tester.element(back)), 1);
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets('a third toast cannot flash the glass during a resize', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(style: const PrismToastStyle(layout: PrismToastLayout.stack)),
+    );
+    final controller = _toasts(tester)..show(_persistent);
+    await tester.pumpAndSettle();
+    double presence() => PrismPresence.of(tester.element(_glass('Saved')));
+    controller.show(const PrismToast('Waiting for connection', duration: null));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 185));
+    final dimmed = presence();
+    expect(dimmed, lessThan(1));
+    controller.show(const PrismToast('Online', duration: null));
+    await tester.pump();
+    expect(presence(), closeTo(dimmed, .001));
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tapAt(tester.getCenter(_glass('Online')));
+    await tester.pumpAndSettle();
+    expect(presence(), 1);
+    expect(controller.activeCount, 3);
+    expect(
+      tester.getRect(_glass('Saved')).bottom,
+      lessThan(tester.getRect(_glass('Waiting for connection')).top),
+    );
+  });
+
+  testWidgets('an instant stack skips the glass handoff', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        style: const PrismToastStyle(
+          layout: PrismToastLayout.stack,
+          updateDuration: Duration.zero,
+        ),
+      ),
+    );
+    final controller = _toasts(tester)..show(_persistent);
+    await tester.pumpAndSettle();
+    controller.show(const PrismToast('Waiting for connection', duration: null));
+    await tester.pump();
+    final back = _glass('Saved');
+    final target = tester.getSize(_glass('Waiting for connection')).width * .88;
+    expect(tester.getSize(back).width, closeTo(target, .01));
+    await tester.pump(const Duration(milliseconds: 140));
+    expect(PrismPresence.of(tester.element(back)), 1);
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('only two edges peek out and all five entries expand', (
     tester,

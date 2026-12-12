@@ -278,8 +278,7 @@ class _ToastLayerState extends State<ToastLayer> {
       shape: slot.shape,
       bounds: bounds,
       onExpand: slot.expandable ? _expand : null,
-      depth: math.min(_stackLayers, slot.depth) * overlap,
-      front: slot.depth == 0,
+      depth: slot.depth,
       direction: slot.alignment.y < 0 ? -1 : 1,
       handle: handle,
       revision: revision,
@@ -369,7 +368,7 @@ class _ToastLayout extends MultiChildLayoutDelegate {
   @override
   void performLayout(Size size) {
     final offsets = <bool, double>{};
-    final fronts = <bool, Rect>{};
+    final fronts = <bool, ({Rect rect, double progress})>{};
     final hidden = <PrismToastHandle>{};
     var occupied = 0.0;
     for (final slot in slots) {
@@ -382,10 +381,13 @@ class _ToastLayout extends MultiChildLayoutDelegate {
         math.max(0, math.min(slot.style.maxWidth ?? 440, available.width)),
         math.max(0, available.height),
       );
-      final child = layoutChild(
-        slot.handle,
-        _ToastBounds(content, stack ? front?.size : null),
-      );
+      final preview = stack && front != null
+          ? Size(
+              front.rect.width * (1 - .12 * math.min(slot.depth, _stackLayers)),
+              front.rect.height,
+            )
+          : null;
+      final child = layoutChild(slot.handle, _ToastBounds(content, preview));
       final spacing = slot.style.spacing ?? 8;
       final gap = slot.depth > _stackLayers ? spacing * (1 - fold) : spacing;
       final height = child.height * (1 - fold);
@@ -405,18 +407,26 @@ class _ToastLayout extends MultiChildLayoutDelegate {
         margin.left + origin.dx,
         margin.top + y.clamp(0, math.max(0, available.height - child.height)),
       );
-      if (slot.depth == 0) fronts[top] = natural & child;
-      final position = front == null
-          ? natural
-          : Offset.lerp(
-              natural,
-              Offset(
-                front.center.dx - child.width / 2,
-                top ? front.top + offset : front.bottom - child.height - offset,
-              ),
-              fold,
-            )!;
       final motion = slot.handle._layout.value;
+      if (slot.depth == 0) {
+        fronts[top] = (
+          rect: natural & child,
+          progress: motion.progress.clamp(0.0, 1.0),
+        );
+      }
+      var position = natural;
+      if (front != null && fold > 0) {
+        final widthChange = (preview?.width ?? child.width) - child.width;
+        final aligned = Offset(
+          front.rect.center.dx -
+              child.width / 2 +
+              slot.alignment.x * widthChange / 2,
+          top
+              ? front.rect.top + offset
+              : front.rect.bottom - child.height - offset,
+        );
+        position = Offset.lerp(natural, aligned, fold * front.progress)!;
+      }
       positionChild(slot.handle, position.translate(0, motion.offset));
       offsets[top] =
           offset + (child.height * (1 - overlap) + gap) * motion.progress;
