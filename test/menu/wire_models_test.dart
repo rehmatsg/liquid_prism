@@ -1,9 +1,11 @@
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/menu/menu_engine.dart';
+import 'package:liquid_prism/src/menu/menu_method_channel.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
 import 'package:liquid_prism/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -567,5 +569,86 @@ void main() {
       await t.pumpAndSettle();
       expect(await result, isNull);
     });
+
+    testWidgets(
+      'dismiss skips platform channel when native menus are unsupported',
+      (t) async {
+        platform.nativeMenu = false;
+        await PrismMenuEngine.instance.dismiss();
+        expect(platform.dismissCalls, 0);
+      },
+    );
+
+    testWidgets(
+      'MethodChannelPrismMenu binds lazily, cleans up on swap, and guards args',
+      (t) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        const codec = StandardMethodCodec();
+        final messenger = t.binding.defaultBinaryMessenger;
+
+        final channels = MethodChannelPrismMenu();
+        final beforeHandshake = await messenger.handlePlatformMessage(
+          channels.methodChannel.name,
+          codec.encodeMethodCall(
+            const MethodCall('resolveDeferred', {'menuId': 'm', 'id': 'd'}),
+          ),
+          (data) {},
+        );
+        expect(beforeHandshake, isNull);
+
+        messenger.setMockMethodCallHandler(
+          channels.methodChannel,
+          (call) async => <String, Object?>{
+            'capabilities': {'nativeMenu': true},
+          },
+        );
+        addTearDown(
+          () =>
+              messenger.setMockMethodCallHandler(channels.methodChannel, null),
+        );
+
+        PrismMenuPlatform.instance = channels;
+        final resolved = <(String, String)>[];
+        channels.deferredResolver = (menuId, id) async {
+          resolved.add((menuId, id));
+          return const <Object?>[];
+        };
+
+        await channels.handshake('session-1');
+
+        ByteData? invalidReply;
+        await messenger.handlePlatformMessage(
+          channels.methodChannel.name,
+          codec.encodeMethodCall(const MethodCall('resolveDeferred', 'bad')),
+          (data) => invalidReply = data,
+        );
+        expect(codec.decodeEnvelope(invalidReply!), isEmpty);
+        expect(resolved, isEmpty);
+
+        ByteData? validReply;
+        await messenger.handlePlatformMessage(
+          channels.methodChannel.name,
+          codec.encodeMethodCall(
+            const MethodCall('resolveDeferred', {'menuId': 'm1', 'id': 'd1'}),
+          ),
+          (data) => validReply = data,
+        );
+        expect(codec.decodeEnvelope(validReply!), isEmpty);
+        expect(resolved, [('m1', 'd1')]);
+
+        PrismMenuPlatform.instance = FakeMenuBridge();
+        ByteData? afterSwap;
+        await messenger.handlePlatformMessage(
+          channels.methodChannel.name,
+          codec.encodeMethodCall(
+            const MethodCall('resolveDeferred', {'menuId': 'm2', 'id': 'd2'}),
+          ),
+          (data) => afterSwap = data,
+        );
+        expect(afterSwap, isNull);
+        expect(resolved, [('m1', 'd1')]);
+      },
+    );
   });
 }

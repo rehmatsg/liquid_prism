@@ -150,4 +150,9 @@ final class SystemChromeTests: XCTestCase {
     window.stubbedSafeAreaInsets = UIEdgeInsets(top: 20, left: 0, bottom: 0, right: 0)
     XCTAssertNil(SensorHousing.estimate(window: window, bounds: bounds))
   }
+
+  @MainActor
+  func testPlatformVersionFormatsDeviceSystemVersion() {
+    XCTAssertEqual(SystemChrome.platformVersion, "iOS " + UIDevice.current.systemVersion)
+  }
 }

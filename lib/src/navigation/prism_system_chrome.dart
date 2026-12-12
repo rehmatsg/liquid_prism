@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_platform.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 /// App preference for whether iOS may place bars in a vertical rail.
 enum PrismVerticalBarBehavior {
@@ -336,12 +337,12 @@ class PrismSystemChrome extends StatelessWidget {
   ) async {
     if (!PrismPlatform.isIOS) return false;
     try {
-      return await const MethodChannel('liquid_prism/system')
-              .invokeMethod<bool>('setVerticalBarBehavior', {
-                'behavior': behavior.name,
-              }) ??
-          false;
+      return await PrismSystemChromePlatform.instance.setVerticalBarBehavior(
+        behavior,
+      );
     } on MissingPluginException {
+      return false;
+    } on PlatformException {
       return false;
     }
   }
@@ -428,14 +429,61 @@ class SystemChromeScope extends InheritedWidget {
 }
 
 @internal
+abstract class PrismSystemChromePlatform extends PlatformInterface {
+  new() : super(token: _token);
+
+  static final Object _token = Object();
+
+  static PrismSystemChromePlatform _instance = MethodChannelSystemChrome();
+
+  static PrismSystemChromePlatform get instance => _instance;
+
+  static set instance(PrismSystemChromePlatform instance) {
+    PlatformInterface.verifyToken(instance, _token);
+    _instance = instance;
+  }
+
+  Future<String?> getPlatformVersion();
+
+  Future<bool> setVerticalBarBehavior(PrismVerticalBarBehavior behavior);
+
+  Stream<Object?> get chromeEvents;
+}
+
+@internal
+class MethodChannelSystemChrome extends PrismSystemChromePlatform {
+  static const MethodChannel methodChannel = MethodChannel(
+    'liquid_prism/system',
+  );
+  static const EventChannel eventChannel = EventChannel(
+    'liquid_prism/system_chrome',
+  );
+
+  @override
+  Future<String?> getPlatformVersion() async {
+    final version = await methodChannel.invokeMethod<Object?>(
+      'getPlatformVersion',
+    );
+    return version is String ? version : null;
+  }
+
+  @override
+  Future<bool> setVerticalBarBehavior(PrismVerticalBarBehavior behavior) async {
+    return await methodChannel.invokeMethod<bool>('setVerticalBarBehavior', {
+          'behavior': behavior.name,
+        }) ??
+        false;
+  }
+
+  @override
+  Stream<Object?> get chromeEvents => eventChannel.receiveBroadcastStream();
+}
+
+@internal
 class SystemChromeListener {
   new _();
 
   static final SystemChromeListener instance = SystemChromeListener._();
-
-  static const EventChannel channel = EventChannel(
-    'liquid_prism/system_chrome',
-  );
 
   final ValueNotifier<PrismSystemChromeData?> _value =
       ValueNotifier<PrismSystemChromeData?>(null);
@@ -490,26 +538,36 @@ class SystemChromeListener {
   Future<void> _listen() async {
     final epoch = _epoch;
     try {
-      final version = await const MethodChannel('liquid_prism/menus')
-          .invokeMethod<Object?>('getPlatformVersion');
+      final version = await PrismSystemChromePlatform.instance
+          .getPlatformVersion();
       if (epoch != _epoch) return;
-      if (version is String) _platformVersion.value = version;
+      if (version != null) _platformVersion.value = version;
     } on MissingPluginException {
+      return;
+    } on PlatformException {
       return;
     }
     if (epoch != _epoch) return;
-    _subscription = channel.receiveBroadcastStream().listen((event) {
-      if (event is! Map) return;
-      if (event.containsKey('hingeAngle')) {
-        _hingeAngle.value = (event['hingeAngle'] as num?)?.toDouble();
-      }
-      if (!event.containsKey('supported')) return;
-      _value.value = systemChromeFromWire(event);
-      _glassTintAmount.value = (event['glassTintAmount'] as num?)?.toDouble();
-      _reduceTransparency.value = event['reduceTransparency'] == true;
-      _island.value = _rect(event['island']);
-      _notch.value = _rect(event['notch']);
-    }, onError: (Object _) {});
+    try {
+      _subscription = PrismSystemChromePlatform.instance.chromeEvents.listen((
+        event,
+      ) {
+        if (event is! Map) return;
+        if (event.containsKey('hingeAngle')) {
+          _hingeAngle.value = (event['hingeAngle'] as num?)?.toDouble();
+        }
+        if (!event.containsKey('supported')) return;
+        _value.value = systemChromeFromWire(event);
+        _glassTintAmount.value = (event['glassTintAmount'] as num?)?.toDouble();
+        _reduceTransparency.value = event['reduceTransparency'] == true;
+        _island.value = _rect(event['island']);
+        _notch.value = _rect(event['notch']);
+      }, onError: (Object _) {});
+    } on MissingPluginException {
+      return;
+    } on PlatformException {
+      return;
+    }
   }
 
   /// Reports system chrome and device settings in place of the plugin.

@@ -17,6 +17,9 @@ abstract class PrismMenuPlatform extends PlatformInterface {
   /// Sets the verified native menu bridge.
   static set instance(PrismMenuPlatform instance) {
     PlatformInterface.verifyToken(instance, _token);
+    if (!identical(_instance, instance)) {
+      _instance.dispose();
+    }
     _instance = instance;
   }
 
@@ -57,4 +60,7 @@ abstract class PrismMenuPlatform extends PlatformInterface {
   set deferredResolver(
     Future<List<Object?>?> Function(String menuId, String deferredId)? resolver,
   );
+
+  /// Releases any channel handlers bound by this bridge.
+  void dispose() {}
 }

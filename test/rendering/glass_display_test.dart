@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,4 +86,38 @@ void main() {
     expect(requests, isEmpty);
     expect(PrismDisplay.headroom.value, 1);
   });
+
+  test(
+    'PrismDisplay delegates through PrismDisplayPlatform.instance',
+    () async {
+      final controller = StreamController<Object?>.broadcast();
+      final fake = _FakeDisplayPlatform(controller.stream);
+      final previous = PrismDisplayPlatform.instance;
+      PrismDisplayPlatform.instance = fake;
+      addTearDown(() async {
+        PrismDisplayPlatform.instance = previous;
+        await PrismDisplay.reset();
+        await controller.close();
+      });
+
+      await PrismDisplay.configure(true);
+      expect(fake.requests, [true]);
+      controller.add(1.25);
+      await Future<void>.delayed(Duration.zero);
+      expect(PrismDisplay.headroom.value, 1.25);
+    },
+  );
+}
+
+final class _FakeDisplayPlatform extends PrismDisplayPlatform {
+  new(this._stream);
+
+  final Stream<Object?> _stream;
+  final List<bool> requests = [];
+
+  @override
+  Stream<Object?> headroomEvents({required bool enabled}) {
+    requests.add(enabled);
+    return _stream;
+  }
 }

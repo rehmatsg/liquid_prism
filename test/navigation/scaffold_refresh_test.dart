@@ -680,11 +680,11 @@ void main() {
     late MockStreamHandlerEventSink events;
     messenger
       ..setMockMethodCallHandler(
-        const MethodChannel('liquid_prism/menus'),
+        MethodChannelSystemChrome.methodChannel,
         (call) async => 'iOS 27.2',
       )
       ..setMockStreamHandler(
-        SystemChromeListener.channel,
+        MethodChannelSystemChrome.eventChannel,
         MockStreamHandler.inline(
           onListen: (_, sink) {
             events = sink;
@@ -697,10 +697,12 @@ void main() {
       );
     addTearDown(() {
       unawaited(SystemChromeListener.instance.reset());
-      messenger.setMockMethodCallHandler(
-        const MethodChannel('liquid_prism/menus'),
-        null,
-      );
+      messenger
+        ..setMockMethodCallHandler(
+          MethodChannelSystemChrome.methodChannel,
+          null,
+        )
+        ..setMockStreamHandler(MethodChannelSystemChrome.eventChannel, null);
     });
     unawaited(SystemChromeListener.instance.reset());
 
