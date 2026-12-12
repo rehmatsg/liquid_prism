@@ -212,6 +212,11 @@ void main() {
     expect(PrismVerticalBarBehavior.automatic, isA<PrismVerticalBarBehavior>());
   });
 
+  test('main barrel exports PrismTabReselection while primitives keeps it', () {
+    expect(_exported('lib/liquid_prism.dart'), contains('PrismTabReselection'));
+    expect(_exported('lib/primitives.dart'), contains('PrismTabReselection'));
+  });
+
   test('PrismSurface asserts blur is null or in [0, 12]', () {
     expect(const PrismSurface(blur: 0).blur, 0);
     expect(const PrismSurface(blur: 12).blur, 12);
