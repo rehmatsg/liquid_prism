@@ -202,6 +202,14 @@ class PrismScaffold extends StatefulWidget {
   final PrismScaffoldStyle? style;
 
   /// Whether body layout consumes the keyboard inset.
+  ///
+  /// When true, the keyboard height is folded into the body's bottom padding
+  /// rather than shrinking the viewport. `PrismTextField`,
+  /// `PrismTextFormField`, and `PrismSearchField` add [chromeInsetsOf]`.bottom`
+  /// to their `scrollPadding` automatically; app-built `TextField` or
+  /// `CupertinoTextField` widgets inside the scaffold should add
+  /// `PrismScaffold.chromeInsetsOf(context).bottom` to their `scrollPadding`
+  /// so the caret stays above the bottom bar and keyboard.
   final bool resizeToAvoidBottomInset;
 
   /// Leading navigation control or inline title content.
@@ -283,7 +291,12 @@ class PrismScaffold extends StatefulWidget {
   static PrismChromePlacement? placementOf(BuildContext context) =>
       PrismChrome.maybeOf(context)?.placement;
 
-  /// Returns the safe-area clearance for the resolved chrome placement.
+  /// Returns the physical safe-area clearance and minimum side-rail width.
+  ///
+  /// Excludes top and bottom bars and the keyboard; use this for overlays
+  /// outside the body (such as a sheet's drag handle) or to detect bars
+  /// against `MediaQuery.viewPadding`. Inside `slivers` or nested scroll
+  /// views, use [chromeInsetsOf] to read the insets the scaffold applies.
   static EdgeInsets contentInsetsOf(
     BuildContext context, {
     PrismChromePlacement? placement,
@@ -296,6 +309,17 @@ class PrismScaffold extends StatefulWidget {
           prismSystemChromePlacement(padding, PrismSystemChrome.of(context)),
     );
   }
+
+  /// Returns the insets the enclosing scaffold applies around its content.
+  ///
+  /// Includes top and bottom bars, a side rail or docked sidebar, safe-area
+  /// insets, and a consumed keyboard, and registers a dependency so slivers
+  /// and descendants rebuild when any of them change. Use this inside
+  /// `slivers` or nested scroll views where `MediaQuery.padding` has been
+  /// removed; use [contentInsetsOf] for physical safe insets without bars or
+  /// the keyboard. Returns [EdgeInsets.zero] outside a [PrismScaffold].
+  static EdgeInsets chromeInsetsOf(BuildContext context) =>
+      PrismChromeInsetsScope.of(context);
 
   /// Default navigation control row height.
   static const double topBarHeight = 44;

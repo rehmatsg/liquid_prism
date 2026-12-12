@@ -2,13 +2,17 @@
 
 ## Unreleased
 
-- **Behaviour change:** `PrismTesting.reset()` now installs `PrismFakeMenuPlatform(nativeMenus: false)` under a widget-test binding, so menus open in the Flutter fallback on `TargetPlatform.iOS` after `reset()` alone instead of stalling on the missing native channel. Integration tests on a real binding still restore the native channel.
+- Expose `scrollPadding` (default `EdgeInsets.all(20)`) on `PrismTextField`, `PrismTextFormField`, and `PrismSearchField`, and automatically add the enclosing vertical scroll view's applied bottom inset (bottom bar and consumed keyboard in a `PrismScaffold`) so the caret stays visible while typing in growing multi-line fields.
+- Add `PrismScaffold.chromeInsetsOf(context)`, a dependency-registering reader for the total insets (bars, side rail or docked sidebar, safe area, and consumed keyboard) an enclosing `PrismScaffold` applies around its `slivers` or `body`.
+- Export `PrismTabReselection` from `package:liquid_prism/liquid_prism.dart` as well as `primitives.dart`.
 
 - Add `lerp` to `PrismThemeData`, every `Prism*Style`, `PrismOptics`, `PrismGlass`, `PrismShape`, `PrismSpring`, `PrismMotion` and `PrismControlMotion`. A field set on only one side switches at the midpoint instead of starting from zero or transparent, durations stay between their endpoints, and insets and sizes stay non-negative under overshooting curves.
 
 - `PrismThemeData` is a Material `ThemeExtension`: put it in `ThemeData.extensions` and Prism widgets read it underneath any `PrismTheme`, wherever the two sit in the tree. A `MaterialApp` switching between light and dark animates it. `PrismTheme(inherit: false)` still ignores only ancestor `PrismTheme`s.
 
 - Add `PrismTheme.maybeOf`, which returns null when neither a `PrismTheme` nor a `ThemeData` extension provides theme data.
+
+- **Behaviour change:** `PrismTesting.reset()` now installs `PrismFakeMenuPlatform(nativeMenus: false)` under a widget-test binding, so menus open in the Flutter fallback on `TargetPlatform.iOS` after `reset()` alone instead of stalling on the missing native channel. Integration tests on a real binding still restore the native channel.
 
 - Add `PrismAnimatedTheme`, which animates a change of its `data` like Material's `AnimatedTheme`.
 
