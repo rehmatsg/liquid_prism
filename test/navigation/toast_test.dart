@@ -1092,6 +1092,7 @@ void main() {
         ..show(_persistent);
       await tester.pumpAndSettle();
       final front = tester.getRect(_glass('Saved'));
+      expect(front.width, lessThan(natural.width));
       for (final (index, message) in ['I', 'Wide'].indexed) {
         final back = tester.getRect(_glass(message));
         expect(back.center.dx, closeTo(front.center.dx, .01));
@@ -1158,8 +1159,8 @@ void main() {
             greaterThan(before.width - (before.width - target) * .2),
           );
         }
+        expect(PrismPresence.of(tester.element(back)), 1);
         if (step == 5) {
-          expect(PrismPresence.of(tester.element(back)), lessThan(.6));
           expect(
             PrismPresence.of(tester.element(_glass('Saved'))),
             greaterThan(.75),
@@ -1167,7 +1168,6 @@ void main() {
         }
       }
       expect(width, closeTo(target, .01));
-      expect(PrismPresence.of(tester.element(back)), 1);
       await tester.pumpAndSettle();
     },
   );
@@ -1184,12 +1184,12 @@ void main() {
     controller.show(const PrismToast('Waiting for connection', duration: null));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 185));
-    final dimmed = presence();
-    expect(dimmed, lessThan(1));
+    expect(presence(), 1);
     controller.show(const PrismToast('Online', duration: null));
     await tester.pump();
-    expect(presence(), closeTo(dimmed, .001));
+    expect(presence(), 1);
     await tester.pump(const Duration(milliseconds: 60));
+    expect(presence(), 1);
     await tester.tapAt(tester.getCenter(_glass('Online')));
     await tester.pumpAndSettle();
     expect(presence(), 1);
@@ -1200,7 +1200,9 @@ void main() {
     );
   });
 
-  testWidgets('an instant stack skips the glass handoff', (tester) async {
+  testWidgets('an instant stack resizes its edges in one frame', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _app(
         style: const PrismToastStyle(

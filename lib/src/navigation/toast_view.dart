@@ -10,7 +10,7 @@ class _ToastView extends StatefulWidget {
     required this.shape,
     required this.bounds,
     required this.onExpand,
-    required this.depth,
+    required this.front,
     required this.direction,
     required this.handle,
     required this.revision,
@@ -25,7 +25,7 @@ class _ToastView extends StatefulWidget {
   final PrismShape shape;
   final _ToastBounds bounds;
   final VoidCallback? onExpand;
-  final int depth;
+  final bool front;
   final double direction;
   final PrismToastHandle handle;
   final int revision;
@@ -44,8 +44,6 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     ..addStatusListener(_status);
   late final _drag = RetargetablePrismSpring(vsync: this)
     ..addListener(_notifyLayout);
-  late final _handoff = AnimationController(vsync: this, value: 1);
-  late final _surfacePresence = _ToastPresence(_presence, _handoff);
   Timer? _timer;
   bool _started = false;
   bool _reduceMotion = false;
@@ -58,7 +56,11 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   VelocityTracker? _tracker;
   double _origin = 0;
   double _dragGain = 1;
-  late double _travel = widget.onExpand == null ? 42 : 20;
+  late double _travel = widget.bounds.preview != null
+      ? 0
+      : widget.onExpand == null
+      ? 42
+      : 20;
   bool _throwing = false;
   bool _caught = false;
   bool _moved = false;
@@ -72,7 +74,6 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduceMotion = prismReducedMotionOf(context);
-    if (_reduceMotion && _handoff.isAnimating) _handoff.value = 1;
     final paused =
         !TickerMode.valuesOf(context).enabled ||
         ModalRoute.isCurrentOf(context) == false;
@@ -106,7 +107,6 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(_ToastView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _updateHandoff(oldWidget.depth);
     if (widget.closing != oldWidget.closing) {
       _animate();
     } else if (widget.revision != oldWidget.revision ||
@@ -120,20 +120,6 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     }
   }
 
-  void _updateHandoff(int previousDepth) {
-    final resize = _resizeDuration;
-    if (resize == Duration.zero) {
-      if (_handoff.isAnimating) _handoff.value = 1;
-    } else if (widget.bounds.preview != null && widget.depth > previousDepth) {
-      _handoff.duration = resize;
-      _handoff.forward(from: math.min(_handoff.value, 1 - _handoff.value));
-    } else if (widget.bounds.preview == null &&
-        _handoff.isAnimating &&
-        _handoff.value < .5) {
-      _handoff.forward(from: 1 - _handoff.value);
-    }
-  }
-
   void _status(AnimationStatus status) {
     if (status == AnimationStatus.completed) _settled();
   }
@@ -144,7 +130,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     _timer?.cancel();
     final target = widget.closing ? 0.0 : 1.0;
     if (widget.closing && _presence.value >= 1) {
-      _travel = _throwing || widget.depth != 0 ? 0 : 42;
+      _travel = _throwing || !widget.front ? 0 : 42;
     }
     if (_skipAnimation || _presence.value == target) {
       _presence.value = target;
@@ -279,7 +265,6 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     _timer?.cancel();
     _presence.dispose();
     _drag.dispose();
-    _handoff.dispose();
     super.dispose();
   }
 
@@ -352,7 +337,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     final background = style.backgroundColor;
     final surface = background == null
         ? PrismPresence(
-            progress: _surfacePresence,
+            progress: _presence,
             contentBlur: 2,
             child: PrismSurface(
               glass:
@@ -369,7 +354,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
             ),
           )
         : FadeTransition(
-            opacity: _surfacePresence,
+            opacity: _presence,
             child: DecoratedBox(
               decoration: ShapeDecoration(
                 color: background,
@@ -471,17 +456,6 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
             ),
         ],
       );
-}
-
-class _ToastPresence extends CompoundAnimation<double> {
-  new(Animation<double> presence, Animation<double> handoff)
-    : super(first: presence, next: handoff);
-
-  @override
-  double get value {
-    final blend = math.sin(math.pi * next.value);
-    return first.value.clamp(0.0, 1.0) * (1 - .62 * blend * blend);
-  }
 }
 
 class _ToastSize extends StatelessWidget {

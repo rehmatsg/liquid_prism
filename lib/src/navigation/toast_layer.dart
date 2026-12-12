@@ -278,7 +278,7 @@ class _ToastLayerState extends State<ToastLayer> {
       shape: slot.shape,
       bounds: bounds,
       onExpand: slot.expandable ? _expand : null,
-      depth: slot.depth,
+      front: slot.depth == 0,
       direction: slot.alignment.y < 0 ? -1 : 1,
       handle: handle,
       revision: revision,
