@@ -42,7 +42,7 @@ double selectionBlur(
       FrostPass.resolve(
         kind: recipe.kind,
         dark: recipe.dark,
-        frost: recipe.optics(0).frost,
+        frost: recipe.optics.frost,
         fillFrost: PrismRecipe.blurFillFrost,
         tint: recipe.tintAmount,
       ),

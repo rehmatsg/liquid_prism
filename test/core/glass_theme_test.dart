@@ -435,19 +435,12 @@ void main() {
 
   test('theme refraction replaces the material packet field only', () {
     const packet = PrismOptics(refraction: 9, frost: 3);
-    var style = resolveSurfaceOptics(
-      packet,
-      cornerRadius: 12,
-      themeBlur: 6,
-      themeRefraction: 30,
-    );
+    var style = resolveSurfaceOptics(packet, themeBlur: 6, themeRefraction: 30);
     expect(style.refraction, 30);
     expect(style.frost, 6);
-    expect(style.cornerRadius, 12);
 
     style = resolveSurfaceOptics(
       packet,
-      cornerRadius: 12,
       widgetOptics: packet,
       widgetBlur: 1,
       themeBlur: 6,

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Breaking:** `PrismOptics.cornerRadius` is removed; `PrismShape` owns the contour. Pass `shape: PrismShape.rect(cornerRadius: ...)` next to the optics. A surface given optics without a shape keeps its 32-point rounded rectangle.
+
 - **Breaking:** `PrismToolbarItem.width` is `extent`, since it is the item's length along the bar and its height on a vertical rail, and `PrismColorWell.fallback` is `onFallback`, like the well's other callbacks. `dart fix --apply` rewrites both.
 
 - **Breaking:** `PrismMotion` takes `PrismSpring`s like `PrismControlMotion`: `travel`, `press` and `release` replace `response`/`bounce`, `pressResponse`/`pressBounce` and `releaseResponse`/`releaseBounce`. Every field is nullable and null means the inherited or native motion. It gains `merge`, and the `spring`, `pressSpring` and `releaseSpring` getters are removed. `dart fix --apply` rewrites the constructor pairs. **Behaviour change:** a `PrismMotion` on a button, toolbar or tab bar style merges over the theme's `motion` field by field instead of replacing it, and a field set to its 1.3.0 default value counts as an override: `PrismMotion(pressScale: 1.1126)` holds glass buttons at that scale instead of the size-adaptive native growth.

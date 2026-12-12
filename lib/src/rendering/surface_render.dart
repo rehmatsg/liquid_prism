@@ -24,13 +24,11 @@ bool isHDRSurface(PrismRecipe recipe) =>
 @internal
 PrismOptics resolveSurfaceOptics(
   PrismOptics packet, {
-  required double cornerRadius,
   PrismOptics? widgetOptics,
   double? widgetBlur,
   double? themeBlur,
   double? themeRefraction,
 }) => packet.copyWith(
-  cornerRadius: cornerRadius,
   frost: widgetBlur ?? (widgetOptics != null ? widgetOptics.frost : themeBlur),
   refraction: widgetOptics != null ? null : themeRefraction,
 );

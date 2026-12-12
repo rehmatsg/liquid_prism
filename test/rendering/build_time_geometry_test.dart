@@ -43,7 +43,7 @@ class _Source extends StatelessWidget {
       opacity: 0,
       child: PrismSurfaceRenderWidget(
         shader: _program.fragmentShader(),
-        style: recipe.optics(24),
+        style: recipe.optics,
         shape: PrismShape.capsule,
         recipe: recipe,
         frost: const [],
