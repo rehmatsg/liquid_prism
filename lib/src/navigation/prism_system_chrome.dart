@@ -548,26 +548,20 @@ class SystemChromeListener {
       return;
     }
     if (epoch != _epoch) return;
-    try {
-      _subscription = PrismSystemChromePlatform.instance.chromeEvents.listen((
-        event,
-      ) {
-        if (event is! Map) return;
-        if (event.containsKey('hingeAngle')) {
-          _hingeAngle.value = (event['hingeAngle'] as num?)?.toDouble();
-        }
-        if (!event.containsKey('supported')) return;
-        _value.value = systemChromeFromWire(event);
-        _glassTintAmount.value = (event['glassTintAmount'] as num?)?.toDouble();
-        _reduceTransparency.value = event['reduceTransparency'] == true;
-        _island.value = _rect(event['island']);
-        _notch.value = _rect(event['notch']);
-      }, onError: (Object _) {});
-    } on MissingPluginException {
-      return;
-    } on PlatformException {
-      return;
-    }
+    _subscription = PrismSystemChromePlatform.instance.chromeEvents.listen((
+      event,
+    ) {
+      if (event is! Map) return;
+      if (event.containsKey('hingeAngle')) {
+        _hingeAngle.value = (event['hingeAngle'] as num?)?.toDouble();
+      }
+      if (!event.containsKey('supported')) return;
+      _value.value = systemChromeFromWire(event);
+      _glassTintAmount.value = (event['glassTintAmount'] as num?)?.toDouble();
+      _reduceTransparency.value = event['reduceTransparency'] == true;
+      _island.value = _rect(event['island']);
+      _notch.value = _rect(event['notch']);
+    }, onError: (Object _) {});
   }
 
   /// Reports system chrome and device settings in place of the plugin.

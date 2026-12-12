@@ -57,11 +57,6 @@ public struct SystemChrome: Equatable, Sendable {
   public static let unsupported = SystemChrome(
     supported: false, verticalBarEdge: nil, occlusions: [], divisions: [])
 
-  @MainActor
-  static var platformVersion: String {
-    "iOS " + UIDevice.current.systemVersion
-  }
-
   /// Reads the chrome that applies to `view` now.
   @MainActor
   public init(view: UIView, verticalBarDisabled: Bool = false) {

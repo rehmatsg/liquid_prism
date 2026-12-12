@@ -14,6 +14,8 @@
 
 - Deprecate the Swift `MenuOverlayHost.shared`. Each `LiquidPrismPlugin` owns its own host; create one with `MenuOverlayHost()`.
 
+- The package asks the iOS plugin for the platform version on the `liquid_prism/system` channel instead of `liquid_prism/menus`. Tests that mocked `getPlatformVersion` on `liquid_prism/menus` to set `PrismPlatform.iosVersion` must mock it on `liquid_prism/system`, or call `PrismTesting.setIOSVersion`.
+
 ## 2.0.0
 
 Upgrading from 1.x: raise the constraint to `^2.0.0`, run `dart fix --apply`, then follow the [2.0 migration guide](https://github.com/rehmatsg/liquid_prism/blob/main/doc/migration-2.0.md).

@@ -162,9 +162,6 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
       presenter.debugSelect(args?.string("actionId") ?? "")
       result(nil)
 
-    case "getPlatformVersion":
-      result(SystemChrome.platformVersion)
-
     default:
       result(methodNotImplemented)
     }
@@ -318,7 +315,7 @@ final class SystemChromeStreamHandler: NSObject, @preconcurrency FlutterStreamHa
   func handle(_ call: FlutterMethodCall, result: FlutterResult) {
     switch call.method {
     case "getPlatformVersion":
-      result(SystemChrome.platformVersion)
+      result("iOS " + UIDevice.current.systemVersion)
     case "setVerticalBarBehavior":
       guard #available(iOS 27.1, *), let controller else { return result(false) }
       let args = call.arguments as? [String: Any]
