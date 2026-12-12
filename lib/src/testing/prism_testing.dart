@@ -15,6 +15,8 @@ import 'package:liquid_prism/src/rendering/prism_display.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 /// Resets and drives Liquid Prism's global state from tests.
+///
+/// {@category Testing}
 abstract final class PrismTesting {
   /// Creates Prism's app-lifetime notifiers, so leak tracking ignores them.
   ///
@@ -94,6 +96,8 @@ abstract final class PrismTesting {
 /// them as a person would.
 ///
 /// Install it with [PrismTesting.setMenuPlatform].
+///
+/// {@category Testing}
 final class PrismFakeMenuPlatform {
   /// Creates a fake whose menus open natively unless [nativeMenus] is false.
   new({this.nativeMenus = true});
@@ -235,6 +239,8 @@ final class _FakeMenuBridge extends PrismMenuPlatform {
 /// picks colors as a person would.
 ///
 /// Install it with [PrismTesting.setColorPicker].
+///
+/// {@category Testing}
 final class PrismFakeColorPicker {
   /// Creates a fake picker; when [available] is false, color wells run their
   /// fallback instead.

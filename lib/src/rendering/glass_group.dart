@@ -14,6 +14,21 @@ import 'package:liquid_prism/src/rendering/shader_uniforms.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 /// Shares compatible backdrop captures and merges nearby glass surfaces.
+///
+/// Defaults to `spacing: 8` logical pixels; set `spacing: 0` to share a
+/// backdrop capture without liquid merging.
+///
+/// ```dart
+/// PrismGroup(
+///   spacing: 32,
+///   child: Row(
+///     mainAxisSize: MainAxisSize.min,
+///     children: [firstSurface, const SizedBox(width: 12), secondSurface],
+///   ),
+/// )
+/// ```
+///
+/// {@category Surfaces & Glass}
 class PrismGroup extends StatefulWidget {
   /// Creates a group whose members share the background and merge when close.
   const new({super.key, required this.child, this.spacing = 8})
@@ -72,6 +87,8 @@ class _PrismGroupState extends State<PrismGroup> {
 }
 
 /// Draws the glass inside [child] as one shape with the rest of its union.
+///
+/// {@category Surfaces & Glass}
 class PrismUnion extends StatelessWidget {
   /// Joins the outermost glass in [child] to the union [id] of its group.
   const new({super.key, required this.id, required this.child});

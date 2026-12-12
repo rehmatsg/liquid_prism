@@ -9,6 +9,11 @@ pubspec.yaml holds the version. The podspec and the README install snippet
 (a pub.dev constraint `liquid_prism: ^X.Y.Z` or a git `ref: vX.Y.Z`) mirror it,
 and CHANGELOG.md keeps one `## X.Y.Z` section per release, with pending notes
 under `## Unreleased`.
+
+README images load from raw.githubusercontent.com at the `vX.Y.Z` tag, so they
+stay the same on GitHub and pub.dev. `check` rejects one pinned to `main` or to
+another version, and `bump` moves them with the install snippet. A bumped
+README's images resolve once the `vX.Y.Z` tag is pushed.
 """
 import argparse
 from pathlib import Path
@@ -23,6 +28,10 @@ README_PINS = (
     re.compile(rf'^(\s*liquid_prism:\s*[\'"]?\^)({SEMVER})', re.M),
     re.compile(rf'^(\s*ref:\s*v)({SEMVER})', re.M),
 )
+README_ASSET_PIN = re.compile(
+    rf'(https://raw\.githubusercontent\.com/rehmatsg/liquid_prism/v)({SEMVER})(/)')
+README_UNPINNED_ASSET = re.compile(
+    r'https://raw\.githubusercontent\.com/rehmatsg/liquid_prism/main/')
 HEADING = re.compile(r'^## (.+?)\s*$', re.M)
 
 
@@ -76,7 +85,11 @@ def check_readme(readme, version):
     if not pins:
         raise ReleaseError('README.md has no install snippet pinning '
                            '"liquid_prism: ^X.Y.Z" or "ref: vX.Y.Z"')
-    for pin in pins:
+    if README_UNPINNED_ASSET.search(text):
+        raise ReleaseError('README.md has raw.githubusercontent.com URL pinned '
+                           'to main instead of a release tag')
+    asset_pins = [m.group(2) for m in README_ASSET_PIN.finditer(text)]
+    for pin in pins + asset_pins:
         if pin != version:
             raise ReleaseError(f'README.md pins {pin} != {version}')
 
@@ -108,6 +121,7 @@ def bump(root, version):
         text = readme.read_text()
         for pattern in README_PINS:
             text = pattern.sub(rf'\g<1>{version}', text)
+        text = README_ASSET_PIN.sub(rf'\g<1>{version}\g<3>', text)
         readme.write_text(text)
     return check(root)
 

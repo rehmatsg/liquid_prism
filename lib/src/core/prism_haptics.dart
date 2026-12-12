@@ -7,6 +7,8 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Component that emitted a haptic event.
+///
+/// {@category Motion & Haptics}
 enum PrismHapticComponent {
   /// A tab bar selection control.
   tabBar,
@@ -25,6 +27,8 @@ enum PrismHapticComponent {
 }
 
 /// Semantic kind of haptic feedback event.
+///
+/// {@category Motion & Haptics}
 enum PrismHapticKind {
   /// A selection changed.
   selectionChange,
@@ -55,6 +59,8 @@ enum PrismHapticKind {
 }
 
 /// Payload delivered to [PrismHaptics] callbacks.
+///
+/// {@category Motion & Haptics}
 @immutable
 final class PrismHapticEvent with Diagnosticable {
   /// Creates a haptic event for [component] and [kind].
@@ -86,6 +92,8 @@ final class PrismHapticEvent with Diagnosticable {
 }
 
 /// Custom app-level haptic feedback policy.
+///
+/// {@category Motion & Haptics}
 @immutable
 final class PrismHaptics with Diagnosticable {
   /// Creates a haptic feedback handler.

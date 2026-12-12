@@ -1,7 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
+
 /// Visual overrides for grouped form sections.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismFormStyle with Diagnosticable {
   /// Creates overrides; null fields inherit.
@@ -126,6 +130,78 @@ class PrismFormStyle with Diagnosticable {
           errorStyle: errorStyle?.merge(other.errorStyle) ?? other.errorStyle,
           sectionSpacing: other.sectionSpacing ?? sectionSpacing,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismFormStyle? lerp(PrismFormStyle? a, PrismFormStyle? b, double t) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismFormStyle(
+      backgroundColor: prismLerpWhenSet(
+        a?.backgroundColor,
+        b?.backgroundColor,
+        t,
+        Color.lerp,
+      ),
+      margin: prismLerpInsets(a?.margin, b?.margin, t),
+      cornerRadius: prismLerpDouble(
+        a?.cornerRadius,
+        b?.cornerRadius,
+        t,
+        min: 0,
+      ),
+      rowMinHeight: prismLerpDouble(
+        a?.rowMinHeight,
+        b?.rowMinHeight,
+        t,
+        min: 0,
+      ),
+      rowPadding: prismLerpInsets(a?.rowPadding, b?.rowPadding, t),
+      separatorColor: prismLerpWhenSet(
+        a?.separatorColor,
+        b?.separatorColor,
+        t,
+        Color.lerp,
+      ),
+      separatorInset: prismLerpDouble(
+        a?.separatorInset,
+        b?.separatorInset,
+        t,
+        min: 0,
+      ),
+      showSeparators: t < 0.5 ? a?.showSeparators : b?.showSeparators,
+      headerStyle: prismLerpWhenSet(
+        a?.headerStyle,
+        b?.headerStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      footerStyle: prismLerpWhenSet(
+        a?.footerStyle,
+        b?.footerStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      labelStyle: prismLerpWhenSet(
+        a?.labelStyle,
+        b?.labelStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      errorStyle: prismLerpWhenSet(
+        a?.errorStyle,
+        b?.errorStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      sectionSpacing: prismLerpDouble(
+        a?.sectionSpacing,
+        b?.sectionSpacing,
+        t,
+        min: 0,
+      ),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

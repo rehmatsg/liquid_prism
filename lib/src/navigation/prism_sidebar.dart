@@ -17,6 +17,8 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
 /// Preferred floating dock or sidebar placement for scaffold tabs.
+///
+/// {@category Navigation & Chrome}
 enum PrismTabBarPlacement {
   /// Chooses the tab placement from context.
   automatic,

@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 
 /// Publishes the shape that concentric shapes inside [child] follow.
+///
+/// {@category Surfaces & Glass}
 class PrismContainerShape extends StatefulWidget {
   /// Makes [shape] the container shape of [child].
   const new({super.key, required this.shape, required this.child});

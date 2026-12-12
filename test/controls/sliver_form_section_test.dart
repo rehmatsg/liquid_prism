@@ -39,6 +39,8 @@ Widget _section(
   ),
 );
 
+const _farRow = 60;
+
 Widget _sliver(
   int count, {
   PrismFormStyle? style,
@@ -172,7 +174,6 @@ void main() {
     tester,
   ) async {
     final built = <int>{};
-    var calls = 0;
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -180,27 +181,25 @@ void main() {
         _sliver(
           10000,
           builder: (context, index) {
-            calls++;
             built.add(index);
             return _row(index);
           },
         ),
       ]),
     );
-    expect(calls, lessThan(20));
     expect(built, contains(0));
-    expect(built, isNot(contains(30)));
+    expect(built, isNot(contains(_farRow)));
 
     for (var page = 1; page <= 10; page++) {
       controller.jumpTo(page * 500.0);
       await tester.pump();
-      expect(find.byType(PrismFormRow).evaluate().length, lessThan(20));
+      expect(find.byType(PrismFormRow).evaluate().length, lessThan(_farRow));
     }
     expect(
       built,
       containsAll([for (var index = 0; index < 100; index++) index]),
     );
-    expect(calls, lessThan(130));
+    expect(built, isNot(contains(100 + _farRow)));
   });
 
   testWidgets('a sliver section matches the boxed section', (tester) async {

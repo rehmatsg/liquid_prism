@@ -5,7 +5,7 @@
 `pubspec.yaml` holds the version. `ios/liquid_prism.podspec` and the install snippet in `README.md` (a pub.dev constraint `liquid_prism: ^X.Y.Z` or a git `ref: vX.Y.Z`) mirror it, and `CHANGELOG.md` keeps one `## X.Y.Z` section per release with pending notes under `## Unreleased`.
 
 1. Add notes under `## Unreleased` in `CHANGELOG.md` as changes merge.
-2. In a release PR, run `python3 tool/release.py bump X.Y.Z`. It moves the pending notes under `## X.Y.Z` and updates the pubspec, podspec and README install snippet.
+2. In a release PR, run `python3 tool/release.py bump X.Y.Z`. It moves the pending notes under `## X.Y.Z` and updates the pubspec, podspec, README install snippet and README image tags. The README images on `main` resolve once the tag is pushed.
 3. After that PR merges, tag the merge commit and push only the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 
 Pushing the tag runs `.github/workflows/release.yml`:
@@ -26,7 +26,7 @@ The CI `checks` job is the required status. It needs every quality job to pass, 
 Run `flutter pub publish --dry-run` from the repository root. The archive holds `lib/`, `shaders/`, the plugin's iOS sources, manifest and podspec, the consumer docs in `doc/`, `skills/`, licenses, `THIRD_PARTY_NOTICES.md`, and the pub.dev example `example/lib/main.dart`. `.pubignore` keeps out everything else:
 
 - maintainer material: `AGENTS.md`, `doc/agents/`, `research/`, `tool/`, `test/`, `.github/`, the root `Package.swift` and the Swift tests;
-- `assets/`, which holds only README images; the README links them with absolute `raw.githubusercontent.com` URLs so they render on pub.dev;
+- `assets/`, which holds only README images; the README links them with absolute `raw.githubusercontent.com` URLs at the release tag so they render on pub.dev, and `tool/release.py check` rejects one pinned to `main` or another version;
 - the rest of `example/`: the showcase app, its assets and the example's pubspec.
 
 `skills/liquid-prism/` stays published: coding agents in consuming apps read it from the pub cache, matched to the version the app resolves.

@@ -1,10 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 
 /// Visual overrides for text fields.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismTextFieldStyle with Diagnosticable {
   /// Creates overrides; null fields inherit.
@@ -23,8 +26,8 @@ class PrismTextFieldStyle with Diagnosticable {
     this.blur,
   }) : assert(height == null || height >= 34, 'Height must be at least 34.'),
        assert(
-         blur == null || (blur >= 0 && blur <= 12),
-         'Blur must be between 0 and 12.',
+         blur == null || (blur >= 0 && blur <= prismMaxBlur),
+         'Blur must be between 0 and $prismMaxBlur.',
        );
 
   /// Whether to draw no surface; null follows an enclosing form section.
@@ -111,6 +114,46 @@ class PrismTextFieldStyle with Diagnosticable {
           optics: other.optics ?? optics,
           blur: other.blur ?? blur,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismTextFieldStyle? lerp(
+    PrismTextFieldStyle? a,
+    PrismTextFieldStyle? b,
+    double t,
+  ) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismTextFieldStyle(
+      plain: t < 0.5 ? a?.plain : b?.plain,
+      height: prismLerpDouble(a?.height, b?.height, t, min: 34),
+      padding: prismLerpInsets(a?.padding, b?.padding, t),
+      textStyle: prismLerpWhenSet(
+        a?.textStyle,
+        b?.textStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      placeholderStyle: prismLerpWhenSet(
+        a?.placeholderStyle,
+        b?.placeholderStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      cursorColor: prismLerpWhenSet(
+        a?.cursorColor,
+        b?.cursorColor,
+        t,
+        Color.lerp,
+      ),
+      showClearButton: t < 0.5 ? a?.showClearButton : b?.showClearButton,
+      clearColor: prismLerpWhenSet(a?.clearColor, b?.clearColor, t, Color.lerp),
+      shape: PrismShape.lerp(a?.shape, b?.shape, t),
+      glass: PrismGlass.lerp(a?.glass, b?.glass, t),
+      optics: PrismOptics.lerp(a?.optics, b?.optics, t),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: prismMaxBlur),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
