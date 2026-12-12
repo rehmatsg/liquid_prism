@@ -288,4 +288,93 @@ void main() {
     expect(packet[43], ContourCode.superellipse);
     expect(packet[22], 20);
   });
+
+  testWidgets('a new container shape repaints concentric shapes behind a '
+      'repaint boundary', (tester) async {
+    final imageKey = GlobalKey();
+    const inner = ValueKey('inner');
+    const green = ColoredBox(color: Color(0xFF00FF00));
+    Future<bool> cornerIsGreen(double radius, Widget concentric) async {
+      await tester.pumpWidget(
+        glassHarness(
+          imageKey: imageKey,
+          child: SizedBox(
+            width: 200,
+            height: 120,
+            child: PrismContainerShape(
+              shape: PrismShape.rect(cornerRadius: radius),
+              child: RepaintBoundary(
+                child: _inset(
+                  const EdgeInsets.all(20),
+                  const Size(160, 80),
+                  KeyedSubtree(key: inner, child: concentric),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final corner =
+          tester.getTopLeft(find.byKey(inner)) -
+          tester.getTopLeft(find.byKey(imageKey));
+      final pixel = (await pixelsAt(tester, imageKey, [
+        corner + const Offset(1, 1),
+      ])).single;
+      return pixel[0] == 0 && pixel[1] == 255 && pixel[2] == 0;
+    }
+
+    for (final concentric in const [
+      PrismShapeClip(shape: PrismShape.concentric(), child: green),
+      PrismSurface(shape: PrismShape.concentric(), child: green),
+      PrismSurface(
+        shape: PrismShape.concentric(),
+        child: RepaintBoundary(
+          child: PrismShapeClip(shape: PrismShape.concentric(), child: green),
+        ),
+      ),
+    ]) {
+      expect(await cornerIsGreen(46, concentric), isFalse);
+      expect(await cornerIsGreen(4, concentric), isTrue);
+      expect(await cornerIsGreen(46, concentric), isFalse);
+    }
+  });
+
+  testWidgets('a container keeps only the concentric shapes attached to it', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    Widget rows(int count) => _app(
+      _container(
+        const PrismShape.rect(cornerRadius: 30),
+        ListView.builder(
+          controller: controller,
+          itemCount: count,
+          itemBuilder: (context, index) => const SizedBox(
+            height: 40,
+            child: PrismShapeClip(
+              shape: PrismShape.concentric(),
+              child: SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(rows(500));
+    final container = PrismContainer.maybeOf(
+      tester.element(find.byType(ListView)),
+    )!;
+    Set<RenderObject> attached() =>
+        tester.allRenderObjects.whereType<RenderPrismShapeClip>().toSet();
+
+    for (var page = 0; page < 40; page++) {
+      controller.jumpTo(page * 400);
+      await tester.pump();
+      expect(container.debugDependants, attached());
+    }
+    expect(container.debugDependants.length, lessThan(20));
+
+    await tester.pumpWidget(rows(0));
+    expect(container.debugDependants, isEmpty);
+  });
 }

@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_glass.dart';
@@ -1235,6 +1236,10 @@ abstract final class PrismFillShare {
   static Layer? _last;
   static final _glass = <Rect>[];
 
+  /// The layer the next surface of this frame is compared with, if any.
+  @visibleForTesting
+  static Layer? get debugLastLayer => _last;
+
   static BackdropKey keyFor(
     RenderPrismSurface glass,
     Layer at,
@@ -1242,6 +1247,12 @@ abstract final class PrismFillShare {
     bool join = false,
   }) {
     final last = _last;
+    if (last == null) {
+      SchedulerBinding.instance.addPostFrameCallback(
+        _endFrame,
+        debugLabel: 'PrismFillShare.endFrame',
+      );
+    }
     final clear = last == null
         ? null
         : join
@@ -1262,6 +1273,11 @@ abstract final class PrismFillShare {
       _keys.add(BackdropKey());
     }
     return _keys[_index];
+  }
+
+  static void _endFrame(Duration _) {
+    _last = null;
+    _glass.clear();
   }
 
   static Rect _rectOf(RenderPrismSurface glass) => MatrixUtils.transformRect(

@@ -44,7 +44,8 @@ abstract final class PrismShaderCache {
 
   static ui.ImageFilter? fillFilter(double sigma) {
     final program = _fillProgram;
-    if (program == null) return null;
+    final sampler = _linearSampler;
+    if (program == null || sampler == null) return null;
 
     if (_fillFilters.length > 8 && !_fillFilters.containsKey(sigma)) {
       _fillFilters.clear();
@@ -52,11 +53,7 @@ abstract final class PrismShaderCache {
     return _fillFilters[sigma] ??= ui.ImageFilter.compose(
       outer: ui.ImageFilter.shader(
         _fillShader ??= program.fragmentShader()
-          ..setImageSampler(
-            0,
-            _linearSampler!,
-            filterQuality: ui.FilterQuality.low,
-          ),
+          ..setImageSampler(0, sampler, filterQuality: ui.FilterQuality.low),
         filterQuality: ui.FilterQuality.low,
       ),
       inner: ui.ImageFilter.blur(
@@ -69,20 +66,32 @@ abstract final class PrismShaderCache {
 
   static ui.Image? _linearSampler;
   static Future<void>? _loading;
+  static bool _failed = false;
+
+  /// Overrides [Prism.isShaderSupported] for loading, when set.
+  @visibleForTesting
+  static bool? debugShaderSupported;
+
+  /// Whether shader filters are supported and no earlier load failed.
+  static bool get loadable =>
+      (debugShaderSupported ?? Prism.isShaderSupported) && !_failed;
 
   @visibleForTesting
-  static void debugInstall(ui.FragmentProgram? program, ui.Image? sampler) {
+  static void debugInstall(
+    ui.FragmentProgram? program,
+    ui.Image? sampler, {
+    ui.FragmentProgram? mergeProgram,
+  }) {
     _program = program;
     _linearSampler = sampler;
+    _mergeProgram = mergeProgram;
+    _failed = false;
   }
 
   static Future<void> ensureLoaded({bool? enableHDR}) async {
     if (Prism.isShaderSupported) await PrismDisplay.configure(enableHDR);
     if (_loading != null) return await _loading!;
-    if (!Prism.isShaderSupported ||
-        (_program != null && _linearSampler != null)) {
-      return;
-    }
+    if (!loadable || (_program != null && _linearSampler != null)) return;
     await (_loading ??= _load());
   }
 
@@ -123,21 +132,28 @@ abstract final class PrismShaderCache {
       } on Object catch (error) {
         debugPrint('RawPrismSurface: edge blur unavailable: $error');
       }
+    } on Object catch (error, stack) {
+      _failed = true;
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'liquid_prism',
+          context: ErrorDescription(
+            'while loading the glass shaders; glass draws frosted instead',
+          ),
+        ),
+      );
     } finally {
       _loading = null;
     }
   }
 
   static ui.FragmentShader? createShader() {
-    final shader = _program?.fragmentShader();
-    if (shader != null) {
-      shader.setImageSampler(
-        0,
-        _linearSampler!,
-        filterQuality: ui.FilterQuality.low,
-      );
-    }
-    return shader;
+    final sampler = _linearSampler;
+    if (sampler == null) return null;
+    return _program?.fragmentShader()
+      ?..setImageSampler(0, sampler, filterQuality: ui.FilterQuality.low);
   }
 
   static ui.FragmentShader? createEdgeShader() {

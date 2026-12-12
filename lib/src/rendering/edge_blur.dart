@@ -218,7 +218,7 @@ class _PrismEdgeBlurState extends State<PrismEdgeBlur> {
 
   void _ensureProgram() {
     if (PrismShaderCache.edgeProgram != null ||
-        !Prism.isShaderSupported ||
+        !PrismShaderCache.loadable ||
         _loading ||
         !widget.edges.any((edge) => edge.blurs)) {
       return;
@@ -228,18 +228,6 @@ class _PrismEdgeBlurState extends State<PrismEdgeBlur> {
       PrismShaderCache.ensureLoaded()
           .then((_) {
             if (mounted) setState(() {});
-          })
-          .catchError((Object error, StackTrace stack) {
-            FlutterError.reportError(
-              FlutterErrorDetails(
-                exception: error,
-                stack: stack,
-                library: 'liquid_prism',
-                context: ErrorDescription(
-                  'while compiling the edge blur shader',
-                ),
-              ),
-            );
           })
           .whenComplete(() => _loading = false),
     );

@@ -43,6 +43,23 @@ class PrismContainer {
   PrismShape _shape = PrismShape.capsule;
   PrismContainer? _outer;
   RenderBox? _box;
+  final _dependants = <RenderObject>{};
+
+  /// The attached render objects that resolve a concentric shape against this.
+  @visibleForTesting
+  Set<RenderObject> get debugDependants => Set.of(_dependants);
+
+  void _changed() {
+    for (final dependant in _dependants) {
+      dependant.markNeedsPaint();
+      if (dependant is _RenderPrismContainer) dependant.container._changed();
+    }
+  }
+
+  static PrismContainer? _source(PrismShape shape, PrismContainer? container) =>
+      shape.contour == PrismContour.concentric
+      ? shape.boundContainer ?? container
+      : null;
 
   /// This container's contour as it is drawn now.
   PrismShape get contour {
@@ -168,13 +185,19 @@ class _RenderPrismContainer extends RenderProxyBox {
 
   final PrismContainer container;
 
+  PrismContainer? get _source =>
+      PrismContainer._source(container._shape, container._outer);
+
   void configure(PrismShape shape, PrismContainer? outer) {
     if (shape == container._shape && identical(outer, container._outer)) {
       return;
     }
+    if (attached) _source?._dependants.remove(this);
     container
       .._shape = shape
       .._outer = outer;
+    if (attached) _source?._dependants.add(this);
+    container._changed();
     markNeedsPaint();
   }
 
@@ -182,10 +205,12 @@ class _RenderPrismContainer extends RenderProxyBox {
   void attach(PipelineOwner owner) {
     super.attach(owner);
     container._box = this;
+    _source?._dependants.add(this);
   }
 
   @override
   void detach() {
+    _source?._dependants.remove(this);
     if (identical(container._box, this)) container._box = null;
     super.detach();
   }
@@ -239,16 +264,36 @@ class RenderPrismShapeClip extends RenderProxyBox {
   PrismShape get shape => _shape;
   set shape(PrismShape value) {
     if (value == _shape) return;
-    _shape = value;
-    markNeedsPaint();
+    _follow(value, _container);
   }
 
   PrismContainer? _container;
   PrismContainer? get container => _container;
   set container(PrismContainer? value) {
     if (identical(value, _container)) return;
-    _container = value;
+    _follow(_shape, value);
+  }
+
+  PrismContainer? get _source => PrismContainer._source(_shape, _container);
+
+  void _follow(PrismShape shape, PrismContainer? container) {
+    if (attached) _source?._dependants.remove(this);
+    _shape = shape;
+    _container = container;
+    if (attached) _source?._dependants.add(this);
     markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _source?._dependants.add(this);
+  }
+
+  @override
+  void detach() {
+    _source?._dependants.remove(this);
+    super.detach();
   }
 
   PrismShape? _clipShape;
