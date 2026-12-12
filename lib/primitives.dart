@@ -6,15 +6,15 @@ export 'src/controls/prism_selection.dart' show PrismSelection;
 export 'src/core/prism_lens_style.dart' show PrismLensStyle;
 export 'src/core/prism_optics.dart' show PrismOptics;
 export 'src/navigation/prism_system_chrome.dart'
+    show PrismSystemChrome, PrismSystemChromeScope;
+export 'src/navigation/prism_tab_reselection.dart' show PrismTabReselection;
+export 'src/navigation/system_chrome_data.dart'
     show
         PrismFoldPosture,
         PrismReservedRegion,
         PrismSizeClass,
-        PrismSystemChrome,
         PrismSystemChromeData,
-        PrismSystemChromeScope,
         PrismVerticalBarBehavior;
-export 'src/navigation/prism_tab_reselection.dart' show PrismTabReselection;
 export 'src/rendering/edge_blur.dart' show PrismEdgeBlur, PrismEdgeBlurStrip;
 export 'src/rendering/edge_fade.dart'
     show PrismEdge, PrismEdgeFade, PrismFadeCurve;

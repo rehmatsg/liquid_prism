@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// Geometry, colors, and thumb overrides for `PrismSlider`.
 @immutable
@@ -251,5 +252,15 @@ class PrismSliderStyle with Diagnosticable {
     lens,
     haptics,
     motion,
+  );
+}
+
+@internal
+extension PrismSliderStyleColors on PrismSliderStyle {
+  PrismSliderStyle resolve(PrismColorResolver colors) => copyWith(
+    activeColor: colors.maybe(activeColor),
+    inactiveColor: colors.maybe(inactiveColor),
+    thumbColor: colors.maybe(thumbColor),
+    tickColor: colors.maybe(tickColor),
   );
 }

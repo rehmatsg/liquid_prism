@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// Visual overrides for grouped form sections.
 @immutable
@@ -247,5 +248,17 @@ class PrismFormStyle with Diagnosticable {
     labelStyle,
     errorStyle,
     sectionSpacing,
+  );
+}
+
+@internal
+extension PrismFormStyleColors on PrismFormStyle {
+  PrismFormStyle resolve(PrismColorResolver colors) => copyWith(
+    backgroundColor: colors.maybe(backgroundColor),
+    separatorColor: colors.maybe(separatorColor),
+    headerStyle: colors.text(headerStyle),
+    footerStyle: colors.text(footerStyle),
+    labelStyle: colors.text(labelStyle),
+    errorStyle: colors.text(errorStyle),
   );
 }

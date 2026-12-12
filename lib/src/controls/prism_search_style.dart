@@ -5,6 +5,7 @@ import 'package:liquid_prism/src/controls/prism_segmented_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// Visibility behavior for a search field's cancel button.
 enum PrismSearchCancelVisibility {
@@ -434,4 +435,17 @@ class PrismSearchStyle with Diagnosticable {
     tokenColor,
     selectedTokenColor,
   ]);
+}
+
+@internal
+extension PrismSearchStyleColors on PrismSearchStyle {
+  PrismSearchStyle resolve(PrismColorResolver colors) => copyWith(
+    textStyle: colors.text(textStyle),
+    placeholderStyle: colors.text(placeholderStyle),
+    iconColor: colors.maybe(iconColor),
+    cursorColor: colors.maybe(cursorColor),
+    clearColor: colors.maybe(clearColor),
+    tokenColor: colors.maybe(tokenColor),
+    selectedTokenColor: colors.maybe(selectedTokenColor),
+  );
 }

@@ -34,10 +34,6 @@ enum PrismMenuElementSize {
 sealed class PrismMenuElement with Diagnosticable {
   /// Creates a PrismMenuElement.
   const new();
-
-  /// A copy whose actions, at any depth, return `map(value)` when selected.
-  @internal
-  PrismMenuElement mapValues(Object? Function(Object? value) map);
 }
 
 /// A selectable menu row with an optional result and callback.
@@ -168,24 +164,6 @@ final class PrismMenuAction<T> extends PrismMenuElement {
     discoverabilityTitle,
     onSelected,
   );
-
-  @internal
-  @override
-  PrismMenuAction<Object?> mapValues(Object? Function(Object? value) map) =>
-      PrismMenuAction<Object?>(
-        title: title,
-        id: id,
-        value: map(value),
-        subtitle: subtitle,
-        icon: icon,
-        state: state,
-        destructive: destructive,
-        enabled: enabled,
-        hidden: hidden,
-        keepsMenuPresented: keepsMenuPresented,
-        discoverabilityTitle: discoverabilityTitle,
-        onSelected: onSelected,
-      );
 }
 
 /// A separator between adjacent menu groups.
@@ -208,10 +186,6 @@ final class PrismMenuDivider extends PrismMenuElement {
   /// The hash of this value and its fields.
   @override
   int get hashCode => runtimeType.hashCode;
-
-  @internal
-  @override
-  PrismMenuDivider mapValues(Object? Function(Object? value) map) => this;
 }
 
 /// An inline group of menu elements with an optional header.
@@ -294,18 +268,6 @@ final class PrismMenuSection extends PrismMenuElement {
     palette,
     preferredElementSize,
   );
-
-  @internal
-  @override
-  PrismMenuSection mapValues(Object? Function(Object? value) map) =>
-      PrismMenuSection(
-        title: title,
-        icon: icon,
-        children: [for (final child in children) child.mapValues(map)],
-        singleSelection: singleSelection,
-        palette: palette,
-        preferredElementSize: preferredElementSize,
-      );
 }
 
 /// A nested menu presented as a navigable row.
@@ -397,18 +359,6 @@ final class PrismSubmenu extends PrismMenuElement {
     singleSelection,
     preferredElementSize,
   );
-
-  @internal
-  @override
-  PrismSubmenu mapValues(Object? Function(Object? value) map) => PrismSubmenu(
-    title: title,
-    subtitle: subtitle,
-    icon: icon,
-    children: [for (final child in children) child.mapValues(map)],
-    destructive: destructive,
-    singleSelection: singleSelection,
-    preferredElementSize: preferredElementSize,
-  );
 }
 
 /// Menu elements loaded when the native menu requests them.
@@ -453,15 +403,53 @@ final class PrismMenuDeferred extends PrismMenuElement {
   /// The hash of this value and its fields.
   @override
   int get hashCode => Object.hash(runtimeType, id, subtitle, loader);
+}
 
-  @internal
-  @override
-  PrismMenuDeferred mapValues(Object? Function(Object? value) map) =>
-      PrismMenuDeferred(
-        id: id,
-        subtitle: subtitle,
-        loader: () async => [
-          for (final child in await loader()) child.mapValues(map),
-        ],
-      );
+/// Internal recursive transformation helpers for [PrismMenuElement].
+@internal
+extension PrismMenuElementInternal on PrismMenuElement {
+  /// A copy whose actions, at any depth, return `map(value)` when selected.
+  PrismMenuElement mapValues(
+    Object? Function(Object? value) map,
+  ) => switch (this) {
+    final PrismMenuAction<Object?> action => PrismMenuAction<Object?>(
+      title: action.title,
+      id: action.id,
+      value: map(action.value),
+      subtitle: action.subtitle,
+      icon: action.icon,
+      state: action.state,
+      destructive: action.destructive,
+      enabled: action.enabled,
+      hidden: action.hidden,
+      keepsMenuPresented: action.keepsMenuPresented,
+      discoverabilityTitle: action.discoverabilityTitle,
+      onSelected: action.onSelected,
+    ),
+    final PrismMenuDivider divider => divider,
+    final PrismMenuSection section => PrismMenuSection(
+      title: section.title,
+      icon: section.icon,
+      children: [for (final child in section.children) child.mapValues(map)],
+      singleSelection: section.singleSelection,
+      palette: section.palette,
+      preferredElementSize: section.preferredElementSize,
+    ),
+    final PrismSubmenu submenu => PrismSubmenu(
+      title: submenu.title,
+      subtitle: submenu.subtitle,
+      icon: submenu.icon,
+      children: [for (final child in submenu.children) child.mapValues(map)],
+      destructive: submenu.destructive,
+      singleSelection: submenu.singleSelection,
+      preferredElementSize: submenu.preferredElementSize,
+    ),
+    final PrismMenuDeferred deferred => PrismMenuDeferred(
+      id: deferred.id,
+      subtitle: deferred.subtitle,
+      loader: () async => [
+        for (final child in await deferred.loader()) child.mapValues(map),
+      ],
+    ),
+  };
 }

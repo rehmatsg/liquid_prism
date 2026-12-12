@@ -7,7 +7,6 @@ import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_anchor.dart';
 import 'package:liquid_prism/src/menu/menu_engine.dart';
 import 'package:liquid_prism/src/menu/menu_event.dart';
-import 'package:liquid_prism/src/menu/menu_method_channel.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';

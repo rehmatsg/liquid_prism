@@ -2,14 +2,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_prism/src/controls/control_lens.dart';
 import 'package:liquid_prism/src/core/prism_container_shape.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
-import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_platform.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
-import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Springs and minimum tap-lift time that drive one control's interaction.
@@ -124,58 +121,6 @@ VoidCallback? controlHaptic(
 }) => enabled && (PrismTheme.of(context).haptics != null || PrismPlatform.isIOS)
     ? () => dispatchPrismHaptic(context, event)
     : null;
-
-/// Dissolves a resting fill into the shared lifted lens.
-@internal
-class ControlThumb extends StatelessWidget {
-  /// Creates a resting thumb that lifts into glass.
-  const new({
-    super.key,
-    required this.lift,
-    this.small = true,
-    this.restingShadow = false,
-    this.minifyUnderlay = true,
-    this.color,
-    this.style,
-  });
-
-  /// Normalized lift progress.
-  final double lift;
-
-  /// Whether to use the small lens family.
-  final bool small;
-
-  /// Whether to paint a shadow under the resting thumb.
-  final bool restingShadow;
-
-  /// Whether to minify content under the lifted lens.
-  final bool minifyUnderlay;
-
-  /// Resting thumb fill override.
-  final Color? color;
-
-  /// Shared lifted-lens overrides.
-  final PrismLensStyle? style;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = PrismTheme.colorsOf(context);
-    final fill = !small && colors.brightness == Brightness.dark
-        ? colors.tertiaryLabel.withValues(alpha: .3)
-        : colors.controlThumb;
-    return ControlLens(
-      lift: lift,
-      role: !small
-          ? PrismRole.segmentLens
-          : minifyUnderlay
-          ? PrismRole.controlThumb
-          : PrismRole.sliderLens,
-      restingColor: color ?? fill,
-      restingShadow: restingShadow,
-      style: style,
-    );
-  }
-}
 
 /// Clips track paint to its continuous contour.
 @internal

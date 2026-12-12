@@ -238,55 +238,6 @@ final class PrismToolbarItem extends PrismToolbarContent {
   final ValueChanged<Object?>? onSelected;
   final bool _menuEnabled;
 
-  /// Whether the action or native menu can be activated.
-  @internal
-  bool get isEnabled => menu == null ? onPressed != null : _menuEnabled;
-
-  /// The glass drawn by this item's capsule.
-  @internal
-  PrismToolbarSurface get surface => !sharedBackground
-      ? PrismToolbarSurface.none
-      : prominent || role == PrismButtonRole.confirm
-      ? PrismToolbarSurface.prominent
-      : PrismToolbarSurface.shared;
-
-  /// Whether this item takes a capsule of its own.
-  @internal
-  bool get standsAlone => surface != PrismToolbarSurface.shared;
-
-  /// Identity that matches this item across updates: its key, else its label.
-  @internal
-  Key get identity => key ?? ValueKey<String>(label);
-
-  /// The row this item becomes in an overflow menu.
-  ///
-  /// An enabled native menu becomes a submenu whose selections reach
-  /// [onSelected] through [prismToolbarOverflowSelected].
-  @internal
-  PrismMenuElement get overflowElement {
-    final menu = this.menu;
-    final destructive = role == PrismButtonRole.destructive;
-    if (menu == null || !_menuEnabled) {
-      return PrismMenuAction<Object?>(
-        title: label,
-        state: selected ? .on : .off,
-        destructive: destructive,
-        enabled: isEnabled,
-        onSelected: onPressed,
-      );
-    }
-    return PrismSubmenu(
-      title: label,
-      icon: menu.image,
-      destructive: destructive,
-      preferredElementSize: menu.preferredElementSize,
-      children: [
-        for (final child in menu.children)
-          child.mapValues((value) => _OverflowSelection(this, value)),
-      ],
-    );
-  }
-
   /// Main-axis extent; null uses the native item measurement.
   final double? extent;
 
@@ -531,11 +482,6 @@ final class PrismToolbarGroup extends PrismToolbarContent {
 
   /// Local appearance overrides merged over the component theme.
   final PrismToolbarStyle? style;
-
-  /// The glass drawn by this group's capsule.
-  @internal
-  PrismToolbarSurface get surface =>
-      items.length == 1 ? items.single.surface : PrismToolbarSurface.shared;
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -796,3 +742,50 @@ PrismToolbarStyle prismToolbarStyleFor(
   BuildContext context,
   PrismToolbarSize size,
 ) => PrismToolbarStyle(size: size).merge(PrismTheme.of(context).toolbar);
+
+/// Internal toolbar item helpers.
+@internal
+extension PrismToolbarItemInternal on PrismToolbarItem {
+  bool get isEnabled => menu == null ? onPressed != null : _menuEnabled;
+
+  PrismToolbarSurface get surface => !sharedBackground
+      ? PrismToolbarSurface.none
+      : prominent || role == PrismButtonRole.confirm
+      ? PrismToolbarSurface.prominent
+      : PrismToolbarSurface.shared;
+
+  bool get standsAlone => surface != PrismToolbarSurface.shared;
+
+  Key get identity => key ?? ValueKey<String>(label);
+
+  PrismMenuElement get overflowElement {
+    final menu = this.menu;
+    final destructive = role == PrismButtonRole.destructive;
+    if (menu == null || !_menuEnabled) {
+      return PrismMenuAction<Object?>(
+        title: label,
+        state: selected ? .on : .off,
+        destructive: destructive,
+        enabled: isEnabled,
+        onSelected: onPressed,
+      );
+    }
+    return PrismSubmenu(
+      title: label,
+      icon: menu.image,
+      destructive: destructive,
+      preferredElementSize: menu.preferredElementSize,
+      children: [
+        for (final child in menu.children)
+          child.mapValues((value) => _OverflowSelection(this, value)),
+      ],
+    );
+  }
+}
+
+/// Internal toolbar group helpers.
+@internal
+extension PrismToolbarGroupInternal on PrismToolbarGroup {
+  PrismToolbarSurface get surface =>
+      items.length == 1 ? items.single.surface : PrismToolbarSurface.shared;
+}

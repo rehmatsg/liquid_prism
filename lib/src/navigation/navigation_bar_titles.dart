@@ -330,17 +330,6 @@ PrismTitleAlignment prismTitleTextAlignment(PrismTitleAlignment alignment) =>
     : alignment;
 
 @internal
-PrismTitleAlignment prismResolvedTitleAlignment(
-  PrismTitleAlignment alignment,
-  double titleWidth,
-  double centeredWidth,
-) => alignment != PrismTitleAlignment.automatic
-    ? alignment
-    : titleWidth <= centeredWidth + 1e-6
-    ? PrismTitleAlignment.center
-    : PrismTitleAlignment.leading;
-
-@internal
 AlignmentGeometry prismTitleBoxAlignment(PrismTitleAlignment alignment) =>
     switch (alignment) {
       PrismTitleAlignment.center => Alignment.topCenter,

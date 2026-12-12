@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/control_interaction.dart';
+import 'package:liquid_prism/src/controls/control_lens.dart';
 import 'package:liquid_prism/src/controls/control_material.dart';
 import 'package:liquid_prism/src/controls/prism_slider_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';

@@ -5,6 +5,7 @@ import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// Visibility behavior for tab labels.
 enum PrismTabLabelBehavior {
@@ -439,4 +440,16 @@ class PrismTabBarStyle with Diagnosticable {
     contentDepth,
     rimRefraction,
   ]);
+}
+
+@internal
+extension PrismTabBarStyleColors on PrismTabBarStyle {
+  PrismTabBarStyle resolve(PrismColorResolver colors) => copyWith(
+    labelStyle: colors.text(labelStyle),
+    badgeColor: colors.maybe(badgeColor),
+    badgeTextStyle: colors.text(badgeTextStyle),
+    selectedColor: colors.maybe(selectedColor),
+    unselectedColor: colors.maybe(unselectedColor),
+    selectionColor: colors.maybe(selectionColor),
+  );
 }

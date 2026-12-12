@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 
 import '../support/navigation.dart';
 import '../support/view.dart';
@@ -520,7 +521,8 @@ void main() {
 
     final hairline = tester.getRect(
       find.byWidgetPredicate(
-        (w) => w is ColoredBox && w.color == PrismScrollEdgeStyle.hairlineColor,
+        (w) =>
+            w is ColoredBox && w.color == PrismScrollEdgeDefaults.hairlineColor,
       ),
     );
     expect(hairline.width, 402);
@@ -553,8 +555,8 @@ void main() {
     final colors = tester
         .widgetList<ColoredBox>(find.byType(ColoredBox))
         .map((box) => box.color);
-    expect(colors, contains(PrismScrollEdgeStyle.darkHairlineColor));
-    expect(colors, isNot(contains(PrismScrollEdgeStyle.hairlineColor)));
+    expect(colors, contains(PrismScrollEdgeDefaults.darkHairlineColor));
+    expect(colors, isNot(contains(PrismScrollEdgeDefaults.hairlineColor)));
   });
 
   testWidgets('the inline title centers with and without toolbar content', (

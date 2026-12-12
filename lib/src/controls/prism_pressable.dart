@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
+import 'package:liquid_prism/src/core/prism_stretch_controller.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Interactive press wrapper with velocity-preserving spring feedback.
@@ -124,10 +125,7 @@ class _PrismPressableState extends State<PrismPressable>
     with TickerProviderStateMixin {
   late final _press = RetargetablePrismSpring(vsync: this)..value = 0;
   late final _glow = RetargetablePrismSpring(vsync: this)..value = 0;
-  late final _scaleX = RetargetablePrismSpring(vsync: this)..value = 1;
-  late final _scaleY = RetargetablePrismSpring(vsync: this)..value = 1;
-  late final _driftX = RetargetablePrismSpring(vsync: this)..value = 0;
-  late final _driftY = RetargetablePrismSpring(vsync: this)..value = 0;
+  late final _stretch = PrismStretchController(vsync: this);
 
   bool _reduceMotion = false;
   bool _attached = true;
@@ -185,10 +183,7 @@ class _PrismPressableState extends State<PrismPressable>
     if (_reduceMotion) {
       _press.value = _pointer == null || _suppressTap ? 0 : 1;
       _glow.value = _press.value;
-      _scaleX.value = 1;
-      _scaleY.value = 1;
-      _driftX.value = 0;
-      _driftY.value = 0;
+      _stretch.reset();
     }
   }
 
@@ -202,10 +197,7 @@ class _PrismPressableState extends State<PrismPressable>
       _suppressTap = true;
       _press.value = 0;
       _glow.value = 0;
-      _scaleX.value = 1;
-      _scaleY.value = 1;
-      _driftX.value = 0;
-      _driftY.value = 0;
+      _stretch.reset();
     }
   }
 
@@ -219,10 +211,7 @@ class _PrismPressableState extends State<PrismPressable>
     _suppressTap = true;
     _press.stop();
     _glow.stop();
-    _scaleX.stop();
-    _scaleY.stop();
-    _driftX.stop();
-    _driftY.stop();
+    _stretch.stop();
     super.deactivate();
   }
 
@@ -232,10 +221,7 @@ class _PrismPressableState extends State<PrismPressable>
     _attached = true;
     _press.value = 0;
     _glow.value = 0;
-    _scaleX.value = 1;
-    _scaleY.value = 1;
-    _driftX.value = 0;
-    _driftY.value = 0;
+    _stretch.reset();
   }
 
   void _target(bool held, {Offset drag = Offset.zero}) {
@@ -243,10 +229,7 @@ class _PrismPressableState extends State<PrismPressable>
     if (_reduceMotion) {
       _press.value = held ? 1 : 0;
       _glow.value = _press.value;
-      _scaleX.value = 1;
-      _scaleY.value = 1;
-      _driftX.value = 0;
-      _driftY.value = 0;
+      _stretch.reset();
       return;
     }
     final motion = _motion();
@@ -283,19 +266,11 @@ class _PrismPressableState extends State<PrismPressable>
       pixelsPerUnit: reach * _pixelRatio,
     );
     final driftPrecision = PrismSettle.precision(pixelsPerUnit: _pixelRatio);
-    springPrism(_scaleX, transform.scaleX, spring, precision: scalePrecision);
-    springPrism(_scaleY, transform.scaleY, spring, precision: scalePrecision);
-    springPrism(
-      _driftX,
-      transform.offset.dx,
+    _stretch.animateTo(
+      transform,
       spring,
-      precision: driftPrecision,
-    );
-    springPrism(
-      _driftY,
-      transform.offset.dy,
-      spring,
-      precision: driftPrecision,
+      scalePrecision: scalePrecision,
+      driftPrecision: driftPrecision,
     );
   }
 
@@ -370,33 +345,19 @@ class _PrismPressableState extends State<PrismPressable>
     _detachScroll();
     _press.dispose();
     _glow.dispose();
-    _scaleX.dispose();
-    _scaleY.dispose();
-    _driftX.dispose();
-    _driftY.dispose();
+    _stretch.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final visual = AnimatedBuilder(
-      animation: Listenable.merge([
-        _press,
-        _glow,
-        _scaleX,
-        _scaleY,
-        _driftX,
-        _driftY,
-      ]),
+      animation: Listenable.merge([_press, _glow, _stretch.listenable]),
       builder: (context, child) {
         if (widget._glass) {
           final stretch = _reduceMotion
               ? PrismStretchTransform.identity
-              : PrismStretchTransform(
-                  scaleX: _scaleX.value,
-                  scaleY: _scaleY.value,
-                  offset: Offset(_driftX.value, _driftY.value),
-                );
+              : _stretch.transform;
           return PrismPressFeedback(
             progress: _glow.value.clamp(0, 1) * NativeMotion.buttonGlowOpacity,
             scale: stretch.averageScale,

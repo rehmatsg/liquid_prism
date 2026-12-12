@@ -60,8 +60,8 @@ void animateNavigationTitle({
       inline,
       target,
       (collapsed
-              ? style.revealSpring ?? PrismNavigationBarStyle.titleSpring
-              : style.hideSpring ?? PrismNavigationBarStyle.titleHideSpring)
+              ? style.revealSpring ?? PrismNavigationBarDefaults.titleSpring
+              : style.hideSpring ?? PrismNavigationBarDefaults.titleHideSpring)
           .description,
       precision: .005,
       delay: style.inlineTitleDelay ?? const Duration(milliseconds: 12),

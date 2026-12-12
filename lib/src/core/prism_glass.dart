@@ -1,8 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_prism/src/core/prism_container_shape.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
+
+part 'prism_container.dart';
 
 /// The largest corner radius a shape accepts; it rounds any side fully.
 @internal
@@ -125,7 +128,7 @@ final class PrismShape with Diagnosticable {
     : radius = cornerRadius,
       isCircle = false,
       isSmooth = true,
-      contour = PrismContour.box,
+      _contour = PrismContour.box,
       _corners = null,
       _border = null,
       _direction = null,
@@ -140,7 +143,7 @@ final class PrismShape with Diagnosticable {
     this.radius,
     this.isCircle,
     this.isSmooth,
-    this.contour, [
+    this._contour, [
     this._corners,
     this._border,
     this._direction,
@@ -153,7 +156,7 @@ final class PrismShape with Diagnosticable {
     : radius = cornerRadius,
       isCircle = false,
       isSmooth = false,
-      contour = PrismContour.box,
+      _contour = PrismContour.box,
       _corners = null,
       _border = null,
       _direction = null,
@@ -183,7 +186,7 @@ final class PrismShape with Diagnosticable {
            : bottomTrailing,
        isCircle = false,
        isSmooth = smooth,
-       contour = PrismContour.uneven,
+       _contour = PrismContour.uneven,
        _corners = (topLeading, topTrailing, bottomTrailing, bottomLeading),
        _border = null,
        _direction = null,
@@ -201,12 +204,12 @@ final class PrismShape with Diagnosticable {
   const new custom(ShapeBorder border)
     : this._(0, false, false, PrismContour.custom, null, border);
 
-  /// Corners concentric with the enclosing [PrismContainerShape], or [minimum].
+  /// Corners concentric with the enclosing `PrismContainerShape`, or [minimum].
   const new concentric({double minimum = 0, this._fallback})
     : radius = minimum,
       isCircle = false,
       isSmooth = true,
-      contour = PrismContour.concentric,
+      _contour = PrismContour.concentric,
       _corners = null,
       _border = null,
       _direction = null,
@@ -243,122 +246,13 @@ final class PrismShape with Diagnosticable {
   /// Whether this shape uses continuous superellipse corners.
   final bool isSmooth;
 
-  /// How this shape describes its contour.
-  @internal
-  final PrismContour contour;
+  final PrismContour _contour;
 
   final PrismCornerRadii? _corners;
   final ShapeBorder? _border;
   final TextDirection? _direction;
   final PrismShape? _fallback;
   final PrismContainer? _container;
-
-  /// The container a bound concentric shape follows, otherwise null.
-  @internal
-  PrismContainer? get boundContainer => _container;
-
-  /// The shape drawn now; a concentric shape asks its container.
-  @internal
-  PrismShape get live => contour != PrismContour.concentric
-      ? this
-      : _container?.contour ??
-            _fallback?.live ??
-            PrismShape.rect(cornerRadius: radius);
-
-  /// This concentric shape, resolved against [container] whenever it draws.
-  @internal
-  PrismShape bind(PrismContainer container) =>
-      contour != PrismContour.concentric || identical(_container, container)
-      ? this
-      : PrismShape._(
-          radius,
-          false,
-          true,
-          contour,
-          null,
-          null,
-          _direction,
-          _fallback,
-          container,
-        );
-
-  /// Corner radius clamped to half the shortest side of [size].
-  @internal
-  double effectiveRadius(Size size) => contour == PrismContour.concentric
-      ? live.effectiveRadius(size)
-      : radius.clamp(0, size.shortestSide / 2).toDouble();
-
-  /// Radii this shape draws at each corner within [size], scaled to fit.
-  @internal
-  PrismCornerRadii cornerRadii(Size size) {
-    if (contour == PrismContour.concentric) return live.cornerRadii(size);
-    final corners = _corners;
-    if (corners == null) {
-      final radius = effectiveRadius(rect(size).size);
-      return (radius, radius, radius, radius);
-    }
-    final (topLeft, topRight, bottomRight, bottomLeft) = corners;
-    var scale = 1.0;
-    for (final (sum, side) in [
-      (topLeft + topRight, size.width),
-      (bottomLeft + bottomRight, size.width),
-      (topLeft + bottomLeft, size.height),
-      (topRight + bottomRight, size.height),
-    ]) {
-      if (sum > side) scale = math.min(scale, side / sum);
-    }
-    return (
-      topLeft * scale,
-      topRight * scale,
-      bottomRight * scale,
-      bottomLeft * scale,
-    );
-  }
-
-  /// This shape with leading and trailing corners placed for [direction].
-  @internal
-  PrismShape resolve(TextDirection direction) {
-    if (_direction != null) return this;
-    switch (contour) {
-      case PrismContour.box || PrismContour.ellipse:
-        return this;
-      case PrismContour.custom:
-        return PrismShape._(0, false, false, contour, null, _border, direction);
-      case PrismContour.concentric:
-        return PrismShape._(
-          radius,
-          false,
-          true,
-          contour,
-          null,
-          null,
-          direction,
-          _fallback?.resolve(direction),
-          _container,
-        );
-      case PrismContour.uneven:
-        final (topLeading, topTrailing, bottomTrailing, bottomLeading) =
-            _corners!;
-        if (topLeading == topTrailing &&
-            topLeading == bottomTrailing &&
-            topLeading == bottomLeading) {
-          return isSmooth
-              ? PrismShape.rect(cornerRadius: topLeading)
-              : PrismShape.roundedRect(cornerRadius: topLeading);
-        }
-        return PrismShape._(
-          radius,
-          false,
-          isSmooth,
-          contour,
-          direction == TextDirection.rtl
-              ? (topTrailing, topLeading, bottomLeading, bottomTrailing)
-              : _corners,
-          null,
-          direction,
-        );
-    }
-  }
 
   /// Bounds rectangle for this shape within [size].
   Rect rect(Size size) => isCircle
@@ -370,7 +264,7 @@ final class PrismShape with Diagnosticable {
       : Offset.zero & size;
 
   /// Rounded rectangle approximation of this shape within [size].
-  RRect outline(Size size) => switch (contour) {
+  RRect outline(Size size) => switch (_contour) {
     PrismContour.concentric => live.outline(size),
     PrismContour.box => RRect.fromRectAndRadius(
       rect(size),
@@ -413,7 +307,7 @@ final class PrismShape with Diagnosticable {
       final resolved = resolve(textDirection);
       if (!identical(resolved, this)) return resolved.path(size);
     }
-    return switch (contour) {
+    return switch (_contour) {
       PrismContour.concentric => live.path(size),
       PrismContour.box when isSmooth => RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(effectiveRadius(size)),
@@ -430,36 +324,6 @@ final class PrismShape with Diagnosticable {
     };
   }
 
-  /// Border that paints this shape with [side] in fallback decorations.
-  @internal
-  ShapeBorder border(BorderSide side) {
-    final corners = switch (_corners) {
-      null => BorderRadius.circular(radius),
-      (final topLeft, final topRight, final bottomRight, final bottomLeft) =>
-        BorderRadius.only(
-          topLeft: Radius.circular(topLeft),
-          topRight: Radius.circular(topRight),
-          bottomRight: Radius.circular(bottomRight),
-          bottomLeft: Radius.circular(bottomLeft),
-        ),
-    };
-    return switch (contour) {
-      PrismContour.box || PrismContour.uneven when isSmooth =>
-        RoundedSuperellipseBorder(borderRadius: corners, side: side),
-      PrismContour.box when isCircle => CircleBorder(side: side),
-      PrismContour.box || PrismContour.uneven => RoundedRectangleBorder(
-        borderRadius: corners,
-        side: side,
-      ),
-      PrismContour.ellipse => OvalBorder(side: side),
-      PrismContour.custom => switch (_border!) {
-        final OutlinedBorder outlined => outlined.copyWith(side: side),
-        final border => border,
-      },
-      PrismContour.concentric => live.border(side),
-    };
-  }
-
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
@@ -467,7 +331,7 @@ final class PrismShape with Diagnosticable {
       ..add(DiagnosticsProperty<double>('radius', radius))
       ..add(DiagnosticsProperty<bool>('isCircle', isCircle))
       ..add(DiagnosticsProperty<bool>('isSmooth', isSmooth))
-      ..add(EnumProperty<PrismContour>('contour', contour))
+      ..add(EnumProperty<PrismContour>('contour', _contour))
       ..add(
         DiagnosticsProperty<PrismCornerRadii>(
           'corners',
@@ -508,7 +372,7 @@ final class PrismShape with Diagnosticable {
           other.radius == radius &&
           other.isCircle == isCircle &&
           other.isSmooth == isSmooth &&
-          other.contour == contour &&
+          other._contour == _contour &&
           other._corners == _corners &&
           other._border == _border &&
           other._direction == _direction &&
@@ -520,11 +384,162 @@ final class PrismShape with Diagnosticable {
     radius,
     isCircle,
     isSmooth,
-    contour,
+    _contour,
     _corners,
     _border,
     _direction,
     _fallback,
     identityHashCode(_container),
   );
+}
+
+/// Internal geometry and resolution helpers for [PrismShape].
+@internal
+extension PrismShapeInternal on PrismShape {
+  /// How this shape describes its contour.
+  PrismContour get contour => _contour;
+
+  /// The container a bound concentric shape follows, otherwise null.
+  PrismContainer? get boundContainer => _container;
+
+  /// The shape drawn now; a concentric shape asks its container.
+  PrismShape get live => _contour != PrismContour.concentric
+      ? this
+      : _container?.contour ??
+            _fallback?.live ??
+            PrismShape.rect(cornerRadius: radius);
+
+  /// This concentric shape, resolved against [container] whenever it draws.
+  PrismShape bind(PrismContainer container) =>
+      _contour != PrismContour.concentric || identical(_container, container)
+      ? this
+      : PrismShape._(
+          radius,
+          false,
+          true,
+          _contour,
+          null,
+          null,
+          _direction,
+          _fallback,
+          container,
+        );
+
+  /// Corner radius clamped to half the shortest side of [size].
+  double effectiveRadius(Size size) => _contour == PrismContour.concentric
+      ? live.effectiveRadius(size)
+      : radius.clamp(0, size.shortestSide / 2).toDouble();
+
+  /// Radii this shape draws at each corner within [size], scaled to fit.
+  PrismCornerRadii cornerRadii(Size size) {
+    if (_contour == PrismContour.concentric) return live.cornerRadii(size);
+    final corners = _corners;
+    if (corners == null) {
+      final radius = effectiveRadius(rect(size).size);
+      return (radius, radius, radius, radius);
+    }
+    final (topLeft, topRight, bottomRight, bottomLeft) = corners;
+    var scale = 1.0;
+    for (final (sum, side) in [
+      (topLeft + topRight, size.width),
+      (bottomLeft + bottomRight, size.width),
+      (topLeft + bottomLeft, size.height),
+      (topRight + bottomRight, size.height),
+    ]) {
+      if (sum > side) scale = math.min(scale, side / sum);
+    }
+    return (
+      topLeft * scale,
+      topRight * scale,
+      bottomRight * scale,
+      bottomLeft * scale,
+    );
+  }
+
+  /// This shape with leading and trailing corners placed for [direction].
+  PrismShape resolve(TextDirection direction) {
+    if (_direction != null) return this;
+    switch (_contour) {
+      case PrismContour.box || PrismContour.ellipse:
+        return this;
+      case PrismContour.custom:
+        return PrismShape._(
+          0,
+          false,
+          false,
+          _contour,
+          null,
+          _border,
+          direction,
+        );
+      case PrismContour.concentric:
+        return PrismShape._(
+          radius,
+          false,
+          true,
+          _contour,
+          null,
+          null,
+          direction,
+          _fallback?.resolve(direction),
+          _container,
+        );
+      case PrismContour.uneven:
+        final (topLeading, topTrailing, bottomTrailing, bottomLeading) =
+            _corners!;
+        if (topLeading == topTrailing &&
+            topLeading == bottomTrailing &&
+            topLeading == bottomLeading) {
+          return isSmooth
+              ? PrismShape.rect(cornerRadius: topLeading)
+              : PrismShape.roundedRect(cornerRadius: topLeading);
+        }
+        return PrismShape._(
+          radius,
+          false,
+          isSmooth,
+          _contour,
+          direction == TextDirection.rtl
+              ? (topTrailing, topLeading, bottomLeading, bottomTrailing)
+              : _corners,
+          null,
+          direction,
+        );
+    }
+  }
+
+  /// Border that paints this shape with [side] in fallback decorations.
+  ShapeBorder border(BorderSide side) {
+    final corners = switch (_corners) {
+      null => BorderRadius.circular(radius),
+      (final topLeft, final topRight, final bottomRight, final bottomLeft) =>
+        BorderRadius.only(
+          topLeft: Radius.circular(topLeft),
+          topRight: Radius.circular(topRight),
+          bottomRight: Radius.circular(bottomRight),
+          bottomLeft: Radius.circular(bottomLeft),
+        ),
+    };
+    return switch (_contour) {
+      PrismContour.box || PrismContour.uneven when isSmooth =>
+        RoundedSuperellipseBorder(borderRadius: corners, side: side),
+      PrismContour.box when isCircle => CircleBorder(side: side),
+      PrismContour.box || PrismContour.uneven => RoundedRectangleBorder(
+        borderRadius: corners,
+        side: side,
+      ),
+      PrismContour.ellipse => OvalBorder(side: side),
+      PrismContour.custom => switch (_border!) {
+        final OutlinedBorder outlined => outlined.copyWith(side: side),
+        final border => border,
+      },
+      PrismContour.concentric => live.border(side),
+    };
+  }
+}
+
+@internal
+extension PrismGlassColors on PrismGlass {
+  PrismGlass resolve(PrismColorResolver colors) =>
+      tint(colors.maybe(tintColor));
 }

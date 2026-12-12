@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// Material treatment for `PrismButton`.
 enum PrismButtonVariant {
@@ -367,4 +368,13 @@ class PrismButtonStyle with Diagnosticable {
     tintColor,
     loadingIndicator,
   ]);
+}
+
+@internal
+extension PrismButtonStyleColors on PrismButtonStyle {
+  PrismButtonStyle resolve(PrismColorResolver colors) => copyWith(
+    textStyle: colors.text(textStyle),
+    foregroundColor: colors.maybe(foregroundColor),
+    tintColor: colors.maybe(tintColor),
+  );
 }

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism/src/controls/control_material.dart';
+import 'package:liquid_prism/src/controls/control_lens.dart';
 
 Widget listHost(Widget child, ScrollController controller) => Directionality(
   textDirection: TextDirection.ltr,

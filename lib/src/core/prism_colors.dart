@@ -1,7 +1,6 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTheme;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-
-import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Semantic source colors resolved for light or dark appearance.
 @immutable
@@ -16,7 +15,7 @@ final class PrismColors with Diagnosticable {
   static const PrismColors dark = PrismColors(Brightness.dark);
 
   /// Resolves the active palette from [context].
-  static PrismColors of(BuildContext context) => PrismTheme.colorsOf(context);
+  static PrismColors of(BuildContext context) => _resolveColors(context);
 
   /// Appearance brightness for this palette.
   final Brightness brightness;
@@ -246,3 +245,42 @@ final class PrismColors with Diagnosticable {
   @override
   int get hashCode => Object.hash(brightness, highContrast);
 }
+
+@internal
+class PrismAppearanceScope extends InheritedTheme {
+  const new({
+    super.key,
+    required this.brightness,
+    required this.reduceTransparency,
+    required super.child,
+  });
+
+  final Brightness? brightness;
+  final bool? reduceTransparency;
+
+  static PrismAppearanceScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PrismAppearanceScope>();
+
+  static Brightness brightnessOf(BuildContext context) =>
+      maybeOf(context)?.brightness ?? CupertinoTheme.brightnessOf(context);
+
+  static bool? reduceTransparencyOf(BuildContext context) =>
+      maybeOf(context)?.reduceTransparency;
+
+  @override
+  Widget wrap(BuildContext context, Widget child) => PrismAppearanceScope(
+    brightness: brightness,
+    reduceTransparency: reduceTransparency,
+    child: child,
+  );
+
+  @override
+  bool updateShouldNotify(PrismAppearanceScope oldWidget) =>
+      brightness != oldWidget.brightness ||
+      reduceTransparency != oldWidget.reduceTransparency;
+}
+
+PrismColors _resolveColors(BuildContext context) => PrismColors(
+  PrismAppearanceScope.brightnessOf(context),
+  highContrast: MediaQuery.highContrastOf(context),
+);

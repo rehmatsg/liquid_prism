@@ -4,8 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:liquid_prism/src/theme/prism_theme.dart';
-
 /// Component that emitted a haptic event.
 enum PrismHapticComponent {
   /// A tab bar selection control.
@@ -114,8 +112,26 @@ final class PrismHaptics with Diagnosticable {
 }
 
 @internal
+class PrismHapticsScope extends InheritedTheme {
+  const new({super.key, required this.haptics, required super.child});
+
+  final PrismHaptics? haptics;
+
+  static PrismHaptics? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PrismHapticsScope>()?.haptics;
+
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      PrismHapticsScope(haptics: haptics, child: child);
+
+  @override
+  bool updateShouldNotify(PrismHapticsScope oldWidget) =>
+      haptics != oldWidget.haptics;
+}
+
+@internal
 void dispatchPrismHaptic(BuildContext context, PrismHapticEvent event) {
-  final hook = PrismTheme.of(context).haptics;
+  final hook = PrismHapticsScope.of(context);
   if (hook != null) {
     hook.onFeedback(context, event);
     return;

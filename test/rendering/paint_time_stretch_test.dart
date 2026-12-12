@@ -26,7 +26,7 @@ class _Glass extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scope = PrismPresence.maybeData(context);
+    final scope = prismPresenceScopeOf(context);
     final geometry = scope == null
         ? null
         : PrismPresenceGeometryScope.of(context);

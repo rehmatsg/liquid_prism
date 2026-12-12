@@ -843,7 +843,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
           child: Builder(
             builder: (context) => PrismContentPresence(
               presence: PrismPresence.of(context),
-              blur: PrismPresence.maybeData(context)?.contentBlur ?? 0,
+              blur: prismPresenceScopeOf(context)?.contentBlur ?? 0,
               child: LayoutBuilder(
                 builder: (context, box) => Actions(
                   actions: {DeleteCharacterIntent: _deleteAction},

@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show ColorProperty;
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// Complete optical parameter packet for custom glass rendering.
 @immutable
@@ -211,4 +212,10 @@ class PrismOptics with Diagnosticable {
     reflectionReach,
     splay,
   );
+}
+
+@internal
+extension PrismOpticsColors on PrismOptics {
+  PrismOptics resolve(PrismColorResolver colors) =>
+      copyWith(tint: colors(tint));
 }

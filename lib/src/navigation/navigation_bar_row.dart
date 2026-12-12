@@ -2,11 +2,21 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/widgets.dart';
-import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
+
+@internal
+PrismTitleAlignment prismResolvedTitleAlignment(
+  PrismTitleAlignment alignment,
+  double titleWidth,
+  double centeredWidth,
+) => alignment != PrismTitleAlignment.automatic
+    ? alignment
+    : titleWidth <= centeredWidth + 1e-6
+    ? PrismTitleAlignment.center
+    : PrismTitleAlignment.leading;
 
 @internal
 final class NavigationBarRow {

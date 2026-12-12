@@ -553,7 +553,7 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
                         builder: (context) => PrismContentPresence(
                           presence: progress * PrismPresence.of(context),
                           blur:
-                              PrismPresence.maybeData(context)?.contentBlur ??
+                              prismPresenceScopeOf(context)?.contentBlur ??
                               contentBlur,
                           child: PrismBadgeView(
                             badge: badge,

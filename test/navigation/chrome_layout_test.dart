@@ -10,6 +10,8 @@ import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/src/navigation/prism_sidebar.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
     show SystemChromeListener;
+import 'package:liquid_prism/src/navigation/prism_title.dart';
+import 'package:liquid_prism/src/navigation/prism_title_style.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
@@ -310,7 +312,7 @@ void main() {
       expect(style.resolvedMinHeight, 38);
       const title = PrismTitle(avatar: SizedBox(), child: Text('A'));
 
-      expect(PrismTitle.extentOf(title, style, 20.4), closeTo(78.4, 1e-9));
+      expect(prismTitleExtentOf(title, style, 20.4), closeTo(78.4, 1e-9));
       expect(
         const PrismNavigationBarStyle(titleCapsule: theme)
             .merge(

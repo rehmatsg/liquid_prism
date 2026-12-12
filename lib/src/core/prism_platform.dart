@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
+import 'package:liquid_prism/src/navigation/system_chrome_data.dart';
 
 /// An operating system version with ordered components.
 @immutable
@@ -98,7 +98,7 @@ abstract final class PrismPlatform {
 
   /// Live system chrome snapshot with size classes and reserved regions.
   static ValueListenable<PrismSystemChromeData?> get systemChrome =>
-      PrismSystemChrome.listenable;
+      SystemChromeListener.instance.value;
 
   /// Whether the device reports a hinge.
   static bool get hasHinge => systemChrome.value?.hasHinge ?? false;
@@ -108,7 +108,7 @@ abstract final class PrismPlatform {
 
   /// Live hinge angle in degrees, 0 closed and 180 flat; null without a hinge.
   static ValueListenable<double?> get hingeAngle =>
-      PrismSystemChrome.hingeAngle;
+      SystemChromeListener.instance.hingeAngle;
 }
 
 /// Detaches [PrismPlatform]'s cached iOS version source for the next test.

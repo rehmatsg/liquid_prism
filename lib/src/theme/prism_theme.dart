@@ -23,7 +23,7 @@ import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
-import 'package:liquid_prism/src/rendering/prism_transition.dart';
+import 'package:liquid_prism/src/rendering/prism_transition_style.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// App-wide glass, motion, and component style defaults.
@@ -170,7 +170,7 @@ class PrismThemeData with Diagnosticable {
   /// Default motion overrides for small controls.
   final PrismControlMotion? controlMotion;
 
-  /// Default enter/exit transition styling for [PrismVisibility].
+  /// Default enter/exit transition styling for `PrismVisibility`.
   final PrismTransitionStyle? transition;
 
   /// Default scroll edge styling.
@@ -598,12 +598,19 @@ class PrismTheme extends StatelessWidget {
       colorsOf(context).blue;
 
   @override
-  Widget build(BuildContext context) => _PrismThemeScope(
-    data: (inherit ? of(context) : const PrismThemeData())
+  Widget build(BuildContext context) {
+    final merged = (inherit ? of(context) : const PrismThemeData())
         .merge(data)
-        .merge(PrismThemeData(brightness: brightness, tint: tint)),
-    child: child,
-  );
+        .merge(PrismThemeData(brightness: brightness, tint: tint));
+    return PrismAppearanceScope(
+      brightness: merged.brightness,
+      reduceTransparency: merged.reduceTransparency,
+      child: PrismHapticsScope(
+        haptics: merged.haptics,
+        child: _PrismThemeScope(data: merged, child: child),
+      ),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

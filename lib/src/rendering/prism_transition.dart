@@ -8,156 +8,20 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
+import 'package:liquid_prism/src/rendering/presence_geometry.dart';
+import 'package:liquid_prism/src/rendering/prism_transition_style.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
-/// Enter and exit animation mode for [PrismVisibility].
-enum PrismTransition {
-  /// Shows or hides content immediately.
-  identity,
+export 'package:liquid_prism/src/rendering/presence_geometry.dart'
+    show PrismPresenceGeometry, PrismPresenceGeometryScope;
+export 'package:liquid_prism/src/rendering/prism_transition_style.dart'
+    show PrismTransition, PrismTransitionStyle;
 
-  /// Fades glass in where it sits, settling from a slightly larger size.
-  materialize,
-
-  /// Grows glass out of the nearest glass in the same [PrismGroup].
-  matchedGeometry,
-}
-
-/// Timing, blur and geometry overrides for [PrismVisibility].
-@immutable
-class PrismTransitionStyle with Diagnosticable {
-  /// Creates a partial transition style override.
-  const new({
-    this.enterSpring,
-    this.exitSpring,
-    this.contentBlur,
-    this.materializeScale,
-    this.matchedScale,
-    this.pulse,
-  }) : assert(
-         contentBlur == null || contentBlur >= 0,
-         'contentBlur must be null or nonnegative',
-       ),
-       assert(
-         materializeScale == null || materializeScale > 0,
-         'materializeScale must be null or positive',
-       ),
-       assert(
-         matchedScale == null || matchedScale > 0,
-         'matchedScale must be null or positive',
-       ),
-       assert(pulse == null || pulse >= 0, 'pulse must be null or nonnegative');
-
-  /// Spring animating material entry.
-  final PrismSpring? enterSpring;
-
-  /// Spring animating material exit.
-  final PrismSpring? exitSpring;
-
-  /// Foreground content blur sigma when presence is zero.
-  final double? contentBlur;
-
-  /// Scale materializing glass starts from and leaves at.
-  final double? materializeScale;
-
-  /// Scale matched glass has on its neighbour's centre.
-  final double? matchedScale;
-
-  /// Peak fraction the neighbour swells by as matched glass leaves or joins.
-  final double? pulse;
-
-  /// Returns a copy with specified fields replaced.
-  PrismTransitionStyle copyWith({
-    PrismSpring? enterSpring,
-    PrismSpring? exitSpring,
-    double? contentBlur,
-    double? materializeScale,
-    double? matchedScale,
-    double? pulse,
-  }) => PrismTransitionStyle(
-    enterSpring: enterSpring ?? this.enterSpring,
-    exitSpring: exitSpring ?? this.exitSpring,
-    contentBlur: contentBlur ?? this.contentBlur,
-    materializeScale: materializeScale ?? this.materializeScale,
-    matchedScale: matchedScale ?? this.matchedScale,
-    pulse: pulse ?? this.pulse,
-  );
-
-  /// Merges non-null fields from [other] over this style.
-  PrismTransitionStyle merge(PrismTransitionStyle? other) => other == null
-      ? this
-      : PrismTransitionStyle(
-          enterSpring: other.enterSpring ?? enterSpring,
-          exitSpring: other.exitSpring ?? exitSpring,
-          contentBlur: other.contentBlur ?? contentBlur,
-          materializeScale: other.materializeScale ?? materializeScale,
-          matchedScale: other.matchedScale ?? matchedScale,
-          pulse: other.pulse ?? pulse,
-        );
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(
-        DiagnosticsProperty<PrismSpring>(
-          'enterSpring',
-          enterSpring,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<PrismSpring>(
-          'exitSpring',
-          exitSpring,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'contentBlur',
-          contentBlur,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'materializeScale',
-          materializeScale,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'matchedScale',
-          matchedScale,
-          defaultValue: null,
-        ),
-      )
-      ..add(DiagnosticsProperty<double>('pulse', pulse, defaultValue: null));
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is PrismTransitionStyle &&
-          other.enterSpring == enterSpring &&
-          other.exitSpring == exitSpring &&
-          other.contentBlur == contentBlur &&
-          other.materializeScale == materializeScale &&
-          other.matchedScale == matchedScale &&
-          other.pulse == pulse;
-
-  @override
-  int get hashCode => Object.hash(
-    enterSpring,
-    exitSpring,
-    contentBlur,
-    materializeScale,
-    matchedScale,
-    pulse,
-  );
-}
+/// Returns the nearest inherited presence scope, if any.
+@internal
+PrismPresenceScope? prismPresenceScopeOf(BuildContext context) =>
+    context.dependOnInheritedWidgetOfExactType<PrismPresenceScope>();
 
 /// Drives glass surface presence from an external [Animation].
 class PrismPresence extends StatefulWidget {
@@ -184,12 +48,7 @@ class PrismPresence extends StatefulWidget {
 
   /// Combined presence value for [context], or `1` outside any scope.
   static double of(BuildContext context) =>
-      maybeData(context)?.progress.value.clamp(0.0, 1.0) ?? 1;
-
-  /// Returns the nearest inherited presence scope, if any.
-  @internal
-  static PrismPresenceScope? maybeData(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<PrismPresenceScope>();
+      prismPresenceScopeOf(context)?.progress.value.clamp(0.0, 1.0) ?? 1;
 
   @override
   State<PrismPresence> createState() => _PrismPresenceState();
@@ -236,7 +95,7 @@ class _PrismPresenceState extends State<PrismPresence> {
 
   @override
   Widget build(BuildContext context) {
-    final parent = PrismPresence.maybeData(context);
+    final parent = prismPresenceScopeOf(context);
     return PrismPresenceScope(
       progress: _resolve(parent?.progress),
       contentBlur: widget.contentBlur,
@@ -252,15 +111,6 @@ class _PresenceProduct extends CompoundAnimation<double> {
 
   @override
   double get value => first.value.clamp(0.0, 1.0) * next.value.clamp(0.0, 1.0);
-}
-
-@internal
-abstract interface class PrismPresenceGeometry {
-  PrismStretchTransform stretchFor(RenderBox surface);
-
-  double get contentScale;
-
-  bool get materializes;
 }
 
 @internal
@@ -282,21 +132,6 @@ class PrismPresenceScope extends InheritedNotifier<Animation<double>> {
       super.updateShouldNotify(oldWidget) ||
       contentBlur != oldWidget.contentBlur ||
       materialize != oldWidget.materialize;
-}
-
-@internal
-class PrismPresenceGeometryScope extends InheritedWidget {
-  const new({required this.geometry, required super.child, super.key});
-
-  final PrismPresenceGeometry? geometry;
-
-  static PrismPresenceGeometry? of(BuildContext context) => context
-      .dependOnInheritedWidgetOfExactType<PrismPresenceGeometryScope>()
-      ?.geometry;
-
-  @override
-  bool updateShouldNotify(PrismPresenceGeometryScope oldWidget) =>
-      geometry != oldWidget.geometry;
 }
 
 /// Shows or hides glass content using a live materialize transition.

@@ -74,30 +74,30 @@ abstract final class PrismEdgeFade {
       ],
     );
   }
+}
 
-  /// Creates an edge fade shader for the supplied bounds.
-  @internal
-  static Shader shader({
-    required Color color,
-    required Rect rect,
-    required PrismEdge edge,
-    double plateau = 0,
-    double floor = 0,
-    double opacity = 1,
-  }) {
-    final (begin, end) = switch (edge) {
-      PrismEdge.top => (Alignment.topCenter, Alignment.bottomCenter),
-      PrismEdge.bottom => (Alignment.bottomCenter, Alignment.topCenter),
-      PrismEdge.left => (Alignment.centerLeft, Alignment.centerRight),
-      PrismEdge.right => (Alignment.centerRight, Alignment.centerLeft),
-    };
-    return gradient(
-      color: color,
-      begin: begin,
-      end: end,
-      plateau: plateau,
-      floor: floor,
-      opacity: opacity,
-    ).createShader(rect);
-  }
+/// Creates an edge fade shader for the supplied bounds.
+@internal
+Shader prismEdgeFadeShader({
+  required Color color,
+  required Rect rect,
+  required PrismEdge edge,
+  double plateau = 0,
+  double floor = 0,
+  double opacity = 1,
+}) {
+  final (begin, end) = switch (edge) {
+    PrismEdge.top => (Alignment.topCenter, Alignment.bottomCenter),
+    PrismEdge.bottom => (Alignment.bottomCenter, Alignment.topCenter),
+    PrismEdge.left => (Alignment.centerLeft, Alignment.centerRight),
+    PrismEdge.right => (Alignment.centerRight, Alignment.centerLeft),
+  };
+  return PrismEdgeFade.gradient(
+    color: color,
+    begin: begin,
+    end: end,
+    plateau: plateau,
+    floor: floor,
+    opacity: opacity,
+  ).createShader(rect);
 }

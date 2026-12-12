@@ -1,28 +1,4 @@
-import 'dart:math' as math;
-
-import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
-import 'package:liquid_prism/src/core/prism_motion.dart';
-import 'package:liquid_prism/src/menu/menu.dart';
-import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
-import 'package:liquid_prism/src/navigation/navigation_bar_row.dart';
-import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
-import 'package:liquid_prism/src/navigation/navigation_title_motion.dart';
-import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
-import 'package:liquid_prism/src/navigation/prism_scroll_edge.dart';
-import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
-import 'package:liquid_prism/src/navigation/prism_sliver_app_bar.dart';
-import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
-import 'package:liquid_prism/src/navigation/prism_title.dart';
-import 'package:liquid_prism/src/navigation/prism_toolbar.dart';
-import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
-import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
-import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
-import 'package:liquid_prism/src/navigation/scaffold/prism_scaffold.dart';
-import 'package:liquid_prism/src/navigation/sliver_bar_layout.dart';
-import 'package:liquid_prism/src/rendering/glass_group.dart';
-import 'package:liquid_prism/src/rendering/prism_transition.dart';
-import 'package:liquid_prism/src/theme/prism_theme.dart';
+part of 'prism_sliver_app_bar.dart';
 
 @internal
 class SliverBarDelegate extends SliverPersistentHeaderDelegate {
@@ -333,10 +309,7 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
       foldedRail: _d.placement.isRail && !regular,
       sheet: bar.sheet,
     );
-    final edgeStyle = PrismScrollEdgeStyle.resolve(
-      context,
-      bar.scrollEdgeStyle,
-    );
+    final edgeStyle = resolvePrismScrollEdgeStyle(context, bar.scrollEdgeStyle);
     double edgePresence() {
       if (_d.accessory != null) return 1;
       if (hidesOnScrollDown && !_d.revealed) return 0;
@@ -415,7 +388,7 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
                             _scrolled.value,
                             revealExtent:
                                 edgeStyle.revealExtent ??
-                                PrismScrollEdgeStyle.defaultRevealExtent,
+                                PrismScrollEdgeDefaults.revealExtent,
                           ),
                       builder: (context, progress) => PrismScrollEdge(
                         progress: progress,

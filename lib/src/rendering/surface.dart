@@ -294,7 +294,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
         ),
       );
     }
-    final presenceScope = PrismPresence.maybeData(context);
+    final presenceScope = prismPresenceScopeOf(context);
     final geometry = presenceScope == null
         ? null
         : PrismPresenceGeometryScope.of(context);

@@ -1,0 +1,464 @@
+import 'dart:async';
+import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+/// App preference for whether iOS may place bars in a vertical rail.
+enum PrismVerticalBarBehavior {
+  /// Allows automatic vertical bar placement.
+  automatic,
+
+  /// Keeps bars horizontal.
+  disabled,
+}
+
+/// UIKit horizontal or vertical size class.
+enum PrismSizeClass {
+  /// Uses a compact layout size class.
+  compact,
+
+  /// Uses a regular layout size class.
+  regular,
+}
+
+/// How far a foldable device is open, as reported by its hinge.
+enum PrismFoldPosture {
+  /// Folded shut; the app is on the cover display.
+  closed,
+
+  /// Between closed and flat.
+  partiallyOpen,
+
+  /// Open as far as the device allows.
+  fullyOpen,
+}
+
+/// Region of the Flutter view reserved by system UI in logical coordinates.
+@immutable
+class PrismReservedRegion with Diagnosticable {
+  /// Creates a reserved region with [frame], [margins], and [active] state.
+  const new({
+    required this.frame,
+    this.margins = EdgeInsets.zero,
+    this.active = true,
+  });
+
+  /// Outer frame including clearance [margins].
+  final Rect frame;
+
+  /// Clearance margins surrounding the system UI element.
+  final EdgeInsets margins;
+
+  /// Whether this region is currently active.
+  final bool active;
+
+  /// Inner area directly occupied by system UI without [margins].
+  Rect get reserved => margins.deflateRect(frame);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Rect>('frame', frame))
+      ..add(
+        DiagnosticsProperty<EdgeInsets>(
+          'margins',
+          margins,
+          defaultValue: EdgeInsets.zero,
+        ),
+      )
+      ..add(DiagnosticsProperty<bool>('active', active, defaultValue: true));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PrismReservedRegion &&
+          other.frame == frame &&
+          other.margins == margins &&
+          other.active == active;
+
+  @override
+  int get hashCode => Object.hash(frame, margins, active);
+}
+
+/// Snapshot of system bar placement, size classes, and reserved regions.
+@immutable
+class PrismSystemChromeData with Diagnosticable {
+  /// Creates a system chrome snapshot.
+  const new({
+    this.verticalBarEdge,
+    this.verticalBarBehavior = PrismVerticalBarBehavior.automatic,
+    this.horizontalSizeClass,
+    this.verticalSizeClass,
+    this.occlusions = const [],
+    this.divisions = const [],
+    this.hasHinge = false,
+    this.posture,
+    this.layoutMargins = _unreportedMargins,
+  });
+
+  static const _unreportedMargins = EdgeInsetsDirectional.symmetric(
+    horizontal: 16,
+  );
+
+  /// Physical edge preferred for a vertical bar, or null for horizontal bars.
+  final AxisDirection? verticalBarEdge;
+
+  /// Active vertical bar opt-out policy.
+  final PrismVerticalBarBehavior verticalBarBehavior;
+
+  /// Current horizontal size class.
+  final PrismSizeClass? horizontalSizeClass;
+
+  /// Current vertical size class.
+  final PrismSizeClass? verticalSizeClass;
+
+  /// Whether bars currently sit in a vertical rail.
+  bool get hasVerticalBar =>
+      verticalBarEdge != null &&
+      verticalBarBehavior != PrismVerticalBarBehavior.disabled;
+
+  /// Regions occluded by system UI such as the status bar or camera.
+  final List<PrismReservedRegion> occlusions;
+
+  /// Regions dividing the display such as an active fold.
+  final List<PrismReservedRegion> divisions;
+
+  /// Whether the device reports a hinge.
+  final bool hasHinge;
+
+  /// Hinge posture, or null when unknown or without a hinge.
+  final PrismFoldPosture? posture;
+
+  /// Window's minimum leading and trailing layout margins; 16 when unreported.
+  final EdgeInsetsDirectional layoutMargins;
+
+  /// Active [divisions] represented as Flutter [DisplayFeature] entries.
+  List<DisplayFeature> get displayFeatures => [
+    for (final division in divisions)
+      if (division.active)
+        DisplayFeature(
+          bounds: division.frame,
+          type: DisplayFeatureType.fold,
+          state: DisplayFeatureState.postureHalfOpened,
+        ),
+  ];
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        EnumProperty<AxisDirection>(
+          'verticalBarEdge',
+          verticalBarEdge,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<PrismVerticalBarBehavior>(
+          'verticalBarBehavior',
+          verticalBarBehavior,
+          defaultValue: PrismVerticalBarBehavior.automatic,
+        ),
+      )
+      ..add(
+        EnumProperty<PrismSizeClass>(
+          'horizontalSizeClass',
+          horizontalSizeClass,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<PrismSizeClass>(
+          'verticalSizeClass',
+          verticalSizeClass,
+          defaultValue: null,
+        ),
+      )
+      ..add(IterableProperty<PrismReservedRegion>('occlusions', occlusions))
+      ..add(IterableProperty<PrismReservedRegion>('divisions', divisions))
+      ..add(FlagProperty('hasHinge', value: hasHinge, ifTrue: 'hasHinge'))
+      ..add(
+        EnumProperty<PrismFoldPosture>('posture', posture, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsetsDirectional>(
+          'layoutMargins',
+          layoutMargins,
+        ),
+      );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PrismSystemChromeData &&
+          other.verticalBarEdge == verticalBarEdge &&
+          other.verticalBarBehavior == verticalBarBehavior &&
+          other.horizontalSizeClass == horizontalSizeClass &&
+          other.verticalSizeClass == verticalSizeClass &&
+          listEquals(other.occlusions, occlusions) &&
+          listEquals(other.divisions, divisions) &&
+          other.hasHinge == hasHinge &&
+          other.posture == posture &&
+          other.layoutMargins == layoutMargins;
+
+  @override
+  int get hashCode => Object.hash(
+    verticalBarEdge,
+    verticalBarBehavior,
+    horizontalSizeClass,
+    verticalSizeClass,
+    Object.hashAll(occlusions),
+    Object.hashAll(divisions),
+    hasHinge,
+    posture,
+    layoutMargins,
+  );
+}
+
+/// Decodes a system chrome event, or returns null when unsupported.
+@internal
+PrismSystemChromeData? systemChromeFromWire(Map<Object?, Object?> map) {
+  if (map['supported'] != true) return null;
+  double at(List<Object?> values, int index) =>
+      index < values.length ? (values[index]! as num).toDouble() : 0;
+  PrismReservedRegion region(List<Object?> values) => PrismReservedRegion(
+    frame: Rect.fromLTWH(
+      at(values, 0),
+      at(values, 1),
+      at(values, 2),
+      at(values, 3),
+    ),
+    margins: EdgeInsets.fromLTRB(
+      at(values, 4),
+      at(values, 5),
+      at(values, 6),
+      at(values, 7),
+    ),
+    active: values.length < 9 || at(values, 8) != 0,
+  );
+  List<PrismReservedRegion> regions(Object? value) => [
+    for (final values
+        in (value as List<Object?>? ?? const <Object?>[]).cast<List<Object?>>())
+      region(values),
+  ];
+  PrismSizeClass? sizeClass(Object? value) => switch (value) {
+    'compact' => PrismSizeClass.compact,
+    'regular' => PrismSizeClass.regular,
+    _ => null,
+  };
+  return PrismSystemChromeData(
+    verticalBarEdge: switch (map['verticalBarEdge']) {
+      'left' => AxisDirection.left,
+      'right' => AxisDirection.right,
+      _ => null,
+    },
+    verticalBarBehavior: map['verticalBarBehavior'] == 'disabled'
+        ? PrismVerticalBarBehavior.disabled
+        : PrismVerticalBarBehavior.automatic,
+    horizontalSizeClass: sizeClass(map['horizontalSizeClass']),
+    verticalSizeClass: sizeClass(map['verticalSizeClass']),
+    occlusions: regions(map['occlusions']),
+    divisions: regions(map['divisions']),
+    hasHinge: map['hasHinge'] == true,
+    posture: switch (map['posture']) {
+      'closed' => PrismFoldPosture.closed,
+      'partiallyOpen' => PrismFoldPosture.partiallyOpen,
+      'fullyOpen' => PrismFoldPosture.fullyOpen,
+      _ => null,
+    },
+    layoutMargins: switch (map['layoutMargins']) {
+      [final num start, final num end] => EdgeInsetsDirectional.only(
+        start: start.toDouble(),
+        end: end.toDouble(),
+      ),
+      _ => PrismSystemChromeData._unreportedMargins,
+    },
+  );
+}
+
+/// Returns the nearest scope containing system chrome metrics.
+@internal
+SystemChromeScope? systemChromeScopeOf(BuildContext context) =>
+    context.dependOnInheritedWidgetOfExactType<SystemChromeScope>();
+
+/// Whether [context] is inside an isolated system chrome scope.
+@internal
+bool isSystemChromeIsolated(BuildContext context) =>
+    systemChromeScopeOf(context)?.isolated ?? false;
+
+@internal
+class SystemChromeScope extends InheritedWidget {
+  const new({
+    super.key,
+    required this.chrome,
+    required super.child,
+    this.isolated = false,
+  });
+
+  static Widget publish(
+    BuildContext context, {
+    required PrismSystemChromeData? chrome,
+    required Widget child,
+    bool isolated = false,
+  }) {
+    final features = chrome?.displayFeatures ?? const <DisplayFeature>[];
+    final media = MediaQuery.maybeOf(context);
+    return SystemChromeScope(
+      chrome: chrome,
+      isolated: isolated,
+      child: media == null || features.isEmpty
+          ? child
+          : MediaQuery(
+              data: media.copyWith(
+                displayFeatures: [...media.displayFeatures, ...features],
+              ),
+              child: child,
+            ),
+    );
+  }
+
+  final PrismSystemChromeData? chrome;
+
+  final bool isolated;
+
+  @override
+  bool updateShouldNotify(SystemChromeScope oldWidget) =>
+      chrome != oldWidget.chrome || isolated != oldWidget.isolated;
+}
+
+@internal
+class SystemChromeListener {
+  new _();
+
+  static final SystemChromeListener instance = SystemChromeListener._();
+
+  static const EventChannel channel = EventChannel(
+    'liquid_prism/system_chrome',
+  );
+
+  final ValueNotifier<PrismSystemChromeData?> _value =
+      ValueNotifier<PrismSystemChromeData?>(null);
+  final ValueNotifier<double?> _glassTintAmount = ValueNotifier<double?>(null);
+  final ValueNotifier<bool> _reduceTransparency = ValueNotifier<bool>(false);
+  final ValueNotifier<Rect?> _island = ValueNotifier<Rect?>(null);
+  final ValueNotifier<Rect?> _notch = ValueNotifier<Rect?>(null);
+  final ValueNotifier<double?> _hingeAngle = ValueNotifier<double?>(null);
+  final ValueNotifier<String?> _platformVersion = ValueNotifier<String?>(null);
+  StreamSubscription<Object?>? _subscription;
+  bool _started = false;
+  int _epoch = 0;
+
+  ValueListenable<PrismSystemChromeData?> get value => _live(_value);
+
+  ValueListenable<double?> get glassTintAmount => _live(_glassTintAmount);
+
+  ValueListenable<bool> get reduceTransparency => _live(_reduceTransparency);
+
+  ValueListenable<Rect?> get island => _live(_island);
+
+  ValueListenable<Rect?> get notch => _live(_notch);
+
+  ValueListenable<double?> get hingeAngle => _live(_hingeAngle);
+
+  ValueListenable<String?> get platformVersion => _live(_platformVersion);
+
+  /// Starts listening to the plugin on iOS; later calls do nothing.
+  void start() {
+    if (_started || kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
+      return;
+    }
+    _started = true;
+    unawaited(_listen());
+  }
+
+  ValueListenable<T> _live<T>(ValueNotifier<T> notifier) {
+    start();
+    return notifier;
+  }
+
+  static Rect? _rect(Object? value) => switch (value) {
+    [final num x, final num y, final num w, final num h] => Rect.fromLTWH(
+      x.toDouble(),
+      y.toDouble(),
+      w.toDouble(),
+      h.toDouble(),
+    ),
+    _ => null,
+  };
+
+  Future<void> _listen() async {
+    final epoch = _epoch;
+    try {
+      final version = await const MethodChannel('liquid_prism/menus')
+          .invokeMethod<Object?>('getPlatformVersion');
+      if (epoch != _epoch) return;
+      if (version is String) _platformVersion.value = version;
+    } on MissingPluginException {
+      return;
+    }
+    if (epoch != _epoch) return;
+    _subscription = channel.receiveBroadcastStream().listen((event) {
+      if (event is! Map) return;
+      if (event.containsKey('hingeAngle')) {
+        _hingeAngle.value = (event['hingeAngle'] as num?)?.toDouble();
+      }
+      if (!event.containsKey('supported')) return;
+      _value.value = systemChromeFromWire(event);
+      _glassTintAmount.value = (event['glassTintAmount'] as num?)?.toDouble();
+      _reduceTransparency.value = event['reduceTransparency'] == true;
+      _island.value = _rect(event['island']);
+      _notch.value = _rect(event['notch']);
+    }, onError: (Object _) {});
+  }
+
+  /// Reports system chrome and device settings in place of the plugin.
+  void report(
+    PrismSystemChromeData? data, {
+    required bool reduceTransparency,
+    required double? glassTintAmount,
+    required Rect? island,
+    required double? hingeAngle,
+  }) {
+    _detach();
+    _value.value = data;
+    _reduceTransparency.value = reduceTransparency;
+    _glassTintAmount.value = glassTintAmount;
+    _island.value = island;
+    _hingeAngle.value = hingeAngle;
+  }
+
+  /// Reports [version] as the platform version in place of the plugin.
+  void reportPlatformVersion(String? version) {
+    _detach();
+    _platformVersion.value = version;
+  }
+
+  void _detach() {
+    _started = true;
+    _epoch++;
+    unawaited(_subscription?.cancel());
+    _subscription = null;
+  }
+
+  /// Stops listening and clears every value, for the next test.
+  Future<void> reset() async {
+    _started = false;
+    _epoch++;
+    final cancellation = _subscription?.cancel();
+    _subscription = null;
+    _value.value = null;
+    _glassTintAmount.value = null;
+    _reduceTransparency.value = false;
+    _island.value = null;
+    _notch.value = null;
+    _hingeAngle.value = null;
+    _platformVersion.value = null;
+    await cancellation;
+  }
+}
