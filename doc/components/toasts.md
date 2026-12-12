@@ -65,8 +65,7 @@ Lists and stacks show up to five messages per edge by default. At capacity
 the oldest timed message yields its place and closes with `overflow`.
 Messages that cannot fit above the keyboard or in a short window wait
 with their timers paused. Persistent messages, including tasks, keep their
-slots. If all slots are
-persistent, further messages wait for space. Use `activeCount` and
+slots. If all slots are persistent, further messages wait for space. Use `activeCount` and
 `activeIds` to inspect open messages, including waiting ones.
 
 ## Actions and placement
@@ -78,18 +77,34 @@ final notice = toasts.show(
     'Moved to Archive',
     leading: const Icon(CupertinoIcons.archivebox_fill),
     actionLabel: 'Undo',
-    onAction: restoreMessage,
+    onAction: () {
+      restoreMessage();
+      toasts.show(
+        const PrismToast(
+          'Restored to Library',
+          kind: PrismToastKind.success,
+          duration: Duration(milliseconds: 1500),
+          style: PrismToastStyle(alignment: Alignment.topCenter),
+        ),
+      );
+    },
     style: const PrismToastStyle(alignment: Alignment.topCenter),
   ),
 );
 final reason = await notice.closed;
 ```
 
-The action closes the message and runs once. It can return a future.
-If the newest toast's action immediately shows another message with the
-same placement, its capsule stays in place while the content changes.
-The original handle closes with `PrismToastClosedReason.action` and
-the new message gets its own handle. Pending messages keep their queue order.
+The action runs once. Its first synchronous `show` can reuse the tapped
+capsule anywhere in a list or expanded stack. The alignment and margin
+must match after applying the theme. The original handle closes with
+`PrismToastClosedReason.action` and the follow-up gets its own handle.
+An existing ID still updates its own message. In a queue, waiting
+messages keep their turn.
+
+For a slow operation, start `showTask` directly in the callback so the
+spinner appears in place. A `show` after an `await` is a new arrival.
+Set `style.updateDuration` on the incoming message to change the transition,
+or use `Duration.zero` for an instant replacement.
 
 Set `style.actionStyle` to a `PrismButtonStyle` to customize its tint,
 typography and fill. Large text or narrow layouts move the action below
@@ -101,16 +116,66 @@ back and restarts the timer. Set `tapToDismiss: true` to dismiss on tap or
 Set `dismissible: false` to prevent user dismissal. Loading and progress
 messages default to this setting.
 
-The default timeout is three seconds after entry. Timed durations are
-limited to zero through ten seconds. The timer pauses during hover,
-touch or action focus. With accessible navigation enabled, a toast with an
-action stays available. Set `duration: null` for a persistent message.
+Standard toasts default to three seconds after entry. An explicit
+`duration` sets the full timeout. Hover, touch and keyboard focus suspend
+the timer. It restarts when interaction ends. With accessible navigation
+enabled, standard actions and custom controls stay available.
+Set `duration: null` for a persistent message.
 
 Use `kind` for a plain message, success, info, warning, error or loading.
 The status icons use the `cupertino_icons` font. Supply `leading` to use
 your own glyph or thumbnail. For formatted content, set `richMessage` and
 keep the plain message as its accessible description. Both slots are
 display-only. Put interactive behavior in `onAction`.
+
+## Custom controls
+
+Use `PrismToast.custom` when a standard message and one action are too
+limiting. Its builder gets the handle for that specific toast. The host
+still supplies the surface, placement, animation, safe area and lifetime.
+For example, a shared album invitation can offer two independent choices.
+
+```dart
+toasts.show(
+  PrismToast.custom(
+    'Join the Lake Trip album?',
+    style: const PrismToastStyle(
+      shape: PrismShape.rect(cornerRadius: 24),
+      padding: EdgeInsets.all(12),
+    ),
+    builder: (context, handle) => Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        const ExcludeSemantics(
+          child: IgnorePointer(child: Text('Join Lake Trip?')),
+        ),
+        PrismButton(label: 'Later', onPressed: handle.dismiss),
+        PrismButton(
+          label: 'Join',
+          onPressed: () => handle.update(
+            const PrismToast('Joined Lake Trip', kind: PrismToastKind.success),
+          ),
+        ),
+      ],
+    ),
+  ),
+  id: 'lake-trip',
+);
+```
+
+The message is a live announcement. Exclude duplicate decorative text from
+semantics and keep each control's own label. A button owns its touches.
+`IgnorePointer` lets a drag on the decorative label reach the toast.
+The builder inherits text and icon styles. Use `Wrap` or a constrained
+layout so long translations and large text fit.
+
+Custom toasts persist by default. Pass a `duration` to time them. For a
+transfer with a cancel button, call `handle.update` on each progress event
+and `handle.dismiss()` on cancellation. Check `handle.isActive` before
+doing more work after a delay. Dismissing the toast does not cancel the
+underlying operation.
 
 ## Async work
 
@@ -179,6 +244,7 @@ releases its clearance.
 
 Try **Components → Toasts** in the showcase. Compose a message, show
 three at once, change the layout or switch to Tasks to test a failed sync
-and Retry. Tap the photo icon to try your settings over a full-screen
+and Retry. Under Examples, try the two-action album invitation.
+Tap the photo icon to try your settings over a full-screen
 image. Swipe between photos while a message is visible to see the glass
 adapt. The toolbar can show or clear messages while you scroll.

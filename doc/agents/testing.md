@@ -66,9 +66,10 @@ Headless widget tests exercise the frosted fallback and do not prove GPU shader 
 
 Hot reload/restart works for Dart changes; stop and rebuild the app after GLSL changes.
 
-For toasts, open **Components → Toasts**, select Stack and tap the photo
-icon. Show three messages, expand them and tap Undo. The front capsule
-should stay in place as the older messages leave. Try a failed sync and
+For toasts, open **Components → Toasts**, select Stack, set Duration to Stay and
+tap the photo icon. Show three messages, expand them and show
+another message. Tap Undo on the older archive toast. The confirmation
+should occupy the same capsule without shifting either neighbor. Try a failed sync and
 Retry, watching the button face and label fade together. Compare against
 the [light and dark reference renders](../../assets/readme/toasts.jpg).
 
