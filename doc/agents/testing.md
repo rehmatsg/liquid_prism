@@ -36,7 +36,6 @@ Tests mirror `lib/src/`:
 - `test/controls/` — buttons, switches, sliders, segmented controls, search fields, gesture ownership, pressable, selection
 - `test/navigation/` — scaffold, sliver app bar, navigation title motion/minimization, tab bars, toolbars, scroll edges, refresh, system chrome
 - `test/menu/` — native platform interface, wire serialization, fallback menu, menu regions
-- `test/goldens/` — frosted-fallback golden baselines for core controls across light, dark, high-contrast, and RTL configurations
 - `test/tooling/` — developer script and version check tests
 - `test/testing/` — the public `package:liquid_prism/testing.dart` hooks
 - `test/fixtures/` — captured native values the parity tests compare against
@@ -51,20 +50,6 @@ local copy, and import them, never another `_test.dart` file.
 ## Leak tracking
 
 `test/flutter_test_config.dart` enables `LeakTesting` for every `testWidgets` in the package tests, so a test fails when a notifier, animation, controller or focus node it created is never disposed. Dispose what you create, in `lib/` and in tests, rather than ignoring the leak. The config calls `PrismTesting.ensureInitialized()` from `package:liquid_prism/testing.dart`, which creates the app-lifetime singletons (`SystemChromeListener.instance`, `PrismDisplay.headroom`, `PrismPlatform.iosVersion`) before tracking starts, because they are never disposed by design. Tests reset Prism's global state with `PrismTesting.reset()` and fake menus, the color picker and system chrome through the same library, as an app's tests would; tests of the bridges themselves keep the internal fakes under `test/menu/`. Pass `experimentalLeakTesting: LeakTesting.settings.withCreationStackTrace()` to a failing `testWidgets` to see where a leaked object was created.
-
-## Golden tests
-
-`test/goldens/` captures deterministic frosted-fallback baselines for core controls across light, dark, high-contrast, and RTL configurations. They run as part of `flutter test` and `./tool/check.sh`.
-
-```sh
-flutter test test/goldens/
-```
-
-When an intentional visual or layout change alters the frosted fallback, regenerate the baseline PNGs and inspect the diff before committing:
-
-```sh
-flutter test --update-goldens test/goldens/
-```
 
 ## Real renderer verification
 
