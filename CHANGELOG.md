@@ -4,6 +4,14 @@
 
 - Add the `LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS` environment variable, which builds the iOS plugin without its two private UIKit lookups (the device Liquid Glass setting and the Dynamic Island or notch rectangle). Set it in your Podfile with CocoaPods, or in the build's environment with Swift Package Manager; glass then uses your theme's `glassTint` or 0.5, and pull to refresh estimates the housing from the safe area. Without it the plugin behaves as before. See [turning them off](doc/platform_integration.md#turning-them-off).
 
+- Fix the iOS plugin never cleaning up when its Flutter engine is destroyed, as in add-to-app or with several engines. It now removes its menu overlay view, method and event handlers and observers, closes an open menu or colour picker, returns the Flutter view to standard dynamic range, and stops a menu that is still loading deferred items from waiting. Each engine has its own menu overlay, so menus and colour pickers open in that engine's window.
+
+- Fix a native menu's light or dark appearance staying on the overlay that anchors later menus and colour pickers after the menu closes.
+
+- Fix `PrismColorWell` treating the picker as shown when iOS refuses to present it; the well now runs `onFallback`.
+
+- Deprecate the Swift `MenuOverlayHost.shared`. Each `LiquidPrismPlugin` owns its own host; create one with `MenuOverlayHost()`.
+
 ## 2.0.0
 
 Upgrading from 1.x: raise the constraint to `^2.0.0`, run `dart fix --apply`, then follow the [2.0 migration guide](https://github.com/rehmatsg/liquid_prism/blob/main/doc/migration-2.0.md).

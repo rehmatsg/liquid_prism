@@ -19,12 +19,12 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
   private var systemChrome: SystemChromeStreamHandler?
   private var display: GlassDisplayStreamHandler?
   private var colorPicker: ColorPickerChannel?
-  private var nextDeferredToken = 0
-  private var pendingDeferred: [Int: CheckedContinuation<Void, Never>] = [:]
+  private let deferredReplies = PendingReplies()
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let messenger = registrar.messenger()
     let instance = LiquidPrismPlugin()
+    registrar.publish(instance)
 
     let methods = FlutterMethodChannel(name: "liquid_prism/menus", binaryMessenger: messenger)
     instance.methods = methods
@@ -89,7 +89,7 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
 
   public func detachFromEngine(for registrar: FlutterPluginRegistrar) {
     presenter.dismiss()
-    cancelPendingDeferred()
+    deferredReplies.resumeAll()
     eventSink = nil
     methods?.setMethodCallHandler(nil)
     systemMethods?.setMethodCallHandler(nil)
@@ -174,14 +174,6 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
     eventSink?(map)
   }
 
-  private func cancelPendingDeferred() {
-    let pending = pendingDeferred
-    pendingDeferred.removeAll()
-    for continuation in pending.values {
-      continuation.resume()
-    }
-  }
-
   private func deferredFactory(menuId: String) -> (String) -> MenuDeferred {
     { [weak self] id in self?.makeDeferred(id, menuId: menuId) ?? MenuDeferred(id: id) { [] } }
   }
@@ -189,17 +181,12 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
   private func makeDeferred(_ id: String, menuId: String) -> MenuDeferred {
     let makeChild = deferredFactory(menuId: menuId)
     return MenuDeferred(id: id) { [weak self] in
-      guard let self, let methods = self.methods else { return [] }
-      let token = self.nextDeferredToken
-      self.nextDeferredToken += 1
+      guard let methods = self?.methods, let replies = self?.deferredReplies else { return [] }
       var reply: Any?
-      await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
-        self.pendingDeferred[token] = cont
-        methods.invokeMethod("resolveDeferred", arguments: ["menuId": menuId, "id": id]) {
-          [weak self] value in
-          guard let pending = self?.pendingDeferred.removeValue(forKey: token) else { return }
+      await replies.wait { resolve in
+        methods.invokeMethod("resolveDeferred", arguments: ["menuId": menuId, "id": id]) { value in
           reply = value
-          pending.resume()
+          resolve()
         }
       }
       guard let list = reply as? [Any] else { return [] }
