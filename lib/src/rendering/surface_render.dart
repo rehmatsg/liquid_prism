@@ -15,6 +15,7 @@ import 'package:liquid_prism/src/rendering/prism.dart';
 import 'package:liquid_prism/src/rendering/prism_display.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/rendering/shader_uniforms.dart';
 import 'package:liquid_prism/src/rendering/superellipse.dart';
 
 @internal
@@ -1084,7 +1085,7 @@ class RenderPrismStretchBox extends RenderProxyBox with PrismPaintStretch {
 class PrismSurfaceLayer extends ContainerLayer {
   RenderPrismSurface? glass;
   BackdropFilterLayer? filter;
-  final _filterCache = PrismFilterCache(glassUniformCount);
+  final _filterCache = PrismFilterCache(PrismUniformLayout.glass);
   @override
   bool get alwaysNeedsAddToScene => true;
   @override
@@ -1329,26 +1330,32 @@ abstract final class PrismFillShare {
 /// Float uniforms rewritten in place each frame and sent only where changed.
 @internal
 class PrismUniformPacket {
-  new(int length) : values = Float32List(length), _sent = Int32List(length);
+  new(this.layout)
+    : values = Float32List(layout.length),
+      _sent = Int32List(layout.length);
+
+  /// The uniforms of the shaders this packet is sent to.
+  final PrismUniformLayout layout;
 
   /// The packet; slots 0 and 1 belong to the engine and are never sent.
   final Float32List values;
   late final Int32List _bits = values.buffer.asInt32List();
   final Int32List _sent;
-  ui.FragmentShader? _shader;
+  PrismUniforms? _uniforms;
   int _sentLength = 0;
 
   /// Sends [shader] the slots below [length] that changed; true if any did.
   bool send(ui.FragmentShader shader, int length) {
-    if (!identical(shader, _shader)) {
-      _shader = shader;
+    var uniforms = _uniforms;
+    if (uniforms == null || !identical(shader, uniforms.shader)) {
+      _uniforms = uniforms = PrismUniforms(shader, layout);
       _sentLength = 2;
     }
     var changed = false;
     for (var i = 2; i < length; i++) {
       final bits = _bits[i];
       if (i < _sentLength && bits == _sent[i]) continue;
-      shader.setFloat(i, values[i]);
+      uniforms.set(i, values[i]);
       _sent[i] = bits;
       changed = true;
     }
@@ -1360,7 +1367,7 @@ class PrismUniformPacket {
 /// An optical filter rebuilt only when its packet or frost changes.
 @internal
 class PrismFilterCache {
-  new(int length) : packet = PrismUniformPacket(length);
+  new(PrismUniformLayout layout) : packet = PrismUniformPacket(layout);
 
   final PrismUniformPacket packet;
   double? _frost;

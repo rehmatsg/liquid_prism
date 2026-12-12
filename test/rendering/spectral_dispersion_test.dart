@@ -7,6 +7,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/src/controls/control_lens.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/rendering/shader_uniforms.dart';
 import 'package:liquid_prism/src/rendering/surface.dart' show RawPrismSurface;
 import 'package:liquid_prism/src/rendering/surface_render.dart'
     show writeLensUnderlayUniform;
@@ -273,8 +274,9 @@ void main() {
               0,
               0,
             ];
+            final slots = PrismUniforms(shader, PrismUniformLayout.tabContent);
             for (var i = 0; i < uniforms.length; i++) {
-              shader.setFloat(i, uniforms[i]);
+              slots.set(i, uniforms[i]);
             }
             shader.setImageSampler(0, source, filterQuality: FilterQuality.low);
             final recorder = ui.PictureRecorder();

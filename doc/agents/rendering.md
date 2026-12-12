@@ -33,9 +33,19 @@ units. The tab foreground packet appends its effect vector after the existing
 `shaders/tab_content.frag` when changing this packet. Inspect all material roles
 and batch paths, not only the one fixture under test.
 
+Packets keep their float indices, but every write reaches the shader by name.
+`PrismUniformLayout` (`lib/src/rendering/shader_uniforms.dart`) lists each
+shader's float uniforms in declaration order, and `PrismUniforms` maps a packed
+index to its uniform and the float offset within it (an array counts the floats
+of all its elements), resolving each slot on its first write and reusing it
+after. Change a shader's layout entry with its declarations;
+`test/rendering/shader_uniforms_test.dart` checks every layout against the GLSL
+and against the index the engine reads for each named float.
+
 A running app may retain a compiled program with an old uniform count. Full stop
-and rebuild is mandatory after packet/asset edits. A hot-reload RangeError can be
-a stale shader, but verify the packet before assuming that explanation.
+and rebuild is mandatory after packet/asset edits. A hot-reload RangeError or
+"No uniform named" error can be a stale shader, but verify the packet and the
+layout before assuming that explanation.
 
 ## Shape contour
 

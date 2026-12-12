@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/rendering/edge_fade.dart';
 import 'package:liquid_prism/src/rendering/layer_transform.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
+import 'package:liquid_prism/src/rendering/shader_uniforms.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 @immutable
@@ -295,8 +296,9 @@ class _EdgeBlurRenderWidget extends SingleChildRenderObjectWidget {
 }
 
 class _EdgePassFilter {
-  new(this._shader);
-  final ui.FragmentShader _shader;
+  new(ui.FragmentShader shader)
+    : _uniforms = PrismUniforms(shader, PrismUniformLayout.edgeBlur);
+  final PrismUniforms _uniforms;
   List<double> _values = const [];
   ui.ImageFilter? _filter;
 
@@ -304,16 +306,16 @@ class _EdgePassFilter {
     final current = _filter;
     if (current != null && listEquals(values, _values)) return current;
     for (var i = 0; i < values.length; i++) {
-      _shader.setFloat(2 + i, values[i]);
+      _uniforms.set(2 + i, values[i]);
     }
     _values = values;
     return _filter = ui.ImageFilter.shader(
-      _shader,
+      _uniforms.shader,
       filterQuality: ui.FilterQuality.low,
     );
   }
 
-  void dispose() => _shader.dispose();
+  void dispose() => _uniforms.shader.dispose();
 }
 
 class _RenderEdgeBlur extends RenderProxyBox {
