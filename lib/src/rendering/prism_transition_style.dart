@@ -1,7 +1,11 @@
+/// @docImport 'package:liquid_prism/src/rendering/glass_group.dart';
+/// @docImport 'package:liquid_prism/src/rendering/prism_transition.dart';
+library;
+
 import 'package:flutter/foundation.dart';
 import 'package:liquid_prism/src/core/prism_spring.dart';
 
-/// Enter and exit animation mode for `PrismVisibility`.
+/// Enter and exit animation mode for [PrismVisibility].
 enum PrismTransition {
   /// Shows or hides content immediately.
   identity,
@@ -9,11 +13,11 @@ enum PrismTransition {
   /// Fades glass in where it sits, settling from a slightly larger size.
   materialize,
 
-  /// Grows glass out of the nearest glass in the same `PrismGroup`.
+  /// Grows glass out of the nearest glass in the same [PrismGroup].
   matchedGeometry,
 }
 
-/// Timing, blur and geometry overrides for `PrismVisibility`.
+/// Timing, blur and geometry overrides for [PrismVisibility].
 @immutable
 class PrismTransitionStyle with Diagnosticable {
   /// Creates a partial transition style override.

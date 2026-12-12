@@ -1,3 +1,6 @@
+/// @docImport 'package:liquid_prism/src/rendering/prism_transition.dart';
+library;
+
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTheme;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -170,7 +173,7 @@ class PrismThemeData with Diagnosticable {
   /// Default motion overrides for small controls.
   final PrismControlMotion? controlMotion;
 
-  /// Default enter/exit transition styling for `PrismVisibility`.
+  /// Default enter/exit transition styling for [PrismVisibility].
   final PrismTransitionStyle? transition;
 
   /// Default scroll edge styling.

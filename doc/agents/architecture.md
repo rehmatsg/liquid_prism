@@ -28,18 +28,19 @@ The large navigation widgets keep their `State` in the widget's own file and mov
 | `navigation/toolbar_capsule.dart` | One toolbar capsule: item entry and exit, badges, menus, and the glyph cross-fade |
 | `navigation/toolbar_stretch.dart` | The render object that materializes and stretches a capsule toward its anchor |
 | `navigation/toolbar_back_button.dart` | `PrismBackButton` and its history menu |
-| `navigation/scaffold/prism_scaffold.dart` | `PrismScaffold` and its state; the parts `chrome_layout_delegate.dart` and `sliver_page.dart` hold the chrome layout and the scaffold-owned scroll view |
+| `navigation/scaffold/prism_scaffold.dart` | `PrismScaffold` and its state, with its parts: `scaffold_chrome_builder.dart` resolves placement and toolbars and assembles the chrome, `scaffold_chrome_metrics.dart` measures it, `scaffold_chrome_slots.dart` builds its layout slots, `chrome_layout_delegate.dart` lays them out, `scaffold_scroll.dart` tracks scrolling and the title collapse, `scaffold_search.dart` drives tab bar search, and `sliver_page.dart` is the scaffold-owned scroll view |
 | `navigation/scaffold/chrome_placement.dart` | `PrismChromePlacement` and the `PrismChrome` scope that tells the bars where the scaffold put them |
 | `navigation/scaffold/tab_bar_accessory.dart` | The tab bar accessory, its placement and its motion between the bar, the rail and search |
 | `navigation/scaffold/tab_bar_minimization.dart` | Minimizes the tab bar as the page scrolls |
 | `navigation/scaffold/scaffold_toolbars.dart` | Splits toolbar content by axis, folds it onto the rail, and checks whether it can fly between routes |
 | `navigation/scaffold/status_bar_tap.dart` | Scrolls to top on a status bar tap, ignoring taps that come from app pointers |
-| `navigation/prism_tab_bar.dart` | `PrismTab`, `PrismTabBar`, and its gesture and lens state |
+| `navigation/prism_tab.dart` | `PrismTab` and its roles |
+| `navigation/prism_tab_bar.dart` | `PrismTabBar` and its state, with its parts `tab_bar_motion.dart` (gestures, lens and selection motion), `tab_bar_items.dart` (tab slots) and `tab_bar_collapsed.dart` (the minimized bar) |
 | `navigation/tab_bar_metrics.dart` | Tab bar padding, slot and height measurement |
 | `navigation/tab_lens_halo.dart` | The halo painted under a held tab lens |
 | `navigation/tab_selection_blur.dart` | The selection pill's blur, matched to the bar's frost |
 | `navigation/prism_sliver_app_bar.dart` | `PrismSliverAppBar`, which sizes the bar and drives its minimization |
-| `navigation/sliver_bar.dart` | The persistent header delegate and the bar it builds |
+| `navigation/sliver_bar.dart` | A part of `prism_sliver_app_bar.dart`: the persistent header delegate and the bar it builds |
 | `navigation/sliver_bar_layout.dart` | The bar's slots and layout delegate |
 | `controls/prism_search_field.dart` | `PrismSearchField`, `PrismSearchScopes`, and the field's focus, expansion and token state |
 | `controls/search_token_chip.dart` | One search token chip |

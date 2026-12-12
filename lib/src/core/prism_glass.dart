@@ -1,3 +1,6 @@
+/// @docImport 'package:liquid_prism/src/core/prism_container_shape.dart';
+library;
+
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -204,7 +207,7 @@ final class PrismShape with Diagnosticable {
   const new custom(ShapeBorder border)
     : this._(0, false, false, PrismContour.custom, null, border);
 
-  /// Corners concentric with the enclosing `PrismContainerShape`, or [minimum].
+  /// Corners concentric with the enclosing [PrismContainerShape], or [minimum].
   const new concentric({double minimum = 0, this._fallback})
     : radius = minimum,
       isCircle = false,

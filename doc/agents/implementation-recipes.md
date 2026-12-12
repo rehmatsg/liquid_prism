@@ -8,8 +8,10 @@
 2. Add a nullable field, constructor validation and Dartdoc with units/defaults.
    Update `copyWith`, `merge`, `operator ==` and `hashCode`. Nested styles merge
    field by field, respecting explicit false and zero. Add a `Color` or
-   `TextStyle` field to the style's `resolve` in `lib/src/theme/dynamic_colors.dart`
-   and to its case in `test/core/dynamic_colors_test.dart`, so
+   `TextStyle` field to the style's `resolve`, in the `Prism*Colors` extension
+   beside the style class (for example `PrismButtonStyleColors` in
+   `lib/src/controls/prism_button_style.dart`), and to its case in
+   `test/core/dynamic_colors_test.dart`, so
    `CupertinoDynamicColor` values pick their variant.
 3. Resolve local style > component theme > native fallback, then call
    `.resolve(PrismColorResolver.of(context))` on the merged style once in `build`;
