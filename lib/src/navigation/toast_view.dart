@@ -7,6 +7,9 @@ class _ToastView extends StatefulWidget {
   const new({
     required this.toast,
     required this.style,
+    required this.shape,
+    required this.bounds,
+    required this.onExpand,
     required this.depth,
     required this.front,
     required this.direction,
@@ -20,6 +23,9 @@ class _ToastView extends StatefulWidget {
 
   final PrismToast toast;
   final PrismToastStyle style;
+  final PrismShape shape;
+  final _ToastBounds bounds;
+  final VoidCallback? onExpand;
   final double depth;
   final bool front;
   final double direction;
@@ -199,6 +205,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   }
 
   bool get _tappable =>
+      widget.onExpand != null ||
       widget.toast.onTap != null ||
       (widget.toast.dismissible && widget.toast.tapToDismiss);
 
@@ -206,6 +213,8 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     final toast = widget.toast;
     if (toast.dismissible && toast.tapToDismiss) {
       widget.close(PrismToastClosedReason.dismissed);
+    } else if (toast.onTap == null) {
+      widget.onExpand?.call();
     }
     toast.onTap?.call();
   }
@@ -280,6 +289,8 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
       onDismiss: () => widget.close(PrismToastClosedReason.dismissed),
       onTap: _tappable ? _tap : null,
     );
+    final animate =
+        !_reduceMotion && (duration == null || duration > Duration.zero);
     final interactive = ExcludeFocus(
       excluding: widget.depth > 0,
       child: FadeTransition(
@@ -295,44 +306,37 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
                 onPointerCancel: _endDrag,
               ),
             ),
-            if (_reduceMotion ||
-                (duration != null && duration <= Duration.zero))
-              content
-            else
-              AnimatedSize(
-                duration: duration ?? const Duration(milliseconds: 280),
-                curve: Curves.easeOutCubic,
-                child: AnimatedSwitcher(
-                  duration: duration ?? const Duration(milliseconds: 200),
-                  switchInCurve: Curves.easeInOut,
-                  switchOutCurve: Curves.easeInOut,
-                  layoutBuilder: _replacementLayout,
-                  transitionBuilder: _transition,
-                  child: KeyedSubtree(
-                    key: ValueKey((
-                      toast.kind,
-                      toast.builder != null,
-                      toast.progress == null && toast.builder == null
-                          ? toast.message
-                          : null,
-                      toast.title,
-                      toast.actionLabel,
-                    )),
-                    child: content,
-                  ),
-                ),
-              ),
+            _ToastSize(
+              bounds: widget.bounds,
+              duration: animate
+                  ? duration ?? const Duration(milliseconds: 280)
+                  : Duration.zero,
+              child: !animate
+                  ? content
+                  : AnimatedSwitcher(
+                      duration: duration ?? const Duration(milliseconds: 200),
+                      switchInCurve: Curves.easeInOut,
+                      switchOutCurve: Curves.easeInOut,
+                      layoutBuilder: _replacementLayout,
+                      transitionBuilder: _transition,
+                      child: KeyedSubtree(
+                        key: ValueKey((
+                          toast.kind,
+                          toast.builder != null,
+                          toast.progress == null && toast.builder == null
+                              ? toast.message
+                              : null,
+                          toast.title,
+                          toast.actionLabel,
+                        )),
+                        child: content,
+                      ),
+                    ),
+            ),
           ],
         ),
       ),
     );
-    final shape =
-        style.shape ??
-        (toast.title != null ||
-                toast.progress != null ||
-                MediaQuery.textScalerOf(context).scale(16) > 21
-            ? const PrismShape.rect(cornerRadius: 24)
-            : PrismShape.capsule);
     final background = style.backgroundColor;
     final surface = background == null
         ? PrismPresence(
@@ -348,7 +352,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
               optics: style.optics,
               blur: style.blur,
               shadow: style.shadow,
-              shape: shape,
+              shape: widget.shape,
               child: interactive,
             ),
           )
@@ -357,7 +361,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
             child: DecoratedBox(
               decoration: ShapeDecoration(
                 color: background,
-                shape: shape.border(BorderSide.none),
+                shape: widget.shape.border(BorderSide.none),
                 shadows: (style.shadow ?? !dark)
                     ? const [
                         BoxShadow(
@@ -377,9 +381,9 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
         final pull = _reduceMotion
             ? 0.0
             : (_drag.value / 72).clamp(-1.0, 1.0).abs();
-        final scale = (1 - .055 * _depth.value) * (.84 + _presence.value * .16);
+        final scale = .84 + _presence.value * .16;
         return Transform.scale(
-          scaleX: scale * (1 - .035 * pull),
+          scaleX: scale * (1 - .12 * _depth.value) * (1 - .035 * pull),
           scaleY: scale * (1 + .035 * pull),
           child: child,
         );
@@ -455,4 +459,39 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
             ),
         ],
       );
+}
+
+class _ToastSize extends StatelessWidget {
+  const new({
+    required this.bounds,
+    required this.duration,
+    required this.child,
+  });
+
+  final _ToastBounds bounds;
+
+  final Duration duration;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final frame = SizedBox.fromSize(
+      size: bounds.preview,
+      child: OverflowBox(
+        fit: OverflowBoxFit.deferToChild,
+        minWidth: 0,
+        minHeight: 0,
+        maxWidth: bounds.content.width,
+        maxHeight: bounds.content.height,
+        child: child,
+      ),
+    );
+    return duration == Duration.zero
+        ? frame
+        : AnimatedSize(
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            child: frame,
+          );
+  }
 }

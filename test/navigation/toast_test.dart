@@ -1049,6 +1049,139 @@ void main() {
     },
   );
 
+  for (final top in [false, true]) {
+    testWidgets('mixed sizes follow the ${top ? "top" : "bottom"} stack edge', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          reduceMotion: top,
+          style: PrismToastStyle(
+            layout: PrismToastLayout.stack,
+            alignment: top ? Alignment.topRight : Alignment.bottomLeft,
+          ),
+        ),
+      );
+      final controller = _toasts(tester);
+      final alignment = top ? Alignment.topLeft : Alignment.bottomRight;
+      controller.show(
+        PrismToast.custom(
+          'Details',
+          style: PrismToastStyle(
+            alignment: alignment,
+            margin: const EdgeInsets.all(28),
+            padding: EdgeInsets.zero,
+            shape: const PrismShape.rect(cornerRadius: 12),
+          ),
+          builder: (_, _) =>
+              const SizedBox(width: 320, height: 156, child: Text('Wide')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final natural = tester.getRect(_glass('Wide'));
+      final content = tester.element(find.text('Wide'));
+      controller
+        ..show(
+          const PrismToast(
+            'I',
+            duration: null,
+            style: PrismToastStyle(maxWidth: 80),
+          ),
+        )
+        ..show(_persistent);
+      await tester.pumpAndSettle();
+      final front = tester.getRect(_glass('Saved'));
+      for (final (index, message) in ['I', 'Wide'].indexed) {
+        final back = tester.getRect(_glass(message));
+        expect(back.center.dx, closeTo(front.center.dx, .01));
+        expect(tester.getSize(_glass(message)), front.size);
+        expect(
+          tester.widget<PrismSurface>(_glass(message)).shape,
+          PrismShape.capsule,
+        );
+        final exposed = top ? back.bottom - front.bottom : front.top - back.top;
+        expect(exposed, closeTo(8 * (index + 1), .01));
+      }
+      expect(tester.getSize(find.text('Wide')), natural.size);
+      await tester.tapAt(front.center);
+      await tester.pumpAndSettle();
+      final expanded = tester.getRect(_glass('Wide'));
+      expect(expanded.size, natural.size);
+      expect(expanded.left, natural.left);
+      expect(tester.element(find.text('Wide')), same(content));
+      expect(
+        tester.widget<PrismSurface>(_glass('Wide')).shape,
+        const PrismShape.rect(cornerRadius: 12),
+      );
+      expect(tester.getRect(_glass('I')).width, lessThanOrEqualTo(80));
+      expect(tester.getRect(_glass('Saved')), front);
+    });
+  }
+
+  testWidgets('only two edges peek out and all five entries expand', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(style: const PrismToastStyle(layout: PrismToastLayout.stack)),
+    );
+    final controller = _toasts(tester);
+    for (final message in ['One', 'Two', 'Three', 'Four', 'Five']) {
+      controller.show(PrismToast(message, duration: null));
+    }
+    await tester.pumpAndSettle();
+    final front = tester.getRect(_glass('Five'));
+    expect(controller.activeCount, 5);
+    expect(find.bySemanticsLabel('One'), findsNothing);
+    expect(find.bySemanticsLabel('Two'), findsNothing);
+    await tester.tapAt(front.topCenter.translate(0, -12));
+    await tester.pumpAndSettle();
+    var previous = front;
+    for (final message in ['Four', 'Three', 'Two', 'One']) {
+      final rect = tester.getRect(_glass(message));
+      expect(rect.bottom, previous.top - 8);
+      previous = rect;
+    }
+  });
+
+  testWidgets('stack expansion yields to explicit taps and actions', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(style: const PrismToastStyle(layout: PrismToastLayout.stack)),
+    );
+    var taps = 0;
+    var actions = 0;
+    final controller = _toasts(tester)
+      ..show(
+        const PrismToast('Longer message', title: 'Earlier', duration: null),
+      )
+      ..show(
+        PrismToast(
+          'Front',
+          duration: null,
+          onTap: () => taps++,
+          actionLabel: 'Undo',
+          onAction: () {
+            actions++;
+          },
+        ),
+      );
+    await tester.pumpAndSettle();
+    await tester.tapAt(tester.getCenter(find.text('Front')));
+    await tester.pumpAndSettle();
+    expect(taps, 1);
+    final front = tester.getRect(_glass('Front'));
+    expect(tester.getRect(_glass('Earlier')).top, closeTo(front.top - 8, .01));
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(actions, 1);
+    expect(taps, 1);
+    expect(controller.activeCount, 1);
+    final current = tester.getRect(_glass('Earlier'));
+    expect(current.bottom, front.bottom);
+    expect(current.height, greaterThan(front.height));
+  });
+
   testWidgets('overflow drops the oldest transient and protects progress', (
     tester,
   ) async {

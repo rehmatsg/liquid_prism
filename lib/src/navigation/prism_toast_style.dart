@@ -11,7 +11,7 @@ enum PrismToastLayout {
   /// Show individual messages, newest nearest the edge.
   list,
 
-  /// Overlap cards until the user taps an exposed card to expand them.
+  /// Show the newest toast with up to two tapered edges. Tap to expand.
   stack,
 
   /// Present one message at a time, oldest first.

@@ -56,8 +56,12 @@ PrismTheme(
 ```
 
 - `PrismToastLayout.list` shows separate capsules with an 8-point gap.
-- `PrismToastLayout.stack` overlaps capsules. Tap the exposed edge of a
-  card to expand the stack. Only the front action is active when collapsed.
+- `PrismToastLayout.stack` shows the newest toast with up to two tapered
+  edges behind it. The edges follow the front toast’s size, shape and
+  position. Tap an edge to expand the list. You can also tap the front
+  message unless it handles taps or dismisses on tap. Each toast returns
+  to its own size and alignment. Only the front controls are active while
+  collapsed.
 - `PrismToastLayout.queue` shows one message at a time in arrival order.
   Timers start when a message becomes visible.
 

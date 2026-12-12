@@ -5,6 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoColors, CupertinoIcons, CupertinoLinearActivityIndicator;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_button.dart';
 import 'package:liquid_prism/src/controls/prism_button_style.dart';

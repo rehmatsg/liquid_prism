@@ -1,5 +1,7 @@
 part of 'prism_toast.dart';
 
+const _stackLayers = 2;
+
 EdgeInsets _combineInsets(EdgeInsets a, EdgeInsets b) => EdgeInsets.fromLTRB(
   math.max(a.left, b.left),
   math.max(a.top, b.top),
@@ -174,6 +176,9 @@ class _ToastLayerState extends State<ToastLayer> {
       }
     }
     final depth = <bool, int>{};
+    final shapes = <bool, PrismShape>{};
+    final large = MediaQuery.textScalerOf(context).scale(16) > 21;
+    final stacking = layout == PrismToastLayout.stack && !_expanded;
     for (final handle in _queue.reversed.toList()) {
       if (!selected.contains(handle)) {
         if (handle._reason == null) continue;
@@ -183,17 +188,27 @@ class _ToastLayerState extends State<ToastLayer> {
           continue;
         }
       }
-      final style = theme.merge(handle._toast!.style);
+      final toast = handle._toast!;
+      final style = theme.merge(toast.style);
       final (alignment, margin) = style._placement(direction);
       final top = alignment.y < 0;
+      final shape =
+          style.shape ??
+          (toast.title != null || toast.progress != null || large
+              ? const PrismShape.rect(cornerRadius: 24)
+              : PrismShape.capsule);
+      final level = depth[top] ?? 0;
+      if (level == 0) shapes[top] = shape;
       slots.add((
         handle: handle,
         style: style,
         alignment: alignment,
         margin: margin,
-        depth: depth[top] ?? 0,
+        depth: level,
+        shape: stacking ? shapes[top]! : shape,
+        expandable: stacking && level == 0 && (counts[top] ?? 0) > 1,
       ));
-      if (handle._reason == null) depth[top] = (depth[top] ?? 0) + 1;
+      if (handle._reason == null) depth[top] = level + 1;
     }
     _visible
       ..clear()
@@ -221,9 +236,17 @@ class _ToastLayerState extends State<ToastLayer> {
           duration: reduced ? Duration.zero : const Duration(milliseconds: 300),
           curve: Curves.easeOutCubic,
           builder: (context, overlap, _) => CustomMultiChildLayout(
-            delegate: _ToastLayout(slots, overlap, _fit),
+            delegate: _ToastLayout(slots, stack, overlap, _fit),
             children: [
-              for (final slot in slots.reversed) _card(slot, stack, overlap),
+              for (final slot in slots.reversed)
+                LayoutId(
+                  key: ObjectKey(slot.handle._layout),
+                  id: slot.handle,
+                  child: LayoutBuilder(
+                    builder: (context, bounds) =>
+                        _card(slot, bounds as _ToastBounds, stack, overlap),
+                  ),
+                ),
             ],
           ),
         );
@@ -237,52 +260,56 @@ class _ToastLayerState extends State<ToastLayer> {
     );
   }
 
-  Widget _card(_SlotData slot, bool stack, double overlap) {
+  void _expand() => setState(() => _expanded = true);
+
+  Widget _card(
+    _SlotData slot,
+    _ToastBounds bounds,
+    bool stack,
+    double overlap,
+  ) {
     final handle = slot.handle;
     final revision = handle._revision;
     final behind = stack && slot.depth > 0;
-    return LayoutId(
-      key: ObjectKey(handle._layout),
-      id: handle,
-      child: TickerMode(
-        enabled: !_hidden.contains(handle),
-        child: Visibility(
-          maintainSize: true,
-          maintainState: true,
-          maintainAnimation: true,
-          visible: !_hidden.contains(handle),
-          child: Stack(
-            children: [
-              if (behind)
-                Positioned.fill(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => setState(() => _expanded = true),
-                    child: Semantics(
-                      label: slot.handle._toast!.message,
-                      button: true,
-                    ),
+    final covered = slot.depth > _stackLayers && overlap == 1;
+    final view = _ToastView(
+      toast: handle._toast!,
+      style: slot.style,
+      shape: slot.shape,
+      bounds: bounds,
+      onExpand: slot.expandable ? _expand : null,
+      depth: math.min(_stackLayers, slot.depth) * overlap,
+      front: slot.depth == 0,
+      direction: slot.alignment.y < 0 ? -1 : 1,
+      handle: handle,
+      revision: revision,
+      closing: handle._reason != null,
+      close: (reason) => revision == handle._revision && handle._close(reason),
+      onAction: () => _act(handle, revision),
+      onExit: () => _remove(handle),
+    );
+    return TickerMode(
+      enabled: !_hidden.contains(handle),
+      child: Visibility(
+        maintainSize: true,
+        maintainState: true,
+        maintainAnimation: true,
+        visible: !covered && !_hidden.contains(handle),
+        child: Stack(
+          children: [
+            if (behind)
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _expand,
+                  child: Semantics(
+                    label: slot.handle._toast!.message,
+                    button: true,
                   ),
                 ),
-              IgnorePointer(
-                ignoring: behind,
-                child: _ToastView(
-                  toast: handle._toast!,
-                  style: slot.style,
-                  depth: math.min(4, slot.depth) * overlap,
-                  front: slot.depth == 0,
-                  direction: slot.alignment.y < 0 ? -1 : 1,
-                  handle: handle,
-                  revision: revision,
-                  closing: handle._reason != null,
-                  close: (reason) =>
-                      revision == handle._revision && handle._close(reason),
-                  onAction: () => _act(handle, revision),
-                  onExit: () => _remove(handle),
-                ),
               ),
-            ],
-          ),
+            IgnorePointer(ignoring: behind, child: view),
+          ],
         ),
       ),
     );
@@ -302,10 +329,32 @@ typedef _SlotData = ({
   Alignment alignment,
   EdgeInsets margin,
   int depth,
+  PrismShape shape,
+  bool expandable,
 });
 
+class _ToastBounds extends BoxConstraints {
+  new(this.content, this.preview)
+    : super(
+        maxWidth: math.max(content.width, preview?.width ?? 0),
+        maxHeight: math.max(content.height, preview?.height ?? 0),
+      );
+
+  final Size content;
+  final Size? preview;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ToastBounds &&
+      content == other.content &&
+      preview == other.preview;
+
+  @override
+  int get hashCode => Object.hash(content, preview);
+}
+
 class _ToastLayout extends MultiChildLayoutDelegate {
-  new(this.slots, this.overlap, this.onFit)
+  new(this.slots, this.stack, this.overlap, this.onFit)
     : super(
         relayout: Listenable.merge([
           for (final slot in slots) slot.handle._layout,
@@ -313,64 +362,71 @@ class _ToastLayout extends MultiChildLayoutDelegate {
       );
 
   final List<_SlotData> slots;
+  final bool stack;
   final double overlap;
   final ValueChanged<Set<PrismToastHandle>> onFit;
 
   @override
   void performLayout(Size size) {
     final offsets = <bool, double>{};
-    final frontWidths = <bool, double>{};
+    final fronts = <bool, Rect>{};
     final hidden = <PrismToastHandle>{};
     var occupied = 0.0;
     for (final slot in slots) {
+      final top = slot.alignment.y < 0;
+      final front = slot.depth > 0 ? fronts[top] : null;
+      final fold = front == null ? 0.0 : overlap;
       final margin = slot.margin;
       final available = margin.deflateSize(size);
-      final top = slot.alignment.y < 0;
-      final width = math.max(
-        0,
-        math.min(slot.style.maxWidth ?? 440, available.width),
+      final content = Size(
+        math.max(0, math.min(slot.style.maxWidth ?? 440, available.width)),
+        math.max(0, available.height),
       );
-      final front = frontWidths[top] ?? width;
       final child = layoutChild(
         slot.handle,
-        BoxConstraints(
-          maxWidth: width - math.max(0, width - front) * overlap,
-          maxHeight: math.max(0, available.height),
-        ),
+        _ToastBounds(content, stack ? front?.size : null),
       );
       final spacing = slot.style.spacing ?? 8;
-      final height = slot.depth == 0
-          ? child.height
-          : child.height * (1 - overlap);
-      final extent = height + (occupied > 0 ? spacing : 0);
+      final gap = slot.depth > _stackLayers ? spacing * (1 - fold) : spacing;
+      final height = child.height * (1 - fold);
+      final extent = height + (occupied > 0 ? gap : 0);
       if (occupied > 0 && occupied + extent > available.height + .01) {
         hidden.add(slot.handle);
         positionChild(slot.handle, Offset(-size.width - child.width, 0));
         continue;
       }
       occupied += extent;
-      frontWidths[top] ??= child.width;
       final offset = offsets[top] ?? 0;
       final origin = slot.alignment.alongOffset(
         Offset(available.width - child.width, available.height - child.height),
       );
       final y = origin.dy - slot.alignment.y * offset;
-      positionChild(
-        slot.handle,
-        Offset(
-          margin.left + origin.dx,
-          margin.top +
-              y.clamp(0, math.max(0, available.height - child.height)) +
-              slot.handle._layout.value.offset,
-        ),
+      final natural = Offset(
+        margin.left + origin.dx,
+        margin.top + y.clamp(0, math.max(0, available.height - child.height)),
       );
-      final advance = child.height * (1 - overlap) + spacing;
-      offsets[top] = offset + advance * slot.handle._layout.value.progress;
+      if (slot.depth == 0) fronts[top] = natural & child;
+      final position = front == null
+          ? natural
+          : Offset.lerp(
+              natural,
+              Offset(
+                front.center.dx - child.width / 2,
+                top ? front.top + offset : front.bottom - child.height - offset,
+              ),
+              fold,
+            )!;
+      final motion = slot.handle._layout.value;
+      positionChild(slot.handle, position.translate(0, motion.offset));
+      offsets[top] =
+          offset + (child.height * (1 - overlap) + gap) * motion.progress;
     }
     onFit(hidden);
   }
 
   @override
   bool shouldRelayout(_ToastLayout oldDelegate) =>
-      oldDelegate.slots != slots || oldDelegate.overlap != overlap;
+      oldDelegate.slots != slots ||
+      oldDelegate.stack != stack ||
+      oldDelegate.overlap != overlap;
 }
