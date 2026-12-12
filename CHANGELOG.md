@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix `PrismScaffold.bottomBar` dipping below its resting floor while the software keyboard animates through its first/last frames (short `viewInsets.bottom`); it now stays at its resting floor until the keyboard reaches it.
+
 - Add `lerp` to `PrismThemeData`, every `Prism*Style`, `PrismOptics`, `PrismGlass`, `PrismShape`, `PrismSpring`, `PrismMotion` and `PrismControlMotion`. A field set on only one side switches at the midpoint instead of starting from zero or transparent, durations stay between their endpoints, and insets and sizes stay non-negative under overshooting curves.
 
 - `PrismThemeData` is a Material `ThemeExtension`: put it in `ThemeData.extensions` and Prism widgets read it underneath any `PrismTheme`, wherever the two sit in the tree. A `MaterialApp` switching between light and dark animates it. `PrismTheme(inherit: false)` still ignores only ancestor `PrismTheme`s.

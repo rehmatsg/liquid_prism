@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/view.dart';
+
 void main() {
   testWidgets('keyboard inset is consumed once, with opt-out for descendants', (
     tester,
@@ -46,4 +48,59 @@ void main() {
     );
     expect(tester.getRect(find.byKey(const Key('remaining'))).bottom, once);
   });
+
+  testWidgets(
+    'bottomBar never dips below its resting floor while the keyboard animates',
+    (tester) async {
+      const barKey = ValueKey<String>('bottom-bar');
+      Widget page({PrismScaffoldStyle? style}) => MaterialApp(
+        home: PrismScaffold(
+          style: style,
+          bottomBar: const SizedBox(
+            key: barKey,
+            height: 50,
+            width: double.infinity,
+          ),
+          body: const SizedBox.expand(),
+        ),
+      );
+
+      phone(tester);
+      await tester.pumpWidget(page());
+      await tester.pumpAndSettle();
+      final restBottom = tester.getRect(find.byKey(barKey)).bottom;
+      expect(restBottom, closeTo(874 - 28, .01));
+
+      for (final kb in [0.5, 4.0, 10.0, 17.5, 18.0]) {
+        phone(tester, keyboard: kb);
+        await tester.pumpWidget(page());
+        await tester.pump();
+        expect(
+          tester.getRect(find.byKey(barKey)).bottom,
+          lessThanOrEqualTo(restBottom + .01),
+          reason: 'keyboard=$kb must not dip below resting bottom',
+        );
+      }
+
+      phone(tester, keyboard: 300);
+      await tester.pumpWidget(page());
+      await tester.pump();
+      expect(
+        tester.getRect(find.byKey(barKey)).bottom,
+        closeTo(874 - 310, .01),
+      );
+
+      phone(tester, keyboard: 5);
+      await tester.pumpWidget(
+        page(
+          style: const PrismScaffoldStyle(
+            bottomBarMargin: EdgeInsets.only(bottom: 16),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.getRect(find.byKey(barKey)).bottom, closeTo(874 - 21, .01));
+    },
+    variant: iOS,
+  );
 }
