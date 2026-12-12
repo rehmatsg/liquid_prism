@@ -9,7 +9,7 @@ flutter pub publish --dry-run
 
 `tool/check.sh` runs:
 1. `flutter pub get`
-2. `dart format --output=none --set-exit-if-changed lib test example/lib example/test`
+2. `dart format --output=none --set-exit-if-changed lib test example/lib example/test example/integration_test`
 3. `flutter analyze --fatal-infos` (root and `example/`), then
    `dart fix --compare-to-golden` in `test_fixes/`, which checks that
    `lib/fix_data.yaml` migrates the 1.x call sites there to their `.expect`
@@ -65,6 +65,14 @@ Headless widget tests exercise the frosted fallback and do not prove GPU shader 
 ```
 
 Hot reload/restart works for Dart changes; stop and rebuild the app after GLSL changes.
+
+To run the on-device integration smoke test in `example/integration_test/app_test.dart` against a booted simulator or connected device:
+
+```sh
+cd example && flutter test integration_test/app_test.dart -d <device-id>
+```
+
+`tool/check.sh` and CI format and analyze it but never run it.
 
 ## Research harnesses
 
