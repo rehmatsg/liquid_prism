@@ -629,7 +629,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
 /// A [PrismThemeData] in the ambient Material [Theme]'s `extensions` applies
 /// underneath every [PrismTheme], wherever the two sit in the tree.
 class PrismTheme extends StatelessWidget {
-  /// Creates a theme scope; set [inherit] to false to reset ancestor values.
+  /// Creates a theme scope; set [inherit] to false to ignore ancestor themes.
   const new({
     required this.child,
     super.key,

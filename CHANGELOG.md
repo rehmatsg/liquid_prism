@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Add `lerp` to `PrismThemeData`, every `Prism*Style`, `PrismOptics`, `PrismGlass`, `PrismShape`, `PrismSpring`, `PrismMotion` and `PrismControlMotion`. A field set on only one side switches at the midpoint instead of starting from zero or transparent, durations stay between their endpoints, and insets and sizes stay non-negative under overshooting curves.
+
+- `PrismThemeData` is a Material `ThemeExtension`: put it in `ThemeData.extensions` and Prism widgets read it underneath any `PrismTheme`, wherever the two sit in the tree. A `MaterialApp` switching between light and dark animates it. `PrismTheme(inherit: false)` still ignores only ancestor `PrismTheme`s.
+
+- Add `PrismTheme.maybeOf`, which returns null when neither a `PrismTheme` nor a `ThemeData` extension provides theme data.
+
+- Add `PrismAnimatedTheme`, which animates a change of its `data` like Material's `AnimatedTheme`.
+
 - Export `PrismOptics`, `PrismLensStyle` and `PrismVerticalBarBehavior` from `package:liquid_prism/liquid_prism.dart` as well as `primitives.dart`, so setting `optics:` or `lens:` needs only the main import. A file that imports `primitives.dart` only for these types may now see an `unnecessary_import` lint; remove that import.
 
 - `PrismScaffold.onRefresh` is a `Future<dynamic> Function()?`, so a block-bodied `async` callback can `return false;` to end the refresh as failed. Callbacks that return nothing, including `() async {}`, compile as before.
