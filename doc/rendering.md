@@ -16,14 +16,19 @@ Put glass over content already painted in the same scene. A flat background cann
 show much refraction. Ordinary surface content stays sharp. The lifted tab pill separately refracts
 its selected icon/label near the rim.
 
-Keep layers that open their own render pass off the glass's ancestors. Inside
-one, Impeller gives a backdrop filter only that pass's contents and measures
-positions from the pass, so there is no backdrop for the glass to blur or
-refract. While such a layer is above it, a surface draws a flat face instead:
-its tint with a hairline rim and its shadow, without blur, refraction or rim
-lighting, and a group under the layer draws each member that way. The glass
-returns on the first frame without the layer, for example when a fade reaches
-full opacity. These layers isolate the backdrop:
+A layer that opens its own render pass gives a backdrop filter only that
+pass's contents. Glass still works inside one when the page behind it is
+painted in the same pass: a whole page that fades, is masked or filtered, or
+the page of a Cupertino sheet, keeps its glass. Glass is cut off from its
+backdrop in two cases: nothing is painted behind it inside the layer (an
+`Opacity` or filter wrapped around the glass itself, or around a panel smaller
+than the screen), or the layer moves its contents after drawing them (a
+`Transform` with a `filterQuality` that scales or moves the page). There a
+surface draws a flat face instead: its tint with a hairline rim and its
+shadow, without blur, refraction or rim lighting, and a group under the layer
+draws each member that way. The glass returns on the first frame without the
+layer, for example when a fade reaches full opacity. A fade that a glass
+surface puts around its own content never cuts off glass inside it. These layers isolate the backdrop:
 
 - `Opacity` or `FadeTransition` below full opacity, including `showDialog`
   fades and Material fade or zoom page transitions

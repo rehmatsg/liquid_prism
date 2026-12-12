@@ -20,30 +20,36 @@ Future<void> main() async {
   await Prism.initialize();
   var arguments = const <String>[];
   try {
-    final info = await const MethodChannel(
-      'liquid_prism/parity',
-    ).invokeMapMethod<String, Object?>('info');
+    final info = await const MethodChannel('liquid_prism/parity')
+        .invokeMapMethod<String, Object?>('info');
     arguments = [...?(info?['arguments'] as List<Object?>?)?.cast<String>()];
-    await const MethodChannel(
-      'liquid_prism/bench',
-    ).invokeMethod<void>('setup', {'brightness': .5});
+    await const MethodChannel('liquid_prism/bench')
+        .invokeMethod<void>('setup', {'brightness': .5});
   } on MissingPluginException {
     arguments = const [];
   }
   final at = arguments.indexOf('--check');
   final name = at >= 0 && at + 1 < arguments.length
       ? arguments[at + 1]
-      : const String.fromEnvironment(
-          'DEVICE_CHECK',
-          defaultValue: 'ancestors',
-        );
+      : const String.fromEnvironment('DEVICE_CHECK', defaultValue: 'ancestors');
   final check = DeviceCheck.values.asNameMap()[name] ?? DeviceCheck.ancestors;
   final brightness =
       arguments.contains('--light') || const bool.fromEnvironment('LIGHT')
       ? Brightness.light
       : Brightness.dark;
+  final wrapperAt = arguments.indexOf('--wrapper');
+  final wrapper = wrapperAt >= 0 && wrapperAt + 1 < arguments.length
+      ? arguments[wrapperAt + 1]
+      : const String.fromEnvironment('DEVICE_WRAPPER', defaultValue: 'none');
   final driver = StressDriver();
-  runApp(DeviceCheckApp(check: check, brightness: brightness, driver: driver));
+  runApp(
+    DeviceCheckApp(
+      check: check,
+      brightness: brightness,
+      driver: driver,
+      wrapper: wrapper,
+    ),
+  );
   await Future<void>.delayed(const Duration(milliseconds: 1500));
   await check.script?.call(DeviceCheckDriver(driver));
 }
@@ -52,6 +58,12 @@ Future<void> main() async {
 enum DeviceCheck {
   /// Glass inside saveLayer ancestors over a position-coded backdrop.
   ancestors(),
+
+  /// The same ancestors, each also holding its own backdrop under the glass.
+  ancestorsBacked(),
+
+  /// A whole page, backdrop and glass, inside the `--wrapper` ancestor.
+  ancestorsPage(),
 
   /// A back swipe held with the pushed page 30% of the way out.
   routeSwipe30(_holdSwipe30),
@@ -197,11 +209,15 @@ class DeviceCheckApp extends StatelessWidget {
     required this.check,
     required this.brightness,
     required this.driver,
+    this.wrapper = 'none',
   });
 
   final DeviceCheck check;
   final Brightness brightness;
   final StressDriver driver;
+
+  /// Name of the ancestor [DeviceCheck.ancestorsPage] wraps the page in.
+  final String wrapper;
 
   @override
   Widget build(BuildContext context) => switch (check) {
@@ -213,6 +229,17 @@ class DeviceCheckApp extends StatelessWidget {
         child: child!,
       ),
       home: const AncestorsCheckPage(),
+    ),
+    DeviceCheck.ancestorsBacked || DeviceCheck.ancestorsPage => CupertinoApp(
+      debugShowCheckedModeBanner: false,
+      theme: CupertinoThemeData(brightness: brightness),
+      builder: (context, child) => PrismTheme(
+        data: PrismThemeData(brightness: brightness),
+        child: child!,
+      ),
+      home: check == DeviceCheck.ancestorsBacked
+          ? const AncestorsCheckPage(backed: true)
+          : AncestorsPageCheck(wrapper: wrapper),
     ),
     _ => StressApp(driver: driver, brightness: brightness),
   };
@@ -287,7 +314,10 @@ class _PositionCode extends CustomPainter {
 /// Regular and clear glass inside each isolating ancestor, beside the same
 /// glass with no ancestor.
 class AncestorsCheckPage extends StatelessWidget {
-  const AncestorsCheckPage({super.key});
+  const AncestorsCheckPage({super.key, this.backed = false});
+
+  /// Whether each ancestor also holds a position-coded panel under its glass.
+  final bool backed;
 
   static List<(String, Widget Function(Widget))> get cells => [
     ('No ancestor', (child) => child),
@@ -303,9 +333,9 @@ class AncestorsCheckPage extends StatelessWidget {
     (
       'ShaderMask',
       (child) => ShaderMask(
-        shaderCallback: (bounds) => const LinearGradient(
-          colors: [Color(0xFFFFFFFF), Color(0x60FFFFFF)],
-        ).createShader(bounds),
+        shaderCallback: (bounds) =>
+            const LinearGradient(colors: [Color(0xFFFFFFFF), Color(0x60FFFFFF)])
+                .createShader(bounds),
         child: child,
       ),
     ),
@@ -385,17 +415,23 @@ class AncestorsCheckPage extends StatelessWidget {
                   ),
                   Expanded(
                     child: wrap(
-                      const Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      Stack(
+                        fit: StackFit.expand,
                         children: [
-                          PrismSurface(
-                            shape: PrismShape.capsule,
-                            child: SizedBox(width: 80, height: 48),
-                          ),
-                          PrismSurface(
-                            glass: PrismGlass.clear,
-                            shape: PrismShape.capsule,
-                            child: SizedBox(width: 80, height: 48),
+                          if (backed) const PositionCodedBackdrop(),
+                          const Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              PrismSurface(
+                                shape: PrismShape.capsule,
+                                child: SizedBox(width: 80, height: 48),
+                              ),
+                              PrismSurface(
+                                glass: PrismGlass.clear,
+                                shape: PrismShape.capsule,
+                                child: SizedBox(width: 80, height: 48),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -407,5 +443,174 @@ class AncestorsCheckPage extends StatelessWidget {
         ),
       ),
     ],
+  );
+}
+
+/// A whole page (its backdrop and glass at four places) inside one ancestor,
+/// as a route transition or a sheet wraps a page.
+class AncestorsPageCheck extends StatelessWidget {
+  const AncestorsPageCheck({super.key, required this.wrapper});
+
+  final String wrapper;
+
+  static final wrappers = <String, Widget Function(Widget)>{
+    'none': (child) => child,
+    'opacity': (child) => Opacity(opacity: .6, child: child),
+    'shaderMask': (child) => ShaderMask(
+      shaderCallback: (bounds) =>
+          const LinearGradient(colors: [Color(0xFFFFFFFF), Color(0x90FFFFFF)])
+              .createShader(bounds),
+      child: child,
+    ),
+    'imageBlur': (child) => ImageFiltered(
+      imageFilter: ui.ImageFilter.blur(sigmaX: .5, sigmaY: .5),
+      child: child,
+    ),
+    'colorFilter': (child) => ColorFiltered(
+      colorFilter: const ColorFilter.matrix([
+        .9,
+        .1,
+        0,
+        0,
+        0,
+        0,
+        .9,
+        .1,
+        0,
+        0,
+        .1,
+        0,
+        .9,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+      ]),
+      child: child,
+    ),
+    'backdropFilter': (child) => ClipRect(
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 1, sigmaY: 1),
+        child: child,
+      ),
+    ),
+    'clipSave': (child) => ClipRRect(
+      borderRadius: BorderRadius.circular(40),
+      clipBehavior: Clip.antiAliasWithSaveLayer,
+      child: child,
+    ),
+    'matrixIdentity': (child) => Transform.scale(
+      scale: 1,
+      filterQuality: FilterQuality.medium,
+      child: child,
+    ),
+    'matrixSheet': (child) => Padding(
+      padding: const EdgeInsets.only(top: 70),
+      child: Transform.scale(
+        scale: 1,
+        filterQuality: FilterQuality.medium,
+        child: ClipRRect(borderRadius: BorderRadius.circular(38), child: child),
+      ),
+    ),
+    'matrixScaled': (child) => Transform.scale(
+      scale: .92,
+      alignment: Alignment.topCenter,
+      filterQuality: FilterQuality.medium,
+      child: child,
+    ),
+    'opacityTop': (child) => Padding(
+      padding: const EdgeInsets.only(top: 70),
+      child: Opacity(opacity: .6, child: child),
+    ),
+    'opacityLeft': (child) => Padding(
+      padding: const EdgeInsets.only(left: 40),
+      child: Opacity(opacity: .6, child: child),
+    ),
+    'matrixLeft': (child) => Padding(
+      padding: const EdgeInsets.only(left: 40),
+      child: Transform.scale(
+        scale: 1,
+        filterQuality: FilterQuality.medium,
+        child: child,
+      ),
+    ),
+    'matrixBottom': (child) => Padding(
+      padding: const EdgeInsets.only(bottom: 200),
+      child: Transform.scale(
+        scale: 1,
+        filterQuality: FilterQuality.medium,
+        child: child,
+      ),
+    ),
+    'opacityRight': (child) => Padding(
+      padding: const EdgeInsets.only(right: 40),
+      child: Opacity(opacity: .6, child: child),
+    ),
+    'matrixSides': (child) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Transform.scale(
+        scale: 1,
+        filterQuality: FilterQuality.medium,
+        child: child,
+      ),
+    ),
+    'matrixInset': (child) => Padding(
+      padding: const EdgeInsets.fromLTRB(40, 120, 40, 200),
+      child: Transform.scale(
+        scale: 1,
+        filterQuality: FilterQuality.medium,
+        child: child,
+      ),
+    ),
+    'opacitySides': (child) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Opacity(opacity: .6, child: child),
+    ),
+    'opacityRightBottom': (child) => Padding(
+      padding: const EdgeInsets.only(right: 40, bottom: 200),
+      child: Opacity(opacity: .6, child: child),
+    ),
+    'opacityInset': (child) => Padding(
+      padding: const EdgeInsets.fromLTRB(40, 120, 40, 200),
+      child: Opacity(opacity: .6, child: child),
+    ),
+  };
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: const Color(0xFF202020),
+    child: (wrappers[wrapper] ?? wrappers['none']!)(
+      Stack(
+        fit: StackFit.expand,
+        children: [
+          const PositionCodedBackdrop(),
+          for (final alignment in const [
+            Alignment(-.8, -.7),
+            Alignment(.8, -.3),
+            Alignment(0, .1),
+            Alignment(-.8, .5),
+            Alignment(.8, .8),
+          ])
+            Align(
+              alignment: alignment,
+              child: PrismSurface(
+                glass: alignment.x == 0 ? PrismGlass.clear : PrismGlass.regular,
+                shape: PrismShape.capsule,
+                child: const SizedBox(width: 110, height: 52),
+              ),
+            ),
+          Align(
+            alignment: const Alignment(0, -.95),
+            child: Text(
+              wrapper,
+              style: const TextStyle(color: Color(0xFFFFFFFF), fontSize: 15),
+            ),
+          ),
+        ],
+      ),
+    ),
   );
 }
