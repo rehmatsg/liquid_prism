@@ -205,32 +205,35 @@ abstract final class PrismShaderCache {
         } on Object catch (error, stack) {
           firstError ??= error;
           firstStack ??= stack;
-          failedAssets.add(asset);
+          failedAssets.add(asset.split('/').last);
           return null;
         }
       }
 
-      _fillProgram = await loadAsset(_fillAsset, _fillProgram);
-      _program = await loadAsset(_glassAsset, _program);
-      _batchProgram = await loadAsset(_batchAsset, _batchProgram);
-      _mergeProgram = await loadAsset(_mergeAsset, _mergeProgram);
-      _edgeProgram = await loadAsset(_edgeAsset, _edgeProgram);
-      _tabContentProgram = await loadAsset(
-        _tabContentAsset,
-        _tabContentProgram,
-      );
-      _refreshProgram = await loadAsset(_refreshAsset, _refreshProgram);
+      final (fill, glass, batch, merge, edge, tabContent, refresh) = await (
+        loadAsset(_fillAsset, _fillProgram),
+        loadAsset(_glassAsset, _program),
+        loadAsset(_batchAsset, _batchProgram),
+        loadAsset(_mergeAsset, _mergeProgram),
+        loadAsset(_edgeAsset, _edgeProgram),
+        loadAsset(_tabContentAsset, _tabContentProgram),
+        loadAsset(_refreshAsset, _refreshProgram),
+      ).wait;
+
+      final regular = glass != null && fill != null;
+      _program = regular ? glass : null;
+      _fillProgram = regular ? fill : null;
+      _batchProgram = regular ? batch : null;
+      _mergeProgram = regular ? merge : null;
+      _edgeProgram = edge;
+      _tabContentProgram = tabContent;
+      _refreshProgram = refresh;
 
       _attempted = true;
       _refreshAttempted = true;
 
       final anySamplerShader =
-          _fillProgram != null ||
-          _program != null ||
-          _batchProgram != null ||
-          _mergeProgram != null ||
-          _edgeProgram != null ||
-          _tabContentProgram != null;
+          regular || _edgeProgram != null || _tabContentProgram != null;
       if (!anySamplerShader && createdSampler != null) {
         createdSampler.dispose();
         if (identical(_linearSampler, createdSampler)) {
@@ -247,7 +250,7 @@ abstract final class PrismShaderCache {
             library: 'liquid_prism',
             context: ErrorDescription(
               'while loading shaders (${failedAssets.join(', ')}); '
-              'unavailable effects fall back',
+              '${regular ? 'their effects fall back' : 'glass draws frosted'}',
             ),
           ),
         );

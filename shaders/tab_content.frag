@@ -16,7 +16,6 @@ uniform float u_wrapper;
 uniform sampler2D u_content;
 out vec4 frag_color;
 
-#define PRISM_HAS_CURVE
 #include "prism_common.glsl"
 #include "superellipse.glsl"
 
@@ -60,7 +59,12 @@ void main() {
             field = roundedSuperellipse(p);
         } else {
             float r = min(u_geometry.z, min(u_extent.x, u_extent.y)*.5);
-            field = boxField(p - u_extent * .5, u_extent * .5, r).xyz;
+            vec2 rel = p-u_extent*.5;
+            vec2 q = abs(rel)-u_extent*.5+r;
+            float d = min(max(q.x,q.y),0.)+length(max(q,0.))-r;
+            vec2 n = q.x > 0. && q.y > 0. ? sign(rel)*normalize(max(q,vec2(.0001))) :
+                     q.x > q.y ? vec2(sign(rel.x),0.) : vec2(0.,sign(rel.y));
+            field = vec3(d,n);
         }
         if (field.x >= 0.) {
             result = readContent(pixel);
