@@ -571,14 +571,19 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
     );
   }
 
-  Widget? _glyph(Widget? icon, double blur, {required bool animated}) =>
-      icon == null
+  Widget? _glyph(
+    Widget? icon,
+    double blur, {
+    required bool animated,
+    Object? glyphId,
+  }) => icon == null
       ? null
       : _ToolbarGlyph(
           signature: switch (icon) {
             Icon(:final icon?) => icon,
             _ => (icon.runtimeType, icon.key),
           },
+          glyphId: glyphId,
           blur: blur,
           animated: animated,
           presence: widget.glyphPresence,
@@ -703,6 +708,7 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
                             ),
                             child: PrismToolbarFlightGlyph(
                               identity: entry.identity,
+                              glyphId: item.glyphId,
                               child:
                                   _glyph(
                                     item.icon,
@@ -710,6 +716,7 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
                                     animated:
                                         appearance.itemTransition !=
                                         PrismTransition.identity,
+                                    glyphId: item.glyphId,
                                   ) ??
                                   DefaultTextStyle(
                                     style: prismToolbarTextStyle(
@@ -765,8 +772,10 @@ class _ToolbarGlyph extends StatelessWidget {
     required this.animated,
     required this.presence,
     required this.child,
+    this.glyphId,
   });
   final Object signature;
+  final Object? glyphId;
   final double blur;
   final bool animated;
   final double presence;
@@ -802,6 +811,7 @@ class _ToolbarGlyph extends StatelessWidget {
       ),
       child: PrismToolbarFlightSymbol(
         key: ValueKey<Object>(signature),
+        glyphId: glyphId,
         child: child,
       ),
     );
