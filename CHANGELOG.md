@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Behaviour change:** when the shaders fail to load, `Prism.initialize()` completes and glass draws its frosted fallback, with the error reported once through `FlutterError.onError`, instead of throwing.
+
+- Fix glass keeping a popped page's layers alive, merged glass rebuilding its outline every frame, and concentric shapes keeping stale corners after their container's shape changes.
+
 - **Breaking:** `PrismOptics.cornerRadius` is removed; `PrismShape` owns the contour. Pass `shape: PrismShape.rect(cornerRadius: ...)` next to the optics. A surface given optics without a shape keeps its 32-point rounded rectangle.
 
 - **Breaking:** `PrismToolbarItem.width` is `extent`, since it is the item's length along the bar and its height on a vertical rail, and `PrismColorWell.fallback` is `onFallback`, like the well's other callbacks. `dart fix --apply` rewrites both.

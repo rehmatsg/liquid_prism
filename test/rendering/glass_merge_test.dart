@@ -154,7 +154,7 @@ void main() {
       child: PrismSurfaceRenderWidget(
         key: key,
         shader: program.fragmentShader(),
-        style: recipe.optics(24),
+        style: recipe.optics,
         shape: PrismShape.capsule,
         recipe: recipe,
         frost: const [],
