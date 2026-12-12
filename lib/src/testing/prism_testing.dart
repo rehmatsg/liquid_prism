@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:ui' show Color, Rect;
 
 import 'package:flutter/foundation.dart' show BindingBase, kDebugMode;
-import 'package:flutter/services.dart' show ServicesBinding;
 import 'package:liquid_prism/src/controls/color_picker_bridge.dart';
 import 'package:liquid_prism/src/core/prism_platform.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
@@ -36,7 +35,7 @@ abstract final class PrismTesting {
   static void reset() {
     ensureInitialized();
     PrismMenuEngine.instance.reset();
-    if (_usesTestMessenger()) {
+    if (_inWidgetTest()) {
       PrismMenuPlatform.instance = PrismFakeMenuPlatform(nativeMenus: false)
           ._bridge;
     } else if (PrismMenuPlatform.instance is! MethodChannelPrismMenu) {
@@ -56,12 +55,11 @@ abstract final class PrismTesting {
     unawaited(PrismDisplay.reset());
   }
 
-  static bool _usesTestMessenger() {
+  static bool _inWidgetTest() {
     if (!kDebugMode) return false;
-    if (BindingBase.debugBindingType() == null) return true;
-    return ServicesBinding.instance.defaultBinaryMessenger.runtimeType
-        .toString()
-        .contains('TestDefaultBinaryMessenger');
+    final binding = BindingBase.debugBindingType();
+    return binding == null ||
+        '$binding' == 'AutomatedTestWidgetsFlutterBinding';
   }
 
   /// Opens menus through [menus] until the next [reset], on any host platform.
