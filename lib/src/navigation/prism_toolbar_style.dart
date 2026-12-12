@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
@@ -71,8 +72,8 @@ class PrismToolbarStyle with Diagnosticable {
        assert(spacing == null || spacing >= 0, 'spacing must be >= 0.'),
        assert(iconSize == null || iconSize > 0, 'iconSize must be > 0.'),
        assert(
-         blur == null || (blur >= 0 && blur <= 12),
-         'blur must be >= 0 and <= 12.',
+         blur == null || (blur >= 0 && blur <= prismMaxBlur),
+         'blur must be >= 0 and <= $prismMaxBlur.',
        ),
        assert(
          groupSpacing == null || groupSpacing >= 0,
@@ -252,6 +253,83 @@ class PrismToolbarStyle with Diagnosticable {
           backIconMirrors: other.backIconMirrors ?? backIconMirrors,
           showsBackHistory: other.showsBackHistory ?? showsBackHistory,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismToolbarStyle? lerp(
+    PrismToolbarStyle? a,
+    PrismToolbarStyle? b,
+    double t,
+  ) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismToolbarStyle(
+      size: t < 0.5 ? a?.size : b?.size,
+      height: prismLerpDouble(a?.height, b?.height, t, min: 44),
+      inset: prismLerpDouble(a?.inset, b?.inset, t, min: 0),
+      spacing: prismLerpDouble(a?.spacing, b?.spacing, t, min: 0),
+      iconSize: prismLerpDouble(
+        a?.iconSize,
+        b?.iconSize,
+        t,
+        min: double.minPositive,
+      ),
+      textStyle: prismLerpWhenSet(
+        a?.textStyle,
+        b?.textStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      badgeColor: prismLerpWhenSet(a?.badgeColor, b?.badgeColor, t, Color.lerp),
+      badgeTextStyle: prismLerpWhenSet(
+        a?.badgeTextStyle,
+        b?.badgeTextStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      foregroundColor: prismLerpWhenSet(
+        a?.foregroundColor,
+        b?.foregroundColor,
+        t,
+        Color.lerp,
+      ),
+      pressedColor: prismLerpWhenSet(
+        a?.pressedColor,
+        b?.pressedColor,
+        t,
+        Color.lerp,
+      ),
+      shape: PrismShape.lerp(a?.shape, b?.shape, t),
+      itemShape: PrismShape.lerp(a?.itemShape, b?.itemShape, t),
+      glass: PrismGlass.lerp(a?.glass, b?.glass, t),
+      optics: PrismOptics.lerp(a?.optics, b?.optics, t),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: prismMaxBlur),
+      motion: PrismMotion.lerp(a?.motion, b?.motion, t),
+      itemTransition: t < 0.5 ? a?.itemTransition : b?.itemTransition,
+      itemTransitionStyle: PrismTransitionStyle.lerp(
+        a?.itemTransitionStyle,
+        b?.itemTransitionStyle,
+        t,
+      ),
+      groupSpacing: prismLerpDouble(
+        a?.groupSpacing,
+        b?.groupSpacing,
+        t,
+        min: 0,
+      ),
+      backIcon: t < 0.5 ? a?.backIcon : b?.backIcon,
+      closeIcon: t < 0.5 ? a?.closeIcon : b?.closeIcon,
+      overflowIcon: t < 0.5 ? a?.overflowIcon : b?.overflowIcon,
+      backIconShift: prismLerpDouble(
+        a?.backIconShift,
+        b?.backIconShift,
+        t,
+        min: 0,
+      ),
+      backIconMirrors: t < 0.5 ? a?.backIconMirrors : b?.backIconMirrors,
+      showsBackHistory: t < 0.5 ? a?.showsBackHistory : b?.showsBackHistory,
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

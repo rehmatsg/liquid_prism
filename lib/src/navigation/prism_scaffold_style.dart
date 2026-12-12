@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
+
 /// Page background, status bar, and chrome dock overrides for `PrismScaffold`.
 ///
 /// {@category Theming & Styles}
@@ -93,6 +95,61 @@ class PrismScaffoldStyle with Diagnosticable {
           setsSystemOverlayStyle:
               other.setsSystemOverlayStyle ?? setsSystemOverlayStyle,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismScaffoldStyle? lerp(
+    PrismScaffoldStyle? a,
+    PrismScaffoldStyle? b,
+    double t,
+  ) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismScaffoldStyle(
+      tabBarAlignment: prismLerpWhenSet(
+        a?.tabBarAlignment,
+        b?.tabBarAlignment,
+        t,
+        AlignmentGeometry.lerp,
+      ),
+      tabBarMargin: prismLerpInsets(a?.tabBarMargin, b?.tabBarMargin, t),
+      tabBarMaxWidth: prismLerpDouble(
+        a?.tabBarMaxWidth,
+        b?.tabBarMaxWidth,
+        t,
+        min: double.minPositive,
+      ),
+      bottomBarAlignment: prismLerpWhenSet(
+        a?.bottomBarAlignment,
+        b?.bottomBarAlignment,
+        t,
+        AlignmentGeometry.lerp,
+      ),
+      bottomBarMargin: prismLerpInsets(
+        a?.bottomBarMargin,
+        b?.bottomBarMargin,
+        t,
+      ),
+      bottomBarMaxWidth: prismLerpDouble(
+        a?.bottomBarMaxWidth,
+        b?.bottomBarMaxWidth,
+        t,
+        min: double.minPositive,
+      ),
+      backgroundColor: prismLerpWhenSet(
+        a?.backgroundColor,
+        b?.backgroundColor,
+        t,
+        Color.lerp,
+      ),
+      systemOverlayStyle: t < 0.5
+          ? a?.systemOverlayStyle
+          : b?.systemOverlayStyle,
+      setsSystemOverlayStyle: t < 0.5
+          ? a?.setsSystemOverlayStyle
+          : b?.setsSystemOverlayStyle,
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

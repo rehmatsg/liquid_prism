@@ -169,4 +169,5 @@ export 'src/rendering/prism.dart' show Prism, PrismRenderMode;
 export 'src/rendering/prism_transition.dart'
     show PrismTransition, PrismTransitionStyle, PrismVisibility;
 export 'src/rendering/surface.dart' show PrismSurface;
-export 'src/theme/prism_theme.dart' show PrismTheme, PrismThemeData;
+export 'src/theme/prism_theme.dart'
+    show PrismAnimatedTheme, PrismTheme, PrismThemeData;

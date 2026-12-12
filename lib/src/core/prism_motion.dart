@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 
 /// Reusable spring expressed as response duration and bounce.
@@ -56,6 +57,37 @@ class PrismSpring with Diagnosticable {
             response: response ?? this.response,
             bounce: bounce ?? this.bounce,
           );
+  }
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismSpring? lerp(PrismSpring? a, PrismSpring? b, double t) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    if (a == null || b == null) return t < 0.5 ? a : b;
+    final pa = a.physics;
+    final pb = b.physics;
+    if (pa == null && pb == null) {
+      return PrismSpring(
+        response: prismLerpDuration(a.response, b.response, t)!,
+        bounce: prismLerpDouble(a.bounce, b.bounce, t, min: 0, max: 1 - 1e-9)!,
+      );
+    }
+    if (pa != null && pb != null) {
+      return PrismSpring.physical(
+        SpringDescription(
+          mass: prismLerpDouble(pa.mass, pb.mass, t, min: double.minPositive)!,
+          stiffness: prismLerpDouble(
+            pa.stiffness,
+            pb.stiffness,
+            t,
+            min: double.minPositive,
+          )!,
+          damping: prismLerpDouble(pa.damping, pb.damping, t, min: 0)!,
+        ),
+      );
+    }
+    return t < 0.5 ? a : b;
   }
 
   @override
@@ -182,6 +214,43 @@ class PrismControlMotion with Diagnosticable {
           maxStretch: other.maxStretch,
           velocityDecay: other.velocityDecay,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismControlMotion? lerp(
+    PrismControlMotion? a,
+    PrismControlMotion? b,
+    double t,
+  ) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismControlMotion(
+      travel: PrismSpring.lerp(a?.travel, b?.travel, t),
+      tracking: PrismSpring.lerp(a?.tracking, b?.tracking, t),
+      lift: PrismSpring.lerp(a?.lift, b?.lift, t),
+      release: PrismSpring.lerp(a?.release, b?.release, t),
+      flex: PrismSpring.lerp(a?.flex, b?.flex, t),
+      minimumLiftDuration: prismLerpDuration(
+        a?.minimumLiftDuration,
+        b?.minimumLiftDuration,
+        t,
+      ),
+      flexStrength: prismLerpDouble(
+        a?.flexStrength,
+        b?.flexStrength,
+        t,
+        min: 0,
+      ),
+      maxStretch: prismLerpDouble(
+        a?.maxStretch,
+        b?.maxStretch,
+        t,
+        min: 0,
+        max: 1 - 1e-9,
+      ),
+      velocityDecay: prismLerpDuration(a?.velocityDecay, b?.velocityDecay, t),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -333,6 +402,33 @@ class PrismMotion with Diagnosticable {
           dragProjection: other.dragProjection,
           stretch: other.stretch,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismMotion? lerp(PrismMotion? a, PrismMotion? b, double t) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismMotion(
+      travel: PrismSpring.lerp(a?.travel, b?.travel, t),
+      press: PrismSpring.lerp(a?.press, b?.press, t),
+      release: PrismSpring.lerp(a?.release, b?.release, t),
+      pressScale: prismLerpDouble(
+        a?.pressScale,
+        b?.pressScale,
+        t,
+        min: 1,
+        max: 1.2,
+      ),
+      dragProjection: prismLerpDouble(
+        a?.dragProjection,
+        b?.dragProjection,
+        t,
+        min: 0,
+        max: 0.3,
+      ),
+      stretch: t < 0.5 ? a?.stretch : b?.stretch,
+    );
+  }
 
   /// Resolves the active [PrismStretchPhysics] for interactive glass surfaces.
   PrismStretchPhysics resolveStretch() =>

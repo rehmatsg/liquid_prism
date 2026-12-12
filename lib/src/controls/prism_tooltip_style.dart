@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 
@@ -24,8 +25,8 @@ class PrismTooltipStyle with Diagnosticable {
     this.waitDuration,
     this.showDuration,
   }) : assert(
-         blur == null || (blur >= 0 && blur <= 12),
-         'Blur must be between 0 and 12.',
+         blur == null || (blur >= 0 && blur <= prismMaxBlur),
+         'Blur must be between 0 and $prismMaxBlur.',
        ),
        assert(margin == null || margin >= 0, 'Margin must be non-negative.'),
        assert(maxWidth == null || maxWidth > 0, 'Max width must be positive.');
@@ -112,6 +113,41 @@ class PrismTooltipStyle with Diagnosticable {
           waitDuration: other.waitDuration ?? waitDuration,
           showDuration: other.showDuration ?? showDuration,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismTooltipStyle? lerp(
+    PrismTooltipStyle? a,
+    PrismTooltipStyle? b,
+    double t,
+  ) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismTooltipStyle(
+      glass: PrismGlass.lerp(a?.glass, b?.glass, t),
+      optics: PrismOptics.lerp(a?.optics, b?.optics, t),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: prismMaxBlur),
+      shape: PrismShape.lerp(a?.shape, b?.shape, t),
+      padding: prismLerpInsets(a?.padding, b?.padding, t),
+      margin: prismLerpDouble(a?.margin, b?.margin, t, min: 0),
+      maxWidth: prismLerpDouble(
+        a?.maxWidth,
+        b?.maxWidth,
+        t,
+        min: double.minPositive,
+      ),
+      offset: prismLerpDouble(a?.offset, b?.offset, t),
+      preferBelow: t < 0.5 ? a?.preferBelow : b?.preferBelow,
+      textStyle: prismLerpWhenSet(
+        a?.textStyle,
+        b?.textStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      waitDuration: prismLerpDuration(a?.waitDuration, b?.waitDuration, t),
+      showDuration: prismLerpDuration(a?.showDuration, b?.showDuration, t),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

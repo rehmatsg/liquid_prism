@@ -27,8 +27,13 @@ NOT_DIAGNOSTICABLE = {
     'PrismFakeColorPicker': 'stateful test fake for native color pickers',
 }
 
-WIDGET_BASES = {'StatelessWidget', 'StatefulWidget', 'FormField'}
-STATE_BASES = {'State', 'FormFieldState'}
+WIDGET_BASES = {
+    'StatelessWidget',
+    'StatefulWidget',
+    'FormField',
+    'ImplicitlyAnimatedWidget',
+}
+STATE_BASES = {'State', 'FormFieldState', 'AnimatedWidgetBaseState'}
 
 DECLARATION = re.compile(
     r'^(?P<modifiers>(?:(?:abstract|base|final|interface|sealed|mixin)\s+)*)'

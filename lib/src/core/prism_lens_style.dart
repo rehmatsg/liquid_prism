@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 
@@ -32,8 +33,8 @@ class PrismLensStyle with Diagnosticable {
     this.faceBlack,
     this.heldContactShadow,
   }) : assert(
-         blur == null || (blur >= 0 && blur <= 12),
-         'blur must be between 0 and 12.',
+         blur == null || (blur >= 0 && blur <= prismMaxBlur),
+         'blur must be between 0 and $prismMaxBlur.',
        ),
        assert(
          rimWidth == null || rimWidth >= 0,
@@ -206,6 +207,68 @@ class PrismLensStyle with Diagnosticable {
           faceBlack: other.faceBlack ?? faceBlack,
           heldContactShadow: other.heldContactShadow ?? heldContactShadow,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismLensStyle? lerp(PrismLensStyle? a, PrismLensStyle? b, double t) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismLensStyle(
+      glass: PrismGlass.lerp(a?.glass, b?.glass, t),
+      optics: PrismOptics.lerp(a?.optics, b?.optics, t),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: prismMaxBlur),
+      shape: PrismShape.lerp(a?.shape, b?.shape, t),
+      minifyUnderlay: t < 0.5 ? a?.minifyUnderlay : b?.minifyUnderlay,
+      shadow: t < 0.5 ? a?.shadow : b?.shadow,
+      scaleShadows: t < 0.5 ? a?.scaleShadows : b?.scaleShadows,
+      shadowOpacity: prismLerpDouble(
+        a?.shadowOpacity,
+        b?.shadowOpacity,
+        t,
+        min: 0,
+        max: 1,
+      ),
+      shadowBlur: prismLerpDouble(a?.shadowBlur, b?.shadowBlur, t, min: 0),
+      shadowOffset: prismLerpWhenSet(
+        a?.shadowOffset,
+        b?.shadowOffset,
+        t,
+        Offset.lerp,
+      ),
+      ringOpacity: prismLerpDouble(
+        a?.ringOpacity,
+        b?.ringOpacity,
+        t,
+        min: 0,
+        max: 1,
+      ),
+      ringBlur: prismLerpDouble(a?.ringBlur, b?.ringBlur, t, min: 0),
+      ringWidth: prismLerpDouble(a?.ringWidth, b?.ringWidth, t, min: 0),
+      ringOffset: prismLerpWhenSet(
+        a?.ringOffset,
+        b?.ringOffset,
+        t,
+        Offset.lerp,
+      ),
+      rimWidth: prismLerpDouble(a?.rimWidth, b?.rimWidth, t, min: 0),
+      rimRefraction: prismLerpDouble(
+        a?.rimRefraction,
+        b?.rimRefraction,
+        t,
+        min: 0,
+      ),
+      rimLight: prismLerpDouble(a?.rimLight, b?.rimLight, t, min: 0),
+      dispersion: prismLerpDouble(
+        a?.dispersion,
+        b?.dispersion,
+        t,
+        min: 0,
+        max: 3,
+      ),
+      faceBlack: prismLerpDouble(a?.faceBlack, b?.faceBlack, t, min: 0, max: 1),
+      heldContactShadow: t < 0.5 ? a?.heldContactShadow : b?.heldContactShadow,
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

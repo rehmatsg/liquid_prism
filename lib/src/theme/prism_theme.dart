@@ -1,4 +1,5 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTheme;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoTheme, InheritedCupertinoTheme;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -11,6 +12,7 @@ import 'package:liquid_prism/src/controls/prism_slider_style.dart';
 import 'package:liquid_prism/src/controls/prism_switch_style.dart';
 import 'package:liquid_prism/src/controls/prism_text_field_style.dart';
 import 'package:liquid_prism/src/controls/prism_tooltip_style.dart';
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
@@ -25,6 +27,7 @@ import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
+import 'package:material_ui/material_ui.dart' show Theme, ThemeExtension;
 
 /// App-wide glass, motion, and component style defaults.
 ///
@@ -40,7 +43,8 @@ import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 ///
 /// {@category Theming & Styles}
 @immutable
-class PrismThemeData with Diagnosticable {
+class PrismThemeData extends ThemeExtension<PrismThemeData>
+    with Diagnosticable {
   /// Creates theme defaults; null fields inherit or fall back to native values.
   const new({
     this.haptics,
@@ -77,8 +81,8 @@ class PrismThemeData with Diagnosticable {
     this.transition,
     this.scrollEdge,
   }) : assert(
-         blur == null || (blur >= 0 && blur <= 12),
-         'blur must be between 0 and 12.',
+         blur == null || (blur >= 0 && blur <= prismMaxBlur),
+         'blur must be between 0 and $prismMaxBlur.',
        ),
        assert(
          refraction == null || refraction >= 0,
@@ -189,6 +193,7 @@ class PrismThemeData with Diagnosticable {
   final PrismScrollEdgeStyle? scrollEdge;
 
   /// Returns a copy with specified fields replaced.
+  @override
   PrismThemeData copyWith({
     PrismHaptics? haptics,
     Brightness? brightness,
@@ -302,6 +307,79 @@ class PrismThemeData with Diagnosticable {
           transition: transition?.merge(other.transition) ?? other.transition,
           scrollEdge: scrollEdge?.merge(other.scrollEdge) ?? other.scrollEdge,
         );
+
+  /// Linearly interpolates between this theme data and [other].
+  @override
+  PrismThemeData lerp(
+    covariant ThemeExtension<PrismThemeData>? other,
+    double t,
+  ) {
+    if (this == other) return this;
+    if (other is! PrismThemeData) return this;
+    if (t == 0) return this;
+    if (t == 1) return other;
+    return PrismThemeData(
+      haptics: t < 0.5 ? haptics : other.haptics,
+      brightness: t < 0.5 ? brightness : other.brightness,
+      materialBrightness: t < 0.5
+          ? materialBrightness
+          : other.materialBrightness,
+      tint: prismLerpWhenSet(tint, other.tint, t, Color.lerp),
+      foregroundColor: prismLerpWhenSet(
+        foregroundColor,
+        other.foregroundColor,
+        t,
+        Color.lerp,
+      ),
+      textStyle: prismLerpWhenSet(
+        textStyle,
+        other.textStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      glass: PrismGlass.lerp(glass, other.glass, t),
+      optics: PrismOptics.lerp(optics, other.optics, t),
+      blur: prismLerpDouble(blur, other.blur, t, min: 0, max: prismMaxBlur),
+      refraction: prismLerpDouble(refraction, other.refraction, t, min: 0),
+      glassTint: prismLerpDouble(glassTint, other.glassTint, t, min: 0, max: 1),
+      reduceTransparency: t < 0.5
+          ? reduceTransparency
+          : other.reduceTransparency,
+      renderMode: t < 0.5 ? renderMode : other.renderMode,
+      shadow: t < 0.5 ? shadow : other.shadow,
+      shape: PrismShape.lerp(shape, other.shape, t),
+      motion: PrismMotion.lerp(motion, other.motion, t),
+      navigationBar: PrismNavigationBarStyle.lerp(
+        navigationBar,
+        other.navigationBar,
+        t,
+      ),
+      scaffold: PrismScaffoldStyle.lerp(scaffold, other.scaffold, t),
+      tabBar: PrismTabBarStyle.lerp(tabBar, other.tabBar, t),
+      lens: PrismLensStyle.lerp(lens, other.lens, t),
+      button: PrismButtonStyle.lerp(button, other.button, t),
+      switchStyle: PrismSwitchStyle.lerp(switchStyle, other.switchStyle, t),
+      slider: PrismSliderStyle.lerp(slider, other.slider, t),
+      segmentedControl: PrismSegmentedStyle.lerp(
+        segmentedControl,
+        other.segmentedControl,
+        t,
+      ),
+      toolbar: PrismToolbarStyle.lerp(toolbar, other.toolbar, t),
+      search: PrismSearchStyle.lerp(search, other.search, t),
+      textField: PrismTextFieldStyle.lerp(textField, other.textField, t),
+      form: PrismFormStyle.lerp(form, other.form, t),
+      tooltip: PrismTooltipStyle.lerp(tooltip, other.tooltip, t),
+      colorWell: PrismColorWellStyle.lerp(colorWell, other.colorWell, t),
+      controlMotion: PrismControlMotion.lerp(
+        controlMotion,
+        other.controlMotion,
+        t,
+      ),
+      transition: PrismTransitionStyle.lerp(transition, other.transition, t),
+      scrollEdge: PrismScrollEdgeStyle.lerp(scrollEdge, other.scrollEdge, t),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -563,6 +641,9 @@ class PrismThemeData with Diagnosticable {
 /// Merges with enclosing [PrismTheme] scopes by default (`inherit: true`) and
 /// preserves theme overrides across routes captured via `InheritedTheme`.
 ///
+/// A [PrismThemeData] in the ambient Material [Theme]'s `extensions` applies
+/// underneath every [PrismTheme], wherever the two sit in the tree.
+///
 /// ```dart
 /// PrismTheme(
 ///   data: const PrismThemeData(tint: Color(0xFF6155F5)),
@@ -572,7 +653,7 @@ class PrismThemeData with Diagnosticable {
 ///
 /// {@category Theming & Styles}
 class PrismTheme extends StatelessWidget {
-  /// Creates a theme scope; set [inherit] to false to reset ancestor values.
+  /// Creates a theme scope; set [inherit] to false to ignore ancestor themes.
   const new({
     required this.child,
     super.key,
@@ -592,15 +673,56 @@ class PrismTheme extends StatelessWidget {
   final PrismThemeData data;
 
   /// Whether unspecified fields inherit from an ancestor [PrismTheme].
+  ///
+  /// When false, ancestor [PrismTheme]s are ignored, while a [PrismThemeData]
+  /// extension on the ambient Material [Theme] still applies underneath.
   final bool inherit;
 
   /// Subtree that receives the resolved theme.
   final Widget child;
 
-  /// Returns the resolved [PrismThemeData] for [context].
+  static final _belowMaterialTheme = Expando<bool>();
+
+  static final _withExtension = Expando<(PrismThemeData, PrismThemeData)>();
+
+  /// Returns the theme data for [context], or null when none is provided.
+  ///
+  /// Fields resolve in this order, each nullable field on its own: the
+  /// nearest [PrismTheme] and those it inherits from, then a [PrismThemeData]
+  /// in the ambient Material [Theme]'s `extensions`. A widget's own style
+  /// sits above both, and native defaults fill what all of them leave unset.
+  /// The order holds wherever the [PrismTheme] and the [Theme] sit in the
+  /// tree, and [context] rebuilds when either changes, including while a
+  /// Material theme animates between light and dark.
+  static PrismThemeData? maybeOf(BuildContext context) {
+    final scoped = _scopeOf(context);
+    final extension = _extensionOf(context);
+    if (extension == null) return scoped;
+    if (scoped == null) return extension;
+    final cached = _withExtension[scoped];
+    if (cached != null && identical(cached.$1, extension)) return cached.$2;
+    final merged = extension.merge(scoped);
+    _withExtension[scoped] = (extension, merged);
+    return merged;
+  }
+
+  /// Returns the theme data for [context], empty when none is provided.
+  ///
+  /// Resolves in the order [maybeOf] describes.
   static PrismThemeData of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_PrismThemeScope>()?.data ??
-      const PrismThemeData();
+      maybeOf(context) ?? const PrismThemeData();
+
+  static PrismThemeData? _scopeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_PrismThemeScope>()?.data;
+
+  static PrismThemeData? _extensionOf(BuildContext context) {
+    final cupertino = context
+        .getInheritedWidgetOfExactType<InheritedCupertinoTheme>();
+    if (cupertino == null) return null;
+    final themed = _belowMaterialTheme[cupertino] ??=
+        context.findAncestorWidgetOfExactType<Theme>() != null;
+    return themed ? Theme.of(context).extension<PrismThemeData>() : null;
+  }
 
   /// Returns the Prism brightness, else the app theme's, else the platform's.
   static Brightness brightnessOf(BuildContext context) =>
@@ -623,7 +745,7 @@ class PrismTheme extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _PrismThemeScope(
-    data: (inherit ? of(context) : const PrismThemeData())
+    data: ((inherit ? _scopeOf(context) : null) ?? const PrismThemeData())
         .merge(data)
         .merge(PrismThemeData(brightness: brightness, tint: tint)),
     child: child,
@@ -653,4 +775,69 @@ class _PrismThemeScope extends InheritedTheme {
 
   @override
   bool updateShouldNotify(_PrismThemeScope oldWidget) => data != oldWidget.data;
+}
+
+/// Implicitly animates [PrismTheme] transitions when [data] changes.
+///
+/// {@category Theming & Styles}
+class PrismAnimatedTheme extends ImplicitlyAnimatedWidget {
+  /// Creates an animated theme that interpolates [data] over [duration].
+  const new({
+    super.key,
+    required this.data,
+    required this.child,
+    this.inherit = true,
+    super.curve,
+    super.duration = const Duration(milliseconds: 200),
+    super.onEnd,
+  });
+
+  /// Target theme defaults applied to this subtree.
+  final PrismThemeData data;
+
+  /// Whether unspecified fields inherit from an ancestor [PrismTheme].
+  final bool inherit;
+
+  /// Subtree that receives the interpolated theme.
+  final Widget child;
+
+  @override
+  AnimatedWidgetBaseState<PrismAnimatedTheme> createState() =>
+      _PrismAnimatedThemeState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<PrismThemeData>('data', data))
+      ..add(FlagProperty('inherit', value: inherit, ifTrue: 'inherit'));
+  }
+}
+
+class _PrismThemeDataTween extends Tween<PrismThemeData> {
+  new({super.begin});
+
+  @override
+  PrismThemeData lerp(double t) => begin!.lerp(end, t);
+}
+
+class _PrismAnimatedThemeState
+    extends AnimatedWidgetBaseState<PrismAnimatedTheme> {
+  _PrismThemeDataTween? _data;
+
+  @override
+  void forEachTween(TweenVisitor<dynamic> visitor) {
+    _data = visitor(
+      _data,
+      widget.data,
+      (dynamic value) => _PrismThemeDataTween(begin: value as PrismThemeData),
+    ) as _PrismThemeDataTween?;
+  }
+
+  @override
+  Widget build(BuildContext context) => PrismTheme(
+    data: _data!.evaluate(animation),
+    inherit: widget.inherit,
+    child: widget.child,
+  );
 }

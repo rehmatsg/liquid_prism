@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
@@ -98,6 +99,35 @@ class PrismTransitionStyle with Diagnosticable {
           matchedScale: other.matchedScale ?? matchedScale,
           pulse: other.pulse ?? pulse,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismTransitionStyle? lerp(
+    PrismTransitionStyle? a,
+    PrismTransitionStyle? b,
+    double t,
+  ) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismTransitionStyle(
+      enterSpring: PrismSpring.lerp(a?.enterSpring, b?.enterSpring, t),
+      exitSpring: PrismSpring.lerp(a?.exitSpring, b?.exitSpring, t),
+      contentBlur: prismLerpDouble(a?.contentBlur, b?.contentBlur, t, min: 0),
+      materializeScale: prismLerpDouble(
+        a?.materializeScale,
+        b?.materializeScale,
+        t,
+        min: double.minPositive,
+      ),
+      matchedScale: prismLerpDouble(
+        a?.matchedScale,
+        b?.matchedScale,
+        t,
+        min: double.minPositive,
+      ),
+      pulse: prismLerpDouble(a?.pulse, b?.pulse, t, min: 0),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

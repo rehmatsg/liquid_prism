@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
@@ -244,6 +245,57 @@ class PrismScrollEdgeStyle with Diagnosticable {
           endExtent: other.endExtent ?? endExtent,
           plateau: other.plateau ?? plateau,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismScrollEdgeStyle? lerp(
+    PrismScrollEdgeStyle? a,
+    PrismScrollEdgeStyle? b,
+    double t,
+  ) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismScrollEdgeStyle(
+      variant: t < 0.5 ? a?.variant : b?.variant,
+      sigma: prismLerpDouble(a?.sigma, b?.sigma, t, min: 0),
+      falloff: prismLerpDouble(a?.falloff, b?.falloff, t, min: 0),
+      extension: prismLerpDouble(a?.extension, b?.extension, t, min: 0),
+      floor: prismLerpDouble(a?.floor, b?.floor, t, min: 0, max: 1),
+      fadeColor: prismLerpWhenSet(a?.fadeColor, b?.fadeColor, t, Color.lerp),
+      fadeOpacity: prismLerpDouble(
+        a?.fadeOpacity,
+        b?.fadeOpacity,
+        t,
+        min: 0,
+        max: 1,
+      ),
+      haze: prismLerpDouble(a?.haze, b?.haze, t, min: 0),
+      hazeOpacity: prismLerpDouble(
+        a?.hazeOpacity,
+        b?.hazeOpacity,
+        t,
+        min: 0,
+        max: 1,
+      ),
+      hairline: t < 0.5 ? a?.hairline : b?.hairline,
+      revealExtent: prismLerpDouble(
+        a?.revealExtent,
+        b?.revealExtent,
+        t,
+        min: double.minPositive,
+      ),
+      spring: PrismSpring.lerp(a?.spring, b?.spring, t),
+      extent: prismLerpDouble(a?.extent, b?.extent, t, min: 0),
+      endExtent: prismLerpDouble(a?.endExtent, b?.endExtent, t, min: 0),
+      plateau: prismLerpDouble(
+        a?.plateau,
+        b?.plateau,
+        t,
+        min: 0,
+        max: 1 - 1e-9,
+      ),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
