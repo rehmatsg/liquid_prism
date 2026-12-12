@@ -18,6 +18,8 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
 /// A parent-controlled segmented selection with a sliding glass lens.
+///
+/// {@category Controls}
 class PrismSegmentedControl<T extends Object> extends StatelessWidget {
   /// Creates a controlled segmented selection.
   const new({

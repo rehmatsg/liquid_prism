@@ -3,6 +3,8 @@ import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/menu/menu_icon.dart';
 
 /// A native popup menu with ordered child elements.
+///
+/// {@category Menus}
 @immutable
 final class PrismMenu with Diagnosticable {
   /// Creates a PrismMenu.

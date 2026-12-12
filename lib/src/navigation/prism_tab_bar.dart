@@ -33,6 +33,8 @@ import 'package:liquid_prism/src/theme/foreground.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Special placement a tab can take in a `PrismTabBar`.
+///
+/// {@category Navigation & Chrome}
 enum PrismTabRole {
   /// Draws the tab as a separate glass circle after the bar's housing.
   prominent,
@@ -43,6 +45,8 @@ enum PrismTabRole {
 }
 
 /// When a scaffold's bottom tab bar collapses to its selected tab.
+///
+/// {@category Navigation & Chrome}
 enum PrismTabBarMinimizeBehavior {
   /// Never collapses the bar.
   never,
@@ -55,6 +59,8 @@ enum PrismTabBarMinimizeBehavior {
 }
 
 /// A destination with a label, icons, and optional badge.
+///
+/// {@category Navigation & Chrome}
 @immutable
 final class PrismTab with Diagnosticable {
   /// Creates a destination descriptor.
@@ -120,6 +126,22 @@ bool prismMinimizedTrailing(List<PrismTab> tabs, int selectedIndex) {
 }
 
 /// A controlled tab bar with a draggable glass selection lens.
+///
+/// Uses compact sizing by default; opt into full-width tabs via
+/// `PrismTabBarStyle(sizing: PrismTabBarSizing.fill)`.
+///
+/// ```dart
+/// PrismTabBar(
+///   selectedIndex: selectedTab,
+///   onSelected: (index) => setState(() => selectedTab = index),
+///   tabs: const [
+///     PrismTab(label: 'Explore', icon: Icon(Icons.explore)),
+///     PrismTab(label: 'Library', icon: Icon(Icons.grid_view)),
+///   ],
+/// )
+/// ```
+///
+/// {@category Navigation & Chrome}
 class PrismTabBar extends StatefulWidget {
   /// Creates a controlled tab bar with component-style appearance.
   const new({

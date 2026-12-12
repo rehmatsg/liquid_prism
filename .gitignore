@@ -23,6 +23,7 @@ key.properties
 *.log
 *.pyc
 __pycache__/
+/.ruff_cache/
 .idea/
 .vscode/
 *.iml
