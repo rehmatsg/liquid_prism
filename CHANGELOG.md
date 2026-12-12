@@ -12,6 +12,8 @@
 
 - Add `PrismTheme.maybeOf`, which returns null when neither a `PrismTheme` nor a `ThemeData` extension provides theme data.
 
+- **Behaviour change:** `PrismTesting.reset()` now installs `PrismFakeMenuPlatform(nativeMenus: false)` under a widget-test binding, so menus open in the Flutter fallback on `TargetPlatform.iOS` after `reset()` alone instead of stalling on the missing native channel. Integration tests on a real binding still restore the native channel.
+
 - Add `PrismAnimatedTheme`, which animates a change of its `data` like Material's `AnimatedTheme`.
 
 - Export `PrismOptics`, `PrismLensStyle` and `PrismVerticalBarBehavior` from `package:liquid_prism/liquid_prism.dart` as well as `primitives.dart`, so setting `optics:` or `lens:` needs only the main import. A file that imports `primitives.dart` only for these types may now see an `unnecessary_import` lint; remove that import.
