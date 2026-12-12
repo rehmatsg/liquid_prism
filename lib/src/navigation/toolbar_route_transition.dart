@@ -13,9 +13,15 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 @internal
 class PrismToolbarFlightGlyph extends StatelessWidget {
-  const new({super.key, required this.identity, required this.child});
+  const new({
+    super.key,
+    required this.identity,
+    required this.child,
+    this.glyphId,
+  });
 
   final Key identity;
+  final Object? glyphId;
   final Widget child;
 
   @override
@@ -24,8 +30,9 @@ class PrismToolbarFlightGlyph extends StatelessWidget {
 
 @internal
 class PrismToolbarFlightSymbol extends StatelessWidget {
-  const new({super.key, required this.child});
+  const new({super.key, required this.child, this.glyphId});
 
+  final Object? glyphId;
   final Widget child;
 
   @override
@@ -112,17 +119,27 @@ _Toolbar _captureToolbar(BuildContext context) {
   }
 
   final capsules = <_Capsule>[];
-  void visit(Element element, List<_Glyph>? glyphs, Key? inheritedIdentity) {
+  void visit(
+    Element element,
+    List<_Glyph>? glyphs,
+    Key? inheritedIdentity,
+    Object? inheritedGlyphId,
+  ) {
     final widget = element.widget;
     final identity = widget is PrismToolbarFlightGlyph
         ? widget.identity
         : inheritedIdentity;
+    final glyphId = switch (widget) {
+      PrismToolbarFlightGlyph(:final glyphId?) => glyphId,
+      PrismToolbarFlightSymbol(:final glyphId?) => glyphId,
+      _ => inheritedGlyphId,
+    };
     if (widget is RawPrismSurface && widget.role == PrismRole.toolbar) {
       final rect = frame(element);
       if (rect == null || rect.isEmpty) return;
       final contents = <_Glyph>[];
       capsules.add((rect: rect, surface: widget, glyphs: contents));
-      element.visitChildren((child) => visit(child, contents, null));
+      element.visitChildren((child) => visit(child, contents, null, null));
       return;
     }
     if (glyphs != null && identity != null) {
@@ -134,7 +151,7 @@ _Toolbar _captureToolbar(BuildContext context) {
             glyphs.add((
               key: identity,
               rect: rect,
-              symbol: widget.icon,
+              symbol: glyphId ?? widget.icon,
               child: Icon(
                 widget.icon,
                 color: widget.color ?? theme.color,
@@ -152,7 +169,7 @@ _Toolbar _captureToolbar(BuildContext context) {
             glyphs.add((
               key: identity,
               rect: rect,
-              symbol: data,
+              symbol: glyphId ?? data,
               child: Text(
                 data,
                 style: DefaultTextStyle.of(element).style.merge(widget.style),
@@ -168,9 +185,11 @@ _Toolbar _captureToolbar(BuildContext context) {
             glyphs.add((
               key: identity,
               rect: rect,
-              symbol: glyph.key == null
-                  ? (glyph.runtimeType, item: identity)
-                  : (glyph.runtimeType, glyph.key),
+              symbol:
+                  glyphId ??
+                  (glyph.key == null
+                      ? (glyph.runtimeType, item: identity)
+                      : (glyph.runtimeType, glyph.key)),
               child: SizedBox.fromSize(
                 size: rect.size,
                 child: InheritedTheme.captureAll(element, glyph),
@@ -182,11 +201,11 @@ _Toolbar _captureToolbar(BuildContext context) {
         }
       }
     }
-    element.visitChildren((child) => visit(child, glyphs, identity));
+    element.visitChildren((child) => visit(child, glyphs, identity, glyphId));
   }
 
   final element = (context as Element)
-    ..visitChildren((child) => visit(child, null, null));
+    ..visitChildren((child) => visit(child, null, null, null));
   final bounds = frame(element) ?? Rect.zero;
   return (origin: bounds.topLeft, size: bounds.size, capsules: capsules);
 }

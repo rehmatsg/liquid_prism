@@ -136,6 +136,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     required this.label,
     required this.onPressed,
     Widget? icon,
+    this.glyphId,
     super.key,
     super.placement,
     this.role,
@@ -161,6 +162,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     required this.label,
     required PrismMenu this.menu,
     Widget? icon,
+    this.glyphId,
     this.onSelected,
     VoidCallback? primaryAction,
     bool enabled = true,
@@ -190,6 +192,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     this.axisBehavior = PrismToolbarAxisBehavior.automatic,
   }) : label = '',
        icon = null,
+       glyphId = null,
        onPressed = null,
        menu = null,
        onSelected = null,
@@ -207,6 +210,12 @@ final class PrismToolbarItem extends PrismToolbarContent {
 
   /// Optional action icon; an omitted icon displays the label.
   final Widget? icon;
+
+  /// Optional route-flight identity for [icon], separate from its widget key.
+  ///
+  /// Lets a stateful custom glyph declare what it shows for route flights
+  /// without changing its widget key and remounting on in-place updates.
+  final Object? glyphId;
 
   /// Custom content that retains its own gestures and semantics.
   final Widget? child;
@@ -311,6 +320,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     super.debugFillProperties(properties);
     properties
       ..add(DiagnosticsProperty<Widget>('icon', icon, defaultValue: null))
+      ..add(DiagnosticsProperty<Object>('glyphId', glyphId, defaultValue: null))
       ..add(DiagnosticsProperty<Widget>('child', child, defaultValue: null))
       ..add(StringProperty('label', label))
       ..add(

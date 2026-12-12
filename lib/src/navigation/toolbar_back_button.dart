@@ -21,6 +21,7 @@ class PrismBackButton extends StatelessWidget {
     super.key,
     this.close = false,
     this.icon,
+    this.glyphId,
     this.label,
     this.onPressed,
     this.menu,
@@ -34,6 +35,9 @@ class PrismBackButton extends StatelessWidget {
 
   /// Icon widget displayed for this action or destination.
   final Widget? icon;
+
+  /// Optional route-flight identity for [icon], separate from its widget key.
+  final Object? glyphId;
 
   /// Accessible name; null uses [PrismLocalizations] back or close label.
   final String? label;
@@ -71,6 +75,7 @@ class PrismBackButton extends StatelessWidget {
       glyph = Transform.translate(
         offset: Offset(mirrors && rtl ? shift : -shift, 0),
         child: PrismToolbarFlightSymbol(
+          glyphId: glyphId,
           child:
               icon ??
               appearance.backIcon ??
@@ -95,10 +100,16 @@ class PrismBackButton extends StatelessWidget {
       style: style,
       items: [
         if (menu == null)
-          PrismToolbarItem(icon: glyph, label: name, onPressed: pressed)
+          PrismToolbarItem(
+            icon: glyph,
+            glyphId: glyphId,
+            label: name,
+            onPressed: pressed,
+          )
         else
           PrismToolbarItem.menu(
             icon: glyph,
+            glyphId: glyphId,
             label: name,
             menu: menu,
             onSelected: this.menu == null ? null : onSelected,
@@ -138,6 +149,7 @@ class PrismBackButton extends StatelessWidget {
     properties
       ..add(FlagProperty('close', value: close, ifTrue: 'close'))
       ..add(DiagnosticsProperty<Widget>('icon', icon, defaultValue: null))
+      ..add(DiagnosticsProperty<Object>('glyphId', glyphId, defaultValue: null))
       ..add(StringProperty('label', label, defaultValue: null))
       ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed))
       ..add(DiagnosticsProperty<PrismMenu>('menu', menu, defaultValue: null))

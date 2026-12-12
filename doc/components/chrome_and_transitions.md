@@ -422,8 +422,25 @@ themes, so it must not carry a `GlobalKey`. An `Icon` is the same glyph on two
 pages when its `IconData` matches. A keyed custom glyph is the same when its
 type and key match, and an unkeyed one when its type matches on the same item
 (the item's key, else its label). An unkeyed glyph that changes on one item
-switches halfway through the flight instead of swapping, so key custom glyphs
-by what they show, for example with a `ValueKey` of the symbol they draw.
+switches halfway through the flight instead of swapping, so key stateless custom
+glyphs by what they show (for example with a `ValueKey` of the symbol they draw).
+For a **stateful** custom glyph that plays its own in-place animation on toggle
+(such as a bell that rings when enabled), leave its widget key stable and pass
+`glyphId` on `PrismToolbarItem`, `PrismToolbarItem.menu` or `PrismBackButton`:
+
+```dart
+PrismToolbarItem(
+  label: 'Alerts',
+  icon: RingingBell(on: alertsOn),
+  glyphId: ('alerts', alertsOn),
+  onPressed: toggleAlerts,
+)
+```
+
+Because `glyphId` drives route flights without changing the glyph's widget key,
+toggling `alertsOn` keeps the bell's `State` mounted so its animation plays in
+place, while pushing between pages with different `alertsOn` values still swaps
+the glyphs cleanly in flight.
 
 The bottom bar flies the same way when it is made of toolbar items (the
 `bottomLeading`, `bottom` and `bottomTrailing` placements) and `bottomBar` is
