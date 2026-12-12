@@ -61,6 +61,12 @@ Headless widget tests exercise the frosted fallback and do not prove GPU shader 
 
 Hot reload/restart works for Dart changes; stop and rebuild the app after GLSL changes.
 
+To run the on-device integration smoke test in `example/integration_test/app_test.dart` against a booted simulator or connected device:
+
+```sh
+cd example && flutter test integration_test/app_test.dart -d <device-id>
+```
+
 ## Research harnesses
 
 Benchmarks, parity fixtures and simulator drivers live in the unpublished
