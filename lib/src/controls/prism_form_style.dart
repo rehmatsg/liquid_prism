@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// Visual overrides for grouped form sections.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismFormStyle with Diagnosticable {
   /// Creates overrides; null fields inherit.

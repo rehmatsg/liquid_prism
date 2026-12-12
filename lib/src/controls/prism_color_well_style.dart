@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 /// Geometry overrides for color wells.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismColorWellStyle with Diagnosticable {
   /// Creates overrides; null fields inherit.

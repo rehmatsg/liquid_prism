@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:liquid_prism/src/menu/menu_icon.dart';
 
 /// The checkmark state of a menu row.
+///
+/// {@category Menus}
 enum PrismMenuElementState {
   /// The off setting.
   off,
@@ -16,6 +18,8 @@ enum PrismMenuElementState {
 }
 
 /// The preferred native menu row density.
+///
+/// {@category Menus}
 enum PrismMenuElementSize {
   /// The automatic setting.
   automatic,
@@ -31,6 +35,8 @@ enum PrismMenuElementSize {
 }
 
 /// An action, separator, section, submenu, or deferred menu element.
+///
+/// {@category Menus}
 sealed class PrismMenuElement with Diagnosticable {
   /// Creates a PrismMenuElement.
   const new();
@@ -44,6 +50,8 @@ sealed class PrismMenuElement with Diagnosticable {
 ///
 /// [T] types [value] for this action only; menus mix actions of any value
 /// type, so menu callbacks receive the value as `Object?`.
+///
+/// {@category Menus}
 @immutable
 final class PrismMenuAction<T> extends PrismMenuElement {
   /// Creates a PrismMenuAction.
@@ -189,6 +197,8 @@ final class PrismMenuAction<T> extends PrismMenuElement {
 }
 
 /// A separator between adjacent menu groups.
+///
+/// {@category Menus}
 @immutable
 final class PrismMenuDivider extends PrismMenuElement {
   /// Creates a PrismMenuDivider.
@@ -210,6 +220,8 @@ final class PrismMenuDivider extends PrismMenuElement {
 }
 
 /// An inline group of menu elements with an optional header.
+///
+/// {@category Menus}
 @immutable
 final class PrismMenuSection extends PrismMenuElement {
   /// Creates a PrismMenuSection.
@@ -304,6 +316,8 @@ final class PrismMenuSection extends PrismMenuElement {
 }
 
 /// A nested menu presented as a navigable row.
+///
+/// {@category Menus}
 @immutable
 final class PrismSubmenu extends PrismMenuElement {
   /// Creates a PrismSubmenu.
@@ -407,6 +421,8 @@ final class PrismSubmenu extends PrismMenuElement {
 }
 
 /// Menu elements loaded when the native menu requests them.
+///
+/// {@category Menus}
 @immutable
 final class PrismMenuDeferred extends PrismMenuElement {
   /// Creates a PrismMenuDeferred.

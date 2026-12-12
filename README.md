@@ -399,6 +399,8 @@ When a lookup finds nothing, glass uses your theme's `glassTint` (or the system 
 - [Style reference](doc/style_reference.md)
 - [Motion & lenses](doc/motion_and_lenses.md)
 - [Native iOS menus](doc/native_menus.md)
+- [Accessibility & localization](doc/accessibility.md)
+- [Troubleshooting & verification](doc/troubleshooting.md)
 - [Testing apps that use Liquid Prism](doc/testing.md)
 - [Rendering & performance](doc/rendering.md)
 - [Platform integration](doc/platform_integration.md)

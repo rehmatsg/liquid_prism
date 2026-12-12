@@ -1,0 +1,264 @@
+# Forms, text fields & search
+
+Search fields (minimization, scopes, tokens, autocomplete), text fields, and grouped/sliver form sections. See the [component guide index](../components.md) for imports and theme/style precedence.
+
+## Search
+
+```dart
+PrismSearchField(
+  controller: searchController,
+  focusNode: searchFocus,
+  placeholder: 'Search ideas',
+  onChanged: filterIdeas,
+  onSubmitted: submitSearch,
+  onCancel: closeSearch,
+  textInputAction: TextInputAction.search,
+  style: const PrismSearchStyle(height: 52, showClearButton: true),
+)
+```
+
+Controller/focus nodes are optional; dispose only the ones your app creates.
+The widget owns its omitted resources. It supports input formatters, keyboard
+type/action, capitalization, suggestions/autocorrect, read-only input, alignment,
+editing/tap callbacks and custom prefix/suffix widgets. A supplied suffix replaces
+its clear action; `suffixBuilder` can keep or replace it instead. `onCleared` fires after a nonempty field is cleared, alongside
+`onChanged('')`. Cancel clears when necessary, unfocuses, then calls `onCancel`.
+
+Style can change text/placeholder colors, icon/cursor/clear colors, geometry,
+material, contour, focus spring and clear/cancel action sizing. Set
+`showCancelButton` and `restingInset` in `PrismSearchStyle` to override inherited values. Cancel is hidden
+when it cannot fit. Cancel shows while the field is focused; on a search screen
+of its own, `PrismSearchStyle(cancelVisibility: PrismSearchCancelVisibility.always)` keeps it
+visible and tappable while unfocused, so `onCancel` can close the screen
+(tapping it also clears the field). Give search a bounded width and handle keyboard avoidance in
+the parent. Native bottom search uses a parent inset of 8 and resting inset of 20.
+
+### Scopes and tokens
+
+```dart
+enum Scope { all, mail, files }
+
+final query = PrismSearchController<Tag>(
+  tokens: [PrismSearchToken(value: Tag.photos, label: 'Photos', icon: CupertinoIcons.photo)],
+);
+
+PrismSearchField(
+  controller: query,
+  scopes: PrismSearchScopes<Scope>(
+    label: 'Search in',
+    selectedValue: scope,
+    onValueChanged: (value) => setState(() => scope = value),
+    children: const {Scope.all: Text('All'), Scope.mail: Text('Mail'), Scope.files: Text('Files')},
+  ),
+  onTokenRemoved: (token) => refilter(),
+)
+```
+
+`scopes` shows a glass `PrismSegmentedControl` under the field while search is
+active: while the editor is focused, and always when
+`PrismSearchCancelVisibility.always` pins the search open. It grows in on the
+focus spring, 12 points below the capsule, fills the field's width and belongs
+to the field's tap region group. The selection is parent-owned like any
+segmented control. Give `PrismSearchScopes` its type argument
+(`PrismSearchScopes<Scope>`) so the callback receives your type, and leave room
+for the bar when the field sits in a fixed-height slot such as an `accessory`.
+`PrismSearchStyle.scopeSpacing` and `scopeStyle` restyle the bar.
+
+Tokens live in a `PrismSearchController`, a `TextEditingController` that also
+holds typed `PrismSearchToken`s; pass it as `controller` and add tokens with
+`insertToken`, `tokens =` or `removeTokenAt`. The field draws them as chips
+before the text and hides the placeholder while any are present. Backspace at
+the start of the text selects the last token and a second backspace deletes
+it; tapping a chip selects it. Each chip is a semantics element named by its
+label with a Delete custom action. Clear and cancel remove tokens as well as
+text (`PrismSearchController.clear` does the same), and `onTokenRemoved`
+reports every token the user removes. On iOS, Flutter's engine does not report
+a software-keyboard backspace when the caret is already at the start, so there
+token deletion relies on a hardware keyboard, the Delete action or the clear
+button.
+
+### Minimized search
+
+```dart
+Row(
+  children: [
+    PrismToolbar.group(items: [filter, sort]),
+    const SizedBox(width: 8),
+    Expanded(
+      child: Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: PrismSearchField(minimized: true, onChanged: filterIdeas),
+      ),
+    ),
+  ],
+)
+```
+
+`minimized: true` rests search as a lone glass toolbar button with a magnifier,
+the way `searchToolbarBehavior(.minimize)` does: a 48-point circle, the measured
+size of a lone bottom toolbar item. Tapping it focuses the editor, and the field
+widens out of the button on the focus spring while the button fades away. The
+field stays open while it is focused or holds text or tokens; cancel clears it
+and it shrinks back into the button. A pinned search
+(`PrismSearchCancelVisibility.always`) never minimizes. The editor stays
+mounted throughout, so focus, the keyboard connection and the text survive, and
+toggling `minimized` keeps it mounted too. Under Reduce Motion the field opens
+and closes without animating. While minimized the field is as wide as the
+button when its parent allows it and grows to the width it is offered, so put
+it in a bounded slot: `Expanded` puts the button at the slot's end, and an
+`Align` inside it lets neighbours keep their place. The button is named by
+`PrismLocalizations.searchButtonLabel`. Hide neighbouring toolbar items from
+`onFocusChange` if search should take the whole bar.
+
+### Hosting autocomplete
+
+The field owns its glass housing, focus spring, clear and cancel actions. Host
+your own suggestions around it with these hooks:
+
+- `fieldBuilder` wraps the glass capsule, excluding the resting inset and the
+  cancel action. Its rect is the anchor for a dropdown: wrap the capsule in a
+  `CompositedTransformTarget`, `OverlayPortal`, `TapRegion` or `Focus`. It runs
+  on rebuilds, not per animation frame. Keep its structure stable; replacing
+  ancestors of the field remounts the editor.
+- `groupId` is the editor's tap region group. Give the dropdown's `TapRegion` the
+  same group so a tap on a suggestion is not outside the field. The cancel
+  action always belongs to the group. `onTapOutside` replaces the platform
+  default for every other tap.
+- `onFocusChange` reports focus transitions, not rebuilds or node swaps.
+- `suffixBuilder` receives the field's own clear action, or null while clearing
+  is unavailable. Return it, replace it (for example with a progress indicator)
+  or return null. A direct `suffix` wins.
+- For keys, supply a `focusNode` and set its `onKeyEvent`, or wrap the capsule in
+  `Focus(onKeyEvent: ...)` through `fieldBuilder`.
+
+```dart
+final link = LayerLink();
+final portal = OverlayPortalController();
+final group = Object();
+
+PrismSearchField(
+  controller: query,
+  focusNode: focus,
+  groupId: group,
+  onTapOutside: (_) => focus.unfocus(),
+  onFocusChange: (focused) => focused ? portal.show() : portal.hide(),
+  suffixBuilder: (context, clear) =>
+      loading ? const CupertinoActivityIndicator() : clear,
+  fieldBuilder: (context, field) => OverlayPortal(
+    controller: portal,
+    overlayChildBuilder: (context) => CompositedTransformFollower(
+      link: link,
+      targetAnchor: Alignment.bottomLeft,
+      showWhenUnlinked: false,
+      child: Align(
+        alignment: AlignmentDirectional.topStart,
+        child: TapRegion(groupId: group, child: suggestions),
+      ),
+    ),
+    child: CompositedTransformTarget(link: link, child: field),
+  ),
+)
+```
+
+This snippet omits app state: `query`, `focus`, `loading` and `suggestions`
+belong to your widget. Read `link.leaderSize` for the anchor's size, or measure
+the capsule with a key placed through `fieldBuilder`.
+
+## Text fields
+
+`PrismTextField` is a general editor on a glass capsule. It owns its controller
+and focus node unless you pass your own.
+
+```dart
+PrismTextField(
+  placeholder: 'Your name',
+  textInputAction: TextInputAction.next,
+  style: const PrismTextFieldStyle(showClearButton: true),
+  onChanged: (value) => setState(() => name = value),
+)
+```
+
+Use `obscureText` for secrets, `maxLines` and `minLines` for multiline input
+(the capsule becomes a rounded rectangle), and `maxLength`, `keyboardType`,
+`autofillHints`, `prefix` and `suffix` as on any editor.
+
+## Forms
+
+`PrismFormSection` is an inset grouped section with the native row height,
+margins, corner radius and separators. A `PrismTextField` placed in a section
+drops its glass surface and lays itself out as a row.
+
+```dart
+Form(
+  key: formKey,
+  child: PrismFormSection(
+    header: const Text('Account'),
+    footer: const Text('We only use this to say hello.'),
+    children: [
+      PrismTextFormField(
+        placeholder: 'Name',
+        validator: (value) =>
+            value == null || value.isEmpty ? 'Add a name' : null,
+        onSaved: (value) => name = value,
+      ),
+      PrismTextFormField(
+        rowLabel: const Text('Email'),
+        placeholder: 'you@example.com',
+        keyboardType: TextInputType.emailAddress,
+      ),
+      PrismFormRow(
+        label: const Text('Send updates'),
+        trailing: PrismSwitch(value: updates, onChanged: setUpdates),
+      ),
+    ],
+  ),
+)
+```
+
+`PrismTextFormField` is a `FormField<String>`: it works with Flutter's `Form`,
+`validator`, `onSaved`, `autovalidateMode` and `reset`, and shows its message
+inside the row. Outside a section it is a glass field with the message below.
+`PrismFormRow` takes a `leading` widget, a `label`, a `child`, a `trailing`
+control and an `onTap`, and keeps 12 points between the parts it shows.
+
+A labelled switch is a row with the switch trailing, as a native
+`Toggle("Wi-Fi", isOn:)` in a list. A row without a `child` is one
+accessibility element: VoiceOver reads its label with the trailing control's
+state and activates that control, so the switch needs no `label` of its own.
+Tapping the label does nothing, as in native lists. Put several independent
+controls in `child`, where each keeps its own element. A `PrismFormRow` also
+works outside a section when a labelled switch stands alone.
+
+```dart
+PrismFormRow(
+  label: const Text('Wi-Fi'),
+  trailing: PrismSwitch(value: wifi, onChanged: setWifi),
+)
+```
+
+For a long list, put `PrismSliverFormSection` in a `CustomScrollView` or
+`PrismScaffold.slivers`. It looks the same as `PrismFormSection` and takes the
+same `header`, `footer` and `style`, but builds each row only as it nears the
+screen.
+
+```dart
+PrismScaffold(
+  title: const Text('Channels'),
+  slivers: [
+    PrismSliverFormSection(
+      header: const Text('All channels'),
+      itemCount: channels.length,
+      itemBuilder: (context, index) => PrismFormRow(
+        label: Text(channels[index].name),
+        trailing: PrismSwitch(
+          value: channels[index].notify,
+          onChanged: (value) => setNotify(index, value),
+        ),
+      ),
+    ),
+  ],
+)
+```
+
+Rows scrolled out of view are disposed, so a `Form` only validates the fields
+on screen; keep long lists for settings and values, not for fields to check.

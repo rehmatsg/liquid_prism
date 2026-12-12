@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 
 /// Reusable spring expressed as response duration and bounce.
+///
+/// {@category Motion & Haptics}
 @immutable
 class PrismSpring with Diagnosticable {
   /// Creates a spring with [response] duration and [bounce] factor.
@@ -92,6 +94,8 @@ class PrismSpring with Diagnosticable {
 }
 
 /// Partial motion overrides for switches, sliders, and segmented controls.
+///
+/// {@category Motion & Haptics}
 @immutable
 class PrismControlMotion with Diagnosticable {
   /// Creates a partial control motion configuration.
@@ -261,6 +265,8 @@ class PrismControlMotion with Diagnosticable {
 }
 
 /// Spatial spring motion shared by glass buttons and navigation controls.
+///
+/// {@category Motion & Haptics}
 @immutable
 class PrismMotion with Diagnosticable {
   /// Creates a partial motion configuration; null fields use native motion.

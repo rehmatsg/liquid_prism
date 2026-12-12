@@ -6,6 +6,8 @@ import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 
 /// Material treatment for `PrismButton`.
+///
+/// {@category Controls}
 enum PrismButtonVariant {
   /// Standard glass treatment.
   regular,
@@ -24,6 +26,8 @@ enum PrismButtonVariant {
 }
 
 /// What an action does, which sets its default look and glyph.
+///
+/// {@category Controls}
 enum PrismButtonRole {
   /// Dismisses without saving; keeps the regular look.
   cancel,
@@ -39,6 +43,8 @@ enum PrismButtonRole {
 }
 
 /// Standard control size presets.
+///
+/// {@category Controls}
 enum PrismControlSize {
   /// Smallest control preset.
   mini,
@@ -57,6 +63,8 @@ enum PrismControlSize {
 }
 
 /// Horizontal sizing behavior for `PrismButton`.
+///
+/// {@category Controls}
 enum PrismButtonSizing {
   /// Sizes the button to its content.
   intrinsic,
@@ -66,6 +74,8 @@ enum PrismButtonSizing {
 }
 
 /// Label placement relative to a button icon.
+///
+/// {@category Controls}
 enum PrismLabelPlacement {
   /// Places the label before the icon.
   leading,
@@ -81,6 +91,12 @@ enum PrismLabelPlacement {
 }
 
 /// Reusable visual and layout overrides for `PrismButton`.
+///
+/// Null fields inherit from `PrismThemeData.button` and then native iOS
+/// defaults (`variant: PrismButtonVariant.regular`,
+/// `size: PrismControlSize.regular`, `sizing: PrismButtonSizing.intrinsic`).
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismButtonStyle with Diagnosticable {
   /// Creates a partial button style override.

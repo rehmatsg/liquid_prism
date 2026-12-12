@@ -1,0 +1,28 @@
+dartdoc:
+  categoryOrder:
+    - "Surfaces & Glass"
+    - "Controls"
+    - "Navigation & Chrome"
+    - "Menus"
+    - "Theming & Styles"
+    - "Motion & Haptics"
+    - "Primitives"
+    - "Testing"
+  categories:
+    "Surfaces & Glass":
+      name: "Surfaces & Glass"
+    "Controls":
+      name: "Controls"
+    "Navigation & Chrome":
+      name: "Navigation & Chrome"
+    "Menus":
+      name: "Menus"
+    "Theming & Styles":
+      name: "Theming & Styles"
+    "Motion & Haptics":
+      name: "Motion & Haptics"
+    "Primitives":
+      name: "Primitives"
+    "Testing":
+      name: "Testing"
+  showUndocumentedCategories: false
