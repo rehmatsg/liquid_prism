@@ -1,10 +1,28 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_anchor.dart';
 import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/menu/menu_event.dart';
 import 'package:liquid_prism/src/menu/menu_icon.dart';
+
+/// Reports [error] from a native bridge call unless it is a platform failure.
+///
+/// Callers fall back either way; platform failures are expected off iOS or
+/// when the plugin is missing, anything else is a bug worth surfacing.
+@internal
+void reportBridgeError(Object error, StackTrace stack, String context) {
+  if (error is PlatformException || error is MissingPluginException) return;
+  FlutterError.reportError(
+    FlutterErrorDetails(
+      exception: error,
+      stack: stack,
+      library: 'liquid_prism',
+      context: ErrorDescription(context),
+    ),
+  );
+}
 
 /// Encodes a menu child for the native bridge.
 @internal
