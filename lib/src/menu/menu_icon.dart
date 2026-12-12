@@ -82,11 +82,12 @@ final class PrismMenuSfSymbol extends PrismMenuIcon {
   );
 }
 
-/// Encoded bitmap bytes with optional template tinting.
+/// Encoded bitmap bytes with optional template tinting and scale factor.
 @immutable
 final class PrismMenuImage extends PrismMenuIcon {
   /// Creates a bitmap menu icon.
-  const new(this.bytes, {this.templated = false});
+  const new(this.bytes, {this.templated = false, this.scale = 1.0})
+    : assert(scale > 0, 'scale must be greater than zero');
 
   /// The encoded image bytes.
   final Uint8List bytes;
@@ -94,12 +95,16 @@ final class PrismMenuImage extends PrismMenuIcon {
   /// Whether the bitmap uses the menu tint.
   final bool templated;
 
+  /// The pixel scale factor of the encoded bitmap.
+  final double scale;
+
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
       ..add(DiagnosticsProperty<Uint8List>('bytes', bytes))
-      ..add(FlagProperty('templated', value: templated, ifTrue: 'templated'));
+      ..add(FlagProperty('templated', value: templated, ifTrue: 'templated'))
+      ..add(DoubleProperty('scale', scale, defaultValue: 1.0));
   }
 
   /// Whether another value has the same type and fields.
@@ -109,12 +114,13 @@ final class PrismMenuImage extends PrismMenuIcon {
       (other is PrismMenuImage &&
           runtimeType == other.runtimeType &&
           listEquals(bytes, other.bytes) &&
-          templated == other.templated);
+          templated == other.templated &&
+          scale == other.scale);
 
   /// The hash of this value and its fields.
   @override
   int get hashCode =>
-      Object.hash(runtimeType, Object.hashAll(bytes), templated);
+      Object.hash(runtimeType, Object.hashAll(bytes), templated, scale);
 }
 
 /// A Flutter icon drawn by the fallback menu; native menus show no image.

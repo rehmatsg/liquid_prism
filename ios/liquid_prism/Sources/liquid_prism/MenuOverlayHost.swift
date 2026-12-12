@@ -1,6 +1,6 @@
 import UIKit
 
-/// Owns the shared transparent overlay used to anchor menus in the app window.
+/// Owns a transparent overlay used to anchor menus and color pickers in an app window.
 @MainActor
 public final class MenuOverlayHost {
   public static let shared = MenuOverlayHost()
@@ -14,9 +14,11 @@ public final class MenuOverlayHost {
   /// Called when the host window changes size so an anchored menu can close.
   public var onResize: (@MainActor () -> Void)?
 
-  private var observersAdded = false
+  private let observers = NotificationTokens()
+  private var generation = 0
 
-  private init() {}
+  /// Creates an isolated overlay host for a plugin instance.
+  public init() {}
 
   /// Ensures the overlay is installed, retrying when a window becomes available.
   @discardableResult
@@ -28,8 +30,9 @@ public final class MenuOverlayHost {
     }
     guard let root = target?.rootViewController else {
       if hostView != nil { return true }
+      let token = generation
       DispatchQueue.main.async { [weak self] in
-        guard let self, self.hostView == nil else { return }
+        guard let self, self.generation == token, self.hostView == nil else { return }
         if (self.preferredWindow?() ?? Self.activeWindow())?.rootViewController != nil {
           self.ensureInstalled()
         }
@@ -39,6 +42,17 @@ public final class MenuOverlayHost {
     hostView?.removeFromSuperview()
     install(in: root)
     return true
+  }
+
+  /// Removes the overlay view and clears callbacks and observers.
+  public func detach() {
+    generation += 1
+    observers.removeAll()
+    preferredWindow = nil
+    onResize = nil
+    hostView?.overrideUserInterfaceStyle = .unspecified
+    hostView?.removeFromSuperview()
+    hostView = nil
   }
 
   func installedHostView() -> UIView? {
@@ -80,18 +94,19 @@ public final class MenuOverlayHost {
   }
 
   private func addObserversIfNeeded() {
-    guard !observersAdded else { return }
-    observersAdded = true
-    NotificationCenter.default.addObserver(
-      forName: UIScene.didActivateNotification,
-      object: nil,
-      queue: .main
-    ) { [weak self] _ in
-      MainActor.assumeIsolated {
-        guard let self else { return }
-        if self.hostView == nil { self.ensureInstalled() } else { self.bringToFront() }
+    guard observers.tokens.isEmpty else { return }
+    observers.tokens.append(
+      NotificationCenter.default.addObserver(
+        forName: UIScene.didActivateNotification,
+        object: nil,
+        queue: .main
+      ) { [weak self] _ in
+        MainActor.assumeIsolated {
+          guard let self else { return }
+          if self.hostView == nil { self.ensureInstalled() } else { self.bringToFront() }
+        }
       }
-    }
+    )
   }
 }
 

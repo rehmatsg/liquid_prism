@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
@@ -104,6 +105,50 @@ void main() {
         (items[2]['menu']! as Map<String, Object?>).containsKey('image'),
         isFalse,
       );
+    });
+
+    testWidgets('bitmap icons serialize scale and compare by value', (t) async {
+      await mount(t);
+      final bytes = Uint8List.fromList([1, 2, 3, 4]);
+      final a = PrismMenuImage(bytes, templated: true, scale: 2);
+      final b = PrismMenuImage(
+        Uint8List.fromList([1, 2, 3, 4]),
+        templated: true,
+        scale: 2,
+      );
+      final c = PrismMenuImage(bytes, templated: true, scale: 3);
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(a, isNot(c));
+
+      unawaited(
+        show(
+          PrismMenu(
+            children: [
+              PrismMenuAction<Object?>(
+                title: 'Default',
+                icon: PrismMenuImage(bytes),
+              ),
+              PrismMenuAction<Object?>(title: 'Retina', icon: a),
+            ],
+          ),
+        ),
+      );
+      await t.pump();
+      final items = (platform.shows.single.menu['items']! as List<Object?>)
+          .cast<Map<String, Object?>>();
+      expect(items[0]['icon'], {
+        'kind': 'image',
+        'bytes': bytes,
+        'templated': false,
+        'scale': 1.0,
+      });
+      expect(items[1]['icon'], {
+        'kind': 'image',
+        'bytes': bytes,
+        'templated': true,
+        'scale': 2.0,
+      });
     });
 
     testWidgets('explicit action id is preserved on the wire', (t) async {

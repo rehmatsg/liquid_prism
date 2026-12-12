@@ -3,8 +3,13 @@ import UIKit
 
 @MainActor
 final class ColorPickerChannel: NSObject, @preconcurrency FlutterStreamHandler {
+  private let overlayHost: MenuOverlayHost
   private var sink: FlutterEventSink?
   private lazy var presenter = ColorPickerPresenter()
+
+  init(overlayHost: MenuOverlayHost = .shared) {
+    self.overlayHost = overlayHost
+  }
 
   func handle(_ call: FlutterMethodCall, result: FlutterResult) {
     let args = call.arguments as? [String: Any]
@@ -14,7 +19,7 @@ final class ColorPickerChannel: NSObject, @preconcurrency FlutterStreamHandler {
         return result(FlutterError.invalidArguments("present: missing pickerId/color/anchor"))
       }
       let pickerId = request.pickerId
-      guard let host = MenuOverlayHost.shared.installedHostView() else {
+      guard let host = overlayHost.installedHostView() else {
         return result(["accepted": false, "pickerId": pickerId, "reason": "no_window"])
       }
       let accepted = presenter.present(
@@ -37,8 +42,8 @@ final class ColorPickerChannel: NSObject, @preconcurrency FlutterStreamHandler {
   }
 
   func detach() {
-    presenter.dismiss()
     sink = nil
+    presenter.dismiss()
   }
 
   private func emit(_ event: String, pickerId: String, color: UIColor) {

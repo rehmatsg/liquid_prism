@@ -256,8 +256,9 @@ final class FallbackMenu {
     PrismMenuIconData(
       icon: final fallback,
     ) => Icon(fallback, size: _iconSize, color: color),
-    PrismMenuImage(:final bytes) => Image.memory(
+    PrismMenuImage(:final bytes, :final scale) => Image.memory(
       bytes,
+      scale: scale,
       width: _iconSize,
       height: _iconSize,
       color: color,
