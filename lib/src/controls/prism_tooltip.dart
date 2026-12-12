@@ -14,6 +14,8 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
 /// Shows a glass bubble describing [child] on a hold or pointer hover.
+///
+/// {@category Controls}
 class PrismTooltip extends StatefulWidget {
   /// Creates a tooltip with a plain [message].
   const new({
@@ -81,7 +83,12 @@ class PrismTooltip extends StatefulWidget {
 }
 
 /// State that can show or hide its tooltip programmatically.
+///
+/// {@category Controls}
 class PrismTooltipState extends State<PrismTooltip> {
+  /// Creates the mutable state for a [PrismTooltip].
+  new();
+
   final _portal = OverlayPortalController();
   Timer? _wait;
   Timer? _dismiss;

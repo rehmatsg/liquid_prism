@@ -7,6 +7,8 @@ import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 
 /// Visibility behavior for a search field's cancel button.
+///
+/// {@category Controls}
 enum PrismSearchCancelVisibility {
   /// Shows the cancel button while the editor has focus.
   focused,
@@ -16,6 +18,8 @@ enum PrismSearchCancelVisibility {
 }
 
 /// Visual and layout overrides for `PrismSearchField`.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismSearchStyle with Diagnosticable {
   /// Creates a partial search field style override.

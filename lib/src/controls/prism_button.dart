@@ -23,6 +23,20 @@ import 'package:liquid_prism/src/theme/typography.dart';
 export 'prism_button_style.dart' show PrismButtonRole, PrismButtonVariant;
 
 /// A glass or flat action with text, icons, loading, and native menus.
+///
+/// Defaults to [PrismButtonVariant.regular] glass with label-colored content,
+/// intrinsic sizing, and size-adaptive press growth. Pass `onPressed: null`
+/// (or `enabled: false`) to disable interaction.
+///
+/// ```dart
+/// PrismButton(
+///   label: 'Save',
+///   variant: PrismButtonVariant.prominent,
+///   onPressed: save,
+/// )
+/// ```
+///
+/// {@category Controls}
 class PrismButton extends StatefulWidget {
   /// Creates an action with generated or custom content.
   const new({

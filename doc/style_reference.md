@@ -188,7 +188,7 @@ Apply this through search `style` or theme `search`.
 custom prefix/suffix and
 controller/focus ownership stay on the widget. A custom suffix replaces clearing.
 Autocomplete hooks (`fieldBuilder`, `suffixBuilder`, `groupId`, `onTapOutside`,
-`onFocusChange`) are widget arguments; see [components](components.md#hosting-autocomplete).
+`onFocusChange`) are widget arguments; see [components](components/forms_and_search.md#hosting-autocomplete).
 
 ## Text fields: `PrismTextFieldStyle`
 

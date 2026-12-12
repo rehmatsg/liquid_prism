@@ -6,6 +6,8 @@ import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 
 /// Geometry, colors, and lens overrides for `PrismSwitch`.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismSwitchStyle with Diagnosticable {
   /// Creates a partial switch style override.

@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show ColorProperty;
 
 /// Complete optical parameter packet for custom glass rendering.
+///
+/// {@category Primitives}
 @immutable
 class PrismOptics with Diagnosticable {
   /// Creates an optical configuration in logical pixels.

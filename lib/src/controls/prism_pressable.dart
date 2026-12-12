@@ -9,6 +9,8 @@ import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Interactive press wrapper with velocity-preserving spring feedback.
+///
+/// {@category Primitives}
 class PrismPressable extends StatefulWidget {
   /// Creates a pressable control that scales its child directly.
   const new({

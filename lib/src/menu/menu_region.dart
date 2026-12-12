@@ -10,6 +10,8 @@ import 'package:liquid_prism/src/menu/menu_anchor.dart';
 import 'package:liquid_prism/src/menu/menu_engine.dart';
 
 /// The gesture that opens a menu region.
+///
+/// {@category Menus}
 enum PrismMenuTrigger {
   /// Opens the menu on a tap.
   tap,
@@ -19,6 +21,8 @@ enum PrismMenuTrigger {
 }
 
 /// The attachment geometry used by a menu region.
+///
+/// {@category Menus}
 enum PrismMenuAnchorMode {
   /// Anchors the menu at the last pointer position.
   tapPoint,
@@ -28,6 +32,8 @@ enum PrismMenuAnchorMode {
 }
 
 /// Opens a menu using a region gesture or an existing child handler.
+///
+/// {@category Menus}
 final class PrismMenuRegion extends StatefulWidget {
   /// Makes a non-interactive [child] the trigger and one accessible element.
   const new({

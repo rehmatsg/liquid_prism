@@ -5,6 +5,8 @@ import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 
 /// Optics and elevation shared by lifted control handles and selection pills.
+///
+/// {@category Primitives}
 @immutable
 class PrismLensStyle with Diagnosticable {
   /// Creates a partial lifted-lens style override.

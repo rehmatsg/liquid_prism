@@ -10,10 +10,10 @@ reports about the device and its system chrome.
 | Platform | Glass | Popup menus | Colour well | Device integration |
 | --- | --- | --- | --- | --- |
 | iOS 15 or later | Shader glass (Impeller is iOS's only renderer) | Native `UIMenu` on iOS 17.4 and later; a Material popup menu before that | Native `UIColorPickerViewController` | Liquid Glass setting, Reduce Transparency, HDR rims, Dynamic Island and notch, iPhone Duo hinge and vertical bars, size classes |
-| Android with Impeller | Shader glass | Material popup menu | Runs its `fallback` callback | None; layout follows `MediaQuery` |
-| Android without Impeller | Frosted fallback | Material popup menu | Runs its `fallback` callback | None |
-| macOS, Windows, Linux | Shader glass under Impeller, Flutter's default desktop renderer; frosted fallback otherwise | Material popup menu | Runs its `fallback` callback | None |
-| Web | Frosted fallback | Material popup menu | Runs its `fallback` callback | None |
+| Android with Impeller | Shader glass | Material popup menu | Runs its `onFallback` callback | None; layout follows `MediaQuery` |
+| Android without Impeller | Frosted fallback | Material popup menu | Runs its `onFallback` callback | None |
+| macOS, Windows, Linux | Shader glass under Impeller, Flutter's default desktop renderer; frosted fallback otherwise | Material popup menu | Runs its `onFallback` callback | None |
+| Web | Frosted fallback | Material popup menu | Runs its `onFallback` callback | None |
 
 Shader glass is the full material: refraction, dispersion, rim lighting and
 liquid merging. It runs wherever `Prism.isShaderSupported` is true, which is

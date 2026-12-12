@@ -23,6 +23,8 @@ PrismScrollEdgeStyle navigationScrollEdgeStyle(
 }
 
 /// Progressive blur and fade beneath navigation chrome or scroll edges.
+///
+/// {@category Navigation & Chrome}
 class PrismScrollEdge extends StatelessWidget {
   /// Creates a progress-driven navigation scroll-edge effect.
   const new({

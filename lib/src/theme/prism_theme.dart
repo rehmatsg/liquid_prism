@@ -27,6 +27,18 @@ import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// App-wide glass, motion, and component style defaults.
+///
+/// Every field is nullable; null inherits from an ancestor [PrismTheme] or
+/// falls back to measured native iOS defaults.
+///
+/// ```dart
+/// const PrismThemeData(
+///   tint: Color(0xFF6155F5),
+///   button: PrismButtonStyle(minimumSize: Size(88, 48)),
+/// )
+/// ```
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismThemeData with Diagnosticable {
   /// Creates theme defaults; null fields inherit or fall back to native values.
@@ -547,6 +559,18 @@ class PrismThemeData with Diagnosticable {
 }
 
 /// Provides [PrismThemeData] defaults to descendant Prism widgets.
+///
+/// Merges with enclosing [PrismTheme] scopes by default (`inherit: true`) and
+/// preserves theme overrides across routes captured via `InheritedTheme`.
+///
+/// ```dart
+/// PrismTheme(
+///   data: const PrismThemeData(tint: Color(0xFF6155F5)),
+///   child: myApp,
+/// )
+/// ```
+///
+/// {@category Theming & Styles}
 class PrismTheme extends StatelessWidget {
   /// Creates a theme scope; set [inherit] to false to reset ancestor values.
   const new({

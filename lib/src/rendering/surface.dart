@@ -23,6 +23,22 @@ const _opticsShape = PrismShape.rect(cornerRadius: 32);
 const _maxBlur = 12.0;
 
 /// Live backdrop glass with sharp foreground content.
+///
+/// Defaults to [PrismGlass.regular] and a continuous rounded rectangle when
+/// neither local overrides nor [PrismThemeData] specify them.
+///
+/// ```dart
+/// const PrismSurface(
+///   glass: PrismGlass.clear,
+///   shape: PrismShape.rect(cornerRadius: 24),
+///   child: Padding(
+///     padding: EdgeInsets.all(16),
+///     child: Text('Hello'),
+///   ),
+/// )
+/// ```
+///
+/// {@category Surfaces & Glass}
 class PrismSurface extends StatelessWidget {
   /// Creates a surface using local, themed, and native material defaults.
   const new({
