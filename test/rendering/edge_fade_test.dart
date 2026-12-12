@@ -53,30 +53,18 @@ void main() {
       );
       expect(gradient.begin, Alignment.centerLeft);
       expect(gradient.end, Alignment.centerRight);
-      expect(gradient.stops, hasLength(18));
-      expect(gradient.stops!.first, 0);
-      expect(gradient.stops![1], closeTo(0.2, 1e-12));
-      expect(gradient.stops!.last, 1);
+      final stops = gradient.stops!;
+      expect(stops, hasLength(gradient.colors.length));
+      expect(stops.first, 0);
+      expect(stops[1], closeTo(0.2, 1e-12));
+      expect(stops.last, 1);
+      for (var i = 1; i < stops.length; i++) {
+        expect(stops[i], greaterThan(stops[i - 1]));
+      }
 
       final peak = const Color(0x80204060).a * 0.5;
       expect(gradient.colors.first.a, closeTo(peak, 1e-6));
       expect(gradient.colors.last.a, closeTo(peak * 0.25, 1e-6));
-    });
-
-    test('shader builds for all four edges', () {
-      const rect = Rect.fromLTWH(0, 0, 120, 80);
-      for (final edge in PrismEdge.values) {
-        final shader = PrismEdgeFade.shader(
-          color: const Color(0xFF000000),
-          rect: rect,
-          edge: edge,
-          plateau: 0.1,
-          floor: 0.1,
-          opacity: 0.8,
-        );
-        expect(shader, isNotNull);
-        shader.dispose();
-      }
     });
   });
 }

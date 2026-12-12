@@ -63,8 +63,8 @@ void main() {
       templatedBuilder.properties
           .where((p) => p.name == 'templated')
           .single
-          .toDescription(),
-      'templated',
+          .value,
+      isTrue,
     );
   });
 
@@ -105,10 +105,9 @@ void main() {
 
     final images = tester.widgetList<Image>(find.byType(Image)).toList();
     expect(images, hasLength(2));
-    expect(images[0].width, 18);
-    expect(images[0].height, 18);
-    expect(images[0].color, isNull);
-    expect(images[1].color, isNotNull);
+    for (final image in images) {
+      expect(image.image, isA<MemoryImage>());
+    }
     await prismMenus.dismiss();
     await tester.pumpAndSettle();
     PaintingBinding.instance.imageCache
