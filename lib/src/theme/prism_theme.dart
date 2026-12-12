@@ -1,5 +1,7 @@
-import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoTheme, InheritedCupertinoTheme;
+/// @docImport 'package:liquid_prism/src/rendering/prism_transition.dart';
+library;
+
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTheme;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -13,6 +15,7 @@ import 'package:liquid_prism/src/controls/prism_switch_style.dart';
 import 'package:liquid_prism/src/controls/prism_text_field_style.dart';
 import 'package:liquid_prism/src/controls/prism_tooltip_style.dart';
 import 'package:liquid_prism/src/core/lerp.dart';
+import 'package:liquid_prism/src/core/material_theme.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
@@ -25,7 +28,7 @@ import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
-import 'package:liquid_prism/src/rendering/prism_transition.dart';
+import 'package:liquid_prism/src/rendering/prism_transition_style.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:material_ui/material_ui.dart' show Theme, ThemeExtension;
 
@@ -44,7 +47,8 @@ import 'package:material_ui/material_ui.dart' show Theme, ThemeExtension;
 /// {@category Theming & Styles}
 @immutable
 class PrismThemeData extends ThemeExtension<PrismThemeData>
-    with Diagnosticable {
+    with Diagnosticable
+    implements PrismAppearanceSource, PrismHapticsSource {
   /// Creates theme defaults; null fields inherit or fall back to native values.
   const new({
     this.haptics,
@@ -94,9 +98,11 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
        );
 
   /// Custom haptic feedback hook.
+  @override
   final PrismHaptics? haptics;
 
   /// Appearance brightness for semantic colors and surfaces.
+  @override
   final Brightness? brightness;
 
   /// Independent material appearance brightness.
@@ -127,6 +133,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
   final double? glassTint;
 
   /// Whether glass is opaque; null follows the device's Reduce Transparency.
+  @override
   final bool? reduceTransparency;
 
   /// How glass renders; null renders [PrismRenderMode.auto].
@@ -681,8 +688,6 @@ class PrismTheme extends StatelessWidget {
   /// Subtree that receives the resolved theme.
   final Widget child;
 
-  static final _belowMaterialTheme = Expando<bool>();
-
   static final _withExtension = Expando<(PrismThemeData, PrismThemeData)>();
 
   /// Returns the theme data for [context], or null when none is provided.
@@ -715,14 +720,8 @@ class PrismTheme extends StatelessWidget {
   static PrismThemeData? _scopeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_PrismThemeScope>()?.data;
 
-  static PrismThemeData? _extensionOf(BuildContext context) {
-    final cupertino = context
-        .getInheritedWidgetOfExactType<InheritedCupertinoTheme>();
-    if (cupertino == null) return null;
-    final themed = _belowMaterialTheme[cupertino] ??=
-        context.findAncestorWidgetOfExactType<Theme>() != null;
-    return themed ? Theme.of(context).extension<PrismThemeData>() : null;
-  }
+  static PrismThemeData? _extensionOf(BuildContext context) =>
+      prismMaterialThemeOf(context)?.extension<PrismThemeData>();
 
   /// Returns the Prism brightness, else the app theme's, else the platform's.
   static Brightness brightnessOf(BuildContext context) =>
@@ -744,12 +743,20 @@ class PrismTheme extends StatelessWidget {
       colorsOf(context).blue;
 
   @override
-  Widget build(BuildContext context) => _PrismThemeScope(
-    data: ((inherit ? _scopeOf(context) : null) ?? const PrismThemeData())
-        .merge(data)
-        .merge(PrismThemeData(brightness: brightness, tint: tint)),
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final merged =
+        ((inherit ? _scopeOf(context) : null) ?? const PrismThemeData())
+            .merge(data)
+            .merge(PrismThemeData(brightness: brightness, tint: tint));
+    return PrismAppearanceScope(
+      brightness: merged.brightness,
+      reduceTransparency: merged.reduceTransparency,
+      child: PrismHapticsScope(
+        haptics: merged.haptics,
+        child: _PrismThemeScope(data: merged, child: child),
+      ),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

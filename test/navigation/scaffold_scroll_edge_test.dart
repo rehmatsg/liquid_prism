@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
+import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/testing.dart';
 
 import '../support/view.dart';
@@ -242,10 +243,10 @@ void main() {
             await scroll(290);
             final restored = tester.widget<PrismEdgeBlur>(blur).edges.single;
             expect(restored.fadeFloor, isNull);
-            expect(restored.sigma, PrismScrollEdgeStyle.defaultSigma);
+            expect(restored.sigma, PrismScrollEdgeDefaults.sigma);
             expect(
               restored.extent,
-              24 + 48 + PrismScrollEdgeStyle.defaultExtension,
+              24 + 48 + PrismScrollEdgeDefaults.extension,
               reason: 'the reach counts from the 48-point control row',
             );
             await scroll(420);
@@ -285,7 +286,7 @@ void main() {
           tester.getRect(find.byType(PrismEdgeBlur)).bottom,
           name == 'glass'
               ? tester.getRect(find.byType(PrismTitle)).bottom
-              : 62 + 44 + PrismScrollEdgeStyle.defaultExtension,
+              : 62 + 44 + PrismScrollEdgeDefaults.extension,
           reason: name,
         );
       }
@@ -558,7 +559,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(
           tester.getRect(blur).bottom,
-          hard ? 62 + 44 + 10 : 62 + 44 + PrismScrollEdgeStyle.defaultExtension,
+          hard ? 62 + 44 + 10 : 62 + 44 + PrismScrollEdgeDefaults.extension,
           reason: 'revealed: the full edge',
         );
         expect(spec().fadeFloor, hard ? 1 : isNull, reason: 'revealed style');
@@ -617,15 +618,15 @@ void main() {
       final blur = find.byType(PrismEdgeBlur);
       expect(blur, findsOneWidget);
       final spec = tester.widget<PrismEdgeBlur>(blur).edges.single;
-      expect(spec.sigma, PrismScrollEdgeStyle.defaultSigma / 2);
+      expect(spec.sigma, PrismScrollEdgeDefaults.sigma / 2);
       expect(spec.fadeColor, const Color(0xFF101010));
-      expect(spec.extent, 62 + 44 + PrismScrollEdgeStyle.defaultExtension);
+      expect(spec.extent, 62 + 44 + PrismScrollEdgeDefaults.extension);
 
       controller.jumpTo(100);
       await tester.pump();
       expect(
         tester.widget<PrismEdgeBlur>(blur).edges.single.sigma,
-        PrismScrollEdgeStyle.defaultSigma,
+        PrismScrollEdgeDefaults.sigma,
       );
 
       final order = [
@@ -706,7 +707,7 @@ void main() {
         .edges
         .single;
     expect(spec.fadeColor, isNull);
-    expect(spec.sigma, PrismScrollEdgeStyle.defaultSigma);
+    expect(spec.sigma, PrismScrollEdgeDefaults.sigma);
   }, variant: iOS);
 }
 
@@ -753,7 +754,7 @@ void accessoryTests() {
     expect(tester.getSize(blur), const Size(402, 62 + 44 + 36));
     final spec = tester.widget<PrismEdgeBlur>(blur).edges.single;
     expect(spec.extent, 62 + 44 + 36, reason: 'hard: no reach past the bar');
-    expect(spec.floor, PrismScrollEdgeStyle.defaultHardFloor);
+    expect(spec.floor, PrismScrollEdgeDefaults.hardFloor);
   }, variant: iOS);
 
   test('the fade gradient keeps its floor at the far end', () {

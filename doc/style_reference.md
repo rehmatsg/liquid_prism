@@ -277,7 +277,8 @@ Apply through `PrismVisibility.style` or theme `transition`.
 
 Apply through `PrismScrollEdge.style`, the `scrollEdgeStyle` of
 `PrismScaffold` or `PrismSliverAppBar`, or theme `scrollEdge`. The soft values
-are the `PrismScrollEdgeStyle.default*` constants.
+are the `PrismScrollEdgeDefaults` constants in
+`lib/src/navigation/prism_scroll_edge_style.dart`.
 
 ## Motion
 

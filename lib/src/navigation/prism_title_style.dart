@@ -74,38 +74,6 @@ final class PrismTitleStyle with Diagnosticable {
     vertical: 9,
   );
 
-  /// Effective avatar slot size.
-  @internal
-  double get resolvedAvatarSize => avatarSize ?? _avatarSize;
-
-  /// Effective avatar overlap distance.
-  @internal
-  double get resolvedAvatarOverlap => avatarOverlap ?? _avatarOverlap;
-
-  /// Effective inline leading slot size.
-  @internal
-  double get resolvedLeadingSize => leadingSize ?? _leadingSize;
-
-  /// Effective corner radius, capped to half [resolvedLeadingSize].
-  @internal
-  double get resolvedLeadingCornerRadius {
-    final half = resolvedLeadingSize / 2;
-    return math.min(leadingCornerRadius ?? half, half);
-  }
-
-  /// Effective padding around the inline leading slot.
-  @internal
-  EdgeInsetsDirectional get resolvedLeadingPadding =>
-      leadingPadding ?? _leadingPadding;
-
-  /// Effective padding around the title text.
-  @internal
-  EdgeInsetsGeometry get resolvedPadding => padding ?? _padding;
-
-  /// Effective minimum capsule height.
-  @internal
-  double get resolvedMinHeight => minHeight ?? _minHeight;
-
   /// Returns a copy with specified fields replaced.
   PrismTitleStyle copyWith({
     double? avatarSize,
@@ -250,4 +218,27 @@ final class PrismTitleStyle with Diagnosticable {
     minHeight,
     glass,
   );
+}
+
+/// Internal resolved defaults for [PrismTitleStyle].
+@internal
+extension PrismTitleStyleInternal on PrismTitleStyle {
+  double get resolvedAvatarSize => avatarSize ?? PrismTitleStyle._avatarSize;
+
+  double get resolvedAvatarOverlap =>
+      avatarOverlap ?? PrismTitleStyle._avatarOverlap;
+
+  double get resolvedLeadingSize => leadingSize ?? PrismTitleStyle._leadingSize;
+
+  double get resolvedLeadingCornerRadius {
+    final half = resolvedLeadingSize / 2;
+    return math.min(leadingCornerRadius ?? half, half);
+  }
+
+  EdgeInsetsDirectional get resolvedLeadingPadding =>
+      leadingPadding ?? PrismTitleStyle._leadingPadding;
+
+  EdgeInsetsGeometry get resolvedPadding => padding ?? PrismTitleStyle._padding;
+
+  double get resolvedMinHeight => minHeight ?? PrismTitleStyle._minHeight;
 }

@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-
 import 'package:liquid_prism/src/core/lerp.dart';
-import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/core/prism_spring.dart';
 import 'package:liquid_prism/src/navigation/prism_title_style.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// Placement and typography mode for a navigation bar title.
 ///
@@ -137,18 +137,6 @@ class PrismNavigationBarStyle with Diagnosticable {
          minimizationThreshold == null || minimizationThreshold >= 0,
          'minimizationThreshold must be >= 0.',
        );
-
-  /// Default reveal spring for inline titles.
-  @internal
-  static const PrismSpring titleSpring = PrismSpring.physical(
-    SpringDescription(mass: 1, stiffness: 225, damping: 28.3),
-  );
-
-  /// Default hide spring for inline titles.
-  @internal
-  static const PrismSpring titleHideSpring = PrismSpring.physical(
-    SpringDescription(mass: 1, stiffness: 93.3, damping: 18.22),
-  );
 
   /// Inline title text style override.
   final TextStyle? titleStyle;
@@ -642,4 +630,26 @@ class PrismNavigationBarStyle with Diagnosticable {
     largeTitleFadeCurve,
     titleCapsule,
   ]);
+}
+
+@internal
+extension PrismNavigationBarStyleColors on PrismNavigationBarStyle {
+  PrismNavigationBarStyle resolve(PrismColorResolver colors) => copyWith(
+    titleStyle: colors.text(titleStyle),
+    largeTitleStyle: colors.text(largeTitleStyle),
+    subtitleStyle: colors.text(subtitleStyle),
+    largeSubtitleStyle: colors.text(largeSubtitleStyle),
+  );
+}
+
+/// Internal navigation bar title spring defaults.
+@internal
+abstract final class PrismNavigationBarDefaults {
+  static const PrismSpring titleSpring = PrismSpring.physical(
+    SpringDescription(mass: 1, stiffness: 225, damping: 28.3),
+  );
+
+  static const PrismSpring titleHideSpring = PrismSpring.physical(
+    SpringDescription(mass: 1, stiffness: 93.3, damping: 18.22),
+  );
 }

@@ -10,6 +10,7 @@ import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
+import 'package:liquid_prism/src/rendering/presence_geometry.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
 import 'package:liquid_prism/src/rendering/prism_display.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
@@ -313,7 +314,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
         ),
       );
     }
-    final presenceScope = PrismPresence.maybeData(context);
+    final presenceScope = prismPresenceScopeOf(context);
     final geometry = presenceScope == null
         ? null
         : PrismPresenceGeometryScope.of(context);

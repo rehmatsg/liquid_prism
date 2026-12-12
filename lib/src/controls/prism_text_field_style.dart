@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// Visual overrides for text fields.
 ///
@@ -230,5 +231,15 @@ class PrismTextFieldStyle with Diagnosticable {
     glass,
     optics,
     blur,
+  );
+}
+
+@internal
+extension PrismTextFieldStyleColors on PrismTextFieldStyle {
+  PrismTextFieldStyle resolve(PrismColorResolver colors) => copyWith(
+    textStyle: colors.text(textStyle),
+    placeholderStyle: colors.text(placeholderStyle),
+    cursorColor: colors.maybe(cursorColor),
+    clearColor: colors.maybe(clearColor),
   );
 }

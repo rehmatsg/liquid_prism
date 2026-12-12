@@ -5,6 +5,7 @@ import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// Geometry, colors, and lens overrides for `PrismSwitch`.
 ///
@@ -265,5 +266,14 @@ class PrismSwitchStyle with Diagnosticable {
     trackShape,
     lens,
     motion,
+  );
+}
+
+@internal
+extension PrismSwitchStyleColors on PrismSwitchStyle {
+  PrismSwitchStyle resolve(PrismColorResolver colors) => copyWith(
+    activeColor: colors.maybe(activeColor),
+    inactiveColor: colors.maybe(inactiveColor),
+    thumbColor: colors.maybe(thumbColor),
   );
 }

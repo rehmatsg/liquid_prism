@@ -93,7 +93,7 @@ class ControlLens extends StatelessWidget {
                 rim == 0 &&
                 appearance.optics == null &&
                 (appearance.blur ?? 0) == 0 &&
-                PrismPresence.maybeData(context) == null);
+                prismPresenceScopeOf(context) == null);
         final fill = ColoredBox(
           color: restingColor.withValues(
             alpha:
@@ -269,4 +269,56 @@ class _LensShadow extends CustomPainter {
       old.shape != shape ||
       old.restingShadow != restingShadow ||
       old.style != style;
+}
+
+/// Dissolves a resting fill into the shared lifted lens.
+@internal
+class ControlThumb extends StatelessWidget {
+  /// Creates a resting thumb that lifts into glass.
+  const new({
+    super.key,
+    required this.lift,
+    this.small = true,
+    this.restingShadow = false,
+    this.minifyUnderlay = true,
+    this.color,
+    this.style,
+  });
+
+  /// Normalized lift progress.
+  final double lift;
+
+  /// Whether to use the small lens family.
+  final bool small;
+
+  /// Whether to paint a shadow under the resting thumb.
+  final bool restingShadow;
+
+  /// Whether to minify content under the lifted lens.
+  final bool minifyUnderlay;
+
+  /// Resting thumb fill override.
+  final Color? color;
+
+  /// Shared lifted-lens overrides.
+  final PrismLensStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = PrismTheme.colorsOf(context);
+    final fill = !small && colors.brightness == Brightness.dark
+        ? colors.tertiaryLabel.withValues(alpha: .3)
+        : colors.controlThumb;
+    return ControlLens(
+      lift: lift,
+      role: !small
+          ? PrismRole.segmentLens
+          : minifyUnderlay
+          ? PrismRole.controlThumb
+          : PrismRole.sliderLens,
+      restingColor: color ?? fill,
+      restingShadow: restingShadow,
+      style: style,
+    );
+  }
 }

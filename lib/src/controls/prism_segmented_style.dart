@@ -5,6 +5,7 @@ import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// Sizing behavior for `PrismSegmentedControl`.
 ///
@@ -483,4 +484,15 @@ class PrismSegmentedStyle with Diagnosticable {
     contentDepth,
     motion,
   ]);
+}
+
+@internal
+extension PrismSegmentedStyleColors on PrismSegmentedStyle {
+  PrismSegmentedStyle resolve(PrismColorResolver colors) => copyWith(
+    labelStyle: colors.text(labelStyle),
+    backgroundColor: colors.maybe(backgroundColor),
+    thumbColor: colors.maybe(thumbColor),
+    foregroundColor: colors.maybe(foregroundColor),
+    selectedForegroundColor: colors.maybe(selectedForegroundColor),
+  );
 }

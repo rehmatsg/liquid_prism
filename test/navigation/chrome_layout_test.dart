@@ -8,7 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/src/navigation/prism_sidebar.dart';
-import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
+import 'package:liquid_prism/src/navigation/prism_title.dart';
+import 'package:liquid_prism/src/navigation/prism_title_style.dart';
+import 'package:liquid_prism/src/navigation/system_chrome_data.dart'
     show MethodChannelSystemChrome, SystemChromeListener;
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
@@ -310,7 +312,7 @@ void main() {
       expect(style.resolvedMinHeight, 38);
       const title = PrismTitle(avatar: SizedBox(), child: Text('A'));
 
-      expect(PrismTitle.extentOf(title, style, 20.4), closeTo(78.4, 1e-9));
+      expect(prismTitleExtentOf(title, style, 20.4), closeTo(78.4, 1e-9));
       expect(
         const PrismNavigationBarStyle(titleCapsule: theme)
             .merge(

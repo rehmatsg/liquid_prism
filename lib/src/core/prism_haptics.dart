@@ -3,8 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-
-import 'package:liquid_prism/src/theme/prism_theme.dart';
+import 'package:liquid_prism/src/core/material_theme.dart';
 
 /// Component that emitted a haptic event.
 ///
@@ -121,9 +120,40 @@ final class PrismHaptics with Diagnosticable {
   int get hashCode => onFeedback.hashCode;
 }
 
+/// Haptics a Material theme extension gives Prism beneath its scopes.
+@internal
+abstract interface class PrismHapticsSource {
+  /// The haptics hook, or null for the platform defaults.
+  PrismHaptics? get haptics;
+}
+
+@internal
+class PrismHapticsScope extends InheritedTheme {
+  const new({super.key, required this.haptics, required super.child});
+
+  final PrismHaptics? haptics;
+
+  static PrismHaptics? of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<PrismHapticsScope>()
+          ?.haptics ??
+      prismMaterialThemeOf(context)?.extensions.values
+          .whereType<PrismHapticsSource>()
+          .firstOrNull
+          ?.haptics;
+
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      PrismHapticsScope(haptics: haptics, child: child);
+
+  @override
+  bool updateShouldNotify(PrismHapticsScope oldWidget) =>
+      haptics != oldWidget.haptics;
+}
+
 @internal
 void dispatchPrismHaptic(BuildContext context, PrismHapticEvent event) {
-  final hook = PrismTheme.of(context).haptics;
+  final hook = PrismHapticsScope.of(context);
   if (hook != null) {
     hook.onFeedback(context, event);
     return;

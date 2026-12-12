@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
+import 'package:liquid_prism/src/core/prism_stretch_controller.dart';
 
 /// Builder receiving the live [PrismStretchTransform] for custom layouts.
 ///
@@ -114,16 +115,7 @@ class PrismStretch extends StatefulWidget {
 
 class _PrismStretchState extends State<PrismStretch>
     with TickerProviderStateMixin {
-  late final _scaleX = RetargetablePrismSpring(vsync: this)..value = 1;
-  late final _scaleY = RetargetablePrismSpring(vsync: this)..value = 1;
-  late final _driftX = RetargetablePrismSpring(vsync: this)..value = 0;
-  late final _driftY = RetargetablePrismSpring(vsync: this)..value = 0;
-  late final Listenable _animation = Listenable.merge([
-    _scaleX,
-    _scaleY,
-    _driftX,
-    _driftY,
-  ]);
+  late final _stretch = PrismStretchController(vsync: this);
 
   bool _reduceMotion = false;
   double _pixelRatio = 1;
@@ -136,16 +128,12 @@ class _PrismStretchState extends State<PrismStretch>
 
   PrismStretchTransform get _current => _reduceMotion || !widget.enabled
       ? PrismStretchTransform.identity
-      : PrismStretchTransform(
-          scaleX: _scaleX.value,
-          scaleY: _scaleY.value,
-          offset: Offset(_driftX.value, _driftY.value),
-        );
+      : _stretch.transform;
 
   @override
   void initState() {
     super.initState();
-    _animation.addListener(_notify);
+    _stretch.listenable.addListener(_notify);
     _applyDrivenAfterLayout();
   }
 
@@ -196,19 +184,10 @@ class _PrismStretchState extends State<PrismStretch>
     _lastDrag = Offset.zero;
   }
 
-  void _resetImmediate() {
-    _scaleX.value = 1;
-    _scaleY.value = 1;
-    _driftX.value = 0;
-    _driftY.value = 0;
-  }
+  void _resetImmediate() => _stretch.reset();
 
-  void _setImmediate(PrismStretchTransform target) {
-    _scaleX.value = target.scaleX;
-    _scaleY.value = target.scaleY;
-    _driftX.value = target.offset.dx;
-    _driftY.value = target.offset.dy;
-  }
+  void _setImmediate(PrismStretchTransform target) =>
+      _stretch.setImmediate(target);
 
   Offset _filterDirection(Offset raw) => Offset(
     raw.dx < 0
@@ -249,21 +228,12 @@ class _PrismStretchState extends State<PrismStretch>
       pixelsPerUnit: (size.longestSide * 0.5 + 16) * _pixelRatio,
     );
     final driftPrecision = PrismSettle.precision(pixelsPerUnit: _pixelRatio);
-    springPrism(_scaleX, target.scaleX, spring, precision: scalePrecision);
-    springPrism(_scaleY, target.scaleY, spring, precision: scalePrecision);
-    springPrism(
-      _driftX,
-      target.offset.dx,
+    _stretch.animateTo(
+      target,
       spring,
-      velocity: tracking ? null : driftVelocity.dx,
-      precision: driftPrecision,
-    );
-    springPrism(
-      _driftY,
-      target.offset.dy,
-      spring,
-      velocity: tracking ? null : driftVelocity.dy,
-      precision: driftPrecision,
+      scalePrecision: scalePrecision,
+      driftPrecision: driftPrecision,
+      driftVelocity: tracking ? null : driftVelocity,
     );
   }
 
@@ -342,7 +312,7 @@ class _PrismStretchState extends State<PrismStretch>
                     : velocity.dy * curve.slope(_lastDrag.dy)) *
                 physics.driftFactor,
           )
-        : Offset(_driftX.velocity, _driftY.velocity);
+        : _stretch.driftVelocity;
     _endContact();
     final size = _measureSize();
     _animateTo(
@@ -356,10 +326,7 @@ class _PrismStretchState extends State<PrismStretch>
   @override
   void deactivate() {
     _endContact();
-    _scaleX.stop();
-    _scaleY.stop();
-    _driftX.stop();
-    _driftY.stop();
+    _stretch.stop();
     super.deactivate();
   }
 
@@ -372,18 +339,15 @@ class _PrismStretchState extends State<PrismStretch>
 
   @override
   void dispose() {
-    _animation.removeListener(_notify);
-    _scaleX.dispose();
-    _scaleY.dispose();
-    _driftX.dispose();
-    _driftY.dispose();
+    _stretch.listenable.removeListener(_notify);
+    _stretch.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final animated = AnimatedBuilder(
-      animation: _animation,
+      animation: _stretch.listenable,
       builder: (context, child) {
         final transform = _current;
         if (widget.builder case final builder?) {

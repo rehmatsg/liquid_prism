@@ -13,6 +13,7 @@ import 'package:liquid_prism/src/navigation/toolbar_capsule.dart';
 import 'package:liquid_prism/src/navigation/toolbar_stretch.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
+import 'package:liquid_prism/src/rendering/prism_transition_style.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 

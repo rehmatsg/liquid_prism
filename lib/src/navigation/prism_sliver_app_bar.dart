@@ -9,7 +9,9 @@ import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_row.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
 import 'package:liquid_prism/src/navigation/navigation_history.dart';
+import 'package:liquid_prism/src/navigation/navigation_title_motion.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
+import 'package:liquid_prism/src/navigation/prism_scroll_edge.dart';
 import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import 'package:liquid_prism/src/navigation/prism_title.dart';
@@ -19,10 +21,15 @@ import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/scaffold/prism_scaffold.dart';
-import 'package:liquid_prism/src/navigation/sliver_bar.dart';
+import 'package:liquid_prism/src/navigation/sliver_bar_layout.dart';
+import 'package:liquid_prism/src/navigation/system_chrome_data.dart';
 import 'package:liquid_prism/src/navigation/toolbar_back_button.dart';
+import 'package:liquid_prism/src/rendering/glass_group.dart';
+import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
+
+part 'sliver_bar.dart';
 
 /// Scroll-aware navigation chrome for a custom sliver scroll view.
 ///
@@ -109,7 +116,7 @@ class PrismSliverAppBar extends StatelessWidget {
     PrismNavigationHistory.declare(context, historyTitle);
     return _TitleRow(
       builder: (context, row) {
-        if (PrismSystemChrome.scopeOf(context) case final scope?) {
+        if (systemChromeScopeOf(context) case final scope?) {
           return _build(context, scope.chrome, row);
         }
         return ValueListenableBuilder<PrismSystemChromeData?>(
@@ -242,7 +249,7 @@ class PrismSliverAppBar extends StatelessWidget {
         : scaler.scale(rowSubtitleStyle.fontSize!) *
               (rowSubtitleStyle.height ?? 1.2);
     final capsuleHeight = inlineTitle is PrismTitle
-        ? PrismTitle.extentOf(
+        ? prismTitleExtentOf(
             inlineTitle,
             (navigation.titleCapsule ?? const PrismTitleStyle()).merge(
               inlineTitle.style,

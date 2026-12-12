@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
-import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
+import 'package:liquid_prism/src/navigation/prism_tab.dart';
 
 @internal
 final class TabBarMinimization {

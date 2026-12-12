@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// Visual and timing overrides for tooltips.
 ///
@@ -233,4 +234,10 @@ class PrismTooltipStyle with Diagnosticable {
     waitDuration,
     showDuration,
   );
+}
+
+@internal
+extension PrismTooltipStyleColors on PrismTooltipStyle {
+  PrismTooltipStyle resolve(PrismColorResolver colors) =>
+      copyWith(textStyle: colors.text(textStyle));
 }

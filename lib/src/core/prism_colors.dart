@@ -1,7 +1,7 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTheme;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-
-import 'package:liquid_prism/src/theme/prism_theme.dart';
+import 'package:liquid_prism/src/core/material_theme.dart';
 
 /// Semantic source colors resolved for light or dark appearance.
 ///
@@ -18,7 +18,7 @@ final class PrismColors with Diagnosticable {
   static const PrismColors dark = PrismColors(Brightness.dark);
 
   /// Resolves the active palette from [context].
-  static PrismColors of(BuildContext context) => PrismTheme.colorsOf(context);
+  static PrismColors of(BuildContext context) => _resolveColors(context);
 
   /// Appearance brightness for this palette.
   final Brightness brightness;
@@ -248,3 +248,60 @@ final class PrismColors with Diagnosticable {
   @override
   int get hashCode => Object.hash(brightness, highContrast);
 }
+
+/// Appearance a Material theme extension gives Prism beneath its scopes.
+@internal
+abstract interface class PrismAppearanceSource {
+  /// Brightness for Prism surfaces, or null to defer.
+  Brightness? get brightness;
+
+  /// Whether glass draws without transparency, or null to defer.
+  bool? get reduceTransparency;
+}
+
+@internal
+class PrismAppearanceScope extends InheritedTheme {
+  const new({
+    super.key,
+    required this.brightness,
+    required this.reduceTransparency,
+    required super.child,
+  });
+
+  final Brightness? brightness;
+  final bool? reduceTransparency;
+
+  static PrismAppearanceScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PrismAppearanceScope>();
+
+  static Brightness brightnessOf(BuildContext context) =>
+      maybeOf(context)?.brightness ??
+      _sourceOf(context)?.brightness ??
+      CupertinoTheme.brightnessOf(context);
+
+  static bool? reduceTransparencyOf(BuildContext context) =>
+      maybeOf(context)?.reduceTransparency ??
+      _sourceOf(context)?.reduceTransparency;
+
+  static PrismAppearanceSource? _sourceOf(BuildContext context) =>
+      prismMaterialThemeOf(context)?.extensions.values
+          .whereType<PrismAppearanceSource>()
+          .firstOrNull;
+
+  @override
+  Widget wrap(BuildContext context, Widget child) => PrismAppearanceScope(
+    brightness: brightness,
+    reduceTransparency: reduceTransparency,
+    child: child,
+  );
+
+  @override
+  bool updateShouldNotify(PrismAppearanceScope oldWidget) =>
+      brightness != oldWidget.brightness ||
+      reduceTransparency != oldWidget.reduceTransparency;
+}
+
+PrismColors _resolveColors(BuildContext context) => PrismColors(
+  PrismAppearanceScope.brightnessOf(context),
+  highContrast: MediaQuery.highContrastOf(context),
+);

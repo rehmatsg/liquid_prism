@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/core/prism_spring.dart';
 import 'package:liquid_prism/src/navigation/prism_title_style.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
@@ -123,45 +124,6 @@ class PrismTitle extends StatefulWidget {
 
   /// Pointer cursor while [onPressed] is set; null defers to the region behind.
   final MouseCursor? mouseCursor;
-
-  /// Measures title height including the capsule, subtitle, and avatar.
-  @internal
-  static double extentOf(
-    PrismTitle title,
-    PrismTitleStyle style,
-    double lineHeight, {
-    double subtitleHeight = 0,
-    double controlHeight = prismNavigationToolbarHeight,
-  }) {
-    return _capsuleHeight(
-          title,
-          style,
-          lineHeight + subtitleHeight,
-          controlHeight,
-        ) +
-        (title.avatar == null
-            ? 0
-            : math.max<double>(
-                0,
-                style.resolvedAvatarSize - style.resolvedAvatarOverlap,
-              ));
-  }
-
-  static double _capsuleHeight(
-    PrismTitle title,
-    PrismTitleStyle style,
-    double lineHeight,
-    double controlHeight,
-  ) {
-    final metrics = _titleMetrics(
-      style,
-      lineHeight,
-      controlHeight,
-      TextDirection.ltr,
-      compact: title.avatar == null,
-    );
-    return title.leading == null ? metrics.plainHeight : metrics.inlineHeight;
-  }
 
   @override
   State<PrismTitle> createState() => _PrismTitleState();
@@ -390,9 +352,7 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
                         heightFactor: math.max<double>(0, subtitle),
                         child: PrismContentPresence(
                           presence: subtitle,
-                          blur:
-                              PrismPresence.maybeData(context)?.contentBlur ??
-                              0,
+                          blur: prismPresenceScopeOf(context)?.contentBlur ?? 0,
                           child: Padding(
                             padding: const EdgeInsets.only(
                               top: PrismTitleLayout.subtitleGap,
@@ -516,7 +476,7 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
                                     presence:
                                         presence * PrismPresence.of(context),
                                     blur:
-                                        PrismPresence.maybeData(context)
+                                        prismPresenceScopeOf(context)
                                             ?.contentBlur ??
                                         0,
                                     child: Transform.scale(
@@ -603,4 +563,32 @@ _TitleMetrics _titleMetrics(
     plainHeight: plainHeight,
     inlineHeight: inlineHeight,
   );
+}
+
+/// Measures title height including the capsule, subtitle, and avatar.
+@internal
+double prismTitleExtentOf(
+  PrismTitle title,
+  PrismTitleStyle style,
+  double lineHeight, {
+  double subtitleHeight = 0,
+  double controlHeight = prismNavigationToolbarHeight,
+}) {
+  final metrics = _titleMetrics(
+    style,
+    lineHeight + subtitleHeight,
+    controlHeight,
+    TextDirection.ltr,
+    compact: title.avatar == null,
+  );
+  final capsule = title.leading == null
+      ? metrics.plainHeight
+      : metrics.inlineHeight;
+  return capsule +
+      (title.avatar == null
+          ? 0
+          : math.max<double>(
+              0,
+              style.resolvedAvatarSize - style.resolvedAvatarOverlap,
+            ));
 }

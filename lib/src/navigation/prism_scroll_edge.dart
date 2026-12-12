@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/core/prism_spring.dart';
 import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
 import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/src/rendering/edge_blur.dart';
@@ -11,6 +12,14 @@ import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 @internal
+PrismScrollEdgeStyle resolvePrismScrollEdgeStyle(
+  BuildContext context,
+  PrismScrollEdgeStyle? override,
+) => (PrismTheme.of(context).scrollEdge ?? const PrismScrollEdgeStyle()).merge(
+  override,
+);
+
+@internal
 PrismScrollEdgeStyle navigationScrollEdgeStyle(
   PrismScrollEdgeStyle style,
   double presence,
@@ -18,7 +27,7 @@ PrismScrollEdgeStyle navigationScrollEdgeStyle(
   if (presence == 1 || style.variant == PrismScrollEdgeVariant.hard) {
     return style;
   }
-  final extension = style.extension ?? PrismScrollEdgeStyle.defaultExtension;
+  final extension = style.extension ?? PrismScrollEdgeDefaults.extension;
   return style.copyWith(extension: extension * presence);
 }
 
@@ -68,7 +77,7 @@ class PrismScrollEdge extends StatelessWidget {
   /// Maps scroll offset to edge strength over the native or a [revealExtent].
   static double progressFor(
     double scrollOffset, {
-    double revealExtent = PrismScrollEdgeStyle.defaultRevealExtent,
+    double revealExtent = PrismScrollEdgeDefaults.revealExtent,
   }) => (scrollOffset / revealExtent).clamp(0.0, 1.0);
 
   @override
@@ -107,7 +116,7 @@ class PrismScrollEdge extends StatelessWidget {
       child: Opacity(
         opacity: opacity,
         child: ColoredBox(
-          color: PrismScrollEdgeStyle.hairlineColorFor(
+          color: PrismScrollEdgeDefaults.hairlineColorFor(
             PrismTheme.brightnessOf(context),
           ),
         ),
@@ -121,7 +130,7 @@ class PrismScrollEdge extends StatelessWidget {
     PrismColorResolver colors,
   ) {
     final fill = colors.maybe(
-      color ?? PrismScrollEdgeStyle.resolve(context, style).fadeColor,
+      color ?? resolvePrismScrollEdgeStyle(context, style).fadeColor,
     );
     return IgnorePointer(
       child: Opacity(
@@ -142,32 +151,31 @@ class PrismScrollEdge extends StatelessWidget {
   }
 
   Widget _blurred(BuildContext context, double strength) {
-    final resolved = PrismScrollEdgeStyle.resolve(context, style);
+    final resolved = resolvePrismScrollEdgeStyle(context, style);
     final hard = resolved.variant == PrismScrollEdgeVariant.hard;
     final extension =
-        resolved.extension ??
-        (hard ? 0 : PrismScrollEdgeStyle.defaultExtension);
+        resolved.extension ?? (hard ? 0 : PrismScrollEdgeDefaults.extension);
     final floor =
-        resolved.floor ?? (hard ? PrismScrollEdgeStyle.defaultHardFloor : 0);
+        resolved.floor ?? (hard ? PrismScrollEdgeDefaults.hardFloor : 0);
     final falloff =
         resolved.falloff ??
         (hard
-            ? PrismScrollEdgeStyle.defaultHardFalloff
-            : PrismScrollEdgeStyle.defaultFalloff);
+            ? PrismScrollEdgeDefaults.hardFalloff
+            : PrismScrollEdgeDefaults.falloff);
     final sigma =
         resolved.sigma ??
         (hard
-            ? PrismScrollEdgeStyle.defaultHardSigma
-            : PrismScrollEdgeStyle.defaultSigma);
+            ? PrismScrollEdgeDefaults.hardSigma
+            : PrismScrollEdgeDefaults.sigma);
     final fadeColor = color ?? resolved.fadeColor;
     final opacity =
         resolved.fadeOpacity ??
         (edge == PrismEdge.bottom
-            ? PrismScrollEdgeStyle.defaultBottomFadeOpacity
-            : PrismScrollEdgeStyle.defaultFadeOpacity);
-    final haze = resolved.haze ?? PrismScrollEdgeStyle.defaultHaze;
+            ? PrismScrollEdgeDefaults.bottomFadeOpacity
+            : PrismScrollEdgeDefaults.fadeOpacity);
+    final haze = resolved.haze ?? PrismScrollEdgeDefaults.haze;
     final hazeOpacity =
-        resolved.hazeOpacity ?? PrismScrollEdgeStyle.defaultHazeOpacity;
+        resolved.hazeOpacity ?? PrismScrollEdgeDefaults.hazeOpacity;
     final hairline = hard && (resolved.hairline ?? true);
     return Stack(
       clipBehavior: Clip.none,
@@ -201,7 +209,7 @@ class PrismScrollEdge extends StatelessWidget {
                       hazeOpacity: hazeOpacity * strength,
                       hazePlateau: hard
                           ? 1
-                          : PrismScrollEdgeStyle.defaultHazePlateau,
+                          : PrismScrollEdgeDefaults.hazePlateau,
                     ),
                   ],
                 );
@@ -280,7 +288,7 @@ class _PrismScrollFadeState extends State<_PrismScrollFade>
   bool _initialised = false;
 
   SpringDescription get _spring =>
-      (PrismScrollEdgeStyle.resolve(context, widget.style).spring ??
+      (resolvePrismScrollEdgeStyle(context, widget.style).spring ??
               const PrismSpring(
                 response: Duration(milliseconds: 320),
                 bounce: 0,
@@ -323,12 +331,12 @@ class _PrismScrollFadeState extends State<_PrismScrollFade>
   @override
   Widget build(BuildContext context) {
     final vertical = widget.axis == Axis.vertical;
-    final style = PrismScrollEdgeStyle.resolve(context, widget.style);
-    final extent = style.extent ?? PrismScrollEdgeStyle.defaultFadeExtent;
+    final style = resolvePrismScrollEdgeStyle(context, widget.style);
+    final extent = style.extent ?? PrismScrollEdgeDefaults.fadeExtent;
     final endExtent = style.endExtent ?? extent;
-    final sigma = style.sigma ?? PrismScrollEdgeStyle.defaultSigma;
+    final sigma = style.sigma ?? PrismScrollEdgeDefaults.sigma;
     final fadeOpacity =
-        style.fadeOpacity ?? PrismScrollEdgeStyle.defaultScrollFadeOpacity;
+        style.fadeOpacity ?? PrismScrollEdgeDefaults.scrollFadeOpacity;
     final plateau = style.plateau ?? 0;
     return AnimatedBuilder(
       animation: Listenable.merge([_start, _end]),

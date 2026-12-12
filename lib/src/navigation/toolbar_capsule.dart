@@ -17,6 +17,7 @@ import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/chrome_material.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
+import 'package:liquid_prism/src/rendering/prism_transition_style.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
@@ -553,7 +554,7 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
                         builder: (context) => PrismContentPresence(
                           presence: progress * PrismPresence.of(context),
                           blur:
-                              PrismPresence.maybeData(context)?.contentBlur ??
+                              prismPresenceScopeOf(context)?.contentBlur ??
                               contentBlur,
                           child: PrismBadgeView(
                             badge: badge,

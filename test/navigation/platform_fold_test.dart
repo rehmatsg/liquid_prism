@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
+import 'package:liquid_prism/src/navigation/system_chrome_data.dart'
     show MethodChannelSystemChrome, SystemChromeListener, systemChromeFromWire;
 
 void main() {

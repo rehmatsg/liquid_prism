@@ -612,7 +612,7 @@ class _RenderEdgeBlur extends RenderProxyBox {
         _overhang(rect, spec.edge),
         Paint()
           ..isAntiAlias = false
-          ..shader = PrismEdgeFade.shader(
+          ..shader = prismEdgeFadeShader(
             color: spec.fadeColor!,
             rect: rect,
             edge: spec.edge,
@@ -924,4 +924,13 @@ class _EdgeFadeLayer extends ContainerLayer {
     builder.addPicture(Offset.zero, owner._fadeFor(offset));
     if (clip != null) builder.pop();
   }
+}
+
+@internal
+extension PrismEdgeBlurStripColors on PrismEdgeBlurStrip {
+  PrismEdgeBlurStrip resolve(PrismColorResolver colors) => copyWith(
+    fadeColor: colors.maybe(fadeColor),
+    sigma: colors.reduceTransparency ? 0 : null,
+    haze: colors.reduceTransparency ? 0 : null,
+  );
 }

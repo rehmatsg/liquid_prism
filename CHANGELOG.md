@@ -40,6 +40,8 @@
 
 - Liquid Prism's render objects and `PrismGroup`, `PrismSystemChrome` and `PrismSliverEdgeToEdge` describe their state in the widget inspector and `debugDumpRenderTree`.
 
+- Members marked `@internal` are no longer reachable on public classes: `PrismShape.contour`, `boundContainer`, `live`, `bind`, `effectiveRadius`, `cornerRadii`, `resolve` and `border`; `PrismToolbarItem.isEnabled`, `surface`, `standsAlone`, `identity` and `overflowElement`, and `PrismToolbarGroup.surface`; `PrismMenuElement.mapValues`; `PrismSystemChrome.scopeOf` and `isolatedOf`; `PrismPresence.maybeData`; and `PrismEdgeFade.shader`. They were never public API.
+
 ## 2.0.0
 
 Upgrading from 1.x: raise the constraint to `^2.0.0`, run `dart fix --apply`, then follow the [2.0 migration guide](doc/migration-2.0.md).

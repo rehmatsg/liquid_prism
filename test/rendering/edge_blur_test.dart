@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
+import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 
 import '../support/rendering.dart';
 
@@ -231,16 +232,16 @@ void main() {
     final spec = tester.widget<PrismEdgeBlur>(blur).edges.single;
     expect(spec.edge, PrismEdge.top);
     expect(spec.extent, 150);
-    expect(spec.sigma, PrismScrollEdgeStyle.defaultSigma);
-    expect(spec.fadeOpacity, PrismScrollEdgeStyle.defaultFadeOpacity);
+    expect(spec.sigma, PrismScrollEdgeDefaults.sigma);
+    expect(spec.fadeOpacity, PrismScrollEdgeDefaults.fadeOpacity);
 
     expect(spec.plateau, closeTo(1 - 98 / 150, 1e-9));
-    expect(spec.haze, PrismScrollEdgeStyle.defaultHaze);
+    expect(spec.haze, PrismScrollEdgeDefaults.haze);
 
     await tester.pumpWidget(build(.5));
     final half = tester.widget<PrismEdgeBlur>(blur).edges.single;
-    expect(half.sigma, PrismScrollEdgeStyle.defaultSigma / 2);
-    expect(half.fadeOpacity, PrismScrollEdgeStyle.defaultFadeOpacity / 2);
+    expect(half.sigma, PrismScrollEdgeDefaults.sigma / 2);
+    expect(half.fadeOpacity, PrismScrollEdgeDefaults.fadeOpacity / 2);
   });
 
   testWidgets('scroll edge style resolves theme below direct choices', (

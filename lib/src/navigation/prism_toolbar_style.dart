@@ -5,7 +5,8 @@ import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
-import 'package:liquid_prism/src/rendering/prism_transition.dart';
+import 'package:liquid_prism/src/rendering/prism_transition_style.dart';
+import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// Standard toolbar placement presets.
 ///
@@ -492,4 +493,15 @@ class PrismToolbarStyle with Diagnosticable {
     backIconMirrors,
     showsBackHistory,
   ]);
+}
+
+@internal
+extension PrismToolbarStyleColors on PrismToolbarStyle {
+  PrismToolbarStyle resolve(PrismColorResolver colors) => copyWith(
+    textStyle: colors.text(textStyle),
+    foregroundColor: colors.maybe(foregroundColor),
+    badgeColor: colors.maybe(badgeColor),
+    badgeTextStyle: colors.text(badgeTextStyle),
+    pressedColor: colors.maybe(pressedColor),
+  );
 }

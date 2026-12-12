@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart'
+    show PrismScrollEdgeDefaults;
 
 /// Flutter twin of `research/probes/native_edge_sampling_probe`: the same
 /// black/white band scenes, fixed in screen coordinates, under the scaffold's
@@ -178,8 +180,8 @@ class _ProbeState extends State<_Probe> {
       haze: scene.style == 'nohaze' ? 0 : null,
     );
     // The effect boxes match native's strips on the folded iPhone Duo (top
-    // 120 pt, bottom 108.3 pt); the effect reaches defaultExtension past them.
-    const reach = PrismScrollEdgeStyle.defaultExtension;
+    // 120 pt, bottom 108.3 pt); the effect reaches PrismScrollEdgeDefaults.extension past them.
+    const reach = PrismScrollEdgeDefaults.extension;
     const white = Color(0xFFFFFFFF);
     final on = scene.style != 'off';
     return PrismTheme(

@@ -2,8 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/lerp.dart';
-import 'package:liquid_prism/src/core/prism_motion.dart';
-import 'package:liquid_prism/src/theme/prism_theme.dart';
+import 'package:liquid_prism/src/core/prism_spring.dart';
 
 /// How a scroll edge effect terminates at a bar's inner boundary.
 ///
@@ -69,13 +68,6 @@ class PrismScrollEdgeStyle with Diagnosticable {
          'plateau must be >= 0 and < 1.',
        );
 
-  /// Resolves the theme style merged with [override].
-  @internal
-  factory resolve(BuildContext context, PrismScrollEdgeStyle? override) =>
-      (PrismTheme.of(context).scrollEdge ?? const PrismScrollEdgeStyle()).merge(
-        override,
-      );
-
   /// Soft or hard edge termination.
   final PrismScrollEdgeVariant? variant;
 
@@ -120,75 +112,6 @@ class PrismScrollEdgeStyle with Diagnosticable {
 
   /// Fraction of a scroll fade's depth held at full strength before falloff.
   final double? plateau;
-
-  /// Default soft blur sigma.
-  @internal
-  static const double defaultSigma = 3;
-
-  /// Default soft falloff distance.
-  @internal
-  static const double defaultFalloff = 98;
-
-  /// Default soft reach past the bar box.
-  @internal
-  static const double defaultExtension = 50;
-
-  /// Default top fade opacity.
-  @internal
-  static const double defaultFadeOpacity = .5;
-
-  /// Default bottom fade opacity.
-  @internal
-  static const double defaultBottomFadeOpacity = .45;
-
-  /// Default heavy haze blur sigma.
-  @internal
-  static const double defaultHaze = 32;
-
-  /// Default haze opacity.
-  @internal
-  static const double defaultHazeOpacity = .5;
-
-  /// Default haze plateau fraction.
-  @internal
-  static const double defaultHazePlateau = .34;
-
-  /// Default scroll distance to full reveal.
-  @internal
-  static const double defaultRevealExtent = 16;
-
-  /// Default hard blur sigma.
-  @internal
-  static const double defaultHardSigma = 4;
-
-  /// Default hard falloff distance.
-  @internal
-  static const double defaultHardFalloff = 51;
-
-  /// Default hard inner floor fraction.
-  @internal
-  static const double defaultHardFloor = .25;
-
-  /// Default scroll fade depth.
-  @internal
-  static const double defaultFadeExtent = 56;
-
-  /// Default scroll fade opacity at the outer edge.
-  @internal
-  static const double defaultScrollFadeOpacity = 1;
-
-  /// Light appearance hairline color.
-  @internal
-  static const Color hairlineColor = Color(0x1A000000);
-
-  /// Dark appearance hairline color.
-  @internal
-  static const Color darkHairlineColor = Color(0x1AFFFFFF);
-
-  /// Returns the hairline color for [brightness].
-  @internal
-  static Color hairlineColorFor(Brightness brightness) =>
-      brightness == Brightness.dark ? darkHairlineColor : hairlineColor;
 
   /// Returns a copy with specified fields replaced.
   PrismScrollEdgeStyle copyWith({
@@ -388,4 +311,28 @@ class PrismScrollEdgeStyle with Diagnosticable {
     endExtent,
     plateau,
   );
+}
+
+/// Internal scroll-edge defaults and hairline helpers.
+@internal
+abstract final class PrismScrollEdgeDefaults {
+  static const double sigma = 3;
+  static const double falloff = 98;
+  static const double extension = 50;
+  static const double fadeOpacity = .5;
+  static const double bottomFadeOpacity = .45;
+  static const double haze = 32;
+  static const double hazeOpacity = .5;
+  static const double hazePlateau = .34;
+  static const double revealExtent = 16;
+  static const double hardSigma = 4;
+  static const double hardFalloff = 51;
+  static const double hardFloor = .25;
+  static const double fadeExtent = 56;
+  static const double scrollFadeOpacity = 1;
+  static const Color hairlineColor = Color(0x1A000000);
+  static const Color darkHairlineColor = Color(0x1AFFFFFF);
+
+  static Color hairlineColorFor(Brightness brightness) =>
+      brightness == Brightness.dark ? darkHairlineColor : hairlineColor;
 }
