@@ -491,17 +491,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
                 ),
                 const SizedBox(width: 10),
               ],
-              Flexible(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: math.max(
-                      0,
-                      bounds.maxHeight - (vertical && button != null ? 68 : 16),
-                    ),
-                  ),
-                  child: SingleChildScrollView(primary: false, child: copy),
-                ),
-              ),
+              Flexible(child: copy),
             ],
           );
           final message = Semantics(
@@ -517,31 +507,34 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
                 : null,
             onTap: _tappable ? _tap : null,
             child: IgnorePointer(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: _reduceMotion
-                    ? body
-                    : AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        switchInCurve: const Interval(
-                          .25,
-                          1,
-                          curve: Curves.easeOut,
+              child: SingleChildScrollView(
+                primary: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: _reduceMotion
+                      ? body
+                      : AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 180),
+                          switchInCurve: const Interval(
+                            .25,
+                            1,
+                            curve: Curves.easeOut,
+                          ),
+                          switchOutCurve: const Interval(
+                            .25,
+                            1,
+                            curve: Curves.easeIn,
+                          ),
+                          child: KeyedSubtree(
+                            key: ValueKey((
+                              toast.kind,
+                              toast.message,
+                              toast.title,
+                            )),
+                            child: body,
+                          ),
                         ),
-                        switchOutCurve: const Interval(
-                          .25,
-                          1,
-                          curve: Curves.easeIn,
-                        ),
-                        child: KeyedSubtree(
-                          key: ValueKey((
-                            toast.kind,
-                            toast.message,
-                            toast.title,
-                          )),
-                          child: body,
-                        ),
-                      ),
+                ),
               ),
             ),
           );
@@ -551,7 +544,10 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
               ? Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [message, button],
+                  children: [
+                    Flexible(child: message),
+                    button,
+                  ],
                 )
               : Row(
                   mainAxisSize: MainAxisSize.min,

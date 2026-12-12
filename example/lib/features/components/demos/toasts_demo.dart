@@ -19,12 +19,19 @@ class ToastsDemo extends StatefulWidget {
 
 enum _Surface { glass, solid, tinted }
 
+enum _Accent { auto, blue, mint }
+
+enum _Motion { standard, quick, bouncy }
+
 class _ToastsDemoState extends State<ToastsDemo> {
   final _toasts = PrismToastController();
   final _message = TextEditingController();
   PrismToastLayout _layout = PrismToastLayout.list;
   _Surface _surface = _Surface.glass;
   PrismToastKind _kind = PrismToastKind.success;
+  _Accent _accent = _Accent.auto;
+  _Motion _motion = _Motion.standard;
+  var _iconSize = 19.0;
   var _tab = 0;
   var _tabs = true;
   var _top = false;
@@ -131,6 +138,10 @@ class _ToastsDemoState extends State<ToastsDemo> {
           style: PrismToastStyle(
             actionStyle: PrismButtonStyle(
               tintColor: PrismColors.of(context).red,
+              foregroundColor:
+                  PrismTheme.brightnessOf(context) == Brightness.dark
+                  ? const Color(0xffffb5b5)
+                  : const Color(0xffa41121),
             ),
           ),
         ),
@@ -221,11 +232,32 @@ class _ToastsDemoState extends State<ToastsDemo> {
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
     final dark = PrismTheme.brightnessOf(context) == Brightness.dark;
+    final accent = switch (_accent) {
+      _Accent.auto => null,
+      _Accent.blue => dark ? const Color(0xff99ceff) : const Color(0xff004baf),
+      _Accent.mint => dark ? colors.mint : const Color(0xff006454),
+    };
     return PrismTheme(
       data: PrismThemeData(
         toast: PrismToastStyle(
           alignment: AlignmentDirectional(_anchor.toDouble(), _top ? -1 : 1),
           layout: _layout,
+          accentColor: accent,
+          iconSize: _iconSize,
+          actionStyle: accent == null
+              ? null
+              : PrismButtonStyle(tintColor: accent),
+          enterSpring: switch (_motion) {
+            _Motion.standard => null,
+            _Motion.quick => const PrismSpring(
+              response: Duration(milliseconds: 200),
+              bounce: 0,
+            ),
+            _Motion.bouncy => const PrismSpring(
+              response: Duration(milliseconds: 410),
+              bounce: .32,
+            ),
+          },
           spacing: _gap,
           maxVisible: _limit,
           maxLines: _wrap ? 3 : 1,
@@ -332,6 +364,35 @@ class _ToastsDemoState extends State<ToastsDemo> {
                   PrismToastKind.error: 'Error',
                 },
                 onChanged: (value) => setState(() => _kind = value),
+              ),
+              ChoiceRow(
+                label: 'Icon and action color',
+                value: _accent,
+                options: const {
+                  _Accent.auto: 'Auto',
+                  _Accent.blue: 'Blue',
+                  _Accent.mint: 'Mint',
+                },
+                onChanged: (value) => setState(() => _accent = value),
+              ),
+              SliderRow(
+                label: 'Icon size',
+                value: _iconSize,
+                min: 16,
+                max: 30,
+                divisions: 14,
+                format: (v) => '${v.round()} pt',
+                onChanged: (value) => setState(() => _iconSize = value),
+              ),
+              ChoiceRow(
+                label: 'Entrance and return',
+                value: _motion,
+                options: const {
+                  _Motion.standard: 'Default',
+                  _Motion.quick: 'Quick',
+                  _Motion.bouncy: 'Bouncy',
+                },
+                onChanged: (value) => setState(() => _motion = value),
               ),
               SwitchRow(
                 label: 'Undo button',

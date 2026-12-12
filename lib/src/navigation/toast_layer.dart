@@ -36,6 +36,14 @@ class _ToastLayerState extends State<ToastLayer> {
   final _observers = <Object, EdgeInsets>{};
   final _visible = <PrismToastHandle>{};
   bool _expanded = false;
+  Set<PrismToastHandle> _hidden = {};
+
+  void _fit(Set<PrismToastHandle> hidden) {
+    if (setEquals(hidden, _hidden)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _hidden = hidden);
+    });
+  }
 
   Iterable<PrismToastHandle> get _active =>
       _queue.where((h) => h._reason == null);
@@ -81,6 +89,7 @@ class _ToastLayerState extends State<ToastLayer> {
   void _remove(PrismToastHandle handle) {
     if (!_queue.remove(handle)) return;
     _visible.remove(handle);
+    _hidden.remove(handle);
     handle._finish();
     setState(() {
       if (_queue.length < 2) _expanded = false;
@@ -176,7 +185,7 @@ class _ToastLayerState extends State<ToastLayer> {
           duration: reduced ? Duration.zero : const Duration(milliseconds: 300),
           curve: Curves.easeOutCubic,
           builder: (context, overlap, _) => CustomMultiChildLayout(
-            delegate: _ToastLayout(slots, overlap),
+            delegate: _ToastLayout(slots, overlap, _fit),
             children: [
               for (final slot in slots.reversed) _card(slot, stack, overlap),
             ],
@@ -199,35 +208,44 @@ class _ToastLayerState extends State<ToastLayer> {
     return LayoutId(
       key: ObjectKey(handle),
       id: handle,
-      child: Stack(
-        children: [
-          if (behind)
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => _expanded = true),
-                child: Semantics(
-                  label: slot.handle._toast!.message,
-                  button: true,
+      child: TickerMode(
+        enabled: !_hidden.contains(handle),
+        child: Visibility(
+          maintainSize: true,
+          maintainState: true,
+          maintainAnimation: true,
+          visible: !_hidden.contains(handle),
+          child: Stack(
+            children: [
+              if (behind)
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() => _expanded = true),
+                    child: Semantics(
+                      label: slot.handle._toast!.message,
+                      button: true,
+                    ),
+                  ),
+                ),
+              IgnorePointer(
+                ignoring: behind,
+                child: _ToastView(
+                  toast: handle._toast!,
+                  style: slot.style,
+                  depth: math.min(4, slot.depth) * overlap,
+                  direction: slot.alignment.y < 0 ? -1 : 1,
+                  presence: handle._presence,
+                  revision: revision,
+                  closing: handle._reason != null,
+                  close: (reason) =>
+                      revision == handle._revision && handle._close(reason),
+                  onExit: () => _remove(handle),
                 ),
               ),
-            ),
-          IgnorePointer(
-            ignoring: behind,
-            child: _ToastView(
-              toast: handle._toast!,
-              style: slot.style,
-              depth: math.min(4, slot.depth) * overlap,
-              direction: slot.alignment.y < 0 ? -1 : 1,
-              presence: handle._presence,
-              revision: revision,
-              closing: handle._reason != null,
-              close: (reason) =>
-                  revision == handle._revision && handle._close(reason),
-              onExit: () => _remove(handle),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -242,7 +260,7 @@ typedef _SlotData = ({
 });
 
 class _ToastLayout extends MultiChildLayoutDelegate {
-  new(this.slots, this.overlap)
+  new(this.slots, this.overlap, this.onFit)
     : super(
         relayout: Listenable.merge([
           for (final slot in slots) slot.handle._presence,
@@ -251,11 +269,14 @@ class _ToastLayout extends MultiChildLayoutDelegate {
 
   final List<_SlotData> slots;
   final double overlap;
+  final ValueChanged<Set<PrismToastHandle>> onFit;
 
   @override
   void performLayout(Size size) {
     final offsets = <bool, double>{};
     final frontWidths = <bool, double>{};
+    final hidden = <PrismToastHandle>{};
+    var occupied = 0.0;
     for (final slot in slots) {
       final margin = slot.margin;
       final available = margin.deflateSize(size);
@@ -272,6 +293,17 @@ class _ToastLayout extends MultiChildLayoutDelegate {
           maxHeight: math.max(0, available.height),
         ),
       );
+      final spacing = slot.style.spacing ?? 8;
+      final height = slot.depth == 0
+          ? child.height
+          : child.height * (1 - overlap);
+      final extent = height + (occupied > 0 ? spacing : 0);
+      if (occupied > 0 && occupied + extent > available.height + .01) {
+        hidden.add(slot.handle);
+        positionChild(slot.handle, Offset(-size.width - child.width, 0));
+        continue;
+      }
+      occupied += extent;
       frontWidths[top] ??= child.width;
       final offset = offsets[top] ?? 0;
       final origin = slot.alignment.alongOffset(
@@ -285,9 +317,10 @@ class _ToastLayout extends MultiChildLayoutDelegate {
           margin.top + y.clamp(0, math.max(0, available.height - child.height)),
         ),
       );
-      final extent = child.height * (1 - overlap) + (slot.style.spacing ?? 8);
-      offsets[top] = offset + extent * slot.handle._presence.value;
+      final advance = child.height * (1 - overlap) + spacing;
+      offsets[top] = offset + advance * slot.handle._presence.value;
     }
+    onFit(hidden);
   }
 
   @override

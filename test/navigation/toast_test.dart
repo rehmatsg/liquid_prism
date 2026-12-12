@@ -803,4 +803,93 @@ void main() {
       expect(bottom(), before + 40);
     },
   );
+  testWidgets('a short host defers messages and pauses their timeouts', (
+    tester,
+  ) async {
+    Future<void> mount(double height) => tester.pumpWidget(
+      CupertinoApp(
+        home: Center(
+          child: SizedBox(
+            width: 320,
+            height: height,
+            child: const PrismToastHost(child: _body),
+          ),
+        ),
+      ),
+    );
+    await mount(100);
+    final controller = _toasts(tester)
+      ..show(const PrismToast('First'), id: 'first')
+      ..show(const PrismToast('Second', duration: null), id: 'second');
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('First'), findsNothing);
+    expect(find.bySemanticsLabel('Second'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 12));
+    expect(controller.activeIds, ['first', 'second']);
+    await mount(220);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('First'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(controller.activeIds, ['second']);
+  });
+
+  testWidgets(
+    'a short, quick outward flick dismisses below the drag threshold',
+    (tester) async {
+      await tester.pumpWidget(_app());
+      final handle = _toasts(tester).show(_persistent);
+      await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(
+        tester.getCenter(_glass('Saved')),
+      );
+      for (var i = 1; i <= 4; i++) {
+        await gesture.moveBy(
+          const Offset(0, 4),
+          timeStamp: Duration(milliseconds: 5 * i),
+        );
+      }
+      await gesture.up(timeStamp: const Duration(milliseconds: 22));
+      await tester.pumpAndSettle();
+      expect(find.text('Saved'), findsNothing);
+      expect(await handle.closed, PrismToastClosedReason.dismissed);
+    },
+  );
+
+  testWidgets(
+    'solid capsule adapts its label and reports status changes once',
+    (tester) async {
+      var haptics = 0;
+      await tester.pumpWidget(
+        _app(
+          style: PrismToastStyle(
+            backgroundColor: const Color(0xff171717),
+            haptic: () => haptics++,
+          ),
+        ),
+      );
+      final handle = _toasts(tester)
+          .show(const PrismToast('Archive', duration: Duration(seconds: 30)));
+      await tester.pumpAndSettle();
+      expect(_glass('Archive'), findsNothing);
+      expect(
+        tester.widget<Text>(find.text('Archive')).style!.color,
+        const Color(0xffffffff),
+      );
+      expect(haptics, 1);
+      handle.update(
+        const PrismToast(
+          'Archived',
+          kind: PrismToastKind.success,
+          duration: Duration(seconds: 30),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(haptics, 2);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(find.text('Archived'), findsNothing);
+      expect(await handle.closed, PrismToastClosedReason.timeout);
+    },
+  );
 }

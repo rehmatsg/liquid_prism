@@ -63,7 +63,9 @@ PrismTheme(
 
 Lists and stacks show up to five messages per edge by default. At capacity
 the oldest timed message yields its place and closes with `overflow`.
-Persistent messages, including tasks, keep their slots. If all slots are
+Messages that cannot fit above the keyboard or in a short window wait
+with their timers paused. Persistent messages, including tasks, keep their
+slots. If all slots are
 persistent, further messages wait for space. Use `activeCount` and
 `activeIds` to inspect open messages, including waiting ones.
 
