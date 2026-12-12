@@ -81,7 +81,7 @@ const PrismMenuAction<String>(
 Supported icons:
 
 - `PrismMenuSfSymbol`, with `PrismSymbolWeight`, `PrismSymbolScale`, `PrismSymbolRenderingMode` and palette colors. Its optional `fallback` `IconData` is what the Flutter fallback draws; without one the fallback row has no icon.
-- `PrismMenuImage`, encoded bitmap bytes, drawn by both menus.
+- `PrismMenuImage`, encoded bitmap bytes, drawn by both menus. Set `pixelRatio` to the bitmap's pixels per point, such as 3 for a bitmap drawn for a 3x screen, so it shows at its point size.
 - `PrismMenuIconData`, a Flutter `IconData` drawn only by the fallback; native menus show no image for it.
 
 Give every symbol a `fallback` so menus off iOS show distinct icons.

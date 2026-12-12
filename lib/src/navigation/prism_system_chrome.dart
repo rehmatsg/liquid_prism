@@ -49,12 +49,12 @@ class PrismSystemChrome extends StatelessWidget {
   ) async {
     if (!isIOSHost) return false;
     try {
-      return await const MethodChannel('liquid_prism/system')
-              .invokeMethod<bool>('setVerticalBarBehavior', {
-                'behavior': behavior.name,
-              }) ??
-          false;
+      return await PrismSystemChromePlatform.instance.setVerticalBarBehavior(
+        behavior,
+      );
     } on MissingPluginException {
+      return false;
+    } on PlatformException {
       return false;
     }
   }

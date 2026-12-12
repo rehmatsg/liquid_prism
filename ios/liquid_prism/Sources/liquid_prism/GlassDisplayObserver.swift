@@ -5,11 +5,10 @@ import UIKit
 final class GlassDisplayObserver {
   var onChange: ((Double) -> Void)?
   private weak var view: UIView?
-  private weak var layer: CAMetalLayer?
-  private var originalEDR = false
+  private let edrRestore = EDRRestore()
   private var enabled = true
   private var sentinel: SentinelView?
-  private var notifications: [NSObjectProtocol] = []
+  private let notifications = NotificationTokens()
   private var headroomObservation: NSKeyValueObservation?
   private weak var screen: UIScreen?
   private var lastHeadroom: Double?
@@ -29,7 +28,7 @@ final class GlassDisplayObserver {
                  UIApplication.didBecomeActiveNotification,
                  UIApplication.didEnterBackgroundNotification,
                  NSNotification.Name.NSProcessInfoPowerStateDidChange] {
-      notifications.append(NotificationCenter.default.addObserver(
+      notifications.tokens.append(NotificationCenter.default.addObserver(
         forName: name, object: nil, queue: .main
       ) { [weak self] _ in
         MainActor.assumeIsolated { self?.refresh() }
@@ -47,11 +46,9 @@ final class GlassDisplayObserver {
 
   func detach() {
     generation += 1
-    if #available(iOS 16.0, *), let layer { layer.wantsExtendedDynamicRangeContent = originalEDR }
-    layer = nil
+    edrRestore.restore()
     screen = nil
     headroomObservation = nil
-    notifications.forEach(NotificationCenter.default.removeObserver)
     notifications.removeAll()
     sentinel?.uninstall()
     sentinel = nil
@@ -65,14 +62,10 @@ final class GlassDisplayObserver {
       publish(1)
       return
     }
-    if layer !== target {
-      if let layer { layer.wantsExtendedDynamicRangeContent = originalEDR }
-      layer = target
-      originalEDR = target.wantsExtendedDynamicRangeContent
-    }
+    edrRestore.track(target)
     let supported = Self.supports(target)
     let allowed = UIApplication.shared.applicationState != .background
-    let requested = originalEDR || (enabled && supported && allowed)
+    let requested = edrRestore.initialEDR || (enabled && supported && allowed)
     if target.wantsExtendedDynamicRangeContent != requested {
       target.wantsExtendedDynamicRangeContent = requested
     }
@@ -93,5 +86,31 @@ final class GlassDisplayObserver {
     guard headroom != lastHeadroom else { return }
     lastHeadroom = headroom
     onChange?(headroom)
+  }
+}
+
+private final class EDRRestore {
+  private weak var layer: CAMetalLayer?
+  private(set) var initialEDR = false
+
+  func track(_ target: CAMetalLayer) {
+    guard layer !== target else { return }
+    restore()
+    layer = target
+    if #available(iOS 16.0, *) {
+      initialEDR = target.wantsExtendedDynamicRangeContent
+    }
+  }
+
+  func restore() {
+    if #available(iOS 16.0, *), let layer {
+      layer.wantsExtendedDynamicRangeContent = initialEDR
+    }
+    layer = nil
+    initialEDR = false
+  }
+
+  deinit {
+    restore()
   }
 }

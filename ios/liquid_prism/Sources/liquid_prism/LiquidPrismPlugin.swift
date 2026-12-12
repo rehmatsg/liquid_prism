@@ -8,46 +8,80 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
 {
   private var eventSink: FlutterEventSink?
   private var methods: FlutterMethodChannel?
+  private var menuEvents: FlutterEventChannel?
+  private var systemMethods: FlutterMethodChannel?
+  private var systemChromeEvents: FlutterEventChannel?
+  private var displayEvents: FlutterEventChannel?
+  private var colorPickerMethods: FlutterMethodChannel?
+  private var colorPickerEvents: FlutterEventChannel?
+  private let overlayHost = MenuOverlayHost()
   private lazy var presenter = MenuPresenter()
   private var systemChrome: SystemChromeStreamHandler?
   private var display: GlassDisplayStreamHandler?
   private var colorPicker: ColorPickerChannel?
+  private let deferredReplies = PendingReplies()
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let messenger = registrar.messenger()
     let instance = LiquidPrismPlugin()
+    registrar.publish(instance)
+
     let methods = FlutterMethodChannel(name: "liquid_prism/menus", binaryMessenger: messenger)
     instance.methods = methods
     registrar.addMethodCallDelegate(instance, channel: methods)
-    FlutterEventChannel(name: "liquid_prism/menus/events", binaryMessenger: messenger)
-      .setStreamHandler(instance)
+    let menuEvents = FlutterEventChannel(
+      name: "liquid_prism/menus/events",
+      binaryMessenger: messenger
+    )
+    instance.menuEvents = menuEvents
+    menuEvents.setStreamHandler(instance)
 
     let chrome = SystemChromeStreamHandler(registrar: registrar)
     instance.systemChrome = chrome
-    FlutterEventChannel(name: "liquid_prism/system_chrome", binaryMessenger: messenger)
-      .setStreamHandler(chrome)
-    FlutterMethodChannel(name: "liquid_prism/system", binaryMessenger: messenger)
-      .setMethodCallHandler { [weak chrome] call, result in
-        guard let chrome else { return result(methodNotImplemented) }
-        chrome.handle(call, result: result)
-      }
+    let systemChromeEvents = FlutterEventChannel(
+      name: "liquid_prism/system_chrome",
+      binaryMessenger: messenger
+    )
+    instance.systemChromeEvents = systemChromeEvents
+    systemChromeEvents.setStreamHandler(chrome)
+    let systemMethods = FlutterMethodChannel(
+      name: "liquid_prism/system",
+      binaryMessenger: messenger
+    )
+    instance.systemMethods = systemMethods
+    systemMethods.setMethodCallHandler { [weak chrome] call, result in
+      guard let chrome else { return result(methodNotImplemented) }
+      chrome.handle(call, result: result)
+    }
 
     let display = GlassDisplayStreamHandler(registrar: registrar)
     instance.display = display
-    FlutterEventChannel(name: "liquid_prism/display", binaryMessenger: messenger)
-      .setStreamHandler(display)
+    let displayEvents = FlutterEventChannel(
+      name: "liquid_prism/display",
+      binaryMessenger: messenger
+    )
+    instance.displayEvents = displayEvents
+    displayEvents.setStreamHandler(display)
 
-    let colorPicker = ColorPickerChannel()
+    let colorPicker = ColorPickerChannel(overlayHost: instance.overlayHost)
     instance.colorPicker = colorPicker
-    FlutterEventChannel(name: "liquid_prism/color_picker/events", binaryMessenger: messenger)
-      .setStreamHandler(colorPicker)
-    FlutterMethodChannel(name: "liquid_prism/color_picker", binaryMessenger: messenger)
-      .setMethodCallHandler { [weak colorPicker] call, result in
-        guard let colorPicker else { return result(methodNotImplemented) }
-        colorPicker.handle(call, result: result)
-      }
+    let colorPickerEvents = FlutterEventChannel(
+      name: "liquid_prism/color_picker/events",
+      binaryMessenger: messenger
+    )
+    instance.colorPickerEvents = colorPickerEvents
+    colorPickerEvents.setStreamHandler(colorPicker)
+    let colorPickerMethods = FlutterMethodChannel(
+      name: "liquid_prism/color_picker",
+      binaryMessenger: messenger
+    )
+    instance.colorPickerMethods = colorPickerMethods
+    colorPickerMethods.setMethodCallHandler { [weak colorPicker] call, result in
+      guard let colorPicker else { return result(methodNotImplemented) }
+      colorPicker.handle(call, result: result)
+    }
 
-    let host = MenuOverlayHost.shared
+    let host = instance.overlayHost
     host.preferredWindow = { [weak registrar] in registrar?.viewController?.view.window }
     host.onResize = { [weak instance] in instance?.presenter.dismiss() }
     host.ensureInstalled()
@@ -55,14 +89,29 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
 
   public func detachFromEngine(for registrar: FlutterPluginRegistrar) {
     presenter.dismiss()
+    deferredReplies.resumeAll()
     eventSink = nil
+    methods?.setMethodCallHandler(nil)
+    systemMethods?.setMethodCallHandler(nil)
+    colorPickerMethods?.setMethodCallHandler(nil)
+    menuEvents?.setStreamHandler(nil)
+    systemChromeEvents?.setStreamHandler(nil)
+    displayEvents?.setStreamHandler(nil)
+    colorPickerEvents?.setStreamHandler(nil)
     methods = nil
+    menuEvents = nil
+    systemMethods = nil
+    systemChromeEvents = nil
+    displayEvents = nil
+    colorPickerMethods = nil
+    colorPickerEvents = nil
     systemChrome?.detach()
     systemChrome = nil
     display?.detach()
     display = nil
     colorPicker?.detach()
     colorPicker = nil
+    overlayHost.detach()
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -71,7 +120,7 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
     switch call.method {
     case "handshake":
       presenter.dismiss()
-      MenuOverlayHost.shared.ensureInstalled()
+      overlayHost.ensureInstalled()
       result([
         "capabilities": ["nativeMenu": MenuPresenter.isSupported]
       ])
@@ -84,7 +133,7 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
       else {
         return result(FlutterError.invalidArguments("show: missing menuId/anchor/menu"))
       }
-      guard let host = MenuOverlayHost.shared.installedHostView() else {
+      guard let host = overlayHost.installedHostView() else {
         return result(["accepted": false, "menuId": menuId, "reason": "no_window"])
       }
       host.overrideUserInterfaceStyle = UIUserInterfaceStyle(wire: menuMap["appearance"])
@@ -113,9 +162,6 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
       presenter.debugSelect(args?.string("actionId") ?? "")
       result(nil)
 
-    case "getPlatformVersion":
-      result("iOS " + UIDevice.current.systemVersion)
-
     default:
       result(methodNotImplemented)
     }
@@ -131,13 +177,13 @@ public class LiquidPrismPlugin: NSObject, @preconcurrency FlutterPlugin,
 
   private func makeDeferred(_ id: String, menuId: String) -> MenuDeferred {
     let makeChild = deferredFactory(menuId: menuId)
-    return MenuDeferred(id: id) { [methods] in
-      guard let methods else { return [] }
+    return MenuDeferred(id: id) { [weak self] in
+      guard let methods = self?.methods, let replies = self?.deferredReplies else { return [] }
       var reply: Any?
-      await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+      await replies.wait { resolve in
         methods.invokeMethod("resolveDeferred", arguments: ["menuId": menuId, "id": id]) { value in
           reply = value
-          cont.resume()
+          resolve()
         }
       }
       guard let list = reply as? [Any] else { return [] }
@@ -268,6 +314,8 @@ final class SystemChromeStreamHandler: NSObject, @preconcurrency FlutterStreamHa
 
   func handle(_ call: FlutterMethodCall, result: FlutterResult) {
     switch call.method {
+    case "getPlatformVersion":
+      result("iOS " + UIDevice.current.systemVersion)
     case "setVerticalBarBehavior":
       guard #available(iOS 27.1, *), let controller else { return result(false) }
       let args = call.arguments as? [String: Any]

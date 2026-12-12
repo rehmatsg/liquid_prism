@@ -104,9 +104,55 @@ package makes no promise about review outcomes.
 
 - To stop glass from depending on the device setting, set `glassTint` in your
   `PrismThemeData`. Glass then renders the same on every device, and the device
-  value is ignored.
+  value is ignored. The plugin still reads the value.
 - The refresh indicator falls back to the safe-area estimate or the screen
   edge on its own; it needs no setting.
-- There is currently no way to stop the plugin from performing the two
-  lookups. Setting `glassTint` changes what glass draws, not whether the value
-  is read.
+- To build the plugin without the lookups, turn them off as described below.
+
+### Turning them off
+
+When the `LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS` environment variable is set to
+any non-empty value while the plugin's build is set up, the plugin compiles
+without both lookups and their names. Glass then behaves as on a device
+without the setting: `PrismSystemChrome.deviceGlassTintAmount` stays null and
+glass uses the theme's `glassTint`, or 0.5. The sensor housing comes from the
+safe-area estimate. The plugin's `Package.swift` and podspec read the variable,
+so where you set it depends on how your app builds plugins.
+
+With CocoaPods, set it at the top of `ios/Podfile`, next to the line Flutter's
+template already has there:
+
+```ruby
+ENV['LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS'] = '1'
+```
+
+The podspec adds the condition to the plugin's pod target when `pod install`
+runs, and Flutter runs `pod install` again on the next build because the
+Podfile changed. The setting lives in the Podfile, so every machine and CI job
+that builds the app gets it. Delete the line to turn the lookups back on.
+
+With Swift Package Manager, Xcode reads the variable from its own environment
+when it evaluates the plugin's `Package.swift`. Flutter generates the package
+that depends on the plugin, so there is no project file to put it in; it has to
+be in the environment of every build:
+
+```sh
+export LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS=1
+flutter clean --include-xcode-workspace
+flutter build ipa
+```
+
+Limits of the Swift Package Manager route:
+
+- Xcode keeps the manifest it evaluated with the build and does not evaluate it
+  again when only the environment changes. Clean the Xcode build, as above
+  (`--include-xcode-workspace` runs `xcodebuild clean`), whenever you set or
+  clear the variable.
+- Builds started from Xcode's own window see Xcode's environment, which does
+  not include variables exported in a shell when Xcode is opened from the Dock
+  or Finder. Make the builds you ship from the command line.
+- A clean build without the variable, on another machine or in CI, compiles the
+  lookups back in. Set it wherever release builds run.
+
+To check a build, run it on an iOS 27 device: with the lookups compiled out,
+`PrismSystemChrome.deviceGlassTintAmount` stays null.

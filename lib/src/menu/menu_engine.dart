@@ -49,6 +49,7 @@ final class PrismMenuEngine {
     _nativeSupported = false;
     unawaited(_eventSub?.cancel());
     _eventSub = null;
+    PrismMenuPlatform.instance.dispose();
   }
 
   /// Initializes native capabilities and event routing once.
@@ -116,6 +117,7 @@ final class PrismMenuEngine {
   /// Dismisses the open native or fallback menu, if any.
   Future<void> dismiss() async {
     FallbackMenu.dismiss();
+    if (!_nativeSupported && _current == null) return;
     await _dismissNative();
   }
 

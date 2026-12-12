@@ -277,8 +277,13 @@ public final class SystemChromeObserver {
   }
 }
 
-private final class NotificationTokens {
+final class NotificationTokens {
   var tokens: [NSObjectProtocol] = []
+
+  func removeAll() {
+    for token in tokens { NotificationCenter.default.removeObserver(token) }
+    tokens.removeAll()
+  }
 
   deinit {
     for token in tokens { NotificationCenter.default.removeObserver(token) }

@@ -16,6 +16,20 @@
 
 - In debug builds, `PrismSurface` asserts that `blur` is between 0 and 12, and `PrismTooltip` asserts that its resolved `waitDuration` and `showDuration`, from its `style` or the theme, are not negative.
 
+- Add the `LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS` environment variable, which builds the iOS plugin without its two private UIKit lookups (the device Liquid Glass setting and the Dynamic Island or notch rectangle). Set it in your Podfile with CocoaPods, or in the build's environment with Swift Package Manager; glass then uses your theme's `glassTint` or 0.5, and pull to refresh estimates the housing from the safe area. Without it the plugin behaves as before. See [turning them off](doc/platform_integration.md#turning-them-off).
+
+- Add `PrismMenuImage.pixelRatio`, the bitmap's pixels per point (finite and at least 1, default 1), so a bitmap drawn for a 2x or 3x screen shows at its point size in native and fallback menus instead of two or three times larger.
+
+- Fix the iOS plugin never cleaning up when its Flutter engine is destroyed, as in add-to-app or with several engines. It now removes its menu overlay view, method and event handlers and observers, closes an open menu or colour picker, returns the Flutter view to standard dynamic range, and stops a menu that is still loading deferred items from waiting. Each engine has its own menu overlay, so menus and colour pickers open in that engine's window.
+
+- Fix a native menu's light or dark appearance staying on the overlay that anchors later menus and colour pickers after the menu closes.
+
+- Fix `PrismColorWell` treating the picker as shown when iOS refuses to present it; the well now runs `onFallback`.
+
+- Deprecate the Swift `MenuOverlayHost.shared`. Each `LiquidPrismPlugin` owns its own host; create one with `MenuOverlayHost()`.
+
+- The package asks the iOS plugin for the platform version on the `liquid_prism/system` channel instead of `liquid_prism/menus`. Tests that mocked `getPlatformVersion` on `liquid_prism/menus` to set `PrismPlatform.iosVersion` must mock it on `liquid_prism/system`, or call `PrismTesting.setIOSVersion`.
+
 - Fix batched glass on OpenGL ES devices that only offer the minimum fragment uniform space. A shared optical pass holds at most 12 lenses on every renderer, so a group of 13 to 15 batchable lenses draws in two passes instead of one.
 
 - Shaders load in parallel, and a shader that fails to load is reported once and never retried. Regular glass draws frosted when either its optical or its fill shader fails; the edge blur, tab foreground lens and pull-to-refresh effects fall back on their own when only their shader fails.

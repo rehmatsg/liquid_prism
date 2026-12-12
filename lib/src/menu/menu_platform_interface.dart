@@ -20,6 +20,9 @@ abstract class PrismMenuPlatform extends PlatformInterface {
   /// Sets the verified native menu bridge.
   static set instance(PrismMenuPlatform instance) {
     PlatformInterface.verifyToken(instance, _token);
+    if (!identical(_instance, instance)) {
+      _instance.dispose();
+    }
     _instance = instance;
   }
 
@@ -60,14 +63,15 @@ abstract class PrismMenuPlatform extends PlatformInterface {
   set deferredResolver(
     Future<List<Object?>?> Function(String menuId, String deferredId)? resolver,
   );
+
+  /// Releases any channel handlers bound by this bridge.
+  void dispose() {}
 }
 
 /// Implements the native menu method and event channels.
 class MethodChannelPrismMenu extends PrismMenuPlatform {
   /// Creates a MethodChannelPrismMenu.
-  new() {
-    methodChannel.setMethodCallHandler(_handleNativeCall);
-  }
+  new();
 
   /// The native bridge wire protocol version.
   static const int protocolVersion = 1;
@@ -78,12 +82,28 @@ class MethodChannelPrismMenu extends PrismMenuPlatform {
     'liquid_prism/menus/events',
   );
 
+  bool _handlerBound = false;
+
   /// Resolves deferred children into wire elements at display time.
   @override
   Future<List<Object?>?> Function(String menuId, String deferredId)?
   deferredResolver;
 
   Stream<PrismMenuEvent>? _events;
+
+  void _ensureHandlerBound() {
+    if (_handlerBound) return;
+    _handlerBound = true;
+    methodChannel.setMethodCallHandler(_handleNativeCall);
+  }
+
+  /// Releases the native method call handler if it was bound.
+  @override
+  void dispose() {
+    if (!_handlerBound) return;
+    _handlerBound = false;
+    methodChannel.setMethodCallHandler(null);
+  }
 
   Map<String, Object?> _envelope(Map<String, Object?> body) => {
     'protocolVersion': protocolVersion,
@@ -94,6 +114,7 @@ class MethodChannelPrismMenu extends PrismMenuPlatform {
   @override
   Future<Map<String, Object?>> handshake(String session) async {
     if (!PrismPlatform.isIOS) return <String, Object?>{};
+    _ensureHandlerBound();
     final res = await methodChannel.invokeMapMethod<String, Object?>(
       'handshake',
       _envelope({'session': session}),
@@ -108,6 +129,7 @@ class MethodChannelPrismMenu extends PrismMenuPlatform {
     Map<String, Object?> menu,
     Map<String, Object?> anchor,
   ) async {
+    _ensureHandlerBound();
     final res = await methodChannel.invokeMapMethod<String, Object?>(
       'show',
       _envelope({'menuId': menuId, 'menu': menu, 'anchor': anchor}),
@@ -142,10 +164,10 @@ class MethodChannelPrismMenu extends PrismMenuPlatform {
 
   Future<Object?> _handleNativeCall(MethodCall call) async {
     if (call.method == 'resolveDeferred') {
-      final args = (call.arguments as Map<Object?, Object?>)
-          .cast<String, Object?>();
-      final menuId = args['menuId'] as String? ?? '';
-      final id = args['id'] as String? ?? '';
+      final rawArgs = call.arguments;
+      if (rawArgs is! Map<Object?, Object?>) return const <Object?>[];
+      final menuId = rawArgs['menuId'] as String? ?? '';
+      final id = rawArgs['id'] as String? ?? '';
       final resolver = deferredResolver;
       if (resolver == null) return const <Object?>[];
       return await resolver(menuId, id);
