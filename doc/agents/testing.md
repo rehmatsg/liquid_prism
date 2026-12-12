@@ -28,6 +28,11 @@ pod ipc spec ios/liquid_prism.podspec > /dev/null
 cd example && flutter build ios --simulator --debug
 ```
 
+When you touch `DeviceGlass.swift`, `SensorHousing.swift` or the manifests,
+also run the Swift tests with `LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS=1` and a
+fresh `-derivedDataPath`, as CI does. Xcode reuses a package manifest it has
+already evaluated, so the variable has no effect on an existing build folder.
+
 ## Test structure
 
 Tests mirror `lib/src/`:

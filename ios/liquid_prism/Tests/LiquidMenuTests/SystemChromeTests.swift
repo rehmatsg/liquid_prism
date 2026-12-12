@@ -107,4 +107,57 @@ final class SystemChromeTests: XCTestCase {
       SystemChrome(view: UIView()).reduceTransparency,
       UIAccessibility.isReduceTransparencyEnabled)
   }
+
+  @MainActor
+  func testPrivateLookupsAreCompiledOutWhenOptedOut() throws {
+    #if LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS
+    XCTAssertNil(DeviceGlass.tintAmount)
+    XCTAssertNil(DeviceGlass.didChange)
+    XCTAssertNil(SystemChrome.unsupported.glassTintAmount)
+    XCTAssertTrue(SystemChrome.unsupported.map["glassTintAmount"] is NSNull)
+    XCTAssertNil(SensorHousing.exclusionRect(of: UIScreen.main))
+    let observer = SystemChromeObserver()
+    observer.attach(to: UIView(frame: CGRect(x: 0, y: 0, width: 393, height: 852)))
+    XCTAssertNil(observer.current?.glassTintAmount)
+    observer.detach()
+    #else
+    throw XCTSkip("Runs when LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS is set")
+    #endif
+  }
+
+  @MainActor
+  func testSensorHousingEstimatesIslandAndNotchFromSafeAreaInsets() {
+    final class InsetWindow: UIWindow {
+      var stubbedSafeAreaInsets: UIEdgeInsets = .zero
+      override var safeAreaInsets: UIEdgeInsets { stubbedSafeAreaInsets }
+    }
+
+    let bounds = CGRect(x: 0, y: 0, width: 393, height: 852)
+    let window = InsetWindow(frame: bounds)
+
+    let islandInsets = UIEdgeInsets(top: 59, left: 0, bottom: 34, right: 0)
+    window.stubbedSafeAreaInsets = islandInsets
+    if case .island(let rect) = SensorHousing.estimate(window: window, bounds: bounds) {
+      XCTAssertEqual(rect.midX, bounds.midX, accuracy: 0.01)
+      XCTAssertGreaterThan(rect.minY, 0)
+      XCTAssertLessThan(rect.maxY, islandInsets.top)
+      XCTAssertFalse(rect.isEmpty)
+    } else {
+      XCTFail("Expected a Dynamic Island estimate for an island-sized top inset")
+    }
+
+    let notchInsets = UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0)
+    window.stubbedSafeAreaInsets = notchInsets
+    if case .notch(let rect) = SensorHousing.estimate(window: window, bounds: bounds) {
+      XCTAssertEqual(rect.midX, bounds.midX, accuracy: 0.01)
+      XCTAssertEqual(rect.minY, 0)
+      XCTAssertLessThanOrEqual(rect.maxY, notchInsets.top)
+      XCTAssertFalse(rect.isEmpty)
+    } else {
+      XCTFail("Expected a notch estimate for a notch-sized top inset")
+    }
+
+    window.stubbedSafeAreaInsets = UIEdgeInsets(top: 20, left: 0, bottom: 0, right: 0)
+    XCTAssertNil(SensorHousing.estimate(window: window, bounds: bounds))
+  }
 }
