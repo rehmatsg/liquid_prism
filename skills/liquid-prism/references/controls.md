@@ -277,13 +277,13 @@ PrismColorWell(
   title: 'Accent',
   onChanged: (color) => setState(() => accent = color),
   onChangeEnd: saveAccent,
-  fallback: openOwnPicker,
+  onFallback: openOwnPicker,
 )
 ```
 
 `onChanged` streams selections, `onChangeEnd` gets the final colour when the
 picker closes, `supportsAlpha: false` hides opacity. Off iOS there is no
-picker: a tap runs `fallback`, and without one the well is disabled.
+picker: a tap runs `onFallback`, and without one the well is disabled.
 
 ## Tooltip and badges
 
