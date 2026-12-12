@@ -22,6 +22,8 @@
 
 - `PrismScaffold.onRefresh` is a `Future<dynamic> Function()?`, so a block-bodied `async` callback can `return false;` to end the refresh as failed. Callbacks that return nothing, including `() async {}`, compile as before.
 
+- Fix `PrismScaffold.bottomBar` dipping below its resting floor while the software keyboard animates through its first/last frames (short `viewInsets.bottom`); it now stays at its resting floor until the keyboard reaches it.
+
 - In debug builds, `PrismSurface` asserts that `blur` is between 0 and 12, and `PrismTooltip` asserts that its resolved `waitDuration` and `showDuration`, from its `style` or the theme, are not negative.
 
 - Add the `LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS` environment variable, which builds the iOS plugin without its two private UIKit lookups (the device Liquid Glass setting and the Dynamic Island or notch rectangle). Set it in your Podfile with CocoaPods, or in the build's environment with Swift Package Manager; glass then uses your theme's `glassTint` or 0.5, and pull to refresh estimates the housing from the safe area. Without it the plugin behaves as before. See [turning them off](doc/platform_integration.md#turning-them-off).

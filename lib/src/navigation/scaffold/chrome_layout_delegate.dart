@@ -611,11 +611,17 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     }
 
     final bottomMargin = style.bottomBarMargin?.resolve(textDirection);
-    double bottomFloor() => keyboard > 0
-        ? keyboard + (bottomMargin?.bottom ?? (iOS ? _bottomBarKeyboardGap : 0))
-        : covered.bottom > 0
-        ? covered.bottom + (bottomMargin?.bottom ?? 8)
-        : bottomMargin?.bottom ?? (iOS ? _bottomBarGap : viewPadding.bottom);
+    double bottomFloor() {
+      final resting = covered.bottom > 0
+          ? covered.bottom + (bottomMargin?.bottom ?? 8)
+          : bottomMargin?.bottom ?? (iOS ? _bottomBarGap : viewPadding.bottom);
+      if (keyboard <= 0) return resting;
+      return math.max(
+        resting,
+        keyboard + (bottomMargin?.bottom ?? (iOS ? _bottomBarKeyboardGap : 0)),
+      );
+    }
+
     if (hasChild(_Slot.bottomFlight)) {
       layoutChild(_Slot.bottomFlight, BoxConstraints.tight(Size.zero));
       positionChild(
