@@ -1,7 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
+import 'package:liquid_prism/src/core/lerp.dart';
 
 /// Reusable spring expressed as response duration and bounce.
+///
+/// {@category Motion & Haptics}
 @immutable
 class PrismSpring with Diagnosticable {
   /// Creates a spring with [response] duration and [bounce] factor.
@@ -50,6 +53,37 @@ class PrismSpring with Diagnosticable {
             response: response ?? this.response,
             bounce: bounce ?? this.bounce,
           );
+  }
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismSpring? lerp(PrismSpring? a, PrismSpring? b, double t) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    if (a == null || b == null) return t < 0.5 ? a : b;
+    final pa = a.physics;
+    final pb = b.physics;
+    if (pa == null && pb == null) {
+      return PrismSpring(
+        response: prismLerpDuration(a.response, b.response, t)!,
+        bounce: prismLerpDouble(a.bounce, b.bounce, t, min: 0, max: 1 - 1e-9)!,
+      );
+    }
+    if (pa != null && pb != null) {
+      return PrismSpring.physical(
+        SpringDescription(
+          mass: prismLerpDouble(pa.mass, pb.mass, t, min: double.minPositive)!,
+          stiffness: prismLerpDouble(
+            pa.stiffness,
+            pb.stiffness,
+            t,
+            min: double.minPositive,
+          )!,
+          damping: prismLerpDouble(pa.damping, pb.damping, t, min: 0)!,
+        ),
+      );
+    }
+    return t < 0.5 ? a : b;
   }
 
   @override

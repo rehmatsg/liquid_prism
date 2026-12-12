@@ -50,16 +50,17 @@ Starting with `1.0.0`, Liquid Prism follows [Semantic Versioning](https://semver
 - **Public entry points**:
   - `package:liquid_prism/liquid_prism.dart` — core consumer widgets, styles, theme, and native menus.
   - `package:liquid_prism/primitives.dart` — low-level optical, pressable, edge-blur, and system-chrome building blocks.
+  - `package:liquid_prism/testing.dart` — test fakes, global state resets, and simulated iOS chrome helpers.
   - `lib/src/` is private implementation detail and not covered by SemVer guarantees.
-- **Patch (`1.0.x`)**: bug fixes, performance improvements, and internal refactors with no breaking API changes.
-- **Minor (`1.x.0`)**: backwards-compatible additions (new widgets, optional style fields, non-breaking behaviors).
-- **Major (`2.0.0`)**: breaking API removals or signature changes. Deprecations are marked with `@Deprecated('... Will be removed in 2.0.0.')` for at least one minor release before removal.
+- **Patch (`2.0.x`)**: bug fixes, performance improvements, and internal refactors with no breaking API changes.
+- **Minor (`2.x.0`)**: backwards-compatible additions (new widgets, optional style fields, non-breaking behaviors).
+- **Major (`3.0.0`)**: breaking API removals or signature changes. Deprecations are marked with `@Deprecated('... Will be removed in 3.0.0.')` for at least one minor release before removal.
 - **Widget vs. style separation**: keep widget constructors focused on semantic and behavioral inputs; visual, geometry, optical, motion, and haptic overrides belong in immutable `Prism*Style` classes that implement `==`, `hashCode`, `copyWith`, and `merge`.
 
 ## Code Style
 
 - Single quotes, sorted imports, strict typing (`strict-casts`, `strict-inference`, `strict-raw-types`), and zero analyzer infos.
-- No inline `//` implementation comments. Keep concise one-line `///` dartdocs on public APIs only. Always preserve third-party license attribution headers.
+- No inline `//` comments in Dart, Swift, or GLSL; keep only third-party license attribution headers and Swift `// swift-tools-version:` directives. Document public APIs, and only public APIs, with `///` dartdocs; a dartdoc may be as long as it needs to be, including code samples.
 - Format all Dart code with `dart format`.
 
 ## Commits & Releases

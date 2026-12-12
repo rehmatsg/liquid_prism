@@ -24,18 +24,24 @@ import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Wraps the search capsule without remounting the editor.
+///
+/// {@category Controls}
 typedef PrismSearchFieldBuilder = Widget Function(
   BuildContext context,
   Widget field,
 );
 
 /// Builds trailing content from the available clear action.
+///
+/// {@category Controls}
 typedef PrismSearchSuffixBuilder = Widget? Function(
   BuildContext context,
   Widget? clearButton,
 );
 
 /// Scope choices shown in a segmented bar under an active search field.
+///
+/// {@category Controls}
 @immutable
 class PrismSearchScopes<T extends Object> with Diagnosticable {
   /// Creates parent-controlled scope choices.
@@ -100,6 +106,8 @@ class PrismSearchScopes<T extends Object> with Diagnosticable {
 }
 
 /// A glass search editor that preserves borrowed controller ownership.
+///
+/// {@category Controls}
 class PrismSearchField extends StatefulWidget {
   /// Creates a search field with optional borrowed editing resources.
   const new({

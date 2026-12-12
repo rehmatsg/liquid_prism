@@ -1,7 +1,12 @@
 import 'package:flutter/widgets.dart';
 
 /// Notifies descendants when the selected tab is activated again.
+///
+/// {@category Primitives}
 class PrismTabReselection extends ChangeNotifier {
+  /// Creates a tab reselection notifier.
+  new();
+
   /// Notifies listeners that the active tab was selected again.
   void reselect() => notifyListeners();
 

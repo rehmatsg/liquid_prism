@@ -9,6 +9,8 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
 /// A [PrismTextField] that takes part in a [Form] with validation.
+///
+/// {@category Controls}
 class PrismTextFormField extends FormField<String> {
   /// Creates a validated text field; pass [controller] or [initialValue].
   new({

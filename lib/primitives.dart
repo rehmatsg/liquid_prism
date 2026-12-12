@@ -1,4 +1,11 @@
-/// Low-level building blocks for custom optics, edge effects, and chrome.
+/// Low-level optical, pressable, edge-blur, and system-chrome building blocks
+/// for custom Liquid Prism surfaces and controls.
+///
+/// Most apps only need `package:liquid_prism/liquid_prism.dart`. Import this
+/// library when composing custom interactive lenses (`PrismPressable`,
+/// `PrismSelection`, `PrismOptics`, `PrismLensStyle`), custom scroll-edge
+/// effects (`PrismEdgeBlur`, `PrismEdgeFade`), or observing platform chrome
+/// metrics directly (`PrismSystemChrome`).
 library;
 
 export 'src/controls/prism_pressable.dart' show PrismPressable;

@@ -7,6 +7,8 @@ import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/core/prism_stretch_controller.dart';
 
 /// Builder receiving the live [PrismStretchTransform] for custom layouts.
+///
+/// {@category Motion & Haptics}
 typedef PrismStretchBuilder = Widget Function(
   BuildContext context,
   PrismStretchTransform transform,
@@ -14,6 +16,8 @@ typedef PrismStretchBuilder = Widget Function(
 );
 
 /// Applies reusable iOS rubber-band stretch physics to any widget.
+///
+/// {@category Motion & Haptics}
 class PrismStretch extends StatefulWidget {
   /// Creates an interactive stretch wrapper driven by pointer drag.
   const new({

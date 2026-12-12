@@ -7,6 +7,8 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/host_platform.dart';
 
 /// App preference for whether iOS may place bars in a vertical rail.
+///
+/// {@category Primitives}
 enum PrismVerticalBarBehavior {
   /// Allows automatic vertical bar placement.
   automatic,
@@ -16,6 +18,8 @@ enum PrismVerticalBarBehavior {
 }
 
 /// UIKit horizontal or vertical size class.
+///
+/// {@category Navigation & Chrome}
 enum PrismSizeClass {
   /// Uses a compact layout size class.
   compact,
@@ -25,6 +29,8 @@ enum PrismSizeClass {
 }
 
 /// How far a foldable device is open, as reported by its hinge.
+///
+/// {@category Navigation & Chrome}
 enum PrismFoldPosture {
   /// Folded shut; the app is on the cover display.
   closed,
@@ -37,6 +43,8 @@ enum PrismFoldPosture {
 }
 
 /// Region of the Flutter view reserved by system UI in logical coordinates.
+///
+/// {@category Navigation & Chrome}
 @immutable
 class PrismReservedRegion with Diagnosticable {
   /// Creates a reserved region with [frame], [margins], and [active] state.
@@ -86,6 +94,8 @@ class PrismReservedRegion with Diagnosticable {
 }
 
 /// Snapshot of system bar placement, size classes, and reserved regions.
+///
+/// {@category Navigation & Chrome}
 @immutable
 class PrismSystemChromeData with Diagnosticable {
   /// Creates a system chrome snapshot.

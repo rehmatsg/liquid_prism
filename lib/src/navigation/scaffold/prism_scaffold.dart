@@ -69,6 +69,20 @@ part 'scaffold_search.dart';
 part 'sliver_page.dart';
 
 /// Adaptive navigation chrome, scroll insets, and refresh for a page.
+///
+/// Paints an opaque [PrismColors.systemBackground] by default (pass a
+/// transparent `backgroundColor` to show content behind the scaffold) and
+/// adapts bars between iPhone, folded iPhone Duo rails, and wide sidebars.
+///
+/// ```dart
+/// PrismScaffold(
+///   title: const Text('Inbox'),
+///   largeTitle: const Text('Inbox'),
+///   slivers: [SliverList.builder(itemCount: 20, itemBuilder: buildRow)],
+/// )
+/// ```
+///
+/// {@category Navigation & Chrome}
 class PrismScaffold extends StatefulWidget {
   /// Creates a page from either a body or scaffold-owned slivers.
   const new({
@@ -143,8 +157,10 @@ class PrismScaffold extends StatefulWidget {
 
   /// Refresh callback; null disables pull to refresh.
   ///
-  /// A future that completes with `false` or throws ends the refresh as failed.
-  final Future<void> Function()? onRefresh;
+  /// When the future completes with `false` or throws, the refresh ends as
+  /// failed: the spinner returns without the success check or haptic. Any
+  /// other result, including none from an empty `async` body, is a success.
+  final Future<dynamic> Function()? onRefresh;
 
   /// Borrowed controller for programmatic refresh.
   final PrismRefreshController? refreshController;
@@ -312,7 +328,10 @@ class PrismScaffold extends StatefulWidget {
         ),
       )
       ..add(
-        ObjectFlagProperty<Future<void> Function()>.has('onRefresh', onRefresh),
+        ObjectFlagProperty<Future<dynamic> Function()>.has(
+          'onRefresh',
+          onRefresh,
+        ),
       )
       ..add(
         DiagnosticsProperty<PrismRefreshController>(

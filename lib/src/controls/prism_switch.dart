@@ -14,6 +14,8 @@ import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// A parent-controlled switch with a lifted glass thumb.
+///
+/// {@category Controls}
 class PrismSwitch extends StatelessWidget {
   /// Creates a controlled switch.
   const new({

@@ -8,9 +8,13 @@ import 'package:liquid_prism/src/menu/menu_engine.dart';
 import 'package:liquid_prism/src/menu/menu_event.dart';
 
 /// The shared facade for presenting menus.
+///
+/// {@category Menus}
 const PrismMenus prismMenus = PrismMenus.instance;
 
 /// Presents native iOS menus with a Flutter fallback.
+///
+/// {@category Menus}
 final class PrismMenus {
   const new _();
 

@@ -2,9 +2,13 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show ColorProperty;
+import 'package:liquid_prism/src/core/lerp.dart';
+import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// Complete optical parameter packet for custom glass rendering.
+///
+/// {@category Primitives}
 @immutable
 class PrismOptics with Diagnosticable {
   /// Creates an optical configuration in logical pixels.
@@ -28,7 +32,10 @@ class PrismOptics with Diagnosticable {
          refraction >= 0 && refraction <= 64,
          'refraction must be between 0 and 64.',
        ),
-       assert(frost >= 0 && frost <= 12, 'frost must be between 0 and 12.'),
+       assert(
+         frost >= 0 && frost <= prismMaxBlur,
+         'frost must be between 0 and $prismMaxBlur.',
+       ),
        assert(
          dispersion >= 0 && dispersion <= 3,
          'dispersion must be between 0 and 3.',
@@ -130,6 +137,69 @@ class PrismOptics with Diagnosticable {
     reflectionReach: reflectionReach ?? this.reflectionReach,
     splay: splay ?? this.splay,
   );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismOptics? lerp(PrismOptics? a, PrismOptics? b, double t) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    if (a == null || b == null) return t < 0.5 ? a : b;
+    return PrismOptics(
+      edgeWidth: prismLerpDouble(
+        a.edgeWidth,
+        b.edgeWidth,
+        t,
+        min: double.minPositive,
+        max: 64,
+      )!,
+      refraction: prismLerpDouble(
+        a.refraction,
+        b.refraction,
+        t,
+        min: 0,
+        max: 64,
+      )!,
+      frost: prismLerpDouble(a.frost, b.frost, t, min: 0, max: prismMaxBlur)!,
+      dispersion: prismLerpDouble(
+        a.dispersion,
+        b.dispersion,
+        t,
+        min: 0,
+        max: 3,
+      )!,
+      brightness: prismLerpDouble(
+        a.brightness,
+        b.brightness,
+        t,
+        min: -0.5,
+        max: 0.5,
+      )!,
+      tint: Color.lerp(a.tint, b.tint, t)!,
+      saturation: prismLerpDouble(
+        a.saturation,
+        b.saturation,
+        t,
+        min: 0,
+        max: 2,
+      )!,
+      light: prismLerpDouble(a.light, b.light, t, min: 0, max: 2)!,
+      reflection: prismLerpDouble(
+        a.reflection,
+        b.reflection,
+        t,
+        min: 0,
+        max: 2,
+      )!,
+      reflectionReach: prismLerpDouble(
+        a.reflectionReach,
+        b.reflectionReach,
+        t,
+        min: 0,
+        max: 80,
+      )!,
+      splay: prismLerpDouble(a.splay, b.splay, t, min: 0, max: 1)!,
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

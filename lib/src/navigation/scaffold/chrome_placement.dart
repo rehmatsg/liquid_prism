@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/navigation/system_chrome_data.dart';
 
 /// System-adaptive bottom or side-rail chrome placement.
+///
+/// {@category Navigation & Chrome}
 enum PrismChromePlacement {
   /// Places chrome along the bottom edge.
   bottom,

@@ -42,6 +42,22 @@ part 'tab_bar_motion.dart';
 const _semanticOrder = 'PrismTabBar';
 
 /// A controlled tab bar with a draggable glass selection lens.
+///
+/// Uses compact sizing by default; opt into full-width tabs via
+/// `PrismTabBarStyle(sizing: PrismTabBarSizing.fill)`.
+///
+/// ```dart
+/// PrismTabBar(
+///   selectedIndex: selectedTab,
+///   onSelected: (index) => setState(() => selectedTab = index),
+///   tabs: const [
+///     PrismTab(label: 'Explore', icon: Icon(Icons.explore)),
+///     PrismTab(label: 'Library', icon: Icon(Icons.grid_view)),
+///   ],
+/// )
+/// ```
+///
+/// {@category Navigation & Chrome}
 class PrismTabBar extends StatefulWidget {
   /// Creates a controlled tab bar with component-style appearance.
   const new({

@@ -8,6 +8,8 @@ import 'package:liquid_prism/src/theme/typography.dart';
 const double _badgeHeight = 18.33;
 
 /// Badge indicator displayed on a tab or toolbar item.
+///
+/// {@category Controls}
 @immutable
 final class PrismBadge with Diagnosticable {
   /// Creates a compact activity dot badge.

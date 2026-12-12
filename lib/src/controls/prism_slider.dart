@@ -15,6 +15,8 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
 /// A tick mark at a value of a `PrismSlider`.
+///
+/// {@category Controls}
 @immutable
 class PrismSliderTick with Diagnosticable {
   /// Creates a tick at [value], which must lie in the slider's range.
@@ -38,6 +40,8 @@ class PrismSliderTick with Diagnosticable {
 }
 
 /// A parent-controlled slider with continuous endpoint fill blending.
+///
+/// {@category Controls}
 class PrismSlider extends StatelessWidget {
   /// Creates a controlled slider over an inclusive numeric range.
   const new({

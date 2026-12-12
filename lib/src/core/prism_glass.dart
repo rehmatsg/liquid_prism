@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 part 'prism_container.dart';
@@ -14,7 +15,13 @@ part 'prism_container.dart';
 @internal
 const double prismMaxCornerRadius = 10000;
 
+/// The largest backdrop blur sigma a surface, style or optics packet accepts.
+@internal
+const double prismMaxBlur = 12;
+
 /// Material recipes supported by [PrismGlass].
+///
+/// {@category Surfaces & Glass}
 enum PrismGlassVariant {
   /// Adaptive frosted glass.
   regular,
@@ -27,6 +34,8 @@ enum PrismGlassVariant {
 }
 
 /// Composable glass material configuration.
+///
+/// {@category Surfaces & Glass}
 @immutable
 final class PrismGlass with Diagnosticable {
   const new _(this.variant, this.tintColor, this.isInteractive);
@@ -67,6 +76,19 @@ final class PrismGlass with Diagnosticable {
   /// Returns a copy with interactive press feedback set to [enabled].
   PrismGlass interactive([bool enabled = true]) =>
       PrismGlass._(variant, tintColor, enabled);
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismGlass? lerp(PrismGlass? a, PrismGlass? b, double t) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    if (a == null || b == null) return t < 0.5 ? a : b;
+    return PrismGlass._(
+      t < 0.5 ? a.variant : b.variant,
+      prismLerpWhenSet(a.tintColor, b.tintColor, t, Color.lerp),
+      t < 0.5 ? a.isInteractive : b.isInteractive,
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -124,6 +146,8 @@ typedef PrismCornerRadii = (
 );
 
 /// Contour geometry used for glass optics, clipping, and shadows.
+///
+/// {@category Surfaces & Glass}
 @immutable
 final class PrismShape with Diagnosticable {
   /// Continuous superellipse rounded rectangle.
@@ -325,6 +349,33 @@ final class PrismShape with Diagnosticable {
         textDirection: _direction,
       ),
     };
+  }
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismShape? lerp(PrismShape? a, PrismShape? b, double t) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    if (a == null || b == null) return t < 0.5 ? a : b;
+    if (a.contour == PrismContour.box &&
+        b.contour == PrismContour.box &&
+        !a.isCircle &&
+        !b.isCircle &&
+        a.radius < prismMaxCornerRadius &&
+        b.radius < prismMaxCornerRadius &&
+        a.isSmooth == b.isSmooth) {
+      final r = prismLerpDouble(
+        a.radius,
+        b.radius,
+        t,
+        min: 0,
+        max: prismMaxCornerRadius,
+      )!;
+      return a.isSmooth
+          ? PrismShape.rect(cornerRadius: r)
+          : PrismShape.roundedRect(cornerRadius: r);
+    }
+    return t < 0.5 ? a : b;
   }
 
   @override

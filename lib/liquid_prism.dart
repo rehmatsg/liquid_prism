@@ -1,4 +1,21 @@
-/// Liquid glass surfaces, controls, adaptive chrome, and native iOS menus.
+/// Liquid Glass surfaces, spring-driven controls, adaptive iOS-style app
+/// chrome, and native iOS popup menus for Flutter.
+///
+/// Call `Prism.initialize` before `runApp` to preload the Impeller fragment
+/// shaders, then wrap your app in `PrismTheme` or build pages with
+/// `PrismScaffold`.
+///
+/// ```dart
+/// Future<void> main() async {
+///   WidgetsFlutterBinding.ensureInitialized();
+///   await Prism.initialize();
+///   runApp(const MyApp());
+/// }
+/// ```
+///
+/// For low-level optical and chrome building blocks, import
+/// `package:liquid_prism/primitives.dart`. For test hooks and fakes, import
+/// `package:liquid_prism/testing.dart`.
 library;
 
 export 'src/controls/prism_button.dart' show PrismButton;
@@ -46,12 +63,14 @@ export 'src/core/prism_glass.dart'
     show PrismGlass, PrismGlassVariant, PrismShape;
 export 'src/core/prism_haptics.dart'
     show PrismHapticComponent, PrismHapticEvent, PrismHapticKind, PrismHaptics;
+export 'src/core/prism_lens_style.dart' show PrismLensStyle;
 export 'src/core/prism_localizations.dart'
     show
         PrismDefaultLocalizations,
         PrismLocalizations,
         PrismLocalizationsDelegate;
 export 'src/core/prism_motion.dart' show PrismControlMotion, PrismMotion;
+export 'src/core/prism_optics.dart' show PrismOptics;
 export 'src/core/prism_platform.dart' show PrismOSVersion, PrismPlatform;
 export 'src/core/prism_spring.dart' show PrismSpring;
 export 'src/core/prism_stretch.dart'
@@ -139,7 +158,8 @@ export 'src/navigation/system_chrome_data.dart'
         PrismFoldPosture,
         PrismReservedRegion,
         PrismSizeClass,
-        PrismSystemChromeData;
+        PrismSystemChromeData,
+        PrismVerticalBarBehavior;
 export 'src/navigation/toolbar_back_button.dart' show PrismBackButton;
 export 'src/rendering/edge_fade.dart' show PrismEdge;
 export 'src/rendering/glass_group.dart' show PrismGroup, PrismUnion;
@@ -148,4 +168,5 @@ export 'src/rendering/prism_transition.dart' show PrismVisibility;
 export 'src/rendering/prism_transition_style.dart'
     show PrismTransition, PrismTransitionStyle;
 export 'src/rendering/surface.dart' show PrismSurface;
-export 'src/theme/prism_theme.dart' show PrismTheme, PrismThemeData;
+export 'src/theme/prism_theme.dart'
+    show PrismAnimatedTheme, PrismTheme, PrismThemeData;

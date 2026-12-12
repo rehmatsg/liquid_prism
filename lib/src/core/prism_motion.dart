@@ -3,10 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_spring.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 
 /// Partial motion overrides for switches, sliders, and segmented controls.
+///
+/// {@category Motion & Haptics}
 @immutable
 class PrismControlMotion with Diagnosticable {
   /// Creates a partial control motion configuration.
@@ -94,6 +97,43 @@ class PrismControlMotion with Diagnosticable {
           velocityDecay: other.velocityDecay,
         );
 
+  /// Linearly interpolates between [a] and [b].
+  static PrismControlMotion? lerp(
+    PrismControlMotion? a,
+    PrismControlMotion? b,
+    double t,
+  ) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismControlMotion(
+      travel: PrismSpring.lerp(a?.travel, b?.travel, t),
+      tracking: PrismSpring.lerp(a?.tracking, b?.tracking, t),
+      lift: PrismSpring.lerp(a?.lift, b?.lift, t),
+      release: PrismSpring.lerp(a?.release, b?.release, t),
+      flex: PrismSpring.lerp(a?.flex, b?.flex, t),
+      minimumLiftDuration: prismLerpDuration(
+        a?.minimumLiftDuration,
+        b?.minimumLiftDuration,
+        t,
+      ),
+      flexStrength: prismLerpDouble(
+        a?.flexStrength,
+        b?.flexStrength,
+        t,
+        min: 0,
+      ),
+      maxStretch: prismLerpDouble(
+        a?.maxStretch,
+        b?.maxStretch,
+        t,
+        min: 0,
+        max: 1 - 1e-9,
+      ),
+      velocityDecay: prismLerpDuration(a?.velocityDecay, b?.velocityDecay, t),
+    );
+  }
+
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
@@ -176,6 +216,8 @@ class PrismControlMotion with Diagnosticable {
 }
 
 /// Spatial spring motion shared by glass buttons and navigation controls.
+///
+/// {@category Motion & Haptics}
 @immutable
 class PrismMotion with Diagnosticable {
   /// Creates a partial motion configuration; null fields use native motion.
@@ -242,6 +284,33 @@ class PrismMotion with Diagnosticable {
           dragProjection: other.dragProjection,
           stretch: other.stretch,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismMotion? lerp(PrismMotion? a, PrismMotion? b, double t) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismMotion(
+      travel: PrismSpring.lerp(a?.travel, b?.travel, t),
+      press: PrismSpring.lerp(a?.press, b?.press, t),
+      release: PrismSpring.lerp(a?.release, b?.release, t),
+      pressScale: prismLerpDouble(
+        a?.pressScale,
+        b?.pressScale,
+        t,
+        min: 1,
+        max: 1.2,
+      ),
+      dragProjection: prismLerpDouble(
+        a?.dragProjection,
+        b?.dragProjection,
+        t,
+        min: 0,
+        max: 0.3,
+      ),
+      stretch: t < 0.5 ? a?.stretch : b?.stretch,
+    );
+  }
 
   /// Resolves the active [PrismStretchPhysics] for interactive glass surfaces.
   PrismStretchPhysics resolveStretch() =>

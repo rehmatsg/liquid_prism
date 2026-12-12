@@ -1,6 +1,6 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_search_controller.dart';
 import 'package:liquid_prism/src/controls/search_metrics.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';

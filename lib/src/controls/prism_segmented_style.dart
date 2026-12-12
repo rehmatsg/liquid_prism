@@ -1,12 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// Sizing behavior for `PrismSegmentedControl`.
+///
+/// {@category Controls}
 enum PrismSegmentedSizing {
   /// Uses the preferred width for equal segment slots.
   fixed,
@@ -16,6 +19,8 @@ enum PrismSegmentedSizing {
 }
 
 /// Track material for `PrismSegmentedControl`.
+///
+/// {@category Controls}
 enum PrismSegmentedVariant {
   /// A tinted track with an opaque selection that lifts into a lens.
   plain,
@@ -25,6 +30,8 @@ enum PrismSegmentedVariant {
 }
 
 /// Track, typography, and selection overrides for `PrismSegmentedControl`.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismSegmentedStyle with Diagnosticable {
   /// Creates a partial segmented control style override.
@@ -227,6 +234,87 @@ class PrismSegmentedStyle with Diagnosticable {
               ? null
               : (motion ?? const PrismControlMotion()).merge(other.motion),
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismSegmentedStyle? lerp(
+    PrismSegmentedStyle? a,
+    PrismSegmentedStyle? b,
+    double t,
+  ) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismSegmentedStyle(
+      variant: t < 0.5 ? a?.variant : b?.variant,
+      glass: PrismGlass.lerp(a?.glass, b?.glass, t),
+      width: prismLerpDouble(a?.width, b?.width, t, min: double.minPositive),
+      sizing: t < 0.5 ? a?.sizing : b?.sizing,
+      labelPadding: prismLerpInsets(a?.labelPadding, b?.labelPadding, t),
+      scale: prismLerpDouble(a?.scale, b?.scale, t, min: double.minPositive),
+      hitHeight: prismLerpDouble(a?.hitHeight, b?.hitHeight, t, min: 44),
+      trackHeight: prismLerpDouble(
+        a?.trackHeight,
+        b?.trackHeight,
+        t,
+        min: double.minPositive,
+      ),
+      thumbHeight: prismLerpDouble(
+        a?.thumbHeight,
+        b?.thumbHeight,
+        t,
+        min: double.minPositive,
+      ),
+      selectionInset: prismLerpDouble(
+        a?.selectionInset,
+        b?.selectionInset,
+        t,
+        min: 0,
+      ),
+      liftInset: prismLerpSize(a?.liftInset, b?.liftInset, t),
+      labelStyle: prismLerpWhenSet(
+        a?.labelStyle,
+        b?.labelStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      backgroundColor: prismLerpWhenSet(
+        a?.backgroundColor,
+        b?.backgroundColor,
+        t,
+        Color.lerp,
+      ),
+      thumbColor: prismLerpWhenSet(a?.thumbColor, b?.thumbColor, t, Color.lerp),
+      foregroundColor: prismLerpWhenSet(
+        a?.foregroundColor,
+        b?.foregroundColor,
+        t,
+        Color.lerp,
+      ),
+      selectedForegroundColor: prismLerpWhenSet(
+        a?.selectedForegroundColor,
+        b?.selectedForegroundColor,
+        t,
+        Color.lerp,
+      ),
+      trackShape: PrismShape.lerp(a?.trackShape, b?.trackShape, t),
+      lens: PrismLensStyle.lerp(a?.lens, b?.lens, t),
+      refractContent: t < 0.5 ? a?.refractContent : b?.refractContent,
+      contentRefraction: prismLerpDouble(
+        a?.contentRefraction,
+        b?.contentRefraction,
+        t,
+        min: 0,
+        max: 64,
+      ),
+      contentDepth: prismLerpDouble(
+        a?.contentDepth,
+        b?.contentDepth,
+        t,
+        min: double.minPositive,
+      ),
+      motion: PrismControlMotion.lerp(a?.motion, b?.motion, t),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

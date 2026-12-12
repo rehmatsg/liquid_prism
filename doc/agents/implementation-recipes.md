@@ -31,7 +31,7 @@ barrel export. Keep routine use possible without constructing a style.
 ## Compose an app
 
 Import `package:liquid_prism/liquid_prism.dart`; add `primitives.dart` only for
-low-level APIs such as `PrismLensStyle` or `PrismOptics`. Initialize Flutter
+low-level APIs such as `PrismPressable` or `PrismSystemChrome`. Initialize Flutter
 bindings and await `Prism.initialize()`. Put a
 `PrismTheme` under your app's MediaQuery/Directionality. Use `PrismColors`
 for semantic accents instead of duplicating light/dark values. Place visible

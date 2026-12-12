@@ -19,6 +19,8 @@ PrismPresenceScope? prismPresenceScopeOf(BuildContext context) =>
     context.dependOnInheritedWidgetOfExactType<PrismPresenceScope>();
 
 /// Drives glass surface presence from an external [Animation].
+///
+/// {@category Primitives}
 class PrismPresence extends StatefulWidget {
   /// Creates a presence scope driven by [progress] in `[0, 1]`.
   const new({
@@ -130,6 +132,8 @@ class PrismPresenceScope extends InheritedNotifier<Animation<double>> {
 }
 
 /// Shows or hides glass content using a live materialize transition.
+///
+/// {@category Surfaces & Glass}
 class PrismVisibility extends StatefulWidget {
   /// Creates a visibility transition driven by [visible].
   const new({

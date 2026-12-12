@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_spring.dart';
 
 /// Hyperbolic rubber-band resistance matching iOS scroll views and sheets.
+///
+/// {@category Motion & Haptics}
 @immutable
 class PrismRubberBand with Diagnosticable {
   /// Creates rubber-band physics with asymptotic [limit] and [coefficient].
@@ -118,6 +120,8 @@ class PrismRubberBand with Diagnosticable {
 }
 
 /// Non-uniform scale and drift produced by [PrismStretchPhysics].
+///
+/// {@category Motion & Haptics}
 @immutable
 class PrismStretchTransform with Diagnosticable {
   /// Creates a stretch transform from axis scales and translational drift.
@@ -209,6 +213,8 @@ class PrismStretchTransform with Diagnosticable {
 }
 
 /// Axes permitted to deform under [PrismStretchPhysics].
+///
+/// {@category Motion & Haptics}
 enum PrismStretchAxes {
   /// Stretch along both horizontal and vertical axes.
   both,
@@ -221,6 +227,8 @@ enum PrismStretchAxes {
 }
 
 /// Size-adaptive rubber-band stretch physics matching iOS interactive glass.
+///
+/// {@category Motion & Haptics}
 @immutable
 class PrismStretchPhysics with Diagnosticable {
   /// Creates native-style stretch physics with rubber-band saturation.

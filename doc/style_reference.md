@@ -7,8 +7,7 @@ and [components](components.md) for usage.
 
 Styles, themes, optics, motion and data objects implement value equality
 (`operator ==` and `hashCode`). Import `package:liquid_prism/liquid_prism.dart`
-for component styles; `PrismLensStyle` and `PrismOptics` require
-`package:liquid_prism/primitives.dart`.
+for component styles, `PrismLensStyle` and `PrismOptics`.
 
 ## Shared lens: `PrismLensStyle`
 
@@ -189,7 +188,7 @@ Apply this through search `style` or theme `search`.
 custom prefix/suffix and
 controller/focus ownership stay on the widget. A custom suffix replaces clearing.
 Autocomplete hooks (`fieldBuilder`, `suffixBuilder`, `groupId`, `onTapOutside`,
-`onFocusChange`) are widget arguments; see [components](components.md#hosting-autocomplete).
+`onFocusChange`) are widget arguments; see [components](components/forms_and_search.md#hosting-autocomplete).
 
 ## Text fields: `PrismTextFieldStyle`
 

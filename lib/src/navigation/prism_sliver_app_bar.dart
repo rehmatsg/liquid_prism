@@ -32,6 +32,8 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 part 'sliver_bar.dart';
 
 /// Scroll-aware navigation chrome for a custom sliver scroll view.
+///
+/// {@category Navigation & Chrome}
 class PrismSliverAppBar extends StatelessWidget {
   /// Creates adaptive navigation chrome within a sliver scroll view.
   const new({

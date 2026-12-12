@@ -14,6 +14,8 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
 /// Scaffold region occupied by toolbar content.
+///
+/// {@category Navigation & Chrome}
 enum PrismToolbarPlacement {
   /// Uses the default scaffold placement.
   automatic,
@@ -38,6 +40,8 @@ enum PrismToolbarPlacement {
 }
 
 /// Axes a toolbar item supports when system chrome becomes a rail.
+///
+/// {@category Navigation & Chrome}
 enum PrismToolbarAxisBehavior {
   /// Chooses axis support from the item content.
   automatic,
@@ -50,6 +54,8 @@ enum PrismToolbarAxisBehavior {
 }
 
 /// When a toolbar item moves into its toolbar's overflow menu.
+///
+/// {@category Navigation & Chrome}
 @immutable
 final class PrismToolbarOverflow with Diagnosticable {
   /// Folds when room runs out; lower priorities fold first, ties from the end.
@@ -93,6 +99,8 @@ final class PrismToolbarOverflow with Diagnosticable {
 enum PrismToolbarSurface { shared, prominent, none }
 
 /// Typed content placed in a toolbar or scaffold region.
+///
+/// {@category Navigation & Chrome}
 @immutable
 sealed class PrismToolbarContent with Diagnosticable {
   /// Creates content with an optional identity and scaffold placement.
@@ -120,6 +128,8 @@ sealed class PrismToolbarContent with Diagnosticable {
 }
 
 /// An action, native menu, or custom widget in a toolbar.
+///
+/// {@category Navigation & Chrome}
 final class PrismToolbarItem extends PrismToolbarContent {
   /// Creates a toolbar action.
   const new({
@@ -473,6 +483,8 @@ class _OverflowGlyph extends StatelessWidget {
 }
 
 /// Ordered items sharing one animated glass capsule.
+///
+/// {@category Navigation & Chrome}
 final class PrismToolbarGroup extends PrismToolbarContent {
   /// Creates a capsule content group, including an initially empty group.
   const new({required this.items, this.style, super.key, super.placement});
@@ -512,6 +524,8 @@ final class PrismToolbarGroup extends PrismToolbarContent {
 }
 
 /// Fixed or flexible space between toolbar capsules.
+///
+/// {@category Navigation & Chrome}
 final class PrismToolbarSpacer extends PrismToolbarContent {
   /// Creates a fixed break between capsules.
   const new fixed(double this.extent, {super.key, super.placement})

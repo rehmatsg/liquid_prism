@@ -1,12 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 /// Geometry, colors, and thumb overrides for `PrismSlider`.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismSliderStyle with Diagnosticable {
   /// Creates a partial slider style override.
@@ -156,6 +159,55 @@ class PrismSliderStyle with Diagnosticable {
               ? null
               : (motion ?? const PrismControlMotion()).merge(other.motion),
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismSliderStyle? lerp(
+    PrismSliderStyle? a,
+    PrismSliderStyle? b,
+    double t,
+  ) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismSliderStyle(
+      width: prismLerpDouble(a?.width, b?.width, t, min: double.minPositive),
+      scale: prismLerpDouble(a?.scale, b?.scale, t, min: double.minPositive),
+      hitHeight: prismLerpDouble(a?.hitHeight, b?.hitHeight, t, min: 44),
+      trackHeight: prismLerpDouble(
+        a?.trackHeight,
+        b?.trackHeight,
+        t,
+        min: double.minPositive,
+      ),
+      thumbSize: prismLerpSize(a?.thumbSize, b?.thumbSize, t),
+      heldScale: prismLerpDouble(a?.heldScale, b?.heldScale, t, min: 1),
+      activeColor: prismLerpWhenSet(
+        a?.activeColor,
+        b?.activeColor,
+        t,
+        Color.lerp,
+      ),
+      inactiveColor: prismLerpWhenSet(
+        a?.inactiveColor,
+        b?.inactiveColor,
+        t,
+        Color.lerp,
+      ),
+      thumbColor: prismLerpWhenSet(a?.thumbColor, b?.thumbColor, t, Color.lerp),
+      tickColor: prismLerpWhenSet(a?.tickColor, b?.tickColor, t, Color.lerp),
+      showTicks: t < 0.5 ? a?.showTicks : b?.showTicks,
+      valueLabelSpacing: prismLerpDouble(
+        a?.valueLabelSpacing,
+        b?.valueLabelSpacing,
+        t,
+        min: 0,
+      ),
+      trackShape: PrismShape.lerp(a?.trackShape, b?.trackShape, t),
+      lens: PrismLensStyle.lerp(a?.lens, b?.lens, t),
+      haptics: t < 0.5 ? a?.haptics : b?.haptics,
+      motion: PrismControlMotion.lerp(a?.motion, b?.motion, t),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

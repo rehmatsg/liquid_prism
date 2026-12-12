@@ -188,7 +188,7 @@ transforms:
   - title: "Remove 'chromaticAberration' and 'chromaticBand'"
     date: 2026-12-11
     element:
-      uris: ['primitives.dart']
+      uris: ['liquid_prism.dart', 'primitives.dart']
       constructor: ''
       inClass: 'PrismLensStyle'
     changes:
@@ -200,7 +200,7 @@ transforms:
   - title: "Remove 'chromaticAberration' and 'chromaticBand'"
     date: 2026-12-11
     element:
-      uris: ['primitives.dart']
+      uris: ['liquid_prism.dart', 'primitives.dart']
       method: 'copyWith'
       inClass: 'PrismLensStyle'
     changes:

@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// Edge of a rectangular box in local coordinates.
+///
+/// {@category Navigation & Chrome}
 enum PrismEdge {
   /// Top edge of the box.
   top,
@@ -23,6 +25,8 @@ enum PrismEdge {
 }
 
 /// Smoothstep easing curve used by edge fades and edge blurs.
+///
+/// {@category Primitives}
 class PrismFadeCurve extends Curve {
   /// Creates a smoothstep fade curve.
   const new();
@@ -32,6 +36,8 @@ class PrismFadeCurve extends Curve {
 }
 
 /// Smoothstep edge fade gradients aligned with progressive edge blurs.
+///
+/// {@category Primitives}
 abstract final class PrismEdgeFade {
   /// Shared smoothstep curve sampled by edge fades.
   static const Curve curve = PrismFadeCurve();

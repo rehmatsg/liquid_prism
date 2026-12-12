@@ -7,6 +7,8 @@ import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/system_chrome_data.dart';
 
 /// Publishes system chrome metrics and active fold display features.
+///
+/// {@category Primitives}
 class PrismSystemChrome extends StatelessWidget {
   /// Creates a system chrome scope around [child].
   const new({super.key, required this.child});
@@ -79,6 +81,8 @@ class PrismSystemChrome extends StatelessWidget {
 }
 
 /// Starts a fresh system chrome scope, so a subtree lays out as its own window.
+///
+/// {@category Navigation & Chrome}
 class PrismSystemChromeScope extends StatelessWidget {
   /// Creates a scope that reports [data] to [child] instead of the device's.
   const new({super.key, required this.child, this.data});

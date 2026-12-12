@@ -19,7 +19,7 @@ const PrismSurface(
 
 Parameters: `glass` (`PrismGlass.regular` by default, `clear`, `identity`,
 each with `.tint(color)` and `.interactive()`), `shape`, `blur` (frost sigma in
-logical pixels), `optics` (a full `PrismOptics` packet from `primitives.dart`),
+logical pixels), `optics` (a full `PrismOptics` packet),
 `shadow` (false drops the material shadows, keeps the rim) and `renderMode`.
 Unset values come from `PrismThemeData`.
 

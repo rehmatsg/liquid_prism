@@ -1,8 +1,11 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTheme;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/core/material_theme.dart';
 
 /// Semantic source colors resolved for light or dark appearance.
+///
+/// {@category Theming & Styles}
 @immutable
 final class PrismColors with Diagnosticable {
   /// Creates a palette for [brightness], with Increase Contrast variants.
@@ -246,6 +249,16 @@ final class PrismColors with Diagnosticable {
   int get hashCode => Object.hash(brightness, highContrast);
 }
 
+/// Appearance a Material theme extension gives Prism beneath its scopes.
+@internal
+abstract interface class PrismAppearanceSource {
+  /// Brightness for Prism surfaces, or null to defer.
+  Brightness? get brightness;
+
+  /// Whether glass draws without transparency, or null to defer.
+  bool? get reduceTransparency;
+}
+
 @internal
 class PrismAppearanceScope extends InheritedTheme {
   const new({
@@ -262,10 +275,18 @@ class PrismAppearanceScope extends InheritedTheme {
       context.dependOnInheritedWidgetOfExactType<PrismAppearanceScope>();
 
   static Brightness brightnessOf(BuildContext context) =>
-      maybeOf(context)?.brightness ?? CupertinoTheme.brightnessOf(context);
+      maybeOf(context)?.brightness ??
+      _sourceOf(context)?.brightness ??
+      CupertinoTheme.brightnessOf(context);
 
   static bool? reduceTransparencyOf(BuildContext context) =>
-      maybeOf(context)?.reduceTransparency;
+      maybeOf(context)?.reduceTransparency ??
+      _sourceOf(context)?.reduceTransparency;
+
+  static PrismAppearanceSource? _sourceOf(BuildContext context) =>
+      prismMaterialThemeOf(context)?.extensions.values
+          .whereType<PrismAppearanceSource>()
+          .firstOrNull;
 
   @override
   Widget wrap(BuildContext context, Widget child) => PrismAppearanceScope(

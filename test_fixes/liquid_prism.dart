@@ -11,10 +11,21 @@ void main() {
     destructive: true,
     onPressed: () {},
   );
+  PrismButton.icon(
+    label: 'Keep',
+    icon: const SizedBox(),
+    destructive: false,
+    onPressed: () {},
+  );
   PrismButton.menu(
     label: 'More',
     menu: const PrismMenu(children: []),
     destructive: true,
+  );
+  PrismButton.menu(
+    label: 'Safe',
+    menu: const PrismMenu(children: []),
+    destructive: false,
   );
 
   final button = PrismButton.menu(
@@ -53,8 +64,16 @@ void main() {
     releaseResponse: Duration(milliseconds: 420),
   );
   motion.copyWith(
+    response: const Duration(milliseconds: 400),
+    bounce: .25,
+  );
+  motion.copyWith(
     pressResponse: const Duration(milliseconds: 250),
     pressBounce: .3,
+  );
+  motion.copyWith(
+    releaseResponse: const Duration(milliseconds: 380),
+    releaseBounce: .45,
   );
 
   final well = PrismColorWell(
