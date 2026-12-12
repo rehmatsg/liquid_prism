@@ -4,6 +4,7 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/core/host_platform.dart';
 
 /// App preference for whether iOS may place bars in a vertical rail.
 enum PrismVerticalBarBehavior {
@@ -370,9 +371,7 @@ class SystemChromeListener {
 
   /// Starts listening to the plugin on iOS; later calls do nothing.
   void start() {
-    if (_started || kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
-      return;
-    }
+    if (_started || !isIOSHost) return;
     _started = true;
     unawaited(_listen());
   }

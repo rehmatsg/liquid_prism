@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:liquid_prism/src/core/host_platform.dart';
 import 'package:liquid_prism/src/navigation/system_chrome_data.dart';
 
 /// An operating system version with ordered components.
@@ -54,8 +55,7 @@ class PrismOSVersion implements Comparable<PrismOSVersion> {
 /// Platform capabilities and fold state reported by the host device.
 abstract final class PrismPlatform {
   /// Whether the app runs on iOS.
-  static bool get isIOS =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  static bool get isIOS => isIOSHost;
 
   /// Live iOS version, or null off iOS and until the platform reports it.
   static ValueListenable<PrismOSVersion?> get iosVersion {

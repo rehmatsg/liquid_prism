@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/host_platform.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/system_chrome_data.dart';
 
@@ -44,7 +45,7 @@ class PrismSystemChrome extends StatelessWidget {
   static Future<bool> setVerticalBarBehavior(
     PrismVerticalBarBehavior behavior,
   ) async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return false;
+    if (!isIOSHost) return false;
     try {
       return await const MethodChannel('liquid_prism/system')
               .invokeMethod<bool>('setVerticalBarBehavior', {

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:liquid_prism/src/core/host_platform.dart';
 
 @internal
 abstract final class PrismDisplay {
@@ -13,9 +14,7 @@ abstract final class PrismDisplay {
   static Future<void> _configuration = Future<void>.value();
 
   static Future<void> configure(bool? enabled) {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
-      return Future<void>.value();
-    }
+    if (!isIOSHost) return Future<void>.value();
     final requested = enabled ?? _enabled ?? true;
     _enabled = requested;
     return _configuration = _configuration.then((_) => _listen(requested));
