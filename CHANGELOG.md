@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Expose `scrollPadding` (default `EdgeInsets.all(20)`) on `PrismTextField`, `PrismTextFormField`, and `PrismSearchField`, and automatically add the enclosing vertical scroll view's applied bottom inset (bottom bar and consumed keyboard in a `PrismScaffold`) so the caret stays visible while typing in growing multi-line fields.
 - Add `PrismScaffold.chromeInsetsOf(context)`, a dependency-registering reader for the total insets (bars, side rail or docked sidebar, safe area, and consumed keyboard) an enclosing `PrismScaffold` applies around its `slivers` or `body`.
 - Export `PrismTabReselection` from `package:liquid_prism/liquid_prism.dart` as well as `primitives.dart`.
 
