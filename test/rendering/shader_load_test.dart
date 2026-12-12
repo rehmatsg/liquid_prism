@@ -66,51 +66,52 @@ void main() {
     );
   });
 
-  testWidgets(
-    'an isolated frost_fill failure keeps glass, edge, tab, and refresh '
-    'shaders available without retrying',
-    (tester) async {
-      var calls = 0;
-      PrismShaderCache.debugInstall(null, null);
-      PrismShaderCache.debugShaderSupported = true;
-      PrismShaderCache.debugProgramLoader = (asset) {
-        calls++;
-        if (asset.endsWith('frost_fill.frag')) {
-          throw StateError('simulated frost_fill failure');
-        }
-        final local = asset.replaceFirst('packages/liquid_prism/', '');
-        return ui.FragmentProgram.fromAsset(local);
-      };
-      addTearDown(() {
-        PrismShaderCache.debugProgramLoader = null;
-        PrismShaderCache.debugShaderSupported = null;
-        PrismShaderCache.debugInstall(null, null);
-      });
-
-      final errors = <FlutterErrorDetails>[];
-      final onError = FlutterError.onError;
-      FlutterError.onError = errors.add;
-      try {
-        await tester.runAsync(PrismShaderCache.ensureLoaded);
-        await tester.runAsync(PrismShaderCache.ensureLoaded);
-      } finally {
-        FlutterError.onError = onError;
+  testWidgets('a failed fill shader load draws regular glass frosted', (
+    tester,
+  ) async {
+    PrismShaderCache.debugInstall(null, null);
+    PrismShaderCache.debugShaderSupported = true;
+    PrismShaderCache.debugProgramLoader = (asset) {
+      if (asset.endsWith('frost_fill.frag')) {
+        throw StateError('simulated frost_fill failure');
       }
+      return ui.FragmentProgram.fromAsset(
+        asset.replaceFirst('packages/liquid_prism/', ''),
+      );
+    };
+    addTearDown(() {
+      PrismShaderCache.debugProgramLoader = null;
+      PrismShaderCache.debugShaderSupported = null;
+      PrismShaderCache.debugInstall(null, null);
+    });
 
-      expect(calls, 7);
-      expect(errors, hasLength(1));
-      expect(errors.single.library, 'liquid_prism');
-      expect(PrismShaderCache.fillProgram, isNull);
-      expect(PrismShaderCache.program, isNotNull);
-      expect(PrismShaderCache.batchProgram, isNotNull);
-      expect(PrismShaderCache.mergeProgram, isNotNull);
-      expect(PrismShaderCache.edgeProgram, isNotNull);
-      expect(PrismShaderCache.tabContentProgram, isNotNull);
-      expect(PrismShaderCache.refreshProgram, isNotNull);
-      expect(PrismShaderCache.linearSampler, isNotNull);
-      expect(PrismShaderCache.loadable, isFalse);
-    },
-  );
+    final errors = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = errors.add;
+    try {
+      await tester.runAsync(PrismShaderCache.ensureLoaded);
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: SizedBox(width: 120, height: 44, child: PrismSurface()),
+          ),
+        ),
+      );
+      await tester.pump();
+    } finally {
+      FlutterError.onError = onError;
+    }
+
+    expect(errors, hasLength(1));
+    expect(tester.takeException(), isNull);
+    expect(PrismShaderCache.program, isNull);
+    expect(PrismShaderCache.fillFilter(4), isNull);
+    expect(PrismShaderCache.edgeProgram, isNotNull);
+    expect(PrismShaderCache.loadable, isFalse);
+    expect(find.byType(PrismSurfaceRenderWidget), findsNothing);
+    expect(find.byType(BackdropFilter), findsOneWidget);
+  });
 
   testWidgets('total shader failure disposes newly created sampler', (
     tester,
