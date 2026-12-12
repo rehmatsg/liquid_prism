@@ -7,8 +7,7 @@ and [components](components.md) for usage.
 
 Styles, themes, optics, motion and data objects implement value equality
 (`operator ==` and `hashCode`). Import `package:liquid_prism/liquid_prism.dart`
-for component styles; `PrismLensStyle` and `PrismOptics` require
-`package:liquid_prism/primitives.dart`.
+for component styles, `PrismLensStyle` and `PrismOptics`.
 
 ## Shared lens: `PrismLensStyle`
 

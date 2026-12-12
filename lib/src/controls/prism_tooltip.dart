@@ -252,29 +252,39 @@ class PrismTooltipState extends State<PrismTooltip> {
   }
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    tooltip: widget.enabled ? widget.message : null,
-    child: OverlayPortal.overlayChildLayoutBuilder(
-      controller: _portal,
-      overlayChildBuilder: (overlayContext, info) =>
-          PrismGroupScope(data: null, child: _bubble(overlayContext, info)),
-      overlayLocation: widget.useRootOverlay
-          ? OverlayChildLocation.rootOverlay
-          : OverlayChildLocation.nearestOverlay,
-      child: MouseRegion(
-        onEnter: (_) => _hover(true),
-        onExit: (_) => _hover(false),
-        child: Listener(
-          behavior: HitTestBehavior.translucent,
-          onPointerDown: _pointerDown,
-          onPointerMove: _pointerMove,
-          onPointerUp: _pointerEnd,
-          onPointerCancel: _pointerEnd,
-          child: widget.child,
+  Widget build(BuildContext context) {
+    assert(
+      !(_appearance.waitDuration?.isNegative ?? false),
+      'Wait duration must be non-negative.',
+    );
+    assert(
+      !(_appearance.showDuration?.isNegative ?? false),
+      'Show duration must be non-negative.',
+    );
+    return Semantics(
+      tooltip: widget.enabled ? widget.message : null,
+      child: OverlayPortal.overlayChildLayoutBuilder(
+        controller: _portal,
+        overlayChildBuilder: (overlayContext, info) =>
+            PrismGroupScope(data: null, child: _bubble(overlayContext, info)),
+        overlayLocation: widget.useRootOverlay
+            ? OverlayChildLocation.rootOverlay
+            : OverlayChildLocation.nearestOverlay,
+        child: MouseRegion(
+          onEnter: (_) => _hover(true),
+          onExit: (_) => _hover(false),
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: _pointerDown,
+            onPointerMove: _pointerMove,
+            onPointerUp: _pointerEnd,
+            onPointerCancel: _pointerEnd,
+            child: widget.child,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _TooltipLayout extends SingleChildLayoutDelegate {

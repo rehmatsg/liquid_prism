@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart' show Color, IconData, IconDataProperty;
 /// An SF Symbol, encoded bitmap or Flutter icon used by a menu.
 ///
 /// {@category Menus}
+@immutable
 sealed class PrismMenuIcon with Diagnosticable {
   /// Creates a PrismMenuIcon.
   const new();

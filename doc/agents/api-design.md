@@ -3,7 +3,7 @@
 ## Naming & barrel boundaries
 
 - Every public type uses the `Prism*` prefix (and `prismMenus` for the menu facade). Zero unprefixed public enums or classes.
-- Core consumer types export from `lib/liquid_prism.dart`; low-level building blocks export from `lib/primitives.dart`.
+- Core consumer types, including `PrismOptics` and `PrismLensStyle` (which style and theme fields take), export from `lib/liquid_prism.dart`; low-level building blocks export from `lib/primitives.dart`. A type a public style or theme field takes must export from the main barrel; `primitives.dart` may re-export it.
 
 ## Widget vs. style split
 

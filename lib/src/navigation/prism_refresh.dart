@@ -76,7 +76,7 @@ class PrismRefreshLayer extends StatefulWidget {
     this.contentDisplacement,
   });
 
-  final Future<void> Function()? onRefresh;
+  final Future<dynamic> Function()? onRefresh;
   final PrismRefreshController? controller;
   final String? announcement;
 
@@ -410,8 +410,7 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
 
     var succeeded = false;
     try {
-      final Future<Object?>? result = widget.onRefresh?.call();
-      succeeded = await result != false;
+      succeeded = await widget.onRefresh?.call() != false;
     } finally {
       await minimum;
       if (mounted) {

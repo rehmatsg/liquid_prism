@@ -66,6 +66,7 @@ export 'src/core/prism_glass.dart'
     show PrismGlass, PrismGlassVariant, PrismShape;
 export 'src/core/prism_haptics.dart'
     show PrismHapticComponent, PrismHapticEvent, PrismHapticKind, PrismHaptics;
+export 'src/core/prism_lens_style.dart' show PrismLensStyle;
 export 'src/core/prism_localizations.dart'
     show
         PrismDefaultLocalizations,
@@ -73,6 +74,7 @@ export 'src/core/prism_localizations.dart'
         PrismLocalizationsDelegate;
 export 'src/core/prism_motion.dart'
     show PrismControlMotion, PrismMotion, PrismSpring;
+export 'src/core/prism_optics.dart' show PrismOptics;
 export 'src/core/prism_platform.dart' show PrismOSVersion, PrismPlatform;
 export 'src/core/prism_stretch.dart'
     show
@@ -134,7 +136,8 @@ export 'src/navigation/prism_system_chrome.dart'
         PrismReservedRegion,
         PrismSizeClass,
         PrismSystemChromeData,
-        PrismSystemChromeScope;
+        PrismSystemChromeScope,
+        PrismVerticalBarBehavior;
 export 'src/navigation/prism_tab_bar.dart'
     show PrismTab, PrismTabBar, PrismTabBarMinimizeBehavior, PrismTabRole;
 export 'src/navigation/prism_tab_bar_search.dart' show PrismTabBarSearch;
