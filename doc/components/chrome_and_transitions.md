@@ -80,9 +80,19 @@ of it. Read `PrismScaffold.placementOf(context)` to adapt your own layout.
 For overlays outside the body, such as a sheet's drag handle, use
 `PrismScaffold.contentInsetsOf(context)` to align with its content area.
 This includes physical safe insets and the rail's minimum width, but not measured
-top/bottom bar coverage. The body's `MediaQuery.padding` already includes both;
-do not add these insets again there. An explicit `placement` argument overrides
+top/bottom bar coverage or the keyboard. An explicit `placement` argument overrides
 the nearest scaffold or system placement.
+
+`PrismScaffold(slivers:)` removes the insets it applies from its slivers'
+`MediaQuery` (as `SliverSafeArea` does), so nested scroll views do not pad
+themselves twice. Inside `slivers`—or inside any nested scroll view in `body`
+that strips `MediaQuery.padding`—read `PrismScaffold.chromeInsetsOf(context)`
+to get the total insets the enclosing scaffold applies around its content (bars,
+side rail or docked sidebar, safe area, and consumed keyboard). It registers a
+dependency, so slivers rebuild when bar height, the rail, or the keyboard
+changes, and returns `EdgeInsets.zero` outside a `PrismScaffold`. Do not add
+either reader's insets on top of a `body`'s own `MediaQuery.padding`, which
+already includes them.
 
 A scaffold nested in another scaffold's body shares its window: it inherits the
 host's rail, safe area, size class and status bar reserved regions. To draw a
