@@ -122,7 +122,13 @@ class DeveloperScriptsTest(unittest.TestCase):
         )
         self.assertEqual(
             set(formatting[0]["args"][3:]),
-            {"lib", "test", "example/lib", "example/test"},
+            {
+                "lib",
+                "test",
+                "example/lib",
+                "example/test",
+                "example/integration_test",
+            },
         )
         analysis = [
             call for call in success

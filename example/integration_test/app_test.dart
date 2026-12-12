@@ -111,11 +111,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(tab, 1);
 
-      final supportsNative = await prismMenus.supportsNativeMenu;
-      expect(supportsNative, isA<bool>());
       expect(prismMenus.isPresented, isFalse);
 
-      if (!supportsNative) {
+      if (!PrismPlatform.isIOS) {
+        expect(await prismMenus.supportsNativeMenu, isFalse);
         await tester.tap(find.byType(PrismColorWell));
         await tester.pumpAndSettle();
         expect(colorFallbacks, 1);

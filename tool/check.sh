@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 flutter pub get
 (cd example && flutter pub get)
-dart format --output=none --set-exit-if-changed lib test example/lib example/test
+dart format --output=none --set-exit-if-changed lib test example/lib example/test example/integration_test
 flutter analyze --fatal-infos
 (cd example && flutter analyze --fatal-infos)
 (cd test_fixes && dart fix --compare-to-golden)
