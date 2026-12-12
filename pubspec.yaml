@@ -1,6 +1,6 @@
 name: liquid_prism
 description: Liquid Glass for Flutter, with refracting glass surfaces, spring-driven controls, iOS-style app chrome and native iOS menus, drawn live by Impeller shaders.
-version: 1.3.0
+version: 2.0.0
 repository: https://github.com/rehmatsg/liquid_prism
 issue_tracker: https://github.com/rehmatsg/liquid_prism/issues
 documentation: https://github.com/rehmatsg/liquid_prism/tree/main/doc

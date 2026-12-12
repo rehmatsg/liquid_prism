@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 2.0.0
+
+Upgrading from 1.x: raise the constraint to `^2.0.0`, run `dart fix --apply`, then follow the [2.0 migration guide](https://github.com/rehmatsg/liquid_prism/blob/main/doc/migration-2.0.md).
+
 - **Behaviour change:** when the shaders fail to load, `Prism.initialize()` completes and glass draws its frosted fallback, with the error reported once through `FlutterError.onError`, instead of throwing.
 
 - Fix glass keeping a popped page's layers alive, merged glass rebuilding its outline every frame, and concentric shapes keeping stale corners after their container's shape changes.

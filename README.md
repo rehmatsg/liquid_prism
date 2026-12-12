@@ -27,7 +27,7 @@ dependencies:
   liquid_prism:
     git:
       url: https://github.com/rehmatsg/liquid_prism.git
-      ref: v1.3.0
+      ref: v2.0.0
 ```
 
 Then run `flutter pub get`. Upgrading from `1.x`? See the [2.0 migration guide](doc/migration-2.0.md). From `0.x`, start with the [1.0 migration guide](doc/migration-1.0.md). The [changelog](CHANGELOG.md) has every change.
