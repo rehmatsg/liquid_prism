@@ -427,6 +427,7 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
           ? () async {
               await Future<void>.delayed(const Duration(milliseconds: 900));
               if (mounted) setState(() => _refreshed++);
+              return null;
             }
           : null,
       bottomBar: _bottomBar

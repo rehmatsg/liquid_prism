@@ -31,6 +31,7 @@ enum PrismMenuElementSize {
 }
 
 /// An action, separator, section, submenu, or deferred menu element.
+@immutable
 sealed class PrismMenuElement with Diagnosticable {
   /// Creates a PrismMenuElement.
   const new();

@@ -90,10 +90,21 @@ class PrismTooltipState extends State<PrismTooltip> {
   bool _visible = false;
   bool _hovering = false;
 
-  PrismTooltipStyle get _appearance =>
-      (PrismTheme.of(context).tooltip ?? const PrismTooltipStyle()).merge(
-        widget.style,
-      );
+  PrismTooltipStyle get _appearance {
+    final resolved =
+        (PrismTheme.of(context).tooltip ?? const PrismTooltipStyle()).merge(
+          widget.style,
+        );
+    assert(
+      resolved.waitDuration == null || !resolved.waitDuration!.isNegative,
+      'Wait duration must be non-negative.',
+    );
+    assert(
+      resolved.showDuration == null || !resolved.showDuration!.isNegative,
+      'Show duration must be non-negative.',
+    );
+    return resolved;
+  }
 
   /// Shows the bubble now and keeps it until [hide] or the show duration.
   void show({bool temporary = true}) {
@@ -245,29 +256,41 @@ class PrismTooltipState extends State<PrismTooltip> {
   }
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    tooltip: widget.enabled ? widget.message : null,
-    child: OverlayPortal.overlayChildLayoutBuilder(
-      controller: _portal,
-      overlayChildBuilder: (overlayContext, info) =>
-          PrismGroupScope(data: null, child: _bubble(overlayContext, info)),
-      overlayLocation: widget.useRootOverlay
-          ? OverlayChildLocation.rootOverlay
-          : OverlayChildLocation.nearestOverlay,
-      child: MouseRegion(
-        onEnter: (_) => _hover(true),
-        onExit: (_) => _hover(false),
-        child: Listener(
-          behavior: HitTestBehavior.translucent,
-          onPointerDown: _pointerDown,
-          onPointerMove: _pointerMove,
-          onPointerUp: _pointerEnd,
-          onPointerCancel: _pointerEnd,
-          child: widget.child,
+  Widget build(BuildContext context) {
+    assert(
+      widget.style?.waitDuration == null ||
+          !widget.style!.waitDuration!.isNegative,
+      'Wait duration must be non-negative.',
+    );
+    assert(
+      widget.style?.showDuration == null ||
+          !widget.style!.showDuration!.isNegative,
+      'Show duration must be non-negative.',
+    );
+    return Semantics(
+      tooltip: widget.enabled ? widget.message : null,
+      child: OverlayPortal.overlayChildLayoutBuilder(
+        controller: _portal,
+        overlayChildBuilder: (overlayContext, info) =>
+            PrismGroupScope(data: null, child: _bubble(overlayContext, info)),
+        overlayLocation: widget.useRootOverlay
+            ? OverlayChildLocation.rootOverlay
+            : OverlayChildLocation.nearestOverlay,
+        child: MouseRegion(
+          onEnter: (_) => _hover(true),
+          onExit: (_) => _hover(false),
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: _pointerDown,
+            onPointerMove: _pointerMove,
+            onPointerUp: _pointerEnd,
+            onPointerCancel: _pointerEnd,
+            child: widget.child,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _TooltipLayout extends SingleChildLayoutDelegate {

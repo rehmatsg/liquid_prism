@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 /// A native menu lifecycle or selection event.
+@immutable
 sealed class PrismMenuEvent with Diagnosticable {
   /// Creates a PrismMenuEvent.
   const new({required this.menuId});

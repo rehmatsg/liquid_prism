@@ -134,7 +134,7 @@ class PrismScaffold extends StatefulWidget {
   /// Refresh callback; null disables pull to refresh.
   ///
   /// A future that completes with `false` or throws ends the refresh as failed.
-  final Future<void> Function()? onRefresh;
+  final Future<Object?> Function()? onRefresh;
 
   /// Borrowed controller for programmatic refresh.
   final PrismRefreshController? refreshController;
@@ -302,7 +302,10 @@ class PrismScaffold extends StatefulWidget {
         ),
       )
       ..add(
-        ObjectFlagProperty<Future<void> Function()>.has('onRefresh', onRefresh),
+        ObjectFlagProperty<Future<Object?> Function()>.has(
+          'onRefresh',
+          onRefresh,
+        ),
       )
       ..add(
         DiagnosticsProperty<PrismRefreshController>(

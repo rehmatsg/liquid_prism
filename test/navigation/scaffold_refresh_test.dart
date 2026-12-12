@@ -219,7 +219,7 @@ void main() {
       CupertinoApp(
         home: PrismScaffold(
           title: const Text('Feed'),
-          onRefresh: () async {},
+          onRefresh: () async => null,
           slivers: rows(),
         ),
       ),
@@ -593,6 +593,42 @@ void main() {
     expect(native.any((event) => event.contains('success')), isFalse);
   }, variant: iOS);
 
+  testWidgets(
+    'onRefresh returning false from a Future<Object?> marks failure',
+    (tester) async {
+      phone(tester);
+      final events = <PrismHapticEvent>[];
+      final controller = PrismRefreshController();
+      addTearDown(controller.dispose);
+      Future<bool> failRefresh() async {
+        return false;
+      }
+
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: PrismTheme(
+            data: PrismThemeData(
+              haptics: PrismHaptics((context, event) => events.add(event)),
+            ),
+            child: PrismScaffold(
+              title: const Text('Feed'),
+              refreshController: controller,
+              onRefresh: failRefresh,
+              slivers: rows(),
+            ),
+          ),
+        ),
+      );
+      unawaited(controller.refresh());
+      await finishRefresh(tester);
+      expect(events.map((e) => e.kind), [
+        PrismHapticKind.refreshArmed,
+        PrismHapticKind.refreshFailed,
+      ]);
+    },
+    variant: iOS,
+  );
+
   testWidgets('switching onRefresh keeps the page state', (tester) async {
     phone(tester);
     final scroll = ScrollController();
@@ -602,7 +638,7 @@ void main() {
     var builds = 0;
     Widget page({required bool refresh}) => CupertinoApp(
       home: PrismScaffold(
-        onRefresh: refresh ? () async {} : null,
+        onRefresh: refresh ? () async => null : null,
         body: ListView(
           controller: scroll,
           children: [
@@ -653,7 +689,7 @@ void main() {
           title: const Text('Inbox'),
           largeTitle: const Text('Large inbox'),
           scrollController: controller,
-          onRefresh: () async {},
+          onRefresh: () async => null,
           slivers: rows(),
         ),
       ),

@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_prism/liquid_prism.dart';
 
 const _barrels = [
   'lib/liquid_prism.dart',
@@ -172,8 +174,9 @@ void main() {
     expect(start, greaterThanOrEqualTo(0));
     expect(end, greaterThan(start));
     final block = source.substring(start, end);
-    final constructor = RegExp(r'const (?:PrismSurface|new)\(\{([\s\S]*?)\}\);')
-        .firstMatch(block);
+    final constructor = RegExp(
+      r'const (?:PrismSurface|new)\(\{([\s\S]*?)\}\)\s*(?::|;)',
+    ).firstMatch(block);
     expect(constructor, isNotNull);
     final parameters = constructor!.group(1)!;
     for (final forbidden in const [
@@ -190,5 +193,72 @@ void main() {
         reason: 'PrismSurface leaked internal field $forbidden',
       );
     }
+  });
+
+  test('main barrel exports PrismOptics, PrismLensStyle, and '
+      'PrismVerticalBarBehavior while primitives keeps them', () {
+    final mainSymbols = _exported('lib/liquid_prism.dart');
+    final primitiveSymbols = _exported('lib/primitives.dart');
+    for (final symbol in const [
+      'PrismOptics',
+      'PrismLensStyle',
+      'PrismVerticalBarBehavior',
+    ]) {
+      expect(mainSymbols, contains(symbol));
+      expect(primitiveSymbols, contains(symbol));
+    }
+    expect(PrismOptics.clear, isA<PrismOptics>());
+    expect(const PrismLensStyle(), isA<PrismLensStyle>());
+    expect(PrismVerticalBarBehavior.automatic, isA<PrismVerticalBarBehavior>());
+  });
+
+  test('PrismSurface asserts blur is null or in [0, 12]', () {
+    expect(const PrismSurface(blur: 0).blur, 0);
+    expect(const PrismSurface(blur: 12).blur, 12);
+    expect(() => PrismSurface(blur: -0.1), throwsAssertionError);
+    expect(() => PrismSurface(blur: 12.1), throwsAssertionError);
+  });
+
+  testWidgets('PrismTooltip asserts non-negative style durations', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: PrismTooltip(
+          message: 'Tip',
+          style: PrismTooltipStyle(
+            waitDuration: Duration.zero,
+            showDuration: Duration.zero,
+          ),
+          child: SizedBox(width: 20, height: 20),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: PrismTooltip(
+          message: 'Tip',
+          style: PrismTooltipStyle(waitDuration: Duration(milliseconds: -1)),
+          child: SizedBox(width: 20, height: 20),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isAssertionError);
+
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: PrismTooltip(
+          message: 'Tip',
+          style: PrismTooltipStyle(showDuration: Duration(milliseconds: -1)),
+          child: SizedBox(width: 20, height: 20),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isAssertionError);
   });
 }

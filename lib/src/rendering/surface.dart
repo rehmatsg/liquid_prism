@@ -32,7 +32,10 @@ class PrismSurface extends StatelessWidget {
     this.shadow,
     this.renderMode,
     this.child,
-  });
+  }) : assert(
+         blur == null || (blur >= 0 && blur <= 12),
+         'blur must be null or in [0, 12]',
+       );
 
   /// Material override, otherwise inherited from the theme.
   final PrismGlass? glass;
