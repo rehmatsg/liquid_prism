@@ -5,8 +5,6 @@ places it above the keyboard, bottom bar, tabs and accessories. The message
 stays within the content column beside a rail or sidebar. It leaves the
 body and sliver insets unchanged.
 
-![Glass toasts over a photo in light and dark appearances](../../assets/readme/toasts.jpg)
-
 ```dart
 PrismScaffold(
   body: Builder(
