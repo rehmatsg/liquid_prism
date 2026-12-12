@@ -10,19 +10,19 @@ dartdoc:
     - "Testing"
   categories:
     "Surfaces & Glass":
-      name: "Surfaces & Glass"
+      markdown: doc/topics/surfaces.md
     "Controls":
-      name: "Controls"
+      markdown: doc/topics/controls.md
     "Navigation & Chrome":
-      name: "Navigation & Chrome"
+      markdown: doc/topics/navigation.md
     "Menus":
-      name: "Menus"
+      markdown: doc/topics/menus.md
     "Theming & Styles":
-      name: "Theming & Styles"
+      markdown: doc/topics/theming.md
     "Motion & Haptics":
-      name: "Motion & Haptics"
+      markdown: doc/topics/motion.md
     "Primitives":
-      name: "Primitives"
+      markdown: doc/topics/primitives.md
     "Testing":
-      name: "Testing"
+      markdown: doc/topics/testing.md
   showUndocumentedCategories: false
