@@ -18,3 +18,15 @@ updates:
       interval: weekly
     commit-message:
       prefix: chore
+  - package-ecosystem: swift
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+  - package-ecosystem: gradle
+    directory: /example/android
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore

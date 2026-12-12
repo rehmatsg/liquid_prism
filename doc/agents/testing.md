@@ -8,7 +8,7 @@ flutter pub publish --dry-run
 ```
 
 `tool/check.sh` runs:
-1. `flutter pub get`
+1. `flutter pub get` (root and `example/`)
 2. `dart format --output=none --set-exit-if-changed lib test example/lib example/test`
 3. `flutter analyze --fatal-infos` (root and `example/`), then
    `dart fix --compare-to-golden` in `test_fixes/`, which checks that
@@ -131,4 +131,4 @@ the checks and what a failure looks like in each.
 
 ## CI
 
-`.github/workflows/ci.yml` runs the quality gate in parallel jobs on `ubuntu-latest`: `Format · Analyze` (both packages, tooling tests, release check, doc links), `Docs · Package` (`dart doc` and publish dry runs), `Tests 0/3`–`2/3` (`flutter test --total-shards 3`, whose coverage the `Coverage` job merges into the run summary) and `Example tests`. The `checks` job requires all of them; together with `ios` and `android` it is a required status check on `main`. The `ios` and `android` builds run only when native files, shaders, either pubspec or the workflow change, and on every push to `main`; skipped, they still satisfy the required checks. `tool/check.sh` remains the single local command covering the same gate.
+`.github/workflows/ci.yml` runs the quality gate in parallel jobs on `ubuntu-latest`: `Format · Analyze` (both packages, tooling tests, release check, doc links), `Docs · Package` (`dart doc` and publish dry runs), `Tests 0/3`–`2/3` (`flutter test --total-shards 3`, whose coverage the `Coverage` job merges and enforces against the coverage floor), and `Example tests`. The `checks` job requires all of them; together with `ios` and `android` it is a required status check on `main`. The `ios` and `android` builds run only when native files, bridge code, shaders, either pubspec or the workflow change, and on every push to `main`; skipped, they still satisfy the required checks. `tool/check.sh` remains the single local command covering the same gate.

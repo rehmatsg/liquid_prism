@@ -98,11 +98,18 @@ class DeveloperScriptsTest(unittest.TestCase):
     def test_check_resolves_dependencies_checks_both_projects_and_stops_on_failure(self):
         result, success = self.run_script("check.sh")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(success[0], {
-            "tool": "flutter",
-            "args": ["pub", "get"],
-            "cwd": str(self.checkout),
-        })
+        self.assertEqual(success[:2], [
+            {
+                "tool": "flutter",
+                "args": ["pub", "get"],
+                "cwd": str(self.checkout),
+            },
+            {
+                "tool": "flutter",
+                "args": ["pub", "get"],
+                "cwd": str(self.example),
+            },
+        ])
         formatting = [
             call for call in success
             if call["tool"] == "dart" and call["args"][0] == "format"
