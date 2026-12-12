@@ -2,11 +2,9 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart'
-    show
-        CupertinoActivityIndicator,
-        CupertinoIcons,
-        CupertinoLinearActivityIndicator;
+    show CupertinoIcons, CupertinoLinearActivityIndicator;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_button.dart';
 import 'package:liquid_prism/src/controls/prism_button_style.dart';
@@ -19,6 +17,7 @@ import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
+part 'toast_layer.dart';
 part 'toast_view.dart';
 
 /// Default leading treatment for a toast.
@@ -56,9 +55,13 @@ final class PrismToast with Diagnosticable {
     this.actionLabel,
     this.onAction,
     this.duration = const Duration(seconds: 3),
-    this.dismissible = true,
+    bool? dismissible,
+    this.tapToDismiss = false,
+    this.onTap,
     this.style,
-  }) : assert(
+  }) : dismissible =
+           dismissible ?? (kind != PrismToastKind.loading && progress == null),
+       assert(
          (actionLabel == null) == (onAction == null),
          'Provide both actionLabel and onAction.',
        ),
@@ -89,13 +92,22 @@ final class PrismToast with Diagnosticable {
   final String? actionLabel;
 
   /// Called once when the action dismisses the toast.
-  final VoidCallback? onAction;
+  final FutureOr<void> Function()? onAction;
 
   /// Time after entry before dismissal, null for persistent messages.
   final Duration? duration;
 
-  /// Whether a swipe or an accessibility dismiss action can close this toast.
+  /// Allows user dismissal, off by default during loading or progress.
   final bool dismissible;
+
+  /// Whether tapping the message dismisses it when [dismissible] is true.
+  final bool tapToDismiss;
+
+  /// Called when the message itself is tapped, independently of [onAction].
+  final VoidCallback? onTap;
+
+  bool get _persistent =>
+      duration == null || kind == PrismToastKind.loading || progress != null;
 
   /// Overrides the host's themed appearance and placement.
   final PrismToastStyle? style;
@@ -123,7 +135,17 @@ final class PrismToast with Diagnosticable {
       ..add(DiagnosticsProperty<Widget>('leading', leading, defaultValue: null))
       ..add(DoubleProperty('progress', progress, defaultValue: null))
       ..add(StringProperty('actionLabel', actionLabel, defaultValue: null))
-      ..add(ObjectFlagProperty<VoidCallback>.has('onAction', onAction))
+      ..add(
+        ObjectFlagProperty<FutureOr<void> Function()>.has('onAction', onAction),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onTap', onTap))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'tapToDismiss',
+          tapToDismiss,
+          defaultValue: false,
+        ),
+      )
       ..add(
         DiagnosticsProperty<Duration>(
           'duration',
@@ -160,6 +182,8 @@ final class PrismToast with Diagnosticable {
           other.actionLabel == actionLabel &&
           other.onAction == onAction &&
           other.duration == duration &&
+          other.onTap == onTap &&
+          other.tapToDismiss == tapToDismiss &&
           other.dismissible == dismissible &&
           other.style == style;
 
@@ -175,6 +199,8 @@ final class PrismToast with Diagnosticable {
     onAction,
     duration,
     dismissible,
+    onTap,
+    tapToDismiss,
     style,
   );
 }
@@ -193,6 +219,9 @@ enum PrismToastClosedReason {
   /// The handle or controller dismissed the toast.
   removed,
 
+  /// A newer message needed its slot in a full list.
+  overflow,
+
   /// The host was disposed or changed controllers.
   detached,
 }
@@ -204,6 +233,7 @@ final class PrismToastHandle with Diagnosticable {
   _ToastLayerState? _owner;
   PrismToast? _toast;
   final Object? _id;
+  final _presence = ValueNotifier<double>(0);
   final _closed = Completer<PrismToastClosedReason>();
   PrismToastClosedReason? _reason;
   int _revision = 0;
@@ -234,6 +264,13 @@ final class PrismToastHandle with Diagnosticable {
     super.debugFillProperties(properties);
     properties
       ..add(DiagnosticsProperty<Object>('id', _id, defaultValue: null))
+      ..add(
+        DoubleProperty(
+          'presence',
+          _presence.value,
+          level: DiagnosticLevel.fine,
+        ),
+      )
       ..add(DiagnosticsProperty<bool>('closed', _closed.isCompleted))
       ..add(
         EnumProperty<PrismToastClosedReason>(
@@ -247,11 +284,12 @@ final class PrismToastHandle with Diagnosticable {
   void _finish() {
     _owner = null;
     _toast = null;
+    _presence.dispose();
     _closed.complete(_reason ?? PrismToastClosedReason.detached);
   }
 }
 
-/// Presents one toast at a time in the nearest scaffold or [PrismToastHost].
+/// Presents toasts in the nearest scaffold or [PrismToastHost].
 final class PrismToastController with Diagnosticable {
   final _key = GlobalKey<_ToastLayerState>();
 
@@ -271,7 +309,19 @@ final class PrismToastController with Diagnosticable {
   /// Whether a host is available to present messages.
   bool get isAttached => _layer != null;
 
-  /// Queues [toast] or updates a message with the same non-null [id].
+  /// Number of open messages, including those waiting for a slot.
+  int get activeCount => _layer?._active.length ?? 0;
+
+  /// Identifiers of open messages in order, excluding anonymous ones.
+  List<Object> get activeIds => List.unmodifiable([
+    for (final handle in _layer?._active ?? const <PrismToastHandle>[])
+      ?handle._id,
+  ]);
+
+  /// Dismisses the open message with this identifier, if present.
+  void dismiss(Object id) => _layer?._find(id)?.dismiss();
+
+  /// Shows [toast] or updates a message with the same non-null [id].
   PrismToastHandle show(PrismToast toast, {Object? id}) {
     final layer = _layer;
     if (layer == null) {
@@ -283,7 +333,42 @@ final class PrismToastController with Diagnosticable {
     return layer._show(toast, id);
   }
 
-  /// Dismisses the current toast and removes all pending messages.
+  /// Replaces a protected loading capsule with the task result or error.
+  Future<T> showTask<T>({
+    required String message,
+    required Future<T> Function() task,
+    required PrismToast Function(T value) onSuccess,
+    required PrismToast Function(Object error) onFailure,
+    Object? id,
+    PrismToastStyle? style,
+  }) async {
+    if (!isAttached) return await task();
+    final handle = show(
+      PrismToast(
+        message,
+        kind: PrismToastKind.loading,
+        dismissible: false,
+        style: style,
+      ),
+      id: id,
+    );
+    final revision = handle._revision;
+    bool current() =>
+        handle._owner != null &&
+        handle._reason == null &&
+        handle._revision == revision;
+    final T value;
+    try {
+      value = await task();
+    } on Object catch (error) {
+      if (current()) handle.update(onFailure(error));
+      rethrow;
+    }
+    if (current()) handle.update(onSuccess(value));
+    return value;
+  }
+
+  /// Dismisses all visible and pending messages.
   void clear() => _layer?._clear();
 
   @override
@@ -292,11 +377,12 @@ final class PrismToastController with Diagnosticable {
     properties
       ..add(DiagnosticsProperty<Key>('key', _key, level: DiagnosticLevel.fine))
       ..add(DiagnosticsProperty<bool>('isAttached', isAttached))
-      ..add(IntProperty('count', _layer?._queue.length ?? 0));
+      ..add(IntProperty('activeCount', activeCount))
+      ..add(IterableProperty<Object>('activeIds', activeIds));
   }
 }
 
-/// Adds a page-local toast queue to a bounded layout such as a Scaffold body.
+/// Adds a page-local toast host to a bounded layout such as a Scaffold body.
 class PrismToastHost extends StatefulWidget {
   /// Hosts toasts over [child] within the safe area and above the keyboard.
   const new({super.key, required this.child, this.controller});
@@ -336,14 +422,9 @@ class _PrismToastHostState extends State<PrismToastHost> {
         fit: StackFit.expand,
         children: [
           widget.child,
-          Padding(
-            padding: padding.copyWith(
-              bottom: math.max(
-                padding.bottom,
-                MediaQuery.viewInsetsOf(context).bottom,
-              ),
-            ),
-            child: ToastLayer(controller),
+          ToastLayer(
+            controller,
+            insets: _combineInsets(padding, MediaQuery.viewInsetsOf(context)),
           ),
         ],
       ),
@@ -362,76 +443,64 @@ class ToastScope extends InheritedWidget {
       oldWidget.controller != controller;
 }
 
-@internal
-class ToastLayer extends StatefulWidget {
-  new(PrismToastController controller) : super(key: controller._key);
+/// Reports descendant safe-area changes to the nearest toast host.
+class PrismToastSafeArea extends StatefulWidget {
+  /// Observes media padding and the keyboard unless [insets] is set.
+  const new({super.key, required this.child, this.insets});
+
+  /// Minimum clearances from the host edges, including any system insets.
+  final EdgeInsetsGeometry? insets;
+
+  /// Content in the region being observed.
+  final Widget child;
 
   @override
-  State<ToastLayer> createState() => _ToastLayerState();
+  State<PrismToastSafeArea> createState() => _PrismToastSafeAreaState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<EdgeInsetsGeometry>(
+        'insets',
+        insets,
+        defaultValue: null,
+      ),
+    );
+  }
 }
 
-class _ToastLayerState extends State<ToastLayer> {
-  final _queue = <PrismToastHandle>[];
+class _PrismToastSafeAreaState extends State<PrismToastSafeArea> {
+  _ToastLayerState? _host;
 
   @override
   void dispose() {
-    for (final handle in _queue) {
-      handle._finish();
-    }
+    final host = _host;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => host?._observe(this, null),
+    );
     super.dispose();
-  }
-
-  PrismToastHandle _show(PrismToast toast, Object? id) {
-    if (id != null) {
-      for (final handle in _queue) {
-        if (handle._id == id && handle._reason == null) {
-          return handle..update(toast);
-        }
-      }
-    }
-    final handle = PrismToastHandle._(this, toast, id);
-    _queue.add(handle);
-    if (_queue.length == 1) setState(() {});
-    return handle;
-  }
-
-  void _changed(PrismToastHandle handle) {
-    if (_queue.first == handle) {
-      setState(() {});
-    } else if (handle._reason != null) {
-      _queue.remove(handle);
-      handle._finish();
-    }
-  }
-
-  void _remove(PrismToastHandle handle) {
-    if (!_queue.remove(handle)) return;
-    handle._finish();
-    setState(() {});
-  }
-
-  void _clear() {
-    while (_queue.length > 1) {
-      _queue.removeLast()
-        .._reason = PrismToastClosedReason.removed
-        .._finish();
-    }
-    _queue.firstOrNull?.dismiss();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_queue.isEmpty) return const SizedBox.shrink();
-    final current = _queue.first;
-    final revision = current._revision;
-    return _ToastView(
-      key: ObjectKey(current),
-      toast: current._toast!,
-      revision: revision,
-      closing: current._reason != null,
-      close: (reason) =>
-          current._revision == revision && current._close(reason),
-      onExit: () => _remove(current),
-    );
+    final controller = PrismToastController.of(context);
+    final enabled =
+        TickerMode.valuesOf(context).enabled &&
+        ModalRoute.isCurrentOf(context) != false;
+    final insets =
+        widget.insets?.resolve(Directionality.of(context)) ??
+        _combineInsets(
+          MediaQuery.paddingOf(context),
+          MediaQuery.viewInsetsOf(context),
+        );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final host = controller._layer;
+      if (_host != host) _host?._observe(this, null);
+      _host = host;
+      host?._observe(this, enabled ? insets : null);
+    });
+    return widget.child;
   }
 }

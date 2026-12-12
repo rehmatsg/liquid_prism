@@ -241,14 +241,17 @@ The [toast guide](components/toasts.md) covers timeouts and actions.
 
 | Fields | Default / meaning |
 | --- | --- |
-| `alignment` | Bottom center within the space clear of chrome. Directional alignments follow the text direction. |
-| `margin`, `maxWidth` | 16 horizontal and 12 vertical outside the glass, up to 440 wide |
-| `padding` | 18 horizontal and 12 vertical, with 13 at a leading icon and 8 around an action |
-| `shape`, `glass`, `optics`, `blur`, `shadow` | 22-point corners and the host's glass defaults |
-| `accentColor` | Green for success, orange for warning, red for error, otherwise the theme tint |
-| `titleStyle`, `textStyle` | 15-point semibold title and medium message |
-| `actionStyle` | Small bordered `PrismButton` |
-| `enterSpring`, `exitSpring` | 380 ms response with 0.23 bounce on entry, 260 ms with zero bounce on exit. Reduce Motion skips both. |
+| `layout`, `maxVisible` | Host theme settings. List by default, stack or queue as alternatives. Up to five per edge in list and stack. |
+| `alignment`, `spacing` | Bottom center, with 8 points between messages or exposed in a stack. Directional alignments follow the text direction. |
+| `margin`, `maxWidth`, `minHeight` | 16 outside the glass, up to 440 wide, at least 48 high |
+| `padding` | 24 at an empty end, 15 beside an icon, 10 beside an action and 2 above and below the row |
+| `shape`, `glass`, `optics`, `blur`, `shadow` | Adaptive glass capsule with the host's optical defaults |
+| `backgroundColor` | Optional solid color with an adaptive foreground and light-mode shadow |
+| `accentColor`, `iconSize` | 19-point glyph. Green for success, orange for warning, red for error, label color for loading, otherwise the theme tint |
+| `titleStyle`, `textStyle`, `maxLines` | 16-point semibold title and medium message. One message line, or three with a title or large text |
+| `actionStyle` | Bordered capsule, minimum face of 64 × 28 with a 44-point touch target |
+| `enterSpring`, `exitSpring` | 300 ms response, 0.16 entry bounce, no exit bounce. Reduce Motion skips both. |
+| `haptic` | Optional callback for presentation and changes of status |
 
 ## Tooltips: `PrismTooltipStyle`
 

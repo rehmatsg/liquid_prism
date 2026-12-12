@@ -153,8 +153,10 @@ export 'src/navigation/prism_toast.dart'
         PrismToastController,
         PrismToastHandle,
         PrismToastHost,
-        PrismToastKind;
-export 'src/navigation/prism_toast_style.dart' show PrismToastStyle;
+        PrismToastKind,
+        PrismToastSafeArea;
+export 'src/navigation/prism_toast_style.dart'
+    show PrismToastLayout, PrismToastStyle;
 export 'src/navigation/prism_toolbar.dart' show PrismToolbar;
 export 'src/navigation/prism_toolbar_content.dart'
     show

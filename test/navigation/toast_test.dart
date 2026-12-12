@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show SemanticsAction;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -85,7 +86,9 @@ void main() {
   testWidgets('queues in order and only times out the visible message', (
     tester,
   ) async {
-    await tester.pumpWidget(_app());
+    await tester.pumpWidget(
+      _app(style: const PrismToastStyle(layout: PrismToastLayout.queue)),
+    );
     final toasts = _toasts(tester);
     final first = toasts.show(const PrismToast('First'));
     final second = toasts.show(const PrismToast('Second'), id: 'sync');
@@ -120,7 +123,13 @@ void main() {
       await tester.pump();
       final surface = tester.element(_glass('Starting'));
       await tester.pump(const Duration(seconds: 10));
-      expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
+      expect(
+        find.descendant(
+          of: _glass('Starting'),
+          matching: find.byType(RotationTransition),
+        ),
+        findsOneWidget,
+      );
       expect(
         toasts.show(const PrismToast('Uploading', progress: .4), id: 'upload'),
         same(handle),
@@ -222,17 +231,17 @@ void main() {
     await tester.pumpAndSettle();
     double bottom() => tester.getRect(_glass('Saved')).bottom;
     double topOfBar() => tester.getRect(find.byKey(bar.key!)).top;
-    expect(bottom(), topOfBar() - 12);
+    expect(bottom(), topOfBar() - 16);
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
     await tester.pumpAndSettle();
-    expect(bottom(), topOfBar() - 12);
+    expect(bottom(), topOfBar() - 16);
     expect(topOfBar(), lessThan(iPhone.size.height - 300));
     await tester.pumpWidget(_app(resize: false));
     await tester.pumpAndSettle();
-    expect(bottom(), iPhone.size.height - 300 - 12);
+    expect(bottom(), iPhone.size.height - 300 - 16);
     tester.view.viewInsets = FakeViewPadding.zero;
     await tester.pumpAndSettle();
-    expect(bottom(), iPhone.size.height - iPhone.padding.bottom - 12);
+    expect(bottom(), iPhone.size.height - iPhone.padding.bottom - 16);
   }, variant: iOS);
 
   testWidgets(
@@ -338,15 +347,24 @@ void main() {
     final handle = _toasts(tester)
         .show(const PrismToast('Top', duration: null, style: _top));
     await tester.pumpAndSettle();
-    await tester.drag(find.text('Top'), const Offset(0, 100));
+    await tester.dragFrom(
+      tester.getCenter(find.text('Top')),
+      const Offset(0, 100),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Top'), findsOneWidget);
-    await tester.drag(find.text('Top'), const Offset(0, -110));
+    await tester.dragFrom(
+      tester.getCenter(find.text('Top')),
+      const Offset(0, -110),
+    );
     await tester.pumpAndSettle();
     expect(await handle.closed, PrismToastClosedReason.dismissed);
     _toasts(tester).show(const PrismToast('Locked', dismissible: false));
     await tester.pumpAndSettle();
-    await tester.drag(find.text('Locked'), const Offset(0, 110));
+    await tester.dragFrom(
+      tester.getCenter(find.text('Locked')),
+      const Offset(0, 110),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Locked'), findsOneWidget);
   });
@@ -537,6 +555,252 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
       expect(find.text('Resume'), findsNothing);
+    },
+  );
+  testWidgets(
+    'the newest message is nearest each edge with independent clocks',
+    (tester) async {
+      await tester.pumpWidget(_app());
+      final controller = _toasts(tester);
+      final first = controller.show(_persistent, id: 'first');
+      controller
+        ..show(
+          const PrismToast('New', duration: Duration(seconds: 1)),
+          id: 'new',
+        )
+        ..show(const PrismToast('Top', style: _top, duration: null))
+        ..show(const PrismToast('Newest', style: _top, duration: null));
+      await tester.pumpAndSettle();
+      Rect rect(String name) => tester.getRect(_glass(name));
+      expect(rect('Saved').height, 48);
+      expect(rect('Saved').bottom + 8, rect('New').top);
+      expect(rect('Newest').bottom + 8, rect('Top').top);
+      expect(controller.activeCount, 4);
+      expect(controller.activeIds, ['first', 'new']);
+      final bottom = rect('New').bottom;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(rect('Saved').bottom, bottom);
+      expect(controller.activeIds, ['first']);
+      controller.dismiss('first');
+      await tester.pumpAndSettle();
+      expect(await first.closed, PrismToastClosedReason.removed);
+    },
+  );
+
+  testWidgets(
+    'a stack expands from an exposed card without replaying its action',
+    (tester) async {
+      await tester.pumpWidget(
+        _app(style: const PrismToastStyle(layout: PrismToastLayout.stack)),
+      );
+      final controller = _toasts(tester);
+      var fired = false;
+      controller
+        ..show(
+          PrismToast(
+            'Behind',
+            duration: null,
+            actionLabel: 'Go',
+            onAction: () => fired = true,
+          ),
+        )
+        ..show(const PrismToast('Front', duration: null));
+      await tester.pumpAndSettle();
+      final front = tester.getRect(_glass('Front'));
+      final behind = tester.getRect(_glass('Behind'));
+      expect(behind.top, lessThan(front.top));
+      expect(behind.bottom, greaterThan(front.top));
+      await tester.tapAt(front.topCenter.translate(0, -4));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_glass('Behind')).bottom, front.top - 8);
+      expect(fired, isFalse);
+      await tester.tap(find.text('Go'));
+      await tester.pumpAndSettle();
+      expect(fired, isTrue);
+    },
+  );
+
+  testWidgets('overflow drops the oldest transient and protects progress', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(style: const PrismToastStyle(maxVisible: 2)));
+    final controller = _toasts(tester)
+      ..show(const PrismToast('Upload', progress: .25));
+    final first = controller.show(const PrismToast('Old'));
+    await tester.pumpAndSettle();
+    controller.show(const PrismToast('New'));
+    await tester.pumpAndSettle();
+    expect(await first.closed, PrismToastClosedReason.overflow);
+    expect(find.text('Old'), findsNothing);
+    expect(find.text('Upload'), findsOneWidget);
+    expect(find.text('New'), findsOneWidget);
+    expect(controller.activeCount, 2);
+  });
+
+  testWidgets(
+    'an edge drag tracks contact, resists inward and can be caught mid-return',
+    (tester) async {
+      await tester.pumpWidget(_app());
+      final handle = _toasts(tester).show(_persistent);
+      await tester.pumpAndSettle();
+      Offset center() => tester.getCenter(_glass('Saved'));
+      final start = center();
+      final finger = await tester.startGesture(start);
+      await finger.moveBy(const Offset(0, 10));
+      await tester.pump();
+      expect(center().dy, closeTo(start.dy + 10, .01));
+      await finger.moveBy(const Offset(0, -40));
+      await tester.pump();
+      expect(center().dy, closeTo(start.dy - 15, .01));
+      await finger.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 35));
+      final caught = center();
+      expect(caught.dy, greaterThan(start.dy - 15));
+      final second = await tester.startGesture(caught);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(center(), caught);
+      await second.moveBy(const Offset(0, 45));
+      await tester.pump();
+      expect(center().dy, closeTo(caught.dy + 45, .01));
+      await second.up();
+      await tester.pumpAndSettle();
+      expect(await handle.closed, PrismToastClosedReason.dismissed);
+    },
+  );
+
+  testWidgets('tap, cancellation and action target are independent', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    var taps = 0;
+    var actions = 0;
+    final toast = PrismToast(
+      'Archived',
+      tapToDismiss: true,
+      onTap: () => taps++,
+      actionLabel: 'Undo',
+      onAction: () => actions++,
+    );
+    final controller = _toasts(tester);
+    final first = controller.show(toast);
+    await tester.pumpAndSettle();
+    final message = tester.getCenter(find.text('Archived'));
+    final gesture = await tester.startGesture(message);
+    await gesture.moveBy(const Offset(0, 40));
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+    expect(taps, 0);
+    final hit = tester.getRect(find.byType(PrismButton));
+    expect(hit.width, greaterThanOrEqualTo(64));
+    expect(hit.height, greaterThanOrEqualTo(44));
+    expect(tester.getRect(_glass('Archived')).height, 48);
+    await tester.tapAt(hit.center);
+    await tester.pumpAndSettle();
+    expect(await first.closed, PrismToastClosedReason.action);
+    expect(actions, 1);
+    expect(taps, 0);
+    final next = controller.show(toast);
+    await tester.pumpAndSettle();
+    await tester.tapAt(message);
+    await tester.pumpAndSettle();
+    expect(taps, 1);
+    expect(await next.closed, PrismToastClosedReason.dismissed);
+  });
+
+  testWidgets('task survives a swipe then returns its typed value in place', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(reduceMotion: true));
+    final controller = _toasts(tester);
+    final task = Completer<int>();
+    final result = controller.showTask(
+      message: 'Sync',
+      task: () => task.future,
+      onSuccess: (count) => PrismToast('Synced $count'),
+      onFailure: (_) => const PrismToast('Failed'),
+    );
+    await tester.pump();
+    final surface = tester.element(_glass('Sync'));
+    final gesture = await tester.startGesture(tester.getCenter(_glass('Sync')));
+    await gesture.moveBy(const Offset(0, 100));
+    await gesture.up();
+    await tester.pump(const Duration(seconds: 12));
+    expect(find.text('Sync'), findsOneWidget);
+    task.complete(42);
+    expect(await result, 42);
+    await tester.pump();
+    expect(tester.element(_glass('Synced 42')), same(surface));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(controller.activeCount, 0);
+  });
+
+  testWidgets(
+    'failure preserves the error and stale results leave replacements alone',
+    (tester) async {
+      await tester.pumpWidget(_app(reduceMotion: true));
+      final controller = _toasts(tester);
+      final error = Exception('offline');
+      final pending = Completer<int>();
+      final task = controller.showTask(
+        message: 'First',
+        task: () => pending.future,
+        id: 'sync',
+        onSuccess: (_) => const PrismToast('Stale'),
+        onFailure: (_) => const PrismToast('Unexpected'),
+      );
+      await tester.pump();
+      await expectLater(
+        controller.showTask<int>(
+          message: 'Second',
+          task: () => Future.error(error),
+          id: 'sync',
+          onSuccess: (_) => const PrismToast('Unexpected'),
+          onFailure: (e) =>
+              PrismToast(e.toString(), kind: PrismToastKind.error),
+        ),
+        throwsA(same(error)),
+      );
+      pending.complete(1);
+      expect(await task, 1);
+      await tester.pump();
+      expect(find.text(error.toString()), findsOneWidget);
+      expect(find.text('Stale'), findsNothing);
+      expect(controller.activeCount, 1);
+    },
+  );
+
+  testWidgets(
+    'descendant clearances combine by maximum and retract on disposal',
+    (tester) async {
+      Future<void> show(double? inset) => tester.pumpWidget(
+        CupertinoApp(
+          home: PrismToastHost(
+            child: PrismToastSafeArea(
+              insets: const EdgeInsets.only(bottom: 60),
+              child: inset == null
+                  ? _body
+                  : PrismToastSafeArea(
+                      insets: EdgeInsets.only(bottom: inset),
+                      child: _body,
+                    ),
+            ),
+          ),
+        ),
+      );
+      await show(100);
+      _toasts(tester).show(_persistent);
+      await tester.pumpAndSettle();
+      double bottom() => tester.getRect(_glass('Saved')).bottom;
+      final before = bottom();
+      await show(125);
+      await tester.pumpAndSettle();
+      expect(bottom(), before - 25);
+      await show(null);
+      await tester.pumpAndSettle();
+      expect(bottom(), before + 40);
     },
   );
 }

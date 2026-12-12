@@ -377,6 +377,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
       search: PrismSearchStyle.lerp(search, other.search, t),
       textField: PrismTextFieldStyle.lerp(textField, other.textField, t),
       form: PrismFormStyle.lerp(form, other.form, t),
+      toast: PrismToastStyle.lerp(toast, other.toast, t),
       tooltip: PrismTooltipStyle.lerp(tooltip, other.tooltip, t),
       colorWell: PrismColorWellStyle.lerp(colorWell, other.colorWell, t),
       controlMotion: PrismControlMotion.lerp(

@@ -1,15 +1,36 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_button_style.dart';
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
+
+/// How a host presents consecutive toasts.
+enum PrismToastLayout {
+  /// Show individual messages, newest nearest the edge.
+  list,
+
+  /// Overlap cards until the user taps an exposed card to expand them.
+  stack,
+
+  /// Present one message at a time, oldest first.
+  queue,
+}
 
 /// Appearance, placement and motion of a glass toast.
 @immutable
 class PrismToastStyle with Diagnosticable {
   /// Creates partial overrides for the inherited toast style.
   const new({
+    this.layout,
+    this.maxVisible,
+    this.spacing,
+    this.minHeight,
+    this.iconSize,
+    this.maxLines,
+    this.backgroundColor,
+    this.haptic,
     this.glass,
     this.optics,
     this.blur,
@@ -26,10 +47,48 @@ class PrismToastStyle with Diagnosticable {
     this.enterSpring,
     this.exitSpring,
   }) : assert(
+         maxVisible == null || maxVisible > 0,
+         'Max visible must be positive.',
+       ),
+       assert(maxLines == null || maxLines > 0, 'Max lines must be positive.'),
+       assert(spacing == null || spacing >= 0, 'Spacing must be non-negative.'),
+       assert(
+         minHeight == null || minHeight >= 0,
+         'Minimum height must be non-negative.',
+       ),
+       assert(
+         iconSize == null || iconSize >= 0,
+         'Icon size must be non-negative.',
+       ),
+       assert(
          blur == null || (blur >= 0 && blur <= 12),
          'Blur must be between 0 and 12.',
        ),
        assert(maxWidth == null || maxWidth > 0, 'Max width must be positive.');
+
+  /// Presentation for the entire host, set on the theme. Defaults to a list.
+  final PrismToastLayout? layout;
+
+  /// Visible messages per edge on the host, five by default.
+  final int? maxVisible;
+
+  /// Vertical list gap or exposed stack depth, eight by default.
+  final double? spacing;
+
+  /// Minimum capsule height, 48 by default.
+  final double? minHeight;
+
+  /// Default leading icon extent, 19 by default.
+  final double? iconSize;
+
+  /// Maximum message lines before truncation, one at standard text sizes.
+  final int? maxLines;
+
+  /// Solid surface color in place of glass.
+  final Color? backgroundColor;
+
+  /// Optional feedback when first shown and when the status changes.
+  final VoidCallback? haptic;
 
   /// Material for the toast surface.
   final PrismGlass? glass;
@@ -43,13 +102,13 @@ class PrismToastStyle with Diagnosticable {
   /// Whether the surface casts a shadow.
   final bool? shadow;
 
-  /// Surface contour, rounded at 22 points by default.
+  /// Surface contour, a capsule by default.
   final PrismShape? shape;
 
   /// Anchor within the unobstructed page, bottom center by default.
   final AlignmentGeometry? alignment;
 
-  /// Space outside the toast, 16 horizontally and 12 vertically.
+  /// Space outside the toast, 16 points on each side.
   final EdgeInsetsGeometry? margin;
 
   /// Insets inside the glass around the row.
@@ -78,6 +137,14 @@ class PrismToastStyle with Diagnosticable {
 
   /// Returns a copy with the given fields replaced.
   PrismToastStyle copyWith({
+    PrismToastLayout? layout,
+    int? maxVisible,
+    double? spacing,
+    double? minHeight,
+    double? iconSize,
+    int? maxLines,
+    Color? backgroundColor,
+    VoidCallback? haptic,
     PrismGlass? glass,
     PrismOptics? optics,
     double? blur,
@@ -94,6 +161,14 @@ class PrismToastStyle with Diagnosticable {
     PrismSpring? enterSpring,
     PrismSpring? exitSpring,
   }) => PrismToastStyle(
+    layout: layout ?? this.layout,
+    maxVisible: maxVisible ?? this.maxVisible,
+    spacing: spacing ?? this.spacing,
+    minHeight: minHeight ?? this.minHeight,
+    iconSize: iconSize ?? this.iconSize,
+    maxLines: maxLines ?? this.maxLines,
+    backgroundColor: backgroundColor ?? this.backgroundColor,
+    haptic: haptic ?? this.haptic,
     glass: glass ?? this.glass,
     optics: optics ?? this.optics,
     blur: blur ?? this.blur,
@@ -115,6 +190,14 @@ class PrismToastStyle with Diagnosticable {
   PrismToastStyle merge(PrismToastStyle? other) => other == null
       ? this
       : copyWith(
+          layout: other.layout,
+          maxVisible: other.maxVisible,
+          spacing: other.spacing,
+          minHeight: other.minHeight,
+          iconSize: other.iconSize,
+          maxLines: other.maxLines,
+          backgroundColor: other.backgroundColor,
+          haptic: other.haptic,
           glass: other.glass,
           optics: other.optics,
           blur: other.blur,
@@ -133,10 +216,104 @@ class PrismToastStyle with Diagnosticable {
           exitSpring: other.exitSpring,
         );
 
+  /// Interpolates the appearance of two toasts.
+  static PrismToastStyle? lerp(
+    PrismToastStyle? a,
+    PrismToastStyle? b,
+    double t,
+  ) {
+    if (a == b || t == 0) return a;
+    if (t == 1) return b;
+    final discrete = t < .5 ? a : b;
+    return PrismToastStyle(
+      layout: discrete?.layout,
+      maxVisible: discrete?.maxVisible,
+      maxLines: discrete?.maxLines,
+      haptic: discrete?.haptic,
+      spacing: prismLerpDouble(a?.spacing, b?.spacing, t, min: 0),
+      minHeight: prismLerpDouble(a?.minHeight, b?.minHeight, t, min: 0),
+      iconSize: prismLerpDouble(a?.iconSize, b?.iconSize, t, min: 0),
+      backgroundColor: prismLerpWhenSet(
+        a?.backgroundColor,
+        b?.backgroundColor,
+        t,
+        Color.lerp,
+      ),
+      glass: PrismGlass.lerp(a?.glass, b?.glass, t),
+      optics: PrismOptics.lerp(a?.optics, b?.optics, t),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: prismMaxBlur),
+      shadow: discrete?.shadow,
+      shape: PrismShape.lerp(a?.shape, b?.shape, t),
+      alignment: prismLerpWhenSet(
+        a?.alignment,
+        b?.alignment,
+        t,
+        AlignmentGeometry.lerp,
+      ),
+      margin: prismLerpInsets(a?.margin, b?.margin, t),
+      padding: prismLerpInsets(a?.padding, b?.padding, t),
+      maxWidth: prismLerpDouble(
+        a?.maxWidth,
+        b?.maxWidth,
+        t,
+        min: double.minPositive,
+      ),
+      accentColor: prismLerpWhenSet(
+        a?.accentColor,
+        b?.accentColor,
+        t,
+        Color.lerp,
+      ),
+      titleStyle: prismLerpWhenSet(
+        a?.titleStyle,
+        b?.titleStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      textStyle: prismLerpWhenSet(
+        a?.textStyle,
+        b?.textStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      actionStyle: PrismButtonStyle.lerp(a?.actionStyle, b?.actionStyle, t),
+      enterSpring: PrismSpring.lerp(a?.enterSpring, b?.enterSpring, t),
+      exitSpring: PrismSpring.lerp(a?.exitSpring, b?.exitSpring, t),
+    );
+  }
+
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
+      ..add(
+        DiagnosticsProperty<PrismToastLayout>(
+          'layout',
+          layout,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<int>('maxVisible', maxVisible, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<double>('spacing', spacing, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<double>('minHeight', minHeight, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<double>('iconSize', iconSize, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<int>('maxLines', maxLines, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<Color>(
+          'backgroundColor',
+          backgroundColor,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<VoidCallback>('haptic', haptic, defaultValue: null),
+      )
       ..add(DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null))
       ..add(
         DiagnosticsProperty<PrismOptics>('optics', optics, defaultValue: null),
@@ -210,6 +387,14 @@ class PrismToastStyle with Diagnosticable {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PrismToastStyle &&
+          other.layout == layout &&
+          other.maxVisible == maxVisible &&
+          other.spacing == spacing &&
+          other.minHeight == minHeight &&
+          other.iconSize == iconSize &&
+          other.maxLines == maxLines &&
+          other.backgroundColor == backgroundColor &&
+          other.haptic == haptic &&
           other.glass == glass &&
           other.optics == optics &&
           other.blur == blur &&
@@ -227,7 +412,15 @@ class PrismToastStyle with Diagnosticable {
           other.exitSpring == exitSpring;
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
+    layout,
+    maxVisible,
+    spacing,
+    minHeight,
+    iconSize,
+    maxLines,
+    backgroundColor,
+    haptic,
     glass,
     optics,
     blur,
@@ -243,5 +436,5 @@ class PrismToastStyle with Diagnosticable {
     actionStyle,
     enterSpring,
     exitSpring,
-  );
+  ]);
 }

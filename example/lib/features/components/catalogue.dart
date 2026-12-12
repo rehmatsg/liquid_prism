@@ -419,13 +419,17 @@ final catalogue = <ComponentEntry>[
   ComponentEntry(
     id: 'toasts',
     title: 'Toasts',
-    summary: 'Glass messages with progress and an Undo action.',
+    summary:
+        'Swipe toward the edge to dismiss a toast. Tap a card behind '
+        'the front one to open the stack.',
     icon: CupertinoIcons.checkmark_circle_fill,
     group: ComponentGroup.feedback,
     symbols: [
       'PrismToast',
       'PrismToastController',
       'PrismToastHandle',
+      'PrismToastLayout',
+      'PrismToastSafeArea',
       'PrismToastStyle',
       'PrismToastHost',
     ],

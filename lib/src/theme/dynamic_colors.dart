@@ -184,6 +184,7 @@ extension PrismTextFieldStyleColors on PrismTextFieldStyle {
 @internal
 extension PrismToastStyleColors on PrismToastStyle {
   PrismToastStyle resolve(PrismColorResolver colors) => copyWith(
+    backgroundColor: colors.maybe(backgroundColor),
     accentColor: colors.maybe(accentColor),
     titleStyle: colors.text(titleStyle),
     textStyle: colors.text(textStyle),

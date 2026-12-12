@@ -704,14 +704,17 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     toastFloor = math.min(toastFloor, size.height - covered.bottom);
     layoutChild(
       _Slot.toasts,
-      BoxConstraints.tight(
-        Size(
-          math.max(0, contentRight - contentLeft),
-          math.max(0, toastFloor - toastTop),
+      ToastConstraints(
+        size,
+        EdgeInsets.fromLTRB(
+          contentLeft,
+          toastTop,
+          size.width - contentRight,
+          size.height - toastFloor,
         ),
       ),
     );
-    positionChild(_Slot.toasts, Offset(contentLeft, toastTop));
+    positionChild(_Slot.toasts, Offset.zero);
     layoutChild(_Slot.body, _BodyConstraints(size, covered, scrollTop));
     positionChild(_Slot.body, Offset.zero);
   }

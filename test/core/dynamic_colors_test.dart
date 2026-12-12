@@ -251,11 +251,13 @@ void main() {
       ),
       'PrismToastStyle': (
         PrismToastStyle(
+          backgroundColor: d(8),
           accentColor: d(1),
           titleStyle: text(2),
           textStyle: text(5),
         ).resolve(colors),
         PrismToastStyle(
+          backgroundColor: r(8),
           accentColor: r(1),
           titleStyle: resolved(2),
           textStyle: resolved(5),
