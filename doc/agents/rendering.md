@@ -483,6 +483,13 @@ rebuild on unchanged values).
   repaints all slivers each scroll frame, and the pinned bar would otherwise be
   re-recorded with them. Glass uniforms are read at composition, so a reused
   bar layer still follows the scroll.
+- `RenderPrismSurface.paint` reads only the shape, stretch, `hdrShadow`, the
+  recipe's kind, role, shadow and presence, and whether a blur or fill pass
+  exists. `shader`, `style`, `isolatedFace`, `sizedLens`, `press`,
+  `pixelRatio`, `union`, `group` and the rest of the recipe and frost are read
+  at composition by layers that always re-add themselves, so setting them does
+  not mark paint: the surface is not a repaint boundary, and press glow and
+  lens lift change them every frame.
 - A resting control thumb has no glass. `ControlLens` at lift 0 paints only
   its fill, clipped to the contour: every optic is scaled by lift and the
   opaque fill covers the lens, so the backdrop pass (a full-screen store and
@@ -554,10 +561,17 @@ are local evidence, not package assets.
 ## Fallback and lifecycle
 
 Shader initialization is an optimization, not a requirement that removes fallback paths.
-Check supported renderer APIs before installing a filter. A failed
-`PrismShaderCache` load is reported once and is final for the process:
-`PrismShaderCache.loadable` turns false, so surfaces and edge blurs take the
-same fallback as on a renderer without shader filters and never retry. Dispose owned images,
+Check supported renderer APIs before installing a filter. `PrismShaderCache`
+loads all seven programs concurrently, once per process: after the attempt
+`PrismShaderCache.loadable` is false and nothing retries, and every failed
+asset is named in one reported error. A program that failed stays null and its
+effect takes the fallback of a renderer without shader filters. Regular glass
+needs both `glass.frag` and `frost_fill.frag`, because its fill passes go
+through `PrismShaderCache.fillFilter`; if either fails, both stay null and so
+do `glass_batch.frag` and `glass_merge.frag`, which only draw optical
+surfaces, so glass draws frosted. The edge blur, the tab foreground lens and
+the pull-to-refresh shader are independent: each falls back alone when its
+own program fails. Dispose owned images,
 listeners and animations, and ignore stale async completions after disposal.
 Fallback still needs correct geometry, semantics, colors and controlled input.
 

@@ -3,7 +3,7 @@ import 'package:liquid_prism/src/navigation/system_chrome_data.dart';
 
 /// An operating system version with ordered components.
 @immutable
-class PrismOSVersion with Diagnosticable implements Comparable<PrismOSVersion> {
+class PrismOSVersion implements Comparable<PrismOSVersion> {
   /// Creates a version from its components.
   const new(this.major, [this.minor = 0, this.patch = 0])
     : assert(major >= 0 && minor >= 0 && patch >= 0, 'Must be non-negative.');
@@ -48,17 +48,7 @@ class PrismOSVersion with Diagnosticable implements Comparable<PrismOSVersion> {
   int get hashCode => Object.hash(major, minor, patch);
 
   @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(IntProperty('major', major))
-      ..add(IntProperty('minor', minor))
-      ..add(IntProperty('patch', patch));
-  }
-
-  @override
-  String toString({DiagnosticLevel minLevel = DiagnosticLevel.info}) =>
-      '$major.$minor.$patch';
+  String toString() => '$major.$minor.$patch';
 }
 
 /// Platform capabilities and fold state reported by the host device.

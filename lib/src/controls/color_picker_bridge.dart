@@ -203,10 +203,9 @@ final class ColorPickerEngine {
         'anchor': menuAnchorToWire(anchor),
         'appearance': appearance.name,
       });
-    } on PlatformException {
+    } on Object catch (error, stack) {
       accepted = false;
-    } on MissingPluginException {
-      accepted = false;
+      reportBridgeError(error, stack, 'while presenting the color picker');
     }
     if (!accepted && identical(_current, session)) _current = null;
     return accepted;
@@ -222,19 +221,11 @@ final class ColorPickerEngine {
           .dismiss(session.id)
           .then<void>(
             (_) {},
-            onError: (Object error, StackTrace stack) {
-              if (error is! PlatformException &&
-                  error is! MissingPluginException) {
-                FlutterError.reportError(
-                  FlutterErrorDetails(
-                    exception: error,
-                    stack: stack,
-                    library: 'liquid_prism',
-                    context: ErrorDescription('while dismissing color picker'),
-                  ),
-                );
-              }
-            },
+            onError: (Object error, StackTrace stack) => reportBridgeError(
+              error,
+              stack,
+              'while dismissing the color picker',
+            ),
           ),
     );
   }

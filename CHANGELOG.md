@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Fix batched glass on OpenGL ES devices that only offer the minimum fragment uniform space. A shared optical pass holds at most 12 lenses on every renderer, so a group of 13 to 15 batchable lenses draws in two passes instead of one.
+- Shaders load in parallel, and a shader that fails to load is reported once and never retried. Regular glass draws frosted when either its optical or its fill shader fails; the edge blur, tab foreground lens and pull-to-refresh effects fall back on their own when only their shader fails.
+- A `PrismMenuDeferred` loader that throws is reported through `FlutterError.onError`, in native and fallback menus, instead of being swallowed; the menu still opens without its items.
+- Unexpected errors from the native menu and color picker bridges (anything but a `PlatformException` or `MissingPluginException`) are reported through `FlutterError.onError`; the menu still falls back to Flutter and the picker still reports it did not open. A failed native menu handshake is retried by the next menu.
+- Liquid Prism's render objects and `PrismGroup`, `PrismSystemChrome` and `PrismSliverEdgeToEdge` describe their state in the widget inspector and `debugDumpRenderTree`.
+
 ## 2.0.0
 
 Upgrading from 1.x: raise the constraint to `^2.0.0`, run `dart fix --apply`, then follow the [2.0 migration guide](https://github.com/rehmatsg/liquid_prism/blob/main/doc/migration-2.0.md).

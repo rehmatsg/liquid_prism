@@ -153,41 +153,31 @@ extension _ScaffoldChromeBuilder on _PrismScaffoldState {
     final viewPadding = clearOfRail
         ? inherited.copyWith(left: 0, right: 0)
         : inherited;
-    final resolved =
-        widget.placement ??
-        (clearOfRail
-            ? PrismChromePlacement.bottom
-            : prismSystemChromePlacement(viewPadding, system));
-    final rail = resolved.isRail;
-    final explicitDock = switch (widget.tabBarPlacement) {
-      PrismTabBarPlacement.bottom ||
-      PrismTabBarPlacement.top ||
-      PrismTabBarPlacement.leading ||
-      PrismTabBarPlacement.trailing => widget.tabBarPlacement,
-      _ => null,
-    };
-    final verticalTabs = explicitDock == null
-        ? rail
-        : explicitDock == PrismTabBarPlacement.leading ||
-              explicitDock == PrismTabBarPlacement.trailing;
+    final (
+      :resolved,
+      :rail,
+      :explicitDock,
+      :verticalTabs,
+      :regular,
+      :sidebarTabs,
+      :searchBar,
+      :searchIndex,
+      :searchApplies,
+      :searchActive,
+      :minimizesTabBar,
+    ) = _resolveTabBarPlan(
+      widget,
+      system,
+      viewPadding: viewPadding,
+      width: size.width,
+      clearOfRail: clearOfRail,
+    );
     final scaffoldStyle =
         (PrismTheme.of(context).scaffold ?? const PrismScaffoldStyle()).merge(
           widget.style,
         );
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-
-    final regular = switch (system?.horizontalSizeClass) {
-      PrismSizeClass.regular => true,
-      PrismSizeClass.compact => false,
-      null => size.width >= 700,
-    };
     final tabBar = widget.tabBar;
-    final sidebarTabs =
-        widget.tabBarPlacement == PrismTabBarPlacement.sidebar &&
-            regular &&
-            tabBar is PrismTabBar
-        ? tabBar
-        : null;
     final overlaySidebar = !rail && size.width < size.height;
     final sidebarHidden = _sidebarHidden ?? overlaySidebar;
     final sidebar =
@@ -218,27 +208,13 @@ extension _ScaffoldChromeBuilder on _PrismScaffoldState {
     final corner = rail || widget.sheet
         ? null
         : prismTopChromeCorner(size, occlusions);
-    final searchBar = tabBar is PrismTabBar ? tabBar : null;
-    final searchIndex =
-        searchBar?.tabs.indexWhere((tab) => tab.role == PrismTabRole.search) ??
-        -1;
     assert(
       widget.tabBarSearch == null || searchIndex >= 0,
       'tabBarSearch needs a PrismTabBar with a PrismTabRole.search tab.',
     );
-    final searchRail = rail && explicitDock == null;
-    final searchApplies =
-        widget.tabBarSearch != null &&
-        searchBar != null &&
-        searchIndex >= 0 &&
-        sidebarTabs == null &&
-        !searchBar.tabs.any((tab) => tab.role == PrismTabRole.prominent) &&
-        (verticalTabs ? searchRail : explicitDock != PrismTabBarPlacement.top);
     final searchReturn = searchBar != null && searchIndex >= 0
         ? _resolveSearchReturn(searchBar, searchIndex)
         : null;
-    final searchActive =
-        searchApplies && searchBar.selectedIndex == searchIndex;
     final searchShown =
         searchApplies && (searchActive || _searchProgress.value > 0);
     final showTabBar =
@@ -248,14 +224,9 @@ extension _ScaffoldChromeBuilder on _PrismScaffoldState {
             explicitDock == PrismTabBarPlacement.top ||
             keyboard == 0 ||
             searchShown);
-    final minimizesTabBar =
-        tabBar != null &&
-        sidebarTabs == null &&
-        !verticalTabs &&
-        explicitDock != PrismTabBarPlacement.top;
     final searchStyle = searchApplies
         ? (PrismTheme.of(context).tabBar ?? const PrismTabBarStyle())
-              .merge(searchBar.style)
+              .merge(searchBar!.style)
               .resolve(PrismColorResolver.of(context))
         : null;
     final searchIconSize = searchStyle == null
@@ -581,4 +552,86 @@ extension _ScaffoldChromeBuilder on _PrismScaffoldState {
       routeActions: routeActions,
     );
   }
+}
+
+typedef _TabBarPlan = ({
+  PrismChromePlacement resolved,
+  bool rail,
+  PrismTabBarPlacement? explicitDock,
+  bool verticalTabs,
+  bool regular,
+  PrismTabBar? sidebarTabs,
+  PrismTabBar? searchBar,
+  int searchIndex,
+  bool searchApplies,
+  bool searchActive,
+  bool minimizesTabBar,
+});
+
+_TabBarPlan _resolveTabBarPlan(
+  PrismScaffold widget,
+  PrismSystemChromeData? system, {
+  required EdgeInsets viewPadding,
+  required double width,
+  required bool clearOfRail,
+}) {
+  final resolved =
+      widget.placement ??
+      (clearOfRail
+          ? PrismChromePlacement.bottom
+          : prismSystemChromePlacement(viewPadding, system));
+  final rail = resolved.isRail;
+  final explicitDock = switch (widget.tabBarPlacement) {
+    PrismTabBarPlacement.bottom ||
+    PrismTabBarPlacement.top ||
+    PrismTabBarPlacement.leading ||
+    PrismTabBarPlacement.trailing => widget.tabBarPlacement,
+    _ => null,
+  };
+  final verticalTabs = explicitDock == null
+      ? rail
+      : explicitDock == PrismTabBarPlacement.leading ||
+            explicitDock == PrismTabBarPlacement.trailing;
+  final regular = switch (system?.horizontalSizeClass) {
+    PrismSizeClass.regular => true,
+    PrismSizeClass.compact => false,
+    null => width >= 700,
+  };
+  final tabBar = widget.tabBar;
+  final sidebarTabs =
+      widget.tabBarPlacement == PrismTabBarPlacement.sidebar &&
+          regular &&
+          tabBar is PrismTabBar
+      ? tabBar
+      : null;
+  final searchBar = tabBar is PrismTabBar ? tabBar : null;
+  final searchIndex =
+      searchBar?.tabs.indexWhere((tab) => tab.role == PrismTabRole.search) ??
+      -1;
+  final searchApplies =
+      widget.tabBarSearch != null &&
+      searchBar != null &&
+      searchIndex >= 0 &&
+      sidebarTabs == null &&
+      !searchBar.tabs.any((tab) => tab.role == PrismTabRole.prominent) &&
+      (verticalTabs
+          ? rail && explicitDock == null
+          : explicitDock != PrismTabBarPlacement.top);
+  return (
+    resolved: resolved,
+    rail: rail,
+    explicitDock: explicitDock,
+    verticalTabs: verticalTabs,
+    regular: regular,
+    sidebarTabs: sidebarTabs,
+    searchBar: searchBar,
+    searchIndex: searchIndex,
+    searchApplies: searchApplies,
+    searchActive: searchApplies && searchBar.selectedIndex == searchIndex,
+    minimizesTabBar:
+        tabBar != null &&
+        sidebarTabs == null &&
+        !verticalTabs &&
+        explicitDock != PrismTabBarPlacement.top,
+  );
 }

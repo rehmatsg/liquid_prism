@@ -84,6 +84,7 @@ abstract final class PrismShaderCache {
   static Future<void>? _refreshLoading;
   static bool _attempted = false;
   static bool _refreshAttempted = false;
+  static int _generation = 0;
 
   /// Overrides [Prism.isShaderSupported] for loading, when set.
   @visibleForTesting
@@ -126,10 +127,14 @@ abstract final class PrismShaderCache {
     _refreshProgram = refreshProgram;
     _linearSampler = sampler;
     _ownsSampler = false;
+    _loading = null;
+    _refreshLoading = null;
     _attempted = false;
     _refreshAttempted = false;
+    _generation++;
   }
 
+  /// Drops every program and sampler; loads still running are discarded.
   static void reset() {
     _fillShader?.dispose();
     _fillShader = null;
@@ -150,6 +155,7 @@ abstract final class PrismShaderCache {
     _refreshLoading = null;
     _attempted = false;
     _refreshAttempted = false;
+    _generation++;
     debugShaderSupported = null;
     debugProgramLoader = null;
   }
@@ -175,6 +181,7 @@ abstract final class PrismShaderCache {
   }
 
   static Future<void> _load() async {
+    final generation = _generation;
     ui.Image? createdSampler;
     try {
       if (_linearSampler == null) {
@@ -183,8 +190,6 @@ abstract final class PrismShaderCache {
         final picture = recorder.endRecording();
         try {
           createdSampler = await picture.toImage(1, 1);
-          _linearSampler = createdSampler;
-          _ownsSampler = true;
         } finally {
           picture.dispose();
         }
@@ -205,39 +210,46 @@ abstract final class PrismShaderCache {
         } on Object catch (error, stack) {
           firstError ??= error;
           firstStack ??= stack;
-          failedAssets.add(asset);
+          failedAssets.add(asset.split('/').last);
           return null;
         }
       }
 
-      _fillProgram = await loadAsset(_fillAsset, _fillProgram);
-      _program = await loadAsset(_glassAsset, _program);
-      _batchProgram = await loadAsset(_batchAsset, _batchProgram);
-      _mergeProgram = await loadAsset(_mergeAsset, _mergeProgram);
-      _edgeProgram = await loadAsset(_edgeAsset, _edgeProgram);
-      _tabContentProgram = await loadAsset(
-        _tabContentAsset,
-        _tabContentProgram,
-      );
-      _refreshProgram = await loadAsset(_refreshAsset, _refreshProgram);
+      final (fill, glass, batch, merge, edge, tabContent, refresh) = await (
+        loadAsset(_fillAsset, _fillProgram),
+        loadAsset(_glassAsset, _program),
+        loadAsset(_batchAsset, _batchProgram),
+        loadAsset(_mergeAsset, _mergeProgram),
+        loadAsset(_edgeAsset, _edgeProgram),
+        loadAsset(_tabContentAsset, _tabContentProgram),
+        loadAsset(_refreshAsset, _refreshProgram),
+      ).wait;
+
+      if (generation != _generation) {
+        createdSampler?.dispose();
+        return;
+      }
+      final regular = glass != null && fill != null;
+      _program = regular ? glass : null;
+      _fillProgram = regular ? fill : null;
+      _batchProgram = regular ? batch : null;
+      _mergeProgram = regular ? merge : null;
+      _edgeProgram = edge;
+      _tabContentProgram = tabContent;
+      _refreshProgram = refresh;
 
       _attempted = true;
       _refreshAttempted = true;
 
-      final anySamplerShader =
-          _fillProgram != null ||
-          _program != null ||
-          _batchProgram != null ||
-          _mergeProgram != null ||
-          _edgeProgram != null ||
-          _tabContentProgram != null;
-      if (!anySamplerShader && createdSampler != null) {
-        createdSampler.dispose();
-        if (identical(_linearSampler, createdSampler)) {
-          _linearSampler = null;
-          _ownsSampler = false;
-        }
+      final usesSampler =
+          regular || _edgeProgram != null || _tabContentProgram != null;
+      if (createdSampler != null && usesSampler) {
+        _linearSampler = createdSampler;
+        _ownsSampler = true;
+      } else {
+        createdSampler?.dispose();
       }
+      createdSampler = null;
 
       if (failedAssets.isNotEmpty) {
         FlutterError.reportError(
@@ -247,21 +259,16 @@ abstract final class PrismShaderCache {
             library: 'liquid_prism',
             context: ErrorDescription(
               'while loading shaders (${failedAssets.join(', ')}); '
-              'unavailable effects fall back',
+              '${regular ? 'their effects fall back' : 'glass draws frosted'}',
             ),
           ),
         );
       }
     } on Object catch (error, stack) {
+      createdSampler?.dispose();
+      if (generation != _generation) return;
       _attempted = true;
       _refreshAttempted = true;
-      if (createdSampler != null) {
-        createdSampler.dispose();
-        if (identical(_linearSampler, createdSampler)) {
-          _linearSampler = null;
-          _ownsSampler = false;
-        }
-      }
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: error,
@@ -273,20 +280,23 @@ abstract final class PrismShaderCache {
         ),
       );
     } finally {
-      _loading = null;
+      if (generation == _generation) _loading = null;
     }
   }
 
   static Future<void> _loadRefreshOnly() async {
+    final generation = _generation;
+    ui.FragmentProgram? program;
     try {
       final loader = debugProgramLoader ?? ui.FragmentProgram.fromAsset;
-      _refreshProgram = await loader(_refreshAsset);
+      program = await loader(_refreshAsset);
     } on Object catch (error) {
       debugPrint('PrismRefresh: refresh shader unavailable: $error');
-    } finally {
-      _refreshAttempted = true;
-      _refreshLoading = null;
     }
+    if (generation != _generation) return;
+    _refreshProgram = program;
+    _refreshAttempted = true;
+    _refreshLoading = null;
   }
 
   static ui.FragmentShader? createShader() {

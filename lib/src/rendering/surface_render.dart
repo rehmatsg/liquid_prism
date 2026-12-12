@@ -168,15 +168,15 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
 @internal
 class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
   new(
-    this._shader,
-    this._style,
+    this.shader,
+    this.style,
     this._shape,
     this._recipe,
     this._frost,
     this._bleed,
-    this._sizedLens,
-    this._press,
-    this._pixelRatio,
+    this.sizedLens,
+    this.press,
+    this.pixelRatio,
     this._group,
   ) {
     _hdrShadow = isHDRSurface(_recipe);
@@ -189,29 +189,10 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     markNeedsPaint();
   }
 
-  ui.FragmentShader _shader;
-  ui.FragmentShader get shader => _shader;
-  set shader(ui.FragmentShader value) {
-    if (identical(value, _shader)) return;
-    _shader = value;
-    markNeedsPaint();
-  }
+  ui.FragmentShader shader;
+  PrismOptics style;
 
-  PrismOptics _style;
-  PrismOptics get style => _style;
-  set style(PrismOptics value) {
-    if (value == _style) return;
-    _style = value;
-    markNeedsPaint();
-  }
-
-  Color? _isolatedFace;
-  Color? get isolatedFace => _isolatedFace;
-  set isolatedFace(Color? value) {
-    if (value == _isolatedFace) return;
-    _isolatedFace = value;
-    markNeedsPaint();
-  }
+  Color? isolatedFace;
 
   static const _isolatedRim = Color(0x55FFFFFF);
 
@@ -269,17 +250,22 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
   PrismRecipe _recipe;
   PrismRecipe get recipe => _recipe;
   set recipe(PrismRecipe value) {
-    if (value == _recipe) return;
+    final shadowChanged =
+        value.kind != _recipe.kind ||
+        value.role != _recipe.role ||
+        value.shadow != _recipe.shadow ||
+        value.presence != _recipe.presence;
     _recipe = value;
-    markNeedsPaint();
+    if (shadowChanged) markNeedsPaint();
   }
 
   List<FrostPass> _frost;
   List<FrostPass> get frost => _frost;
   set frost(List<FrostPass> value) {
     if (listEquals(value, _frost)) return;
+    final layers = (blurPass != null, fillSigma != null);
     _frost = value;
-    markNeedsPaint();
+    if (layers != (blurPass != null, fillSigma != null)) markNeedsPaint();
   }
 
   double get frostReach => math.max(style.frost, frostReachOf(_frost));
@@ -373,15 +359,8 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     return bounds.overlaps(root.paintBounds);
   }
 
-  bool _sizedLens;
-  bool get sizedLens => _sizedLens;
-  set sizedLens(bool value) {
-    if (value == _sizedLens) return;
-    _sizedLens = value;
-    markNeedsPaint();
-  }
-
-  double _lensAt(double depth) => _sizedLens ? NativeGlassDepth.lens(depth) : 1;
+  bool sizedLens;
+  double _lensAt(double depth) => sizedLens ? NativeGlassDepth.lens(depth) : 1;
 
   double _bleed;
   double get bleed => _bleed;
@@ -408,13 +387,7 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     markNeedsPaint();
   }
 
-  double _press;
-  double get press => _press;
-  set press(double value) {
-    if (value == _press) return;
-    _press = value;
-    markNeedsPaint();
-  }
+  double press;
 
   final _pulses = <Object, double>{};
 
@@ -454,23 +427,10 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     return local == null ? transform : transform.multiplied(local);
   }
 
-  double _pixelRatio;
-  double get pixelRatio => _pixelRatio;
-  set pixelRatio(double value) {
-    if (value == _pixelRatio) return;
-    _pixelRatio = value;
-    markNeedsPaint();
-  }
-
-  Object? _union;
+  double pixelRatio;
 
   /// The union this glass joins in its group, if any.
-  Object? get union => _union;
-  set union(Object? value) {
-    if (value == _union) return;
-    _union = value;
-    markNeedsPaint();
-  }
+  Object? union;
 
   PrismSurfaceGroup<RenderPrismSurface>? _group;
   PrismSurfaceGroup<RenderPrismSurface>? get group => _group;
@@ -479,7 +439,6 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     if (attached) _group?.members.remove(this);
     _group = value;
     if (attached) _group?.members.add(this);
-    markNeedsPaint();
   }
 
   @override
@@ -789,14 +748,14 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     super.debugFillProperties(properties);
     properties
       ..add(DiagnosticsProperty<PrismShape>('shape', _shape))
-      ..add(DiagnosticsProperty<PrismOptics>('style', _style))
-      ..add(DoubleProperty('press', _press, defaultValue: 0))
+      ..add(DiagnosticsProperty<PrismOptics>('style', style))
+      ..add(DoubleProperty('press', press, defaultValue: 0))
       ..add(DoubleProperty('bleed', _bleed, defaultValue: 0))
-      ..add(DoubleProperty('pixelRatio', _pixelRatio))
-      ..add(FlagProperty('sizedLens', value: _sizedLens, ifTrue: 'sizedLens'))
+      ..add(DoubleProperty('pixelRatio', pixelRatio))
+      ..add(FlagProperty('sizedLens', value: sizedLens, ifTrue: 'sizedLens'))
       ..add(FlagProperty('hdrShadow', value: _hdrShadow, ifTrue: 'hdrShadow'))
-      ..add(DiagnosticsProperty<Object>('union', _union, defaultValue: null))
-      ..add(ColorProperty('isolatedFace', _isolatedFace, defaultValue: null))
+      ..add(DiagnosticsProperty<Object>('union', union, defaultValue: null))
+      ..add(ColorProperty('isolatedFace', isolatedFace, defaultValue: null))
       ..add(
         DiagnosticsProperty<PrismStretchTransform>(
           'stretch',

@@ -9,13 +9,13 @@ vec2 prismSampleUV(vec2 uv) {
 
 vec3 srgbToLinear(vec3 c) {
     vec3 lo = c / 12.92;
-    vec3 hi = pow(max((c + 0.055) / 1.055, vec3(1e-6)), vec3(2.4));
+    vec3 hi = pow(max((c + 0.055) / 1.055, vec3(0.)), vec3(2.4));
     return mix(lo, hi, step(vec3(0.04045), c));
 }
 
 vec3 linearToSrgb(vec3 c) {
     vec3 lo = c * 12.92;
-    vec3 hi = 1.055 * pow(max(c, vec3(1e-6)), vec3(1. / 2.4)) - 0.055;
+    vec3 hi = 1.055 * pow(max(c, vec3(0.)), vec3(1. / 2.4)) - 0.055;
     return mix(lo, hi, step(vec3(0.0031308), c));
 }
 

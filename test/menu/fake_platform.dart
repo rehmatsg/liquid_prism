@@ -14,6 +14,10 @@ final class FakeMenuBridge extends PrismMenuPlatform {
 
   Completer<bool>? showGate;
 
+  Error? handshakeError;
+
+  Error? showError;
+
   String? session;
   int handshakeCalls = 0;
   int dismissCalls = 0;
@@ -37,6 +41,7 @@ final class FakeMenuBridge extends PrismMenuPlatform {
     this.session = session;
     handshakeCalls++;
     await handshakeGate?.future;
+    if (handshakeError case final error?) throw error;
     return {
       'capabilities': {'nativeMenu': nativeMenu},
     };
@@ -49,6 +54,7 @@ final class FakeMenuBridge extends PrismMenuPlatform {
     Map<String, Object?> anchor,
   ) async {
     shows.add((menuId: menuId, menu: menu, anchor: anchor));
+    if (showError case final error?) throw error;
     final gate = showGate;
     if (gate != null) return await gate.future;
     wasPresented = acceptShow;
