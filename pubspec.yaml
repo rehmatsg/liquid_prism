@@ -3,7 +3,7 @@ description: Liquid Glass for Flutter, with refracting glass surfaces, spring-dr
 version: 2.0.0
 repository: https://github.com/rehmatsg/liquid_prism
 issue_tracker: https://github.com/rehmatsg/liquid_prism/issues
-documentation: https://rehmatsg.github.io/liquid_prism/
+documentation: https://github.com/rehmatsg/liquid_prism/tree/main/doc
 screenshots:
   - description: Clear vs tinted Liquid Glass matching the iOS Liquid Glass setting.
     path: doc/screenshots/glass-setting.webp

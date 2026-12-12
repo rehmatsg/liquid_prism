@@ -9,6 +9,11 @@ pubspec.yaml holds the version. The podspec and the README install snippet
 (a pub.dev constraint `liquid_prism: ^X.Y.Z` or a git `ref: vX.Y.Z`) mirror it,
 and CHANGELOG.md keeps one `## X.Y.Z` section per release, with pending notes
 under `## Unreleased`.
+
+README images load from raw.githubusercontent.com at the `vX.Y.Z` tag, so they
+stay the same on GitHub and pub.dev. `check` rejects one pinned to `main` or to
+another version, and `bump` moves them with the install snippet. A bumped
+README's images resolve once the `vX.Y.Z` tag is pushed.
 """
 import argparse
 from pathlib import Path
