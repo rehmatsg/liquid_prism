@@ -174,6 +174,39 @@ class _PrismTabBarState extends State<PrismTabBar>
 
   void _rebuild() => setState(() {});
 
+  void _updateWindow() {
+    final away =
+        (_position.value - _physical(widget.selectedIndex)).abs() > .001;
+    final active = _pointer != null || _lift.value > .001 || away;
+    if (_window.value != active) _window.value = active;
+  }
+
+  void _followVelocity() {
+    if (!_spatial || !_trackingDeformation) return;
+    final speed = (_position.velocity * _slotWidth).abs();
+    final target =
+        math.min(
+          NativeMotion.stretchLimit,
+          NativeMotion.stretchPerSpeed * speed,
+        ) /
+        110 *
+        _liftFactor;
+    if ((target - _stretchTarget).abs() < .0001 && _stretch.isAnimating) return;
+    _stretchTarget = target;
+    springPrism(
+      _stretch,
+      target,
+      NativeMotion.stretchFilter,
+      precision: _barPrecision,
+    );
+    springPrism(
+      _crossStretch,
+      -target * 110 / 70,
+      NativeMotion.stretchFilter,
+      precision: _barPrecision,
+    );
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();

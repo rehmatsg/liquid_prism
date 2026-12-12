@@ -72,15 +72,6 @@ extension _ScaffoldSearch on _PrismScaffoldState {
     });
   }
 
-  void _closeSearch() {
-    _searchFocus.unfocus();
-    final bar = widget.tabBar;
-    final back = _searchReturn;
-    if (bar is PrismTabBar && back != null && back < bar.tabs.length) {
-      bar.onSelected?.call(back);
-    }
-  }
-
   Widget _tabBarSearchField(
     PrismTabBarSearch search, {
     required bool active,

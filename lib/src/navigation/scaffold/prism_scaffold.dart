@@ -512,6 +512,23 @@ class _PrismScaffoldState extends State<PrismScaffold>
     PrismSystemChrome.listenable.addListener(_systemChromeChanged);
   }
 
+  void _systemChromeChanged() {
+    if (mounted && !_hasChromeScope) _syncBarState();
+  }
+
+  void _islandChanged() {
+    if (mounted) _rebuild();
+  }
+
+  void _closeSearch() {
+    _searchFocus.unfocus();
+    final bar = widget.tabBar;
+    final back = _searchReturn;
+    if (bar is PrismTabBar && back != null && back < bar.tabs.length) {
+      bar.onSelected?.call(back);
+    }
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();

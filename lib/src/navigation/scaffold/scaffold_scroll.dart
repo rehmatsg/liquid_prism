@@ -1,14 +1,6 @@
 part of 'prism_scaffold.dart';
 
 extension _ScaffoldScroll on _PrismScaffoldState {
-  void _systemChromeChanged() {
-    if (mounted && !_hasChromeScope) _syncBarState();
-  }
-
-  void _islandChanged() {
-    if (mounted) _rebuild();
-  }
-
   ({double target, double height, PrismScrollEdgeStyle style}) _compactEdge(
     BuildContext context,
     EdgeInsets viewPadding, {
