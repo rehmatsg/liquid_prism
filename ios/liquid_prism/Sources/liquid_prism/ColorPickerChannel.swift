@@ -7,7 +7,7 @@ final class ColorPickerChannel: NSObject, @preconcurrency FlutterStreamHandler {
   private var sink: FlutterEventSink?
   private lazy var presenter = ColorPickerPresenter()
 
-  init(overlayHost: MenuOverlayHost = .shared) {
+  init(overlayHost: MenuOverlayHost) {
     self.overlayHost = overlayHost
   }
 

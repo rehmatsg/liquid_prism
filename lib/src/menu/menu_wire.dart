@@ -120,11 +120,11 @@ Map<String, Object?>? menuIconToWire(PrismMenuIcon? icon) => switch (icon) {
       if (palette.isNotEmpty)
         'palette': [for (final c in palette) c.toARGB32()],
     },
-  PrismMenuImage(:final bytes, :final templated, :final scale) => {
+  PrismMenuImage(:final bytes, :final templated, :final pixelRatio) => {
     'kind': 'image',
     'bytes': bytes,
     'templated': templated,
-    'scale': scale,
+    'pixelRatio': pixelRatio,
   },
 };
 

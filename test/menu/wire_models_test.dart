@@ -109,19 +109,25 @@ void main() {
       );
     });
 
-    testWidgets('bitmap icons serialize scale and compare by value', (t) async {
+    testWidgets('bitmap icons send pixelRatio and compare by value', (t) async {
       await mount(t);
       final bytes = Uint8List.fromList([1, 2, 3, 4]);
-      final a = PrismMenuImage(bytes, templated: true, scale: 2);
+      final a = PrismMenuImage(bytes, templated: true, pixelRatio: 2);
       final b = PrismMenuImage(
         Uint8List.fromList([1, 2, 3, 4]),
         templated: true,
-        scale: 2,
+        pixelRatio: 2,
       );
-      final c = PrismMenuImage(bytes, templated: true, scale: 3);
+      final c = PrismMenuImage(bytes, templated: true, pixelRatio: 3);
       expect(a, b);
       expect(a.hashCode, b.hashCode);
       expect(a, isNot(c));
+      for (final ratio in [0.5, 0.0, double.nan, double.infinity]) {
+        expect(
+          () => PrismMenuImage(bytes, pixelRatio: ratio),
+          throwsAssertionError,
+        );
+      }
 
       unawaited(
         show(
@@ -143,13 +149,13 @@ void main() {
         'kind': 'image',
         'bytes': bytes,
         'templated': false,
-        'scale': 1.0,
+        'pixelRatio': 1.0,
       });
       expect(items[1]['icon'], {
         'kind': 'image',
         'bytes': bytes,
         'templated': true,
-        'scale': 2.0,
+        'pixelRatio': 2.0,
       });
     });
 

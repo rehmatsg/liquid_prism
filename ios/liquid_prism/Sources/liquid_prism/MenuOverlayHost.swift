@@ -3,6 +3,11 @@ import UIKit
 /// Owns a transparent overlay used to anchor menus and color pickers in an app window.
 @MainActor
 public final class MenuOverlayHost {
+  /// An app-wide host that no plugin instance uses.
+  @available(
+    *, deprecated,
+    message: "Each LiquidPrismPlugin owns its own host; create one with MenuOverlayHost() instead."
+  )
   public static let shared = MenuOverlayHost()
 
   /// The anchor container, available after installation in an existing window.

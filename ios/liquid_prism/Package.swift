@@ -2,6 +2,10 @@
 
 import PackageDescription
 
+let privateAPIOptOut = "LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS"
+let privateAPISettings: [SwiftSetting] =
+    Context.environment[privateAPIOptOut, default: ""].isEmpty ? [] : [.define(privateAPIOptOut)]
+
 let package = Package(
     name: "liquid_prism",
     platforms: [
@@ -21,7 +25,8 @@ let package = Package(
             ],
             resources: [
                 .process("PrivacyInfo.xcprivacy")
-            ]
+            ],
+            swiftSettings: privateAPISettings
         )
     ],
     swiftLanguageModes: [.v6]

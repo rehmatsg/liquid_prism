@@ -37,11 +37,9 @@ extension MenuIcon {
         )
       )
     case "image":
-      guard let bytes = (map["bytes"] as? FlutterStandardTypedData)?.data else { return nil }
-      let rawScale = map.cgFloat("scale")
-      let scale = rawScale.flatMap { $0.isFinite && $0 >= 1 ? $0 : nil } ?? 1
-      guard let image = UIImage(data: bytes, scale: scale) else { return nil }
-      self = .image(image, templated: map.bool("templated", default: false))
+      guard let bytes = (map["bytes"] as? FlutterStandardTypedData)?.data,
+            let icon = MenuIcon(imageBytes: bytes, wire: map) else { return nil }
+      self = icon
     default:
       return nil
     }
