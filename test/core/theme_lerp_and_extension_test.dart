@@ -381,7 +381,7 @@ void main() {
     }
   });
 
-  group('all 17 Prism*Style classes lerp', () {
+  group('all 18 Prism*Style classes lerp', () {
     test('PrismLensStyle.lerp', () {
       const a = PrismLensStyle(
         blur: 2,
@@ -847,6 +847,30 @@ void main() {
       expect(mid.height, closeTo(50, 1e-6));
       expect(mid.groupSpacing, closeTo(12, 1e-6));
       expect(mid.backIconShift, closeTo(3, 1e-6));
+    });
+
+    test('PrismToastStyle.lerp', () {
+      const a = PrismToastStyle(
+        layout: PrismToastLayout.list,
+        spacing: 0,
+        iconSize: 16,
+        blur: 0,
+      );
+      const b = PrismToastStyle(
+        layout: PrismToastLayout.stack,
+        spacing: 12,
+        iconSize: 22,
+        blur: 12,
+      );
+      _expectLerpEdges(a: a, b: b, lerp: PrismToastStyle.lerp);
+      final mid = const PrismThemeData(toast: a)
+          .lerp(const PrismThemeData(toast: b), .5)
+          .toast!;
+      expect(mid.layout, PrismToastLayout.stack);
+      expect(mid.iconSize, 19);
+      expect(mid.spacing, 6);
+      expect(PrismToastStyle.lerp(a, b, -1)!.spacing, 0);
+      expect(PrismToastStyle.lerp(a, b, 2)!.blur, 12);
     });
 
     test('PrismTooltipStyle.lerp', () {

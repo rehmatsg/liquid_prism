@@ -29,6 +29,7 @@ The large navigation widgets keep their `State` in the widget's own file and mov
 | `navigation/toolbar_stretch.dart` | The render object that materializes and stretches a capsule toward its anchor |
 | `navigation/toolbar_back_button.dart` | `PrismBackButton` and its history menu |
 | `navigation/scaffold/prism_scaffold.dart` | `PrismScaffold` and its state; the parts `chrome_layout_delegate.dart` and `sliver_page.dart` hold the chrome layout and the scaffold-owned scroll view |
+| `navigation/prism_toast.dart` | `PrismToastController`, handles and `PrismToastSafeArea`. The scaffold and `PrismToastHost` share `toast_layer.dart` for placement, stacking and scheduling. Each view in `toast_view.dart` owns its springs, timeout and dismissal. |
 | `navigation/scaffold/chrome_placement.dart` | `PrismChromePlacement` and the `PrismChrome` scope that tells the bars where the scaffold put them |
 | `navigation/scaffold/tab_bar_accessory.dart` | The tab bar accessory, its placement and its motion between the bar, the rail and search |
 | `navigation/scaffold/tab_bar_minimization.dart` | Minimizes the tab bar as the page scrolls |
