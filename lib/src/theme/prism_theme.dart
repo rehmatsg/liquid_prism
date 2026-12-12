@@ -23,6 +23,7 @@ import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_scaffold_style.dart';
 import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
+import 'package:liquid_prism/src/navigation/prism_toast_style.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
@@ -75,6 +76,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     this.search,
     this.textField,
     this.form,
+    this.toast,
     this.tooltip,
     this.colorWell,
     this.controlMotion,
@@ -177,6 +179,9 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
   /// Default grouped form appearance.
   final PrismFormStyle? form;
 
+  /// Default toast appearance, placement and motion.
+  final PrismToastStyle? toast;
+
   /// Default tooltip appearance.
   final PrismTooltipStyle? tooltip;
 
@@ -223,6 +228,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     PrismSearchStyle? search,
     PrismTextFieldStyle? textField,
     PrismFormStyle? form,
+    PrismToastStyle? toast,
     PrismTooltipStyle? tooltip,
     PrismColorWellStyle? colorWell,
     PrismControlMotion? controlMotion,
@@ -257,6 +263,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     search: search ?? this.search,
     textField: textField ?? this.textField,
     form: form ?? this.form,
+    toast: toast ?? this.toast,
     tooltip: tooltip ?? this.tooltip,
     colorWell: colorWell ?? this.colorWell,
     controlMotion: controlMotion ?? this.controlMotion,
@@ -300,6 +307,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
           search: search?.merge(other.search) ?? other.search,
           textField: textField?.merge(other.textField) ?? other.textField,
           form: form?.merge(other.form) ?? other.form,
+          toast: toast?.merge(other.toast) ?? other.toast,
           tooltip: tooltip?.merge(other.tooltip) ?? other.tooltip,
           colorWell: colorWell?.merge(other.colorWell) ?? other.colorWell,
           controlMotion:
@@ -369,6 +377,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
       search: PrismSearchStyle.lerp(search, other.search, t),
       textField: PrismTextFieldStyle.lerp(textField, other.textField, t),
       form: PrismFormStyle.lerp(form, other.form, t),
+      toast: PrismToastStyle.lerp(toast, other.toast, t),
       tooltip: PrismTooltipStyle.lerp(tooltip, other.tooltip, t),
       colorWell: PrismColorWellStyle.lerp(colorWell, other.colorWell, t),
       controlMotion: PrismControlMotion.lerp(
@@ -524,6 +533,13 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
         DiagnosticsProperty<PrismFormStyle>('form', form, defaultValue: null),
       )
       ..add(
+        DiagnosticsProperty<PrismToastStyle>(
+          'toast',
+          toast,
+          defaultValue: null,
+        ),
+      )
+      ..add(
         DiagnosticsProperty<PrismTooltipStyle>(
           'tooltip',
           tooltip,
@@ -592,6 +608,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
           other.search == search &&
           other.textField == textField &&
           other.form == form &&
+          other.toast == toast &&
           other.tooltip == tooltip &&
           other.colorWell == colorWell &&
           other.controlMotion == controlMotion &&
@@ -628,6 +645,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     search,
     textField,
     form,
+    toast,
     tooltip,
     colorWell,
     controlMotion,

@@ -146,6 +146,17 @@ export 'src/navigation/prism_tab_bar_style.dart'
 export 'src/navigation/prism_tab_reselection.dart' show PrismTabReselection;
 export 'src/navigation/prism_title.dart' show PrismTitle;
 export 'src/navigation/prism_title_style.dart' show PrismTitleStyle;
+export 'src/navigation/prism_toast.dart'
+    show
+        PrismToast,
+        PrismToastClosedReason,
+        PrismToastController,
+        PrismToastHandle,
+        PrismToastHost,
+        PrismToastKind,
+        PrismToastSafeArea;
+export 'src/navigation/prism_toast_style.dart'
+    show PrismToastLayout, PrismToastStyle;
 export 'src/navigation/prism_toolbar.dart' show PrismToolbar;
 export 'src/navigation/prism_toolbar_content.dart'
     show

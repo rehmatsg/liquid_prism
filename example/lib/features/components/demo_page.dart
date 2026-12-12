@@ -19,6 +19,8 @@ class DemoPage extends StatelessWidget {
     this.wallpaper = 0,
     this.previewHeight = 300,
     this.toolbar = const [],
+    this.tabBar,
+    this.toastController,
   });
 
   /// The catalogue entry's identifier.
@@ -39,6 +41,12 @@ class DemoPage extends StatelessWidget {
   /// Actions in the bar.
   final List<PrismToolbarContent> toolbar;
 
+  /// Optional live tab bar for testing page chrome.
+  final PrismTabBar? tabBar;
+
+  /// Optional access to the page's toast host.
+  final PrismToastController? toastController;
+
   /// The key of the preview area, for tests.
   static const ValueKey<String> previewKey = ValueKey('demo-preview');
 
@@ -51,6 +59,8 @@ class DemoPage extends StatelessWidget {
       title: Text(entry.title),
       historyTitle: entry.title,
       toolbar: toolbar,
+      tabBar: tabBar,
+      toastController: toastController,
       body: PageScrollView(
         slivers: [
           SliverList.list(

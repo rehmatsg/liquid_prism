@@ -37,6 +37,7 @@ import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_reselection.dart';
 import 'package:liquid_prism/src/navigation/prism_title.dart';
 import 'package:liquid_prism/src/navigation/prism_title_style.dart';
+import 'package:liquid_prism/src/navigation/prism_toast.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
@@ -82,6 +83,7 @@ class PrismScaffold extends StatefulWidget {
     this.scrollController,
     this.onRefresh,
     this.refreshController,
+    this.toastController,
     this.refreshingAnnouncement,
     this.bottomBar,
     this.scrollDepth = 0,
@@ -154,6 +156,9 @@ class PrismScaffold extends StatefulWidget {
 
   /// Borrowed controller for programmatic refresh.
   final PrismRefreshController? refreshController;
+
+  /// Optional controller for showing toasts from outside this page.
+  final PrismToastController? toastController;
 
   /// Announced while refreshing; null uses [PrismLocalizations].
   final String? refreshingAnnouncement;
@@ -355,6 +360,13 @@ class PrismScaffold extends StatefulWidget {
         ),
       )
       ..add(
+        DiagnosticsProperty<PrismToastController>(
+          'toastController',
+          toastController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
         StringProperty(
           'refreshingAnnouncement',
           refreshingAnnouncement,
@@ -494,6 +506,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   double _headerExtent = 0;
 
+  late final _toasts = PrismToastController();
   final _reselection = PrismTabReselection();
   late final _minimization = NavigationBarMinimization(vsync: this);
   final _tabBarMinimization = TabBarMinimization();
@@ -1676,6 +1689,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       foldedRail: rail && !regular,
       sheet: widget.sheet,
     );
+    final toasts = widget.toastController ?? _toasts;
     final layout = CustomMultiChildLayout(
       delegate: _ChromeLayout(
         refreshBoundary: _refreshBoundary,
@@ -2129,6 +2143,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                   ),
                 ),
               ),
+            LayoutId(id: _Slot.toasts, child: ToastLayer(toasts)),
             if (overlaySidebar && sidebar)
               LayoutId(
                 id: _Slot.sidebarScrim,
@@ -2262,7 +2277,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         reselection: widget.tabBar == null
             ? PrismTabReselection.maybeOf(context) ?? _reselection
             : _reselection,
-        child: hosted,
+        child: ToastScope(controller: toasts, child: hosted),
       ),
     );
     if (!outermost || scaffoldStyle.setsSystemOverlayStyle == false) {
@@ -2344,6 +2359,7 @@ enum _Slot {
   tabBarAccessory,
   tabBar,
   tabBarSearch,
+  toasts,
 }
 
 /// Native navigation bar frame's extent below its control row.

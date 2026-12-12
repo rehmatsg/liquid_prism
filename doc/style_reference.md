@@ -234,6 +234,26 @@ Defaults come from the SwiftUI `Form` capture in
 Apply through `PrismColorWell.style` or theme `colorWell`. These defaults are
 not yet measured against `UIColorWell`.
 
+## Toasts
+
+Apply `PrismToastStyle` through `PrismToast.style` or theme `toast`.
+The [toast guide](components/toasts.md) covers timeouts and actions.
+
+| Fields | Default / meaning |
+| --- | --- |
+| `layout`, `maxVisible` | Host theme settings. List by default, stack or queue as alternatives. Up to five per edge in list and stack. |
+| `alignment`, `spacing` | Bottom center, with 8 points between messages or exposed in a stack. Directional alignments follow the text direction. |
+| `margin`, `maxWidth`, `minHeight` | 16 outside the glass, up to 440 wide, at least 48 high |
+| `padding` | 22 at an empty end, 12 beside an icon, 7 beside an action and 2 above and below the row |
+| `shape`, `glass`, `optics`, `blur`, `shadow` | Adaptive glass capsule. Titles, progress and large text use a 24-point corner radius. |
+| `backgroundColor` | Optional solid color with an adaptive foreground and light-mode shadow |
+| `accentColor`, `iconSize` | 24-point glyph. Green for success, orange for warning, red for error, label color for loading, otherwise the theme tint |
+| `titleStyle`, `textStyle`, `maxLines` | 16-point semibold main label. A title adds a 14-point supporting message. One message line, or three with a title or large text |
+| `actionStyle` | Contrasting capsule, minimum face of 64 × 34 with a 44-point touch target. An explicit button variant selects its own treatment. |
+| `enterSpring`, `exitSpring` | 360 ms entry response with 0.22 bounce, 260 ms exit response without bounce. Reduce Motion skips both. |
+| `updateDuration` | Overrides the 200 ms content transition and 280 ms resize. Set to zero for immediate updates. |
+| `haptic` | Optional callback for presentation and changes of status |
+
 ## Tooltips: `PrismTooltipStyle`
 
 | Fields | Default / meaning |

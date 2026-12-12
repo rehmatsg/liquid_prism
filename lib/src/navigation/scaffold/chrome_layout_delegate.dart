@@ -564,6 +564,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       }
     }
 
+    var toastFloor = size.height - math.max(viewPadding.bottom, searchKeyboard);
     if (hasChild(_Slot.tabBarSearch)) {
       final field = _searchRect(
         size,
@@ -575,6 +576,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       );
       layoutChild(_Slot.tabBarSearch, BoxConstraints.tight(field.size));
       positionChild(_Slot.tabBarSearch, field.topLeft);
+      if (searchProgress.value > 0) {
+        toastFloor = math.min(toastFloor, field.top);
+      }
     }
 
     if (hasChild(_Slot.tabBarAccessory)) {
@@ -589,6 +593,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       final rect = accessory.place(target);
       layoutChild(_Slot.tabBarAccessory, BoxConstraints.tight(rect.size));
       positionChild(_Slot.tabBarAccessory, rect.topLeft);
+      toastFloor = math.min(toastFloor, rect.top);
       final rail =
           accessoryKind == TabBarAccessoryKind.rail && tabBarRect != null;
       final clearance = accessory.state == TabBarAccessoryState.inline
@@ -688,6 +693,28 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       contentRight,
       covered.top,
     );
+    final toastTop = math.max(
+      viewPadding.top,
+      math.max(
+            refreshHeaderBottom,
+            top + barRow + largeHeight + accessoryHeight + topDockHeight,
+          ) +
+          (largeHeight > 0 ? overscroll.value : 0),
+    );
+    toastFloor = math.min(toastFloor, size.height - covered.bottom);
+    layoutChild(
+      _Slot.toasts,
+      ToastConstraints(
+        size,
+        EdgeInsets.fromLTRB(
+          contentLeft,
+          toastTop,
+          size.width - contentRight,
+          size.height - toastFloor,
+        ),
+      ),
+    );
+    positionChild(_Slot.toasts, Offset.zero);
     layoutChild(_Slot.body, _BodyConstraints(size, covered, scrollTop));
     positionChild(_Slot.body, Offset.zero);
   }

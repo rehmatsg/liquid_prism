@@ -298,6 +298,32 @@ PrismScaffold(
 )
 ```
 
+### Glass toasts
+
+Show a message from anywhere inside a `PrismScaffold`. Toasts stay clear of the keyboard and tab bar. Tap Undo in the middle of a list and the confirmation takes its place.
+
+| [Watch Undo and Retry · 9 seconds](https://github.com/user-attachments/assets/ca3d50e6-8a3a-4220-96af-b21ff9bdfd32) | Dark appearance |
+| :---: | :---: |
+| https://github.com/user-attachments/assets/ca3d50e6-8a3a-4220-96af-b21ff9bdfd32 | <img src="https://github.com/user-attachments/assets/bd3730a4-5441-44f1-ac26-122b960ebbd3" width="420" alt="Four glass toasts over a mountain lake with Undo on the second toast and Retry on the fourth" /> |
+
+```dart
+final toasts = PrismToastController.of(context);
+toasts.show(
+  PrismToast(
+    'Photo archived',
+    actionLabel: 'Undo',
+    onAction: () {
+      restorePhoto();
+      toasts.show(
+        const PrismToast('Restored to Library', kind: PrismToastKind.success),
+      );
+    },
+  ),
+);
+```
+
+Choose a list, expandable stack or queue. Use `showTask` for async work and `PrismToast.custom` for your own layout and controls. [Explore toasts and examples](doc/components/toasts.md).
+
 ### iPhone Duo and large screens
 
 The same scaffold moves its controls into a side rail on a folded iPhone Duo and into a sidebar on wide windows. No extra code.
@@ -349,6 +375,7 @@ PrismButton.menu(
 | Search | `PrismSearchField` |
 | Forms | `PrismFormSection`, `PrismFormRow`, `PrismTextField` |
 | Colour picker, tooltip | `PrismColorWell`, `PrismTooltip` |
+| [Toasts, progress and Undo](doc/components/toasts.md) | `PrismToast`, `PrismToastController`, `PrismToastHost` |
 | Scroll edge blur and fade | `PrismScrollEdge` |
 | Appear and disappear transitions | `PrismVisibility` |
 | Native iOS menus | `PrismMenu`, `PrismMenuRegion` |
