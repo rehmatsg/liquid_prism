@@ -366,6 +366,12 @@ class _FitsRow extends SingleChildRenderObjectWidget {
 class _RenderFitsRow extends RenderProxyBox {
   double _scale = 1;
 
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DoubleProperty('scale', _scale, defaultValue: 1));
+  }
+
   static double _scaleToFit(BoxConstraints constraints, double height) =>
       constraints.hasBoundedHeight &&
           height > constraints.maxHeight &&

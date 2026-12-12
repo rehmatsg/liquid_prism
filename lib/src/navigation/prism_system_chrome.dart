@@ -353,6 +353,18 @@ class PrismSystemChrome extends StatelessWidget {
         builder: (context, chrome, _) =>
             SystemChromeScope.publish(context, chrome: chrome, child: child),
       );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<PrismSystemChromeData>(
+        'chrome',
+        listenable.value,
+        defaultValue: null,
+      ),
+    );
+  }
 }
 
 /// Starts a fresh system chrome scope, so a subtree lays out as its own window.

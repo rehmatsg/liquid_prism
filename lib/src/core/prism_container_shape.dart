@@ -214,6 +214,20 @@ class _RenderPrismContainer extends RenderProxyBox {
     if (identical(container._box, this)) container._box = null;
     super.detach();
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<PrismShape>('shape', container._shape))
+      ..add(
+        FlagProperty(
+          'hasOuter',
+          value: container._outer != null,
+          ifTrue: 'nested',
+        ),
+      );
+  }
 }
 
 /// Clips its child to a [PrismShape] resolved where it is drawn.
@@ -294,6 +308,20 @@ class RenderPrismShapeClip extends RenderProxyBox {
   void detach() {
     _source?._dependants.remove(this);
     super.detach();
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<PrismShape>('shape', _shape))
+      ..add(
+        FlagProperty(
+          'hasContainer',
+          value: _container != null,
+          ifTrue: 'bound',
+        ),
+      );
   }
 
   PrismShape? _clipShape;

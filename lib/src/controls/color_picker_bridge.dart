@@ -203,7 +203,9 @@ final class ColorPickerEngine {
         'anchor': menuAnchorToWire(anchor),
         'appearance': appearance.name,
       });
-    } on Object catch (_) {
+    } on PlatformException {
+      accepted = false;
+    } on MissingPluginException {
       accepted = false;
     }
     if (!accepted && identical(_current, session)) _current = null;
@@ -218,7 +220,22 @@ final class ColorPickerEngine {
     unawaited(
       ColorPickerPlatform.instance
           .dismiss(session.id)
-          .then<void>((_) {}, onError: (Object _) {}),
+          .then<void>(
+            (_) {},
+            onError: (Object error, StackTrace stack) {
+              if (error is! PlatformException &&
+                  error is! MissingPluginException) {
+                FlutterError.reportError(
+                  FlutterErrorDetails(
+                    exception: error,
+                    stack: stack,
+                    library: 'liquid_prism',
+                    context: ErrorDescription('while dismissing color picker'),
+                  ),
+                );
+              }
+            },
+          ),
     );
   }
 

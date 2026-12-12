@@ -3,7 +3,7 @@ import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 
 /// An operating system version with ordered components.
 @immutable
-class PrismOSVersion implements Comparable<PrismOSVersion> {
+class PrismOSVersion with Diagnosticable implements Comparable<PrismOSVersion> {
   /// Creates a version from its components.
   const new(this.major, [this.minor = 0, this.patch = 0])
     : assert(major >= 0 && minor >= 0 && patch >= 0, 'Must be non-negative.');
@@ -48,7 +48,17 @@ class PrismOSVersion implements Comparable<PrismOSVersion> {
   int get hashCode => Object.hash(major, minor, patch);
 
   @override
-  String toString() => '$major.$minor.$patch';
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IntProperty('major', major))
+      ..add(IntProperty('minor', minor))
+      ..add(IntProperty('patch', patch));
+  }
+
+  @override
+  String toString({DiagnosticLevel minLevel = DiagnosticLevel.info}) =>
+      '$major.$minor.$patch';
 }
 
 /// Platform capabilities and fold state reported by the host device.
@@ -99,4 +109,12 @@ abstract final class PrismPlatform {
   /// Live hinge angle in degrees, 0 closed and 180 flat; null without a hinge.
   static ValueListenable<double?> get hingeAngle =>
       PrismSystemChrome.hingeAngle;
+}
+
+/// Detaches [PrismPlatform]'s cached iOS version source for the next test.
+@internal
+void resetPrismPlatform() {
+  PrismPlatform._versionSource?.removeListener(PrismPlatform._syncVersion);
+  PrismPlatform._versionSource = null;
+  PrismPlatform._version.value = null;
 }

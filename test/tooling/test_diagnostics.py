@@ -18,7 +18,6 @@ NOT_DIAGNOSTICABLE = {
     'PrismDefaultLocalizations': 'string table, not a value',
     'PrismLocalizationsDelegate': 'a LocalizationsDelegate, which prints its type',
     'PrismFadeCurve': 'a Curve, which describes itself by type',
-    'PrismOSVersion': 'prints as its version number',
     'PrismSearchController': 'a TextEditingController, which has its own toString',
     'PrismRefreshController': 'a mutable ChangeNotifier',
     'PrismTabReselection': 'a mutable ChangeNotifier',

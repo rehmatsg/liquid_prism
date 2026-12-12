@@ -378,15 +378,15 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
 @internal
 class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
   new(
-    this.shader,
-    this.style,
+    this._shader,
+    this._style,
     this._shape,
     this._recipe,
     this._frost,
     this._bleed,
-    this.sizedLens,
-    this.press,
-    this.pixelRatio,
+    this._sizedLens,
+    this._press,
+    this._pixelRatio,
     this._group,
   ) {
     _hdrShadow = isHDRSurface(_recipe);
@@ -399,10 +399,29 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     markNeedsPaint();
   }
 
-  ui.FragmentShader shader;
-  PrismOptics style;
+  ui.FragmentShader _shader;
+  ui.FragmentShader get shader => _shader;
+  set shader(ui.FragmentShader value) {
+    if (identical(value, _shader)) return;
+    _shader = value;
+    markNeedsPaint();
+  }
 
-  Color? isolatedFace;
+  PrismOptics _style;
+  PrismOptics get style => _style;
+  set style(PrismOptics value) {
+    if (value == _style) return;
+    _style = value;
+    markNeedsPaint();
+  }
+
+  Color? _isolatedFace;
+  Color? get isolatedFace => _isolatedFace;
+  set isolatedFace(Color? value) {
+    if (value == _isolatedFace) return;
+    _isolatedFace = value;
+    markNeedsPaint();
+  }
 
   static const _isolatedRim = Color(0x55FFFFFF);
 
@@ -460,22 +479,17 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
   PrismRecipe _recipe;
   PrismRecipe get recipe => _recipe;
   set recipe(PrismRecipe value) {
-    final shadowChanged =
-        value.kind != _recipe.kind ||
-        value.role != _recipe.role ||
-        value.shadow != _recipe.shadow ||
-        value.presence != _recipe.presence;
+    if (value == _recipe) return;
     _recipe = value;
-    if (shadowChanged) markNeedsPaint();
+    markNeedsPaint();
   }
 
   List<FrostPass> _frost;
   List<FrostPass> get frost => _frost;
   set frost(List<FrostPass> value) {
     if (listEquals(value, _frost)) return;
-    final layers = (blurPass != null, fillSigma != null);
     _frost = value;
-    if (layers != (blurPass != null, fillSigma != null)) markNeedsPaint();
+    markNeedsPaint();
   }
 
   double get frostReach => math.max(style.frost, frostReachOf(_frost));
@@ -569,8 +583,15 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     return bounds.overlaps(root.paintBounds);
   }
 
-  bool sizedLens;
-  double _lensAt(double depth) => sizedLens ? NativeGlassDepth.lens(depth) : 1;
+  bool _sizedLens;
+  bool get sizedLens => _sizedLens;
+  set sizedLens(bool value) {
+    if (value == _sizedLens) return;
+    _sizedLens = value;
+    markNeedsPaint();
+  }
+
+  double _lensAt(double depth) => _sizedLens ? NativeGlassDepth.lens(depth) : 1;
 
   double _bleed;
   double get bleed => _bleed;
@@ -597,7 +618,13 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     markNeedsPaint();
   }
 
-  double press;
+  double _press;
+  double get press => _press;
+  set press(double value) {
+    if (value == _press) return;
+    _press = value;
+    markNeedsPaint();
+  }
 
   final _pulses = <Object, double>{};
 
@@ -637,10 +664,23 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     return local == null ? transform : transform.multiplied(local);
   }
 
-  double pixelRatio;
+  double _pixelRatio;
+  double get pixelRatio => _pixelRatio;
+  set pixelRatio(double value) {
+    if (value == _pixelRatio) return;
+    _pixelRatio = value;
+    markNeedsPaint();
+  }
+
+  Object? _union;
 
   /// The union this glass joins in its group, if any.
-  Object? union;
+  Object? get union => _union;
+  set union(Object? value) {
+    if (value == _union) return;
+    _union = value;
+    markNeedsPaint();
+  }
 
   PrismGroupData? _group;
   PrismGroupData? get group => _group;
@@ -649,6 +689,7 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     if (attached) _group?.members.remove(this);
     _group = value;
     if (attached) _group?.members.add(this);
+    markNeedsPaint();
   }
 
   @override
@@ -952,6 +993,28 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     _contentTransform.layer = null;
     super.dispose();
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<PrismShape>('shape', _shape))
+      ..add(DiagnosticsProperty<PrismOptics>('style', _style))
+      ..add(DoubleProperty('press', _press, defaultValue: 0))
+      ..add(DoubleProperty('bleed', _bleed, defaultValue: 0))
+      ..add(DoubleProperty('pixelRatio', _pixelRatio))
+      ..add(FlagProperty('sizedLens', value: _sizedLens, ifTrue: 'sizedLens'))
+      ..add(FlagProperty('hdrShadow', value: _hdrShadow, ifTrue: 'hdrShadow'))
+      ..add(DiagnosticsProperty<Object>('union', _union, defaultValue: null))
+      ..add(ColorProperty('isolatedFace', _isolatedFace, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismStretchTransform>(
+          'stretch',
+          stretch,
+          defaultValue: PrismStretchTransform.identity,
+        ),
+      );
+  }
 }
 
 @internal
@@ -1080,6 +1143,26 @@ class RenderPrismStretchBox extends RenderProxyBox with PrismPaintStretch {
         hitTest: (result, position) =>
             super.hitTestChildren(result, position: position),
       );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<PrismStretchTransform>(
+          'held',
+          held,
+          defaultValue: PrismStretchTransform.identity,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismStretchTransform>(
+          'stretch',
+          stretch,
+          defaultValue: PrismStretchTransform.identity,
+        ),
+      );
+  }
 }
 
 @internal
@@ -1276,6 +1359,14 @@ abstract final class PrismFillShare {
   }
 
   static void _endFrame(Duration _) {
+    _last = null;
+    _glass.clear();
+  }
+
+  static void reset() {
+    _keys.clear();
+    _index = 0;
+    _sigma = null;
     _last = null;
     _glass.clear();
   }

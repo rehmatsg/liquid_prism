@@ -653,6 +653,17 @@ class _PrismTabBarState extends State<PrismTabBar>
     _updateWindow();
   }
 
+  bool _resetScheduled = false;
+
+  void _scheduleReset() {
+    if (_resetScheduled) return;
+    _resetScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _resetScheduled = false;
+      if (mounted) _reset();
+    });
+  }
+
   void _reset() {
     _cancelLensDwell();
     _epoch++;
@@ -978,6 +989,7 @@ class _PrismTabBarState extends State<PrismTabBar>
 
   @override
   void deactivate() {
+    _resetScheduled = false;
     _cancelled = true;
     _pointer = null;
     _dragging = false;
@@ -1093,7 +1105,10 @@ class _PrismTabBarState extends State<PrismTabBar>
         _barWidth = barWidth;
         if (width != _slotWidth) {
           _slotWidth = width;
-          if (_pointer != null || _dragging) _reset();
+          if (_pointer != null || _dragging) {
+            _cancelled = true;
+            _scheduleReset();
+          }
         }
         final barSize = vertical
             ? Size(height + padding.horizontal, barWidth)

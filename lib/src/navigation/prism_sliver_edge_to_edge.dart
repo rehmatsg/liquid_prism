@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// A `PrismScaffold.slivers` entry laid out under side chrome such as a rail.
@@ -14,4 +15,10 @@ class PrismSliverEdgeToEdge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => sliver;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<Widget>('sliver', sliver));
+  }
 }

@@ -194,6 +194,11 @@ final class PrismMenuDivider extends PrismMenuElement {
   /// Creates a PrismMenuDivider.
   const new();
 
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+  }
+
   /// Whether another value has the same type and fields.
   @override
   bool operator ==(Object other) =>

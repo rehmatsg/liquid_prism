@@ -307,7 +307,7 @@ class _EdgePassFilter {
 }
 
 class _RenderEdgeBlur extends RenderProxyBox {
-  new(this._specs, this._program, this.pixelRatio);
+  new(this._specs, this._program, this._pixelRatio);
 
   final _contentLayer = LayerHandle<_EdgeContentLayer>();
   final _inputClipLayer = LayerHandle<ClipRectLayer>();
@@ -363,15 +363,20 @@ class _RenderEdgeBlur extends RenderProxyBox {
     markNeedsPaint();
   }
 
-  double pixelRatio;
+  double _pixelRatio;
+  double get pixelRatio => _pixelRatio;
+  set pixelRatio(double value) {
+    if (value == _pixelRatio) return;
+    _pixelRatio = value;
+    _disposeFilters();
+    markNeedsPaint();
+  }
 
   Iterable<PrismEdgeBlurStrip> get _blurs =>
       _program == null ? const [] : _specs.where((spec) => spec.blurs);
   Iterable<PrismEdgeBlurStrip> get _fades => _specs.where((spec) => spec.fades);
   Iterable<PrismEdgeBlurStrip> get _hazes =>
-      PrismShaderCache.edgeProgram == null
-      ? const []
-      : _specs.where((spec) => spec.hazes);
+      _program == null ? const [] : _specs.where((spec) => spec.hazes);
   bool get _blurring => _blurs.isNotEmpty;
   bool get _hazing => _hazes.isNotEmpty;
   bool get _isActive => _blurring || _hazing || _fades.isNotEmpty;
@@ -399,6 +404,18 @@ class _RenderEdgeBlur extends RenderProxyBox {
     _disposeFilters();
     _fadePicture?.dispose();
     super.dispose();
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<PrismEdgeBlurStrip>('specs', _specs))
+      ..add(DoubleProperty('pixelRatio', _pixelRatio))
+      ..add(
+        FlagProperty('hasProgram', value: _program != null, ifTrue: 'shader'),
+      )
+      ..add(FlagProperty('isolated', value: _isolated, ifTrue: 'isolated'));
   }
 
   void _releaseLayers() {

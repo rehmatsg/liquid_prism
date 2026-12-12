@@ -130,6 +130,30 @@ abstract final class PrismShaderCache {
     _refreshAttempted = false;
   }
 
+  static void reset() {
+    _fillShader?.dispose();
+    _fillShader = null;
+    _fillFilters.clear();
+    if (_ownsSampler) {
+      _linearSampler?.dispose();
+    }
+    _program = null;
+    _batchProgram = null;
+    _mergeProgram = null;
+    _edgeProgram = null;
+    _fillProgram = null;
+    _tabContentProgram = null;
+    _refreshProgram = null;
+    _linearSampler = null;
+    _ownsSampler = false;
+    _loading = null;
+    _refreshLoading = null;
+    _attempted = false;
+    _refreshAttempted = false;
+    debugShaderSupported = null;
+    debugProgramLoader = null;
+  }
+
   static Future<void> ensureLoaded({bool? enableHDR}) async {
     if (Prism.isShaderSupported) await PrismDisplay.configure(enableHDR);
     if (_loading != null) return await _loading!;

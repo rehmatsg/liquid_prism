@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/menu/fallback_menu.dart';
 import 'package:liquid_prism/src/menu/ids.dart';
@@ -61,7 +62,8 @@ final class PrismMenuEngine {
         final capsMap = caps['capabilities'];
         _nativeSupported =
             capsMap is Map<Object?, Object?> && capsMap['nativeMenu'] == true;
-      } on Object catch (_) {}
+      } on PlatformException catch (_) {
+      } on MissingPluginException catch (_) {}
       if (_nativeSupported) {
         _eventSub ??= platform.events.listen(_onEvent, onError: (Object _) {});
       }
@@ -90,7 +92,8 @@ final class PrismMenuEngine {
           session.wireMenu,
           menuAnchorToWire(anchor),
         );
-      } on Object catch (_) {}
+      } on PlatformException catch (_) {
+      } on MissingPluginException catch (_) {}
       if (accepted) {
         return await session.result.future;
       }
@@ -116,7 +119,8 @@ final class PrismMenuEngine {
     _finishCurrent(null);
     try {
       await PrismMenuPlatform.instance.dismiss();
-    } on Object catch (_) {}
+    } on PlatformException catch (_) {
+    } on MissingPluginException catch (_) {}
   }
 
   void _finishCurrent(Object? value) {
@@ -193,7 +197,15 @@ final class PrismMenuEngine {
     try {
       final children = await loader();
       return [for (final e in children) _serialize(e, session)];
-    } on Object catch (_) {
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'liquid_prism',
+          context: ErrorDescription('while loading deferred menu items'),
+        ),
+      );
       return const [];
     }
   }
