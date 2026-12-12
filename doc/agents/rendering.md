@@ -244,15 +244,23 @@ last surface's layer only until the frame ends (a post-frame callback drops
 it), so the first surface of each frame starts a new key. A surface joins
 the previous surface's key only if nothing but glass was added to the scene
 between them, neither sits inside a saveLayer the other is outside of, their
-fills have one sigma, and it does not overlap glass painted since the key's
-capture; otherwise it starts the next key. A group's hoisted members join the
-first hoisted member. Free-standing rows of controls therefore share one
+fills have one sigma and the same linear transform to device pixels, and it
+does not overlap glass painted since the key's capture. Impeller blurs the
+capture using the first layer's transform. Translation preserves the blur,
+but a shrinking neighbour can sharpen every surface sharing its key.
+Perspective transforms use separate captures. Hoisted members use their
+host's transform. Free-standing rows of controls therefore share one
 capture and one blur without a `PrismGroup`. The test compares the
 surfaces' own rectangles, not the blur's reach, so a later surface's fill does
 not hold its neighbours' shadows or faces; under a 16-point blur that is not
 visible. Each key costs a capture and a blur of the whole pass (the engine
 gives the shared render no coverage hint), so many surfaces separated by
 painted content cost more than adjacent ones.
+
+In the [Impeller comparison](../../research/specs/frost_scale_comparison.png),
+the circle paints first. The left column shares by sigma alone. The right
+column also checks the transform. The stripes through the fixed capsule
+should keep the same contrast across all three rows on the right.
 
 `style.frost` handed to the optical pass is `FrostPass.effectiveSigma`: zero
 while sharp detail shows through. A batch composes one plain frost, so only

@@ -1214,11 +1214,12 @@ class PrismFrostLayer extends ContainerLayer {
     final pass = owner.blurPass;
     if (pass != null) configureBlur(pass);
     final sigma = owner.fillSigma;
-    if (sigma != null) {
-      configureFill(sigma, PrismFillShare.keyFor(owner, this, sigma));
-    }
     addChildrenToScene(builder);
-    if (sigma != null) addFill(builder, bounds, compositedTransform(this));
+    if (sigma != null) {
+      final toDevice = compositedTransform(this);
+      configureFill(sigma, PrismFillShare.keyFor(owner, this, sigma, toDevice));
+      addFill(builder, bounds, toDevice);
+    }
   }
 }
 
@@ -1232,6 +1233,7 @@ abstract final class PrismFillShare {
   static final _keys = <BackdropKey>[];
   static int _index = 0;
   static double? _sigma;
+  static (double, double, double, double)? _basis;
 
   static Layer? _last;
   static final _glass = <Rect>[];
@@ -1243,9 +1245,14 @@ abstract final class PrismFillShare {
   static BackdropKey keyFor(
     RenderPrismSurface glass,
     Layer at,
-    double sigma, {
+    double sigma,
+    Matrix4 toDevice, {
     bool join = false,
   }) {
+    final m = toDevice.storage;
+    final basis = m[3] == 0 && m[7] == 0 && m[15] == 1
+        ? (m[0], m[1], m[4], m[5])
+        : null;
     final last = _last;
     if (last == null) {
       SchedulerBinding.instance.addPostFrameCallback(
@@ -1256,7 +1263,7 @@ abstract final class PrismFillShare {
     final clear = last == null
         ? null
         : join
-        ? sigma == _sigma
+        ? true
         : _clearBetween(last, at);
     _last = at;
     if (clear == null) {
@@ -1264,11 +1271,14 @@ abstract final class PrismFillShare {
       _glass.clear();
     } else if (!clear ||
         sigma != _sigma ||
+        basis == null ||
+        basis != _basis ||
         _glass.any(_rectOf(glass).overlaps)) {
       _index++;
       _glass.clear();
     }
     _sigma = sigma;
+    _basis = basis;
     while (_keys.length <= _index) {
       _keys.add(BackdropKey());
     }
