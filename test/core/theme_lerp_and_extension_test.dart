@@ -1011,7 +1011,129 @@ void main() {
         ),
       );
       expect(found!.tint, const Color(0xFFFF3366));
-      expect(found!.blur, isNull);
+      expect(found!.blur, 6);
+    });
+
+    testWidgets(
+      'the extension sits underneath PrismTheme in both tree shapes',
+      (tester) async {
+        PrismThemeData? found;
+        final probe = Builder(
+          builder: (context) {
+            found = PrismTheme.of(context);
+            return const SizedBox();
+          },
+        );
+        const extension = PrismThemeData(
+          tint: Color(0xFF3366FF),
+          blur: 6,
+          tooltip: PrismTooltipStyle(waitDuration: Duration(milliseconds: 40)),
+        );
+        const scoped = PrismThemeData(
+          tint: Color(0xFFFF3366),
+          tooltip: PrismTooltipStyle(showDuration: Duration(seconds: 3)),
+        );
+        void expectMerged() {
+          expect(found!.tint, scoped.tint);
+          expect(found!.blur, 6);
+          expect(
+            found!.tooltip,
+            const PrismTooltipStyle(
+              waitDuration: Duration(milliseconds: 40),
+              showDuration: Duration(seconds: 3),
+            ),
+          );
+        }
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(extensions: const [extension]),
+            home: PrismTheme(data: scoped, child: probe),
+          ),
+        );
+        expectMerged();
+
+        await tester.pumpWidget(
+          PrismTheme(
+            data: scoped,
+            child: MaterialApp(
+              theme: ThemeData(extensions: const [extension]),
+              home: probe,
+            ),
+          ),
+        );
+        expectMerged();
+
+        await tester.pumpWidget(
+          PrismTheme(
+            data: scoped,
+            child: MaterialApp(
+              theme: ThemeData(extensions: const [PrismThemeData(blur: 9)]),
+              home: probe,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(found!.blur, 9);
+        expect(found!.tint, scoped.tint);
+
+        await tester.pumpWidget(
+          Theme(
+            data: ThemeData(extensions: const [extension]),
+            child: CupertinoApp(home: probe),
+          ),
+        );
+        expect(found, extension);
+      },
+    );
+
+    testWidgets('a control reads its style from a ThemeData extension', (
+      tester,
+    ) async {
+      const target = Key('target');
+      Future<void> expectQuickTooltip(Widget app) async {
+        await tester.pumpWidget(app);
+        final finger = await tester.startGesture(
+          tester.getCenter(find.byKey(target)),
+        );
+        await tester.pump(const Duration(milliseconds: 60));
+        await tester.pump();
+        expect(find.text('Tip'), findsOneWidget);
+        await finger.up();
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+      }
+
+      const tooltip = PrismTooltip(
+        message: 'Tip',
+        child: SizedBox(key: target, width: 40, height: 40),
+      );
+      final theme = ThemeData(
+        extensions: const [
+          PrismThemeData(
+            tooltip: PrismTooltipStyle(
+              waitDuration: Duration(milliseconds: 40),
+            ),
+          ),
+        ],
+      );
+      await expectQuickTooltip(
+        MaterialApp(
+          theme: theme,
+          home: const Center(child: tooltip),
+        ),
+      );
+      await expectQuickTooltip(
+        PrismTheme(
+          data: const PrismThemeData(
+            tooltip: PrismTooltipStyle(showDuration: Duration(seconds: 1)),
+          ),
+          child: MaterialApp(
+            theme: theme,
+            home: const Center(child: tooltip),
+          ),
+        ),
+      );
     });
 
     testWidgets('MaterialApp ThemeMode transition lerps PrismThemeData', (

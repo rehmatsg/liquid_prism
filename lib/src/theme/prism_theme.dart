@@ -1,4 +1,5 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTheme;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoTheme, InheritedCupertinoTheme;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -26,8 +27,7 @@ import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/rendering/prism.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
-import 'package:material_ui/material_ui.dart'
-    show MaterialBasedCupertinoThemeData, Theme, ThemeExtension;
+import 'package:material_ui/material_ui.dart' show Theme, ThemeExtension;
 
 /// App-wide glass, motion, and component style defaults.
 @immutable
@@ -625,6 +625,9 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
 }
 
 /// Provides [PrismThemeData] defaults to descendant Prism widgets.
+///
+/// A [PrismThemeData] in the ambient Material [Theme]'s `extensions` applies
+/// underneath every [PrismTheme], wherever the two sit in the tree.
 class PrismTheme extends StatelessWidget {
   /// Creates a theme scope; set [inherit] to false to reset ancestor values.
   const new({
@@ -646,27 +649,56 @@ class PrismTheme extends StatelessWidget {
   final PrismThemeData data;
 
   /// Whether unspecified fields inherit from an ancestor [PrismTheme].
+  ///
+  /// When false, ancestor [PrismTheme]s are ignored, while a [PrismThemeData]
+  /// extension on the ambient Material [Theme] still applies underneath.
   final bool inherit;
 
   /// Subtree that receives the resolved theme.
   final Widget child;
 
-  /// Returns the nearest ancestor [PrismThemeData], or null if none exists.
+  static final _belowMaterialTheme = Expando<bool>();
+
+  static final _withExtension = Expando<(PrismThemeData, PrismThemeData)>();
+
+  /// Returns the theme data for [context], or null when none is provided.
+  ///
+  /// Fields resolve in this order, each nullable field on its own: the
+  /// nearest [PrismTheme] and those it inherits from, then a [PrismThemeData]
+  /// in the ambient Material [Theme]'s `extensions`. A widget's own style
+  /// sits above both, and native defaults fill what all of them leave unset.
+  /// The order holds wherever the [PrismTheme] and the [Theme] sit in the
+  /// tree, and [context] rebuilds when either changes, including while a
+  /// Material theme animates between light and dark.
   static PrismThemeData? maybeOf(BuildContext context) {
-    final scoped = context
-        .dependOnInheritedWidgetOfExactType<_PrismThemeScope>()
-        ?.data;
-    if (scoped != null) return scoped;
-    if (CupertinoTheme.of(context) is MaterialBasedCupertinoThemeData ||
-        context.findAncestorWidgetOfExactType<Theme>() != null) {
-      return Theme.of(context).extension<PrismThemeData>();
-    }
-    return null;
+    final scoped = _scopeOf(context);
+    final extension = _extensionOf(context);
+    if (extension == null) return scoped;
+    if (scoped == null) return extension;
+    final cached = _withExtension[scoped];
+    if (cached != null && identical(cached.$1, extension)) return cached.$2;
+    final merged = extension.merge(scoped);
+    _withExtension[scoped] = (extension, merged);
+    return merged;
   }
 
-  /// Returns the resolved [PrismThemeData] for [context].
+  /// Returns the theme data for [context], empty when none is provided.
+  ///
+  /// Resolves in the order [maybeOf] describes.
   static PrismThemeData of(BuildContext context) =>
       maybeOf(context) ?? const PrismThemeData();
+
+  static PrismThemeData? _scopeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_PrismThemeScope>()?.data;
+
+  static PrismThemeData? _extensionOf(BuildContext context) {
+    final cupertino = context
+        .getInheritedWidgetOfExactType<InheritedCupertinoTheme>();
+    if (cupertino == null) return null;
+    final themed = _belowMaterialTheme[cupertino] ??=
+        context.findAncestorWidgetOfExactType<Theme>() != null;
+    return themed ? Theme.of(context).extension<PrismThemeData>() : null;
+  }
 
   /// Returns the Prism brightness, else the app theme's, else the platform's.
   static Brightness brightnessOf(BuildContext context) =>
@@ -689,7 +721,7 @@ class PrismTheme extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _PrismThemeScope(
-    data: (inherit ? of(context) : const PrismThemeData())
+    data: ((inherit ? _scopeOf(context) : null) ?? const PrismThemeData())
         .merge(data)
         .merge(PrismThemeData(brightness: brightness, tint: tint)),
     child: child,
