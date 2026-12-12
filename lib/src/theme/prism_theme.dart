@@ -712,7 +712,7 @@ class _PrismThemeScope extends InheritedTheme {
 }
 
 /// Implicitly animates [PrismTheme] transitions when [data] changes.
-class AnimatedPrismTheme extends ImplicitlyAnimatedWidget {
+class PrismAnimatedTheme extends ImplicitlyAnimatedWidget {
   /// Creates an animated theme that interpolates [data] over [duration].
   const new({
     super.key,
@@ -734,8 +734,8 @@ class AnimatedPrismTheme extends ImplicitlyAnimatedWidget {
   final Widget child;
 
   @override
-  AnimatedWidgetBaseState<AnimatedPrismTheme> createState() =>
-      _AnimatedPrismThemeState();
+  AnimatedWidgetBaseState<PrismAnimatedTheme> createState() =>
+      _PrismAnimatedThemeState();
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -753,8 +753,8 @@ class _PrismThemeDataTween extends Tween<PrismThemeData> {
   PrismThemeData lerp(double t) => begin!.lerp(end, t);
 }
 
-class _AnimatedPrismThemeState
-    extends AnimatedWidgetBaseState<AnimatedPrismTheme> {
+class _PrismAnimatedThemeState
+    extends AnimatedWidgetBaseState<PrismAnimatedTheme> {
   _PrismThemeDataTween? _data;
 
   @override

@@ -862,7 +862,7 @@ void main() {
       expect(observed!.glassTint, 0.8);
     });
 
-    testWidgets('AnimatedPrismTheme interpolates PrismThemeData over time', (
+    testWidgets('PrismAnimatedTheme interpolates PrismThemeData over time', (
       tester,
     ) async {
       PrismThemeData? observed;
@@ -872,7 +872,7 @@ void main() {
             textDirection: TextDirection.ltr,
             child: PrismTheme(
               data: const PrismThemeData(refraction: 24),
-              child: AnimatedPrismTheme(
+              child: PrismAnimatedTheme(
                 data: data,
                 inherit: inherit,
                 onEnd: () => ended++,
