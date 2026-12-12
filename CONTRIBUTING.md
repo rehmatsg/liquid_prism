@@ -60,7 +60,7 @@ Starting with `1.0.0`, Liquid Prism follows [Semantic Versioning](https://semver
 ## Code Style
 
 - Single quotes, sorted imports, strict typing (`strict-casts`, `strict-inference`, `strict-raw-types`), and zero analyzer infos.
-- No inline `//` implementation comments. Keep concise one-line `///` dartdocs on public APIs only. Always preserve third-party license attribution headers.
+- No inline `//` comments in Dart, Swift, or GLSL; keep only third-party license attribution headers and Swift `// swift-tools-version:` directives. Document public APIs, and only public APIs, with `///` dartdocs; a dartdoc may be as long as it needs to be, including code samples.
 - Format all Dart code with `dart format`.
 
 ## Commits & Releases

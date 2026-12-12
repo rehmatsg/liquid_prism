@@ -1,10 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/navigation/prism_title_style.dart';
 
 /// Placement and typography mode for a navigation bar title.
+///
+/// {@category Navigation & Chrome}
 enum PrismTitleDisplayMode {
   /// Chooses the title display mode from context.
   automatic,
@@ -20,6 +23,8 @@ enum PrismTitleDisplayMode {
 }
 
 /// Horizontal alignment for a navigation bar title.
+///
+/// {@category Navigation & Chrome}
 enum PrismTitleAlignment {
   /// Chooses the title alignment from context.
   automatic,
@@ -35,6 +40,8 @@ enum PrismTitleAlignment {
 }
 
 /// Scroll-driven minimization behavior for a navigation bar.
+///
+/// {@category Navigation & Chrome}
 enum PrismMinimizationBehavior {
   /// Chooses minimization behavior from context.
   automatic,
@@ -50,6 +57,8 @@ enum PrismMinimizationBehavior {
 }
 
 /// Restoration policy for a minimized navigation bar.
+///
+/// {@category Navigation & Chrome}
 enum PrismMinimizationRestoration {
   /// Uses automatic bar restoration.
   automatic,
@@ -59,6 +68,8 @@ enum PrismMinimizationRestoration {
 }
 
 /// Safe-area inset behavior while a navigation bar minimizes.
+///
+/// {@category Navigation & Chrome}
 enum PrismMinimizationSafeArea {
   /// Chooses safe-area adjustment from context.
   automatic,
@@ -71,6 +82,8 @@ enum PrismMinimizationSafeArea {
 }
 
 /// Typography, layout, and minimization overrides for navigation bars.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismNavigationBarStyle with Diagnosticable {
   /// Creates a partial navigation bar style override.
@@ -304,6 +317,106 @@ class PrismNavigationBarStyle with Diagnosticable {
           titleCapsule:
               titleCapsule?.merge(other.titleCapsule) ?? other.titleCapsule,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismNavigationBarStyle? lerp(
+    PrismNavigationBarStyle? a,
+    PrismNavigationBarStyle? b,
+    double t,
+  ) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismNavigationBarStyle(
+      titleStyle: prismLerpWhenSet(
+        a?.titleStyle,
+        b?.titleStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      titleDisplayMode: t < 0.5 ? a?.titleDisplayMode : b?.titleDisplayMode,
+      titleAlignment: t < 0.5 ? a?.titleAlignment : b?.titleAlignment,
+      largeTitleAlignment: t < 0.5
+          ? a?.largeTitleAlignment
+          : b?.largeTitleAlignment,
+      minimizationBehavior: t < 0.5
+          ? a?.minimizationBehavior
+          : b?.minimizationBehavior,
+      minimizationThreshold: prismLerpDouble(
+        a?.minimizationThreshold,
+        b?.minimizationThreshold,
+        t,
+        min: 0,
+      ),
+      minimizationRestoration: t < 0.5
+          ? a?.minimizationRestoration
+          : b?.minimizationRestoration,
+      minimizationSafeArea: t < 0.5
+          ? a?.minimizationSafeArea
+          : b?.minimizationSafeArea,
+      controlRowHeight: prismLerpDouble(
+        a?.controlRowHeight,
+        b?.controlRowHeight,
+        t,
+        min: 44,
+      ),
+      contentPadding: prismLerpInsets(a?.contentPadding, b?.contentPadding, t),
+      largeTitleExtent: prismLerpDouble(
+        a?.largeTitleExtent,
+        b?.largeTitleExtent,
+        t,
+        min: 0,
+      ),
+      largeTitleStyle: prismLerpWhenSet(
+        a?.largeTitleStyle,
+        b?.largeTitleStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      subtitleStyle: prismLerpWhenSet(
+        a?.subtitleStyle,
+        b?.subtitleStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      largeSubtitleStyle: prismLerpWhenSet(
+        a?.largeSubtitleStyle,
+        b?.largeSubtitleStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      gutter: prismLerpDouble(a?.gutter, b?.gutter, t, min: 0),
+      controlGap: prismLerpDouble(a?.controlGap, b?.controlGap, t, min: 0),
+      contentSpacing: prismLerpDouble(
+        a?.contentSpacing,
+        b?.contentSpacing,
+        t,
+        min: 0,
+      ),
+      revealExtent: prismLerpDouble(
+        a?.revealExtent,
+        b?.revealExtent,
+        t,
+        min: 0,
+      ),
+      revealSpring: PrismSpring.lerp(a?.revealSpring, b?.revealSpring, t),
+      hideSpring: PrismSpring.lerp(a?.hideSpring, b?.hideSpring, t),
+      inlineTitleDelay: prismLerpDuration(
+        a?.inlineTitleDelay,
+        b?.inlineTitleDelay,
+        t,
+      ),
+      largeTitleFadeDuration: prismLerpDuration(
+        a?.largeTitleFadeDuration,
+        b?.largeTitleFadeDuration,
+        t,
+      ),
+      largeTitleFadeCurve: t < 0.5
+          ? a?.largeTitleFadeCurve
+          : b?.largeTitleFadeCurve,
+      titleCapsule: PrismTitleStyle.lerp(a?.titleCapsule, b?.titleCapsule, t),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

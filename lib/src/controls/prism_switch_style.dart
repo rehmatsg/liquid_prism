@@ -1,11 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 
 /// Geometry, colors, and lens overrides for `PrismSwitch`.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismSwitchStyle with Diagnosticable {
   /// Creates a partial switch style override.
@@ -134,6 +137,48 @@ class PrismSwitchStyle with Diagnosticable {
               ? null
               : (motion ?? const PrismControlMotion()).merge(other.motion),
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismSwitchStyle? lerp(
+    PrismSwitchStyle? a,
+    PrismSwitchStyle? b,
+    double t,
+  ) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismSwitchStyle(
+      scale: prismLerpDouble(a?.scale, b?.scale, t, min: double.minPositive),
+      width: prismLerpDouble(a?.width, b?.width, t, min: double.minPositive),
+      trackHeight: prismLerpDouble(
+        a?.trackHeight,
+        b?.trackHeight,
+        t,
+        min: double.minPositive,
+      ),
+      hitHeight: prismLerpDouble(a?.hitHeight, b?.hitHeight, t, min: 44),
+      inset: prismLerpDouble(a?.inset, b?.inset, t, min: 0),
+      thumbSize: prismLerpSize(a?.thumbSize, b?.thumbSize, t),
+      liftedThumbSize: prismLerpSize(a?.liftedThumbSize, b?.liftedThumbSize, t),
+      activeColor: prismLerpWhenSet(
+        a?.activeColor,
+        b?.activeColor,
+        t,
+        Color.lerp,
+      ),
+      inactiveColor: prismLerpWhenSet(
+        a?.inactiveColor,
+        b?.inactiveColor,
+        t,
+        Color.lerp,
+      ),
+      thumbColor: prismLerpWhenSet(a?.thumbColor, b?.thumbColor, t, Color.lerp),
+      haptics: t < 0.5 ? a?.haptics : b?.haptics,
+      trackShape: PrismShape.lerp(a?.trackShape, b?.trackShape, t),
+      lens: PrismLensStyle.lerp(a?.lens, b?.lens, t),
+      motion: PrismControlMotion.lerp(a?.motion, b?.motion, t),
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

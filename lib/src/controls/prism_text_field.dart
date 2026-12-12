@@ -15,6 +15,8 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
 /// A text editor on a glass surface, or plain inside a form section.
+///
+/// {@category Controls}
 class PrismTextField extends StatefulWidget {
   /// Creates a text field with optional borrowed editing resources.
   const new({

@@ -33,6 +33,8 @@ abstract final class NativeColorWell {
 }
 
 /// A color swatch that opens the native iOS color picker.
+///
+/// {@category Controls}
 class PrismColorWell extends StatefulWidget {
   /// Creates a well showing [color]; a null [onChanged] disables it.
   const new({

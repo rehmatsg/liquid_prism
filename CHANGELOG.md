@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Add `lerp` to `PrismThemeData`, every `Prism*Style`, `PrismOptics`, `PrismGlass`, `PrismShape`, `PrismSpring`, `PrismMotion` and `PrismControlMotion`. A field set on only one side switches at the midpoint instead of starting from zero or transparent, durations stay between their endpoints, and insets and sizes stay non-negative under overshooting curves.
+
+- `PrismThemeData` is a Material `ThemeExtension`: put it in `ThemeData.extensions` and Prism widgets read it underneath any `PrismTheme`, wherever the two sit in the tree. A `MaterialApp` switching between light and dark animates it. `PrismTheme(inherit: false)` still ignores only ancestor `PrismTheme`s.
+
+- Add `PrismTheme.maybeOf`, which returns null when neither a `PrismTheme` nor a `ThemeData` extension provides theme data.
+
+- Add `PrismAnimatedTheme`, which animates a change of its `data` like Material's `AnimatedTheme`.
+
+- Export `PrismOptics`, `PrismLensStyle` and `PrismVerticalBarBehavior` from `package:liquid_prism/liquid_prism.dart` as well as `primitives.dart`, so setting `optics:` or `lens:` needs only the main import. A file that imports `primitives.dart` only for these types may now see an `unnecessary_import` lint; remove that import.
+
+- `PrismScaffold.onRefresh` is a `Future<dynamic> Function()?`, so a block-bodied `async` callback can `return false;` to end the refresh as failed. Callbacks that return nothing, including `() async {}`, compile as before.
+
+- In debug builds, `PrismSurface` asserts that `blur` is between 0 and 12, and `PrismTooltip` asserts that its resolved `waitDuration` and `showDuration`, from its `style` or the theme, are not negative.
+
 - Add the `LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS` environment variable, which builds the iOS plugin without its two private UIKit lookups (the device Liquid Glass setting and the Dynamic Island or notch rectangle). Set it in your Podfile with CocoaPods, or in the build's environment with Swift Package Manager; glass then uses your theme's `glassTint` or 0.5, and pull to refresh estimates the housing from the safe area. Without it the plugin behaves as before. See [turning them off](doc/platform_integration.md#turning-them-off).
 
 ## 2.0.0

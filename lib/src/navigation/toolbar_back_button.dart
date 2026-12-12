@@ -13,6 +13,8 @@ import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// A navigation capsule that pops the current route by default.
+///
+/// {@category Navigation & Chrome}
 class PrismBackButton extends StatelessWidget {
   /// Creates a back or close navigation button.
   const new({

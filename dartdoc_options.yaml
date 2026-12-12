@@ -1,0 +1,28 @@
+dartdoc:
+  categoryOrder:
+    - "Surfaces & Glass"
+    - "Controls"
+    - "Navigation & Chrome"
+    - "Menus"
+    - "Theming & Styles"
+    - "Motion & Haptics"
+    - "Primitives"
+    - "Testing"
+  categories:
+    "Surfaces & Glass":
+      markdown: doc/topics/surfaces.md
+    "Controls":
+      markdown: doc/topics/controls.md
+    "Navigation & Chrome":
+      markdown: doc/topics/navigation.md
+    "Menus":
+      markdown: doc/topics/menus.md
+    "Theming & Styles":
+      markdown: doc/topics/theming.md
+    "Motion & Haptics":
+      markdown: doc/topics/motion.md
+    "Primitives":
+      markdown: doc/topics/primitives.md
+    "Testing":
+      markdown: doc/topics/testing.md
+  showUndocumentedCategories: false

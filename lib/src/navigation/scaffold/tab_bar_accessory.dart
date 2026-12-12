@@ -10,6 +10,8 @@ import 'package:liquid_prism/src/rendering/surface.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Layout a scaffold's tab bar accessory is shown in.
+///
+/// {@category Navigation & Chrome}
 enum PrismTabBarAccessoryPlacement {
   /// Full width above the tab bar, or in the content column beside a rail.
   expanded,

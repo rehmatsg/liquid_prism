@@ -76,6 +76,8 @@ class PrismTitleLayout extends InheritedWidget {
 }
 
 /// A navigation title capsule with optional inline leading content and avatar.
+///
+/// {@category Navigation & Chrome}
 class PrismTitle extends StatefulWidget {
   /// Creates a title capsule with optional leading content and avatar.
   const new({

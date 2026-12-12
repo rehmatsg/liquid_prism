@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show MaterialLocalizations;
 
 /// Labels and announcements that Prism widgets speak.
+///
+/// {@category Theming & Styles}
 abstract class PrismLocalizations {
   /// Creates localizations; subclass [PrismDefaultLocalizations] to override.
   const new();
@@ -92,6 +94,8 @@ abstract class PrismLocalizations {
 }
 
 /// Prism strings from Flutter's Cupertino or Material ones, else US English.
+///
+/// {@category Theming & Styles}
 class PrismDefaultLocalizations extends PrismLocalizations {
   /// Creates the strings, taking Flutter's from [cupertino] and [material].
   const new([this.cupertino, this.material]);
@@ -192,6 +196,8 @@ class PrismDefaultLocalizations extends PrismLocalizations {
 }
 
 /// Registers app [PrismLocalizations] built per locale with Flutter's strings.
+///
+/// {@category Theming & Styles}
 class PrismLocalizationsDelegate
     extends LocalizationsDelegate<PrismLocalizations> {
   /// Builds strings with [builder] for locales `isSupported` accepts, or all.

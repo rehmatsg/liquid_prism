@@ -1,9 +1,9 @@
 # Customization
 
 Import `package:liquid_prism/liquid_prism.dart`. The entry point exposes the public
-widgets, styles and menus. Add `package:liquid_prism/primitives.dart` for
-`PrismOptics`, `PrismLensStyle`, `PrismSelection`, `PrismPressable` and
-`PrismSystemChrome`. Files under `lib/src/` are implementation details.
+widgets, styles, menus, `PrismOptics` and `PrismLensStyle`. Add
+`package:liquid_prism/primitives.dart` for `PrismSelection`, `PrismPressable`
+and `PrismSystemChrome`. Files under `lib/src/` are implementation details.
 
 Call `await Prism.initialize()` after initializing Flutter bindings to load
 the shaders and enable adaptive HDR rim lighting on supported iOS displays.
@@ -164,8 +164,10 @@ it last painted with until it repaints.
 component style to its class and the widgets it styles.
 
 1. Local `style` fields merge over the component theme; omitted fields inherit.
-2. Nested themes merge non-null fields, including nested styles and lenses.
-3. Native defaults apply to fields still unspecified.
+2. Nested `PrismTheme`s merge non-null fields, including nested styles and lenses.
+3. A `PrismThemeData` in the Material `ThemeData.extensions` fills fields the
+   `PrismTheme`s leave unset.
+4. Native defaults apply to fields still unspecified.
 
 Glass, colors, selection pills and native menus share one brightness,
 `PrismTheme.brightnessOf(context)`: the nearest `PrismTheme` brightness, then the
@@ -177,7 +179,8 @@ style. Semantic and behavioral inputs remain on widgets. The retained button
 `variant`/`size` and toolbar `size` shortcuts take precedence over their style
 fields; surfaces retain their direct material and optical configuration.
 
-`PrismTheme(inherit: false, ...)` starts from package defaults. Style
+`PrismTheme(inherit: false, ...)` ignores ancestor `PrismTheme`s; a
+`ThemeData` extension still applies underneath it. Style
 `copyWith` retains a field when an argument is null; to remove an existing override,
 construct a new style. Styles' `merge` combines nullable fields individually;
 `TextStyle` and nested lenses merge too. Optical packets replace as a whole.
@@ -195,6 +198,47 @@ theme has `optics`, then capsule. Zero blur and `PrismGlass.identity` are
 explicit choices.
 
 Let child icons and text inherit the ambient style for consistent semantic colors.
+
+### Material themes and theme animation
+
+`PrismThemeData` is a `ThemeExtension`, so a Material app can keep its Prism
+defaults next to the rest of its theme:
+
+```dart
+MaterialApp(
+  theme: ThemeData(
+    extensions: const [PrismThemeData(tint: Color(0xFF0A84FF))],
+  ),
+  darkTheme: ThemeData(
+    brightness: Brightness.dark,
+    extensions: const [PrismThemeData(tint: Color(0xFF64D2FF))],
+  ),
+  home: const HomePage(),
+)
+```
+
+The extension always sits underneath every `PrismTheme`, whether the
+`PrismTheme` wraps the `MaterialApp` or sits inside it, and each field resolves
+on its own. `PrismTheme.of(context)` returns the merged result and
+`PrismTheme.maybeOf(context)` returns null when neither source exists. A
+`CupertinoApp` can use the extension through a `Theme` above or inside it.
+
+When the app switches between light and dark, `MaterialApp` animates its theme
+and the extension interpolates with it. Elsewhere, `PrismAnimatedTheme` animates
+a change of `data` the way `PrismTheme` would apply it:
+
+```dart
+PrismAnimatedTheme(
+  data: highlighted ? highlightTheme : baseTheme,
+  child: content,
+)
+```
+
+Numbers and colors interpolate between two set values. A field set on only one
+side, such as a `tint` that falls back to the system blue on the other, switches
+at the midpoint instead of fading in from zero or transparent. Durations stay
+between their endpoints, and insets and sizes stay non-negative, so overshooting
+curves such as `Curves.easeOutBack` remain safe.
 
 ## Reusable component styles
 

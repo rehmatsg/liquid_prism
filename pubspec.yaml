@@ -4,6 +4,15 @@ version: 2.0.0
 repository: https://github.com/rehmatsg/liquid_prism
 issue_tracker: https://github.com/rehmatsg/liquid_prism/issues
 documentation: https://github.com/rehmatsg/liquid_prism/tree/main/doc
+screenshots:
+  - description: Clear vs tinted Liquid Glass matching the iOS Liquid Glass setting.
+    path: doc/screenshots/glass-setting.webp
+  - description: Glass icon buttons merging smoothly inside a PrismGroup.
+    path: doc/screenshots/hero-morph.webp
+  - description: iOS-style chat screen with glass title capsule and scroll edge blur.
+    path: doc/screenshots/chat-title.webp
+  - description: Adaptive layout moving controls into a side rail on folded iPhone Duo.
+    path: doc/screenshots/duo-chat.webp
 topics:
   - liquid-glass
   - widgets
