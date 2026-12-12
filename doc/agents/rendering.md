@@ -187,7 +187,8 @@ lenses), z the SDR luma limit and w the fill gray. The last two fields are used
 by dark regular grading; clear glass and lenses bypass that grading. The batch
 shader carries it as
 each lens's seventeenth vec4 (`batchLensStride` 68 floats), so a batch holds
-at most `batchMaxLenses` 15 lenses in its 256 vec4. `test/core/glass_tint_test.dart`
+at most `batchMaxLenses` 12 lenses in its 204 vec4 (under OpenGL ES 3.0's 224
+vec4 fragment uniform floor). `test/core/glass_tint_test.dart`
 parses both shaders against these constants.
 
 The batch packet has one shared headroom float after `u_count`; per-lens

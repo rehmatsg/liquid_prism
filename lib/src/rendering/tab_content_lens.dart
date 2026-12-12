@@ -76,49 +76,41 @@ List<double> contentLensEffectUniforms({
 }) => [refraction * scale, depth * scale, 0.2 * dispersion, 0];
 
 class _ContentLensWindowState extends State<ContentLensWindow> {
-  static Future<ui.FragmentProgram>? _program;
-  static Future<ui.Image>? _sampler;
   ui.FragmentShader? _shader;
-
-  static Future<ui.Image> _linearSampler() async {
-    final recorder = ui.PictureRecorder();
-    Canvas(recorder).drawColor(const Color(0xFFFFFFFF), BlendMode.src);
-    final picture = recorder.endRecording();
-    try {
-      return await picture.toImage(1, 1);
-    } finally {
-      picture.dispose();
-    }
-  }
+  bool _loadingShader = false;
 
   @override
   void initState() {
     super.initState();
-    if (ui.ImageFilter.isShaderFilterSupported) unawaited(_load());
+    _ensureShader();
+  }
+
+  @override
+  void didUpdateWidget(ContentLensWindow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _ensureShader();
+  }
+
+  void _ensureShader() {
+    if (_shader != null || _loadingShader) return;
+    if (PrismShaderCache.tabContentProgram != null) {
+      _shader = PrismShaderCache.createTabContentShader();
+    } else if (PrismShaderCache.loadable) {
+      unawaited(_load());
+    }
   }
 
   Future<void> _load() async {
+    _loadingShader = true;
     try {
-      final program = await (_program ??= ui.FragmentProgram.fromAsset(
-        'packages/liquid_prism/shaders/tab_content.frag',
-      ));
-      final sampler = await (_sampler ??= _linearSampler());
-      if (mounted) {
-        final shader = program.fragmentShader()
-          ..setImageSampler(0, sampler, filterQuality: FilterQuality.low);
-        setState(() => _shader = shader);
+      await PrismShaderCache.ensureLoaded();
+      if (mounted &&
+          _shader == null &&
+          PrismShaderCache.tabContentProgram != null) {
+        setState(() => _shader = PrismShaderCache.createTabContentShader());
       }
-    } catch (error, stack) {
-      _program = null;
-      _sampler = null;
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'liquid_prism',
-          context: ErrorDescription('while compiling the tab foreground lens'),
-        ),
-      );
+    } finally {
+      _loadingShader = false;
     }
   }
 

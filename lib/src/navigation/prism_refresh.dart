@@ -10,6 +10,7 @@ import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
+import 'package:liquid_prism/src/rendering/prism.dart';
 import 'package:liquid_prism/src/rendering/shader_uniforms.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
@@ -125,9 +126,8 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
     bounce: 0.5,
   );
 
-  static Future<ui.FragmentProgram?>? _loading;
-  static ui.FragmentProgram? _program;
   PrismUniforms? _uniforms;
+  bool _loadingShader = false;
 
   final _pull = ValueNotifier<double>(0);
 
@@ -167,20 +167,35 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
     _hold.addStatusListener(_onHoldStatus);
     _hold.addListener(_updateDisplacement);
     _pull.addListener(_updateDisplacement);
-    if (_program == null) {
-      _loading ??=
-          ui.FragmentProgram.fromAsset(
-                'packages/liquid_prism/shaders/refresh.frag',
-              )
-              .then<ui.FragmentProgram?>((program) => _program = program)
-              .catchError((Object error) {
-                debugPrint('PrismRefresh: refresh shader unavailable: $error');
-                return null;
-              });
+    _ensureShader();
+  }
+
+  void _ensureShader() {
+    if (_uniforms != null || _loadingShader) return;
+    final shader = PrismShaderCache.createRefreshShader();
+    if (shader != null) {
+      _uniforms = PrismUniforms(shader, PrismUniformLayout.refresh);
+    } else if (!PrismShaderCache.refreshAttempted ||
+        PrismShaderCache.loadable) {
+      _loadingShader = true;
       unawaited(
-        _loading!.then((_) {
-          if (mounted) setState(() {});
-        }),
+        PrismShaderCache.ensureRefreshLoaded()
+            .then((_) {
+              if (mounted &&
+                  _uniforms == null &&
+                  PrismShaderCache.refreshProgram != null) {
+                setState(() {
+                  final loaded = PrismShaderCache.createRefreshShader();
+                  if (loaded != null) {
+                    _uniforms = PrismUniforms(
+                      loaded,
+                      PrismUniformLayout.refresh,
+                    );
+                  }
+                });
+              }
+            })
+            .whenComplete(() => _loadingShader = false),
       );
     }
   }
@@ -462,11 +477,11 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
 
   @override
   Widget build(BuildContext context) {
-    if (_program != null && _uniforms == null) {
-      _uniforms = PrismUniforms(
-        _program!.fragmentShader(),
-        PrismUniformLayout.refresh,
-      );
+    if (_uniforms == null && PrismShaderCache.refreshProgram != null) {
+      final shader = PrismShaderCache.createRefreshShader();
+      if (shader != null) {
+        _uniforms = PrismUniforms(shader, PrismUniformLayout.refresh);
+      }
     }
     final paint = RepaintBoundary(
       child: CustomPaint(

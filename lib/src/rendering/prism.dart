@@ -27,17 +27,31 @@ enum PrismRenderMode {
 /// Shared shader programs, samplers, and blur-fill filters.
 @internal
 abstract final class PrismShaderCache {
+  static const _fillAsset = 'packages/liquid_prism/shaders/frost_fill.frag';
+  static const _glassAsset = 'packages/liquid_prism/shaders/glass.frag';
+  static const _batchAsset = 'packages/liquid_prism/shaders/glass_batch.frag';
+  static const _mergeAsset = 'packages/liquid_prism/shaders/glass_merge.frag';
+  static const _edgeAsset = 'packages/liquid_prism/shaders/edge_blur.frag';
+  static const _tabContentAsset =
+      'packages/liquid_prism/shaders/tab_content.frag';
+  static const _refreshAsset = 'packages/liquid_prism/shaders/refresh.frag';
+
   static ui.FragmentProgram? get program => _program;
   static ui.FragmentProgram? get batchProgram => _batchProgram;
   static ui.FragmentProgram? get mergeProgram => _mergeProgram;
   static ui.FragmentProgram? get edgeProgram => _edgeProgram;
   static ui.FragmentProgram? get fillProgram => _fillProgram;
+  static ui.FragmentProgram? get tabContentProgram => _tabContentProgram;
+  static ui.FragmentProgram? get refreshProgram => _refreshProgram;
   static ui.Image? get linearSampler => _linearSampler;
+
   static ui.FragmentProgram? _program;
   static ui.FragmentProgram? _batchProgram;
   static ui.FragmentProgram? _mergeProgram;
   static ui.FragmentProgram? _edgeProgram;
   static ui.FragmentProgram? _fillProgram;
+  static ui.FragmentProgram? _tabContentProgram;
+  static ui.FragmentProgram? _refreshProgram;
   static ui.FragmentShader? _fillShader;
   static final Map<double, ui.ImageFilter> _fillFilters =
       <double, ui.ImageFilter>{};
@@ -65,27 +79,55 @@ abstract final class PrismShaderCache {
   }
 
   static ui.Image? _linearSampler;
+  static bool _ownsSampler = false;
   static Future<void>? _loading;
-  static bool _failed = false;
+  static Future<void>? _refreshLoading;
+  static bool _attempted = false;
+  static bool _refreshAttempted = false;
 
   /// Overrides [Prism.isShaderSupported] for loading, when set.
   @visibleForTesting
   static bool? debugShaderSupported;
 
-  /// Whether shader filters are supported and no earlier load failed.
+  /// Overrides [ui.FragmentProgram.fromAsset] for testing isolated loads.
+  @visibleForTesting
+  static Future<ui.FragmentProgram> Function(String asset)? debugProgramLoader;
+
+  /// Whether shader filters are supported and no load attempt has completed.
   static bool get loadable =>
-      (debugShaderSupported ?? Prism.isShaderSupported) && !_failed;
+      (debugShaderSupported ?? Prism.isShaderSupported) && !_attempted;
+
+  /// Whether a refresh shader load attempt has already completed.
+  static bool get refreshAttempted => _refreshAttempted;
 
   @visibleForTesting
   static void debugInstall(
     ui.FragmentProgram? program,
     ui.Image? sampler, {
+    ui.FragmentProgram? batchProgram,
     ui.FragmentProgram? mergeProgram,
+    ui.FragmentProgram? edgeProgram,
+    ui.FragmentProgram? fillProgram,
+    ui.FragmentProgram? tabContentProgram,
+    ui.FragmentProgram? refreshProgram,
   }) {
+    _fillShader?.dispose();
+    _fillShader = null;
+    _fillFilters.clear();
+    if (_ownsSampler && !identical(_linearSampler, sampler)) {
+      _linearSampler?.dispose();
+    }
     _program = program;
-    _linearSampler = sampler;
+    _batchProgram = batchProgram;
     _mergeProgram = mergeProgram;
-    _failed = false;
+    _edgeProgram = edgeProgram;
+    _fillProgram = fillProgram;
+    _tabContentProgram = tabContentProgram;
+    _refreshProgram = refreshProgram;
+    _linearSampler = sampler;
+    _ownsSampler = false;
+    _attempted = false;
+    _refreshAttempted = false;
   }
 
   static Future<void> ensureLoaded({bool? enableHDR}) async {
@@ -95,45 +137,107 @@ abstract final class PrismShaderCache {
     await (_loading ??= _load());
   }
 
+  static Future<void> ensureRefreshLoaded() async {
+    if (_refreshProgram != null || _refreshAttempted) return;
+    if (_loading != null) {
+      await _loading!;
+      if (_refreshProgram != null || _refreshAttempted) return;
+    }
+    if (loadable) {
+      await ensureLoaded();
+      return;
+    }
+    await (_refreshLoading ??= _loadRefreshOnly());
+  }
+
   static Future<void> _load() async {
+    ui.Image? createdSampler;
     try {
-      final recorder = ui.PictureRecorder();
-      ui.Canvas(recorder).drawColor(const Color(0xFFFFFFFF), BlendMode.src);
-      final picture = recorder.endRecording();
-      try {
-        _linearSampler ??= await picture.toImage(1, 1);
-      } finally {
-        picture.dispose();
+      if (_linearSampler == null) {
+        final recorder = ui.PictureRecorder();
+        ui.Canvas(recorder).drawColor(const Color(0xFFFFFFFF), BlendMode.src);
+        final picture = recorder.endRecording();
+        try {
+          createdSampler = await picture.toImage(1, 1);
+          _linearSampler = createdSampler;
+          _ownsSampler = true;
+        } finally {
+          picture.dispose();
+        }
       }
-      _fillProgram = await ui.FragmentProgram.fromAsset(
-        'packages/liquid_prism/shaders/frost_fill.frag',
+
+      final loader = debugProgramLoader ?? ui.FragmentProgram.fromAsset;
+      Object? firstError;
+      StackTrace? firstStack;
+      final failedAssets = <String>[];
+
+      Future<ui.FragmentProgram?> loadAsset(
+        String asset,
+        ui.FragmentProgram? current,
+      ) async {
+        if (current != null) return current;
+        try {
+          return await loader(asset);
+        } on Object catch (error, stack) {
+          firstError ??= error;
+          firstStack ??= stack;
+          failedAssets.add(asset);
+          return null;
+        }
+      }
+
+      _fillProgram = await loadAsset(_fillAsset, _fillProgram);
+      _program = await loadAsset(_glassAsset, _program);
+      _batchProgram = await loadAsset(_batchAsset, _batchProgram);
+      _mergeProgram = await loadAsset(_mergeAsset, _mergeProgram);
+      _edgeProgram = await loadAsset(_edgeAsset, _edgeProgram);
+      _tabContentProgram = await loadAsset(
+        _tabContentAsset,
+        _tabContentProgram,
       );
-      _program = await ui.FragmentProgram.fromAsset(
-        'packages/liquid_prism/shaders/glass.frag',
-      );
-      try {
-        _batchProgram = await ui.FragmentProgram.fromAsset(
-          'packages/liquid_prism/shaders/glass_batch.frag',
-        );
-      } on Object catch (error) {
-        debugPrint('RawPrismSurface: shared optical pass unavailable: $error');
+      _refreshProgram = await loadAsset(_refreshAsset, _refreshProgram);
+
+      _attempted = true;
+      _refreshAttempted = true;
+
+      final anySamplerShader =
+          _fillProgram != null ||
+          _program != null ||
+          _batchProgram != null ||
+          _mergeProgram != null ||
+          _edgeProgram != null ||
+          _tabContentProgram != null;
+      if (!anySamplerShader && createdSampler != null) {
+        createdSampler.dispose();
+        if (identical(_linearSampler, createdSampler)) {
+          _linearSampler = null;
+          _ownsSampler = false;
+        }
       }
-      try {
-        _mergeProgram = await ui.FragmentProgram.fromAsset(
-          'packages/liquid_prism/shaders/glass_merge.frag',
+
+      if (failedAssets.isNotEmpty) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: firstError!,
+            stack: firstStack,
+            library: 'liquid_prism',
+            context: ErrorDescription(
+              'while loading shaders (${failedAssets.join(', ')}); '
+              'unavailable effects fall back',
+            ),
+          ),
         );
-      } on Object catch (error) {
-        debugPrint('RawPrismSurface: merge optical pass unavailable: $error');
-      }
-      try {
-        _edgeProgram ??= await ui.FragmentProgram.fromAsset(
-          'packages/liquid_prism/shaders/edge_blur.frag',
-        );
-      } on Object catch (error) {
-        debugPrint('RawPrismSurface: edge blur unavailable: $error');
       }
     } on Object catch (error, stack) {
-      _failed = true;
+      _attempted = true;
+      _refreshAttempted = true;
+      if (createdSampler != null) {
+        createdSampler.dispose();
+        if (identical(_linearSampler, createdSampler)) {
+          _linearSampler = null;
+          _ownsSampler = false;
+        }
+      }
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: error,
@@ -146,6 +250,18 @@ abstract final class PrismShaderCache {
       );
     } finally {
       _loading = null;
+    }
+  }
+
+  static Future<void> _loadRefreshOnly() async {
+    try {
+      final loader = debugProgramLoader ?? ui.FragmentProgram.fromAsset;
+      _refreshProgram = await loader(_refreshAsset);
+    } on Object catch (error) {
+      debugPrint('PrismRefresh: refresh shader unavailable: $error');
+    } finally {
+      _refreshAttempted = true;
+      _refreshLoading = null;
     }
   }
 
@@ -167,4 +283,14 @@ abstract final class PrismShaderCache {
     }
     return shader;
   }
+
+  static ui.FragmentShader? createTabContentShader() {
+    final sampler = _linearSampler;
+    if (sampler == null) return null;
+    return _tabContentProgram?.fragmentShader()
+      ?..setImageSampler(0, sampler, filterQuality: ui.FilterQuality.low);
+  }
+
+  static ui.FragmentShader? createRefreshShader() =>
+      _refreshProgram?.fragmentShader();
 }

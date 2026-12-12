@@ -21,7 +21,7 @@ vec3 superellipseCurve(vec2 p, float degree) {
     if (degree > 2.) {
         vec2 cs = right;
         for (int i = 0; i < 6; i++) cs = normalize(vec2(1., 0.) + cs);
-        vec2 curve = pow(cs, vec2(power));
+        vec2 curve = pow(max(cs, vec2(1e-6)), vec2(power));
         float side = (q.x-curve.x)*curve.x*cs.y*cs.y
                    - (q.y-curve.y)*curve.y*cs.x*cs.x;
         firstSegment = side >= 0.;
@@ -30,7 +30,7 @@ vec3 superellipseCurve(vec2 p, float degree) {
     if (!firstSegment) {
         for (int i = 0; i < 6; i++) {
             vec2 cs = normalize(left + right);
-            vec2 curve = pow(cs, vec2(power));
+            vec2 curve = pow(max(cs, vec2(1e-6)), vec2(power));
             float side = (q.x-curve.x)*curve.x*cs.y*cs.y
                        - (q.y-curve.y)*curve.y*cs.x*cs.x;
             if (side < 0.) { left = cs; a = curve; }
@@ -39,7 +39,7 @@ vec3 superellipseCurve(vec2 p, float degree) {
     }
     return superellipseSegment(q, a, b, flip);
 }
-#ifndef SKIA_GRAPHICS_BACKEND
+#if defined(PRISM_HAS_CURVE) && !defined(SKIA_GRAPHICS_BACKEND)
 const float kCos2[65] = float[65](
     1.000000000, 0.999849409, 0.999397728, 0.998645228, 0.997592363,
     0.996239767, 0.994588255, 0.992638821, 0.990392640, 0.987851065,

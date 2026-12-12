@@ -1,17 +1,3 @@
-vec4 boxField(vec2 rel, vec2 halfExtent, float radius) {
-    vec2 q = abs(rel) - halfExtent + radius;
-    float d = min(max(q.x,q.y),0.) + length(max(q,0.)) - radius;
-    vec2 n;
-    float len = 1.;
-    if (q.x > 0. && q.y > 0.) {
-        n = sign(rel) * normalize(max(q,vec2(0.0001)));
-    } else {
-        n = q.x > q.y ? vec2(sign(rel.x),0.) : vec2(0.,sign(rel.y));
-        len = smoothstep(0.,1.,abs(q.x-q.y));
-        n *= len;
-    }
-    return vec4(d,n,len);
-}
 vec4 unevenBox(vec2 rel, vec2 halfExtent, vec4 radii) {
     vec4 field = boxField(rel, halfExtent, 0.);
     for (int i = 0; i < 4; i++) {
@@ -25,6 +11,7 @@ vec4 unevenBox(vec2 rel, vec2 halfExtent, vec4 radii) {
     }
     return field;
 }
+#ifdef PRISM_HAS_CURVE
 vec4 unevenSuperellipse(vec2 p, vec2 rel) {
     vec4 rounded = unevenBox(rel, u_extent*.5, u_shapeB);
     if (-rounded.x > u_derived[3].w) return vec4(rounded.x, 0., 0., 0.);
@@ -42,6 +29,7 @@ vec4 unevenSuperellipse(vec2 p, vec2 rel) {
     }
     return field;
 }
+#endif
 vec4 ellipseField(vec2 rel) {
     vec2 axes = max(u_extent*.5, vec2(1e-4));
     vec2 q = abs(rel);
@@ -86,6 +74,7 @@ void polygonEdge(vec2 p, vec2 a, vec2 b, inout vec4 nearest,
         winding += ivec2(-1, 1);
     }
 }
+#ifdef PRISM_HAS_CURVE
 vec4 polygonField(vec2 p) {
     float count = u_curve[0].x;
     vec4 nearest = vec4(1e20, 0., 0., 0.);
@@ -107,10 +96,17 @@ vec4 polygonField(vec2 p) {
     float len = inside ? smoothstep(0., 1., sqrt(other.x) - dist) : 1.;
     return vec4(inside ? -dist : dist, n*len, len);
 }
+#endif
 vec4 contourField(vec2 p) {
     vec2 rel = p - u_extent*.5;
     if (u_state.y < 2.5) return unevenBox(rel, u_extent*.5, u_shapeB);
+    #ifdef PRISM_HAS_CURVE
     if (u_state.y < 3.5) return unevenSuperellipse(p, rel);
+    #endif
     if (u_state.y < 4.5) return ellipseField(rel);
+    #ifdef PRISM_HAS_CURVE
     return polygonField(p);
+    #else
+    return unevenBox(rel, u_extent*.5, u_shapeB);
+    #endif
 }

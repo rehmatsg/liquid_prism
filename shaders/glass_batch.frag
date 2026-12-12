@@ -3,7 +3,7 @@ precision highp float;
 uniform vec2 u_textureSize;
 uniform float u_count;
 uniform float u_headroom;
-uniform vec4 u_lenses[256];
+uniform vec4 u_lenses[204];
 uniform sampler2D u_backdrop;
 out vec4 frag_color;
 vec2 u_origin;
@@ -18,11 +18,6 @@ vec4 u_tintRed;
 vec4 u_tintGreen;
 vec4 u_tintBlue;
 vec4 u_state;
-const vec4 u_shapeA = vec4(0.);
-const vec4 u_shapeB = vec4(0.);
-const vec4 u_shapeC = vec4(0.);
-const vec4 u_shapeD = vec4(0.);
-vec4 u_curve[65];
 vec4 u_derived[4];
 vec4 u_face;
 const vec4 u_frost = vec4(0.,0.,0.,-1.);
@@ -30,7 +25,7 @@ const vec4 u_frost = vec4(0.,0.,0.,-1.);
 void main() {
     vec2 p = FlutterFragCoord().xy;
     bool hit = false;
-    for (int i = 0; i < 15; i++) {
+    for (int i = 0; i < 12; i++) {
         if (float(i) >= u_count) break;
         vec4 bounds = u_lenses[i * 17];
         if (p.x >= bounds.x && p.y >= bounds.y && p.x <= bounds.z && p.y <= bounds.w) {
