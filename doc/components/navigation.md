@@ -28,7 +28,10 @@ briefly have two instances. Keep custom icon widgets free of repaint boundaries.
 A touch anywhere on the bar claims the pointer and moves the pill to that tab.
 A drag at any angle, or a quick flick without a hold, then moves the pill along
 the bar and commits the projected tab on release; an enclosing scroll view does
-not take it. A cancelled pointer commits nothing.
+not take it. A cancelled pointer commits nothing. Inside a `PrismScaffold`,
+tapping the selected tab again notifies `PrismTabReselection.maybeOf(context)`,
+which `slivers` pages use to scroll back to the top and apps can listen to for
+actions such as focusing a search field.
 
 Housing material/motion, layout, typography, colors, contours, haptics and independent resting selection
 blur are customizable. `lens` customizes the lifted face; `refractContent: false`
@@ -604,7 +607,11 @@ The avatar and leading are laid out in squares (64 and 22 points by default)
 so the bar knows its height: with an avatar it grows below the control row,
 which the leading control, actions and `trailing` keep, and the content starts
 below the capsule. For an inline company avatar, use `leading` with
-`PrismTitleStyle(leadingSize: 32)`. The leading is centred in the capsule's
+`PrismTitleStyle(leadingSize: 32)`. Because an `avatar` docks into the same
+inline `leading` slot when switched from `avatar:` to `leading:`, `leadingSize`
+also sets the docked avatar size; set it on individual `PrismTitle`s rather than
+in `PrismNavigationBarStyle.titleCapsule` when leading logos and docked avatars
+should differ. The leading is centred in the capsule's
 height and treated as a circle, as far from the capsule's start as from its top
 and bottom at every height. A rounded-square logo passes its
 `leadingCornerRadius`, which moves it in until its corners clear the capsule's

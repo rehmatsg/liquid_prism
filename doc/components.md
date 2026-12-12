@@ -3,8 +3,8 @@
 Import `package:liquid_prism/liquid_prism.dart`, `package:material_ui/material_ui.dart`
 and `package:cupertino_ui/cupertino_ui.dart` for the examples below.
 Also import `package:liquid_prism/primitives.dart` for examples using
-`PrismEdgeBlur`, `PrismEdgeBlurStrip`, `PrismEdgeFade`, `PrismSystemChrome` or
-`PrismTabReselection`.
+`PrismEdgeBlur`, `PrismEdgeBlurStrip`, `PrismEdgeFade` or
+`PrismSystemChrome`.
 The snippets below use values and callbacks owned by your widget's State. A
 runnable customization example is in `example/lib/main.dart`.
 
