@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """Merge the test shards' lcov reports and summarise line coverage.
 
-  coverage.py [--output merged.info] REPORT...
+  coverage.py [--output merged.info] [--min-coverage PCT] REPORT...
 
 Prints Markdown for the GitHub job summary: total line coverage and one row
 per lib/src area. A line counts as covered when any shard ran it. Reports
-that do not exist are skipped, so the summary never fails a build.
+that do not exist are skipped; when --min-coverage is set, total line coverage
+below the floor (or missing data) exits non-zero.
 """
 import argparse
 from pathlib import Path
 import sys
 
-AREAS = ('core', 'theme', 'rendering', 'controls', 'navigation', 'menu')
+AREAS = ('core', 'theme', 'rendering', 'controls', 'navigation', 'menu', 'testing')
 OTHER = 'other'
 
 
@@ -100,6 +101,7 @@ def summary(merged, reports):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--min-coverage', type=float)
     parser.add_argument('reports', nargs='*', type=Path)
     args = parser.parse_args(argv)
     found = [report for report in args.reports if report.is_file()]
@@ -111,6 +113,23 @@ def main(argv=None):
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(lcov(merged))
     print(summary(merged, len(found)), end='')
+    if args.min_coverage is not None:
+        counts = tally(merged)
+        covered = sum(c for c, _ in counts.values())
+        total = sum(t for _, t in counts.values())
+        if not total:
+            print(
+                f'coverage: no coverage data found (required >= {args.min_coverage:.1f}%)',
+                file=sys.stderr,
+            )
+            return 1
+        actual = 100 * covered / total
+        if actual < args.min_coverage:
+            print(
+                f'coverage: {actual:.1f}% is below the {args.min_coverage:.1f}% floor',
+                file=sys.stderr,
+            )
+            return 1
     return 0
 
 

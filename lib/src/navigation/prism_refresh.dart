@@ -14,7 +14,12 @@ import 'package:liquid_prism/src/rendering/shader_uniforms.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Controls and observes a scaffold refresh operation.
+///
+/// {@category Navigation & Chrome}
 class PrismRefreshController extends ChangeNotifier {
+  /// Creates a controller for observing or triggering a scaffold refresh.
+  new();
+
   PrismRefreshLayerState? _layer;
   bool _refreshing = false;
   bool _disposed = false;
@@ -71,7 +76,7 @@ class PrismRefreshLayer extends StatefulWidget {
     this.contentDisplacement,
   });
 
-  final Future<void> Function()? onRefresh;
+  final Future<dynamic> Function()? onRefresh;
   final PrismRefreshController? controller;
   final String? announcement;
 
@@ -405,8 +410,7 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
 
     var succeeded = false;
     try {
-      final Future<Object?>? result = widget.onRefresh?.call();
-      succeeded = await result != false;
+      succeeded = await widget.onRefresh?.call() != false;
     } finally {
       await minimum;
       if (mounted) {

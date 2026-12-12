@@ -10,6 +10,8 @@ import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 /// App preference for whether iOS may place bars in a vertical rail.
+///
+/// {@category Primitives}
 enum PrismVerticalBarBehavior {
   /// Allows automatic vertical bar placement.
   automatic,
@@ -19,6 +21,8 @@ enum PrismVerticalBarBehavior {
 }
 
 /// UIKit horizontal or vertical size class.
+///
+/// {@category Navigation & Chrome}
 enum PrismSizeClass {
   /// Uses a compact layout size class.
   compact,
@@ -28,6 +32,8 @@ enum PrismSizeClass {
 }
 
 /// How far a foldable device is open, as reported by its hinge.
+///
+/// {@category Navigation & Chrome}
 enum PrismFoldPosture {
   /// Folded shut; the app is on the cover display.
   closed,
@@ -40,6 +46,8 @@ enum PrismFoldPosture {
 }
 
 /// Region of the Flutter view reserved by system UI in logical coordinates.
+///
+/// {@category Navigation & Chrome}
 @immutable
 class PrismReservedRegion with Diagnosticable {
   /// Creates a reserved region with [frame], [margins], and [active] state.
@@ -89,6 +97,8 @@ class PrismReservedRegion with Diagnosticable {
 }
 
 /// Snapshot of system bar placement, size classes, and reserved regions.
+///
+/// {@category Navigation & Chrome}
 @immutable
 class PrismSystemChromeData with Diagnosticable {
   /// Creates a system chrome snapshot.
@@ -287,6 +297,8 @@ PrismSystemChromeData? systemChromeFromWire(Map<Object?, Object?> map) {
 }
 
 /// Publishes system chrome metrics and active fold display features.
+///
+/// {@category Primitives}
 class PrismSystemChrome extends StatelessWidget {
   /// Creates a system chrome scope around [child].
   const new({super.key, required this.child});
@@ -357,6 +369,8 @@ class PrismSystemChrome extends StatelessWidget {
 }
 
 /// Starts a fresh system chrome scope, so a subtree lays out as its own window.
+///
+/// {@category Navigation & Chrome}
 class PrismSystemChromeScope extends StatelessWidget {
   /// Creates a scope that reports [data] to [child] instead of the device's.
   const new({super.key, required this.child, this.data});

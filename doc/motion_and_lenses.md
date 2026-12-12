@@ -3,8 +3,8 @@
 Default motion and optics preserve the native-reference behavior. Override only
 what you need; partially specified objects inherit the rest.
 
-Import `package:liquid_prism/liquid_prism.dart` for widgets, styles and motion,
-and `package:liquid_prism/primitives.dart` for `PrismLensStyle` and `PrismOptics`.
+Import `package:liquid_prism/liquid_prism.dart` for widgets, styles, motion,
+`PrismLensStyle` and `PrismOptics`.
 
 ## Reusable lens appearance
 

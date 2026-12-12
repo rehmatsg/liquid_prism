@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/rendering/prism_display.dart';
 
 /// Entry point for renderer capabilities and shader initialization.
+///
+/// {@category Surfaces & Glass}
 abstract final class Prism {
   /// Whether the renderer supports custom backdrop shader filters.
   static bool get isShaderSupported => ui.ImageFilter.isShaderFilterSupported;
@@ -16,6 +18,8 @@ abstract final class Prism {
 }
 
 /// How glass surfaces render their material.
+///
+/// {@category Surfaces & Glass}
 enum PrismRenderMode {
   /// The optical shader where the renderer supports it, else [frosted].
   auto,

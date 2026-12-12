@@ -11,6 +11,8 @@ import 'package:liquid_prism/src/theme/native_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Selected-pill backdrop grading material without an independent glass rim.
+///
+/// {@category Primitives}
 class PrismSelection extends StatelessWidget {
   /// Creates a selection backdrop container around [child].
   const new({
@@ -20,7 +22,10 @@ class PrismSelection extends StatelessWidget {
     this.shape = PrismShape.capsule,
     this.color,
     this.blur = 2,
-  }) : assert(blur >= 0 && blur <= 12, 'Blur must be between 0 and 12.');
+  }) : assert(
+         blur >= 0 && blur <= prismMaxBlur,
+         'Blur must be between 0 and $prismMaxBlur.',
+       );
 
   /// Whether the selection material is active.
   final bool selected;

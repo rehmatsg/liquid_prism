@@ -1,4 +1,4 @@
-![Liquid Prism glass wordmark](https://raw.githubusercontent.com/rehmatsg/liquid_prism/main/assets/liquid-prism-4k.png)
+![Liquid Prism glass wordmark](https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.0.0/assets/liquid-prism-4k.png)
 
 # Liquid Prism
 
@@ -9,7 +9,7 @@
 
 Liquid Glass for Flutter. Real refraction, spring-driven controls and iOS-style app chrome, drawn live by Impeller shaders.
 
-https://github.com/user-attachments/assets/c1c36e8f-bc7d-4ae6-a1e7-16f4db04fd5c
+[Watch showcase demo](https://github.com/user-attachments/assets/c1c36e8f-bc7d-4ae6-a1e7-16f4db04fd5c)
 
 - **Looks native.** Defaults are measured against iOS, down to margins, springs and haptics.
 - **A full kit.** Surfaces, buttons, switches, sliders, tab bars, toolbars, search and an adaptive scaffold.
@@ -20,7 +20,7 @@ https://github.com/user-attachments/assets/c1c36e8f-bc7d-4ae6-a1e7-16f4db04fd5c
 
 ## Install
 
-Requires **Flutter 3.50+ / Dart 3.14+**. Liquid Prism is not on pub.dev yet; add it from GitHub, pinned to a release tag:
+Requires **Flutter 3.50+ / Dart 3.14+**. Add Liquid Prism from GitHub, pinned to a release tag:
 
 ```yaml
 dependencies:
@@ -90,7 +90,7 @@ class SwatchesPage extends StatelessWidget {
 }
 ```
 
-https://github.com/user-attachments/assets/f5938eb2-d536-4be5-b524-5661a063e627
+[Watch quick start demo](https://github.com/user-attachments/assets/f5938eb2-d536-4be5-b524-5661a063e627)
 
 You get a glass title bar with a toolbar button, a glass circle on every swatch and a glass button floating at the bottom. Scroll, and the colours bend through the glass.
 
@@ -118,7 +118,7 @@ Shader glass refracts, disperses and lights its rim. The frosted fallback is a t
 
 Pick a material: `regular`, `clear` or `identity`. Add `.tint(color)` for colour and `.interactive()` for a springy press.
 
-https://github.com/user-attachments/assets/f1a16986-6e99-4e9a-8d4b-743c36071e34
+[Watch clear glass demo](https://github.com/user-attachments/assets/f1a16986-6e99-4e9a-8d4b-743c36071e34)
 
 ```dart
 const PrismSurface(
@@ -132,7 +132,7 @@ const PrismSurface(
 
 Rounded rectangles, circles and capsules, with continuous corners by default.
 
-https://github.com/user-attachments/assets/dc38f03f-e33a-458a-971f-b336fafcb5c2
+[Watch shapes demo](https://github.com/user-attachments/assets/dc38f03f-e33a-458a-971f-b336fafcb5c2)
 
 ```dart
 PrismSurface(
@@ -150,7 +150,7 @@ PrismSurface(
 iOS lets people choose how clear or tinted Liquid Glass is. Prism reads that setting and matches it, so your app looks like the rest of their phone. No code needed.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/main/assets/readme/iphone-glass-setting.png" alt="The same screen with the iOS Liquid Glass setting at clear and at tinted: the glass search bar is see-through on the left and frosted on the right" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.0.0/assets/readme/iphone-glass-setting.png" alt="The same screen with the iOS Liquid Glass setting at clear and at tinted: the glass search bar is see-through on the left and frosted on the right" />
 </p>
 
 Want one look everywhere? Pin it:
@@ -167,7 +167,7 @@ PrismTheme(
 Put surfaces in a `PrismGroup` and they flow into one shape as they get close.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/main/assets/readme/hero-morph.jpg" alt="Pairs of glass icon buttons merging into one shape as they move together" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.0.0/assets/readme/hero-morph.jpg" alt="Pairs of glass icon buttons merging into one shape as they move together" />
 </p>
 
 ```dart
@@ -196,7 +196,7 @@ PrismButton(label: 'Save', onPressed: save)
 
 ### Switch
 
-https://github.com/user-attachments/assets/4d27dccd-d875-4a39-8d74-2d46549e2d39
+[Watch switch demo](https://github.com/user-attachments/assets/4d27dccd-d875-4a39-8d74-2d46549e2d39)
 
 ```dart
 PrismSwitch(
@@ -209,7 +209,7 @@ PrismSwitch(
 
 ### Slider
 
-https://github.com/user-attachments/assets/1e4272e9-2e71-4204-8f53-92a15b83a5cc
+[Watch slider demo](https://github.com/user-attachments/assets/1e4272e9-2e71-4204-8f53-92a15b83a5cc)
 
 ```dart
 PrismSlider(
@@ -224,7 +224,7 @@ PrismSlider(
 
 Compact by default. Use `PrismTabBarSizing.fill` for full width.
 
-https://github.com/user-attachments/assets/a239edc1-e717-4e12-914d-5ceb9ab0d1fa
+[Watch tab bar demo](https://github.com/user-attachments/assets/a239edc1-e717-4e12-914d-5ceb9ab0d1fa)
 
 ```dart
 PrismTabBar(
@@ -249,7 +249,7 @@ PrismTabBar(
 A title capsule with an avatar, like Messages.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/main/assets/readme/iphone-chat-title.png" width="440" alt="A chat on iPhone with a glass title capsule under a contact avatar" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.0.0/assets/readme/iphone-chat-title.png" width="440" alt="A chat on iPhone with a glass title capsule under a contact avatar" />
 </p>
 
 ```dart
@@ -268,7 +268,7 @@ PrismScaffold(
 Content softens and fades as it passes under a bar. You get it for free.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/main/assets/readme/iphone-edge-blur.png" width="340" alt="Chat messages blurring and fading as they scroll under the glass title" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.0.0/assets/readme/iphone-edge-blur.png" width="340" alt="Chat messages blurring and fading as they scroll under the glass title" />
 </p>
 
 ```dart
@@ -284,7 +284,7 @@ PrismScaffold(
 Add `onRefresh` and the indicator drops out of the Dynamic Island.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/main/assets/readme/iphone-island-refresh.png" width="440" alt="A pull to refresh drop coming out of the Dynamic Island" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.0.0/assets/readme/iphone-island-refresh.png" width="440" alt="A pull to refresh drop coming out of the Dynamic Island" />
 </p>
 
 ```dart
@@ -303,7 +303,7 @@ PrismScaffold(
 The same scaffold moves its controls into a side rail on a folded iPhone Duo and into a sidebar on wide windows. No extra code.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/main/assets/readme/duo-chat.png" width="440" alt="The same chat on a folded iPhone Duo, with its controls in the side rail" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.0.0/assets/readme/duo-chat.png" width="440" alt="The same chat on a folded iPhone Duo, with its controls in the side rail" />
 </p>
 
 ### Native iOS menus
@@ -392,6 +392,8 @@ When a lookup finds nothing, glass uses your theme's `glassTint` (or the system 
 - [Style reference](doc/style_reference.md)
 - [Motion & lenses](doc/motion_and_lenses.md)
 - [Native iOS menus](doc/native_menus.md)
+- [Accessibility & localization](doc/accessibility.md)
+- [Troubleshooting & verification](doc/troubleshooting.md)
 - [Testing apps that use Liquid Prism](doc/testing.md)
 - [Rendering & performance](doc/rendering.md)
 - [Platform integration](doc/platform_integration.md)

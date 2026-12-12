@@ -593,6 +593,39 @@ void main() {
     expect(native.any((event) => event.contains('success')), isFalse);
   }, variant: iOS);
 
+  testWidgets('a block-bodied onRefresh returning false marks failure', (
+    tester,
+  ) async {
+    phone(tester);
+    final events = <PrismHapticEvent>[];
+    final controller = PrismRefreshController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: PrismTheme(
+          data: PrismThemeData(
+            haptics: PrismHaptics((context, event) => events.add(event)),
+          ),
+          child: PrismScaffold(
+            title: const Text('Feed'),
+            refreshController: controller,
+            onRefresh: () async {
+              await null;
+              return false;
+            },
+            slivers: rows(),
+          ),
+        ),
+      ),
+    );
+    unawaited(controller.refresh());
+    await finishRefresh(tester);
+    expect(events.map((e) => e.kind), [
+      PrismHapticKind.refreshArmed,
+      PrismHapticKind.refreshFailed,
+    ]);
+  }, variant: iOS);
+
   testWidgets('switching onRefresh keeps the page state', (tester) async {
     phone(tester);
     final scroll = ScrollController();

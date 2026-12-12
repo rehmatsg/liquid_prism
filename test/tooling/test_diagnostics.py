@@ -7,7 +7,7 @@ import unittest
 
 
 SOURCE = Path(__file__).resolve().parents[2]
-BARRELS = ['lib/liquid_prism.dart', 'lib/primitives.dart']
+BARRELS = ['lib/liquid_prism.dart', 'lib/primitives.dart', 'lib/testing.dart']
 
 NOT_DIAGNOSTICABLE = {
     'Prism': 'static shader and cache entry points, no instance state',
@@ -22,10 +22,18 @@ NOT_DIAGNOSTICABLE = {
     'PrismSearchController': 'a TextEditingController, which has its own toString',
     'PrismRefreshController': 'a mutable ChangeNotifier',
     'PrismTabReselection': 'a mutable ChangeNotifier',
+    'PrismTesting': 'static test harness entry points, no instances',
+    'PrismFakeMenuPlatform': 'stateful test fake for native menus',
+    'PrismFakeColorPicker': 'stateful test fake for native color pickers',
 }
 
-WIDGET_BASES = {'StatelessWidget', 'StatefulWidget', 'FormField'}
-STATE_BASES = {'State', 'FormFieldState'}
+WIDGET_BASES = {
+    'StatelessWidget',
+    'StatefulWidget',
+    'FormField',
+    'ImplicitlyAnimatedWidget',
+}
+STATE_BASES = {'State', 'FormFieldState', 'AnimatedWidgetBaseState'}
 
 DECLARATION = re.compile(
     r'^(?P<modifiers>(?:(?:abstract|base|final|interface|sealed|mixin)\s+)*)'

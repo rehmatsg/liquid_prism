@@ -2,12 +2,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Color, IconData, IconDataProperty;
 
 /// An SF Symbol, encoded bitmap or Flutter icon used by a menu.
+///
+/// {@category Menus}
+@immutable
 sealed class PrismMenuIcon with Diagnosticable {
   /// Creates a PrismMenuIcon.
   const new();
 }
 
 /// An SF Symbol with optional configuration and palette colors.
+///
+/// {@category Menus}
 @immutable
 final class PrismMenuSfSymbol extends PrismMenuIcon {
   /// Creates a PrismMenuSfSymbol.
@@ -83,6 +88,8 @@ final class PrismMenuSfSymbol extends PrismMenuIcon {
 }
 
 /// Encoded bitmap bytes with optional template tinting and pixel ratio.
+///
+/// {@category Menus}
 @immutable
 final class PrismMenuImage extends PrismMenuIcon {
   /// Creates a bitmap menu icon.
@@ -133,6 +140,8 @@ final class PrismMenuImage extends PrismMenuIcon {
 ///
 /// To show an icon in both menus, use a [PrismMenuSfSymbol] with a
 /// [PrismMenuSfSymbol.fallback].
+///
+/// {@category Menus}
 @immutable
 final class PrismMenuIconData extends PrismMenuIcon {
   /// Creates a menu icon from a Flutter icon glyph.
@@ -161,6 +170,8 @@ final class PrismMenuIconData extends PrismMenuIcon {
 }
 
 /// The native SF Symbol weight.
+///
+/// {@category Menus}
 enum PrismSymbolWeight {
   /// Uses the ultralight weight.
   ultraLight,
@@ -191,6 +202,8 @@ enum PrismSymbolWeight {
 }
 
 /// The native SF Symbol scale.
+///
+/// {@category Menus}
 enum PrismSymbolScale {
   /// The small setting.
   small,
@@ -203,6 +216,8 @@ enum PrismSymbolScale {
 }
 
 /// The native SF Symbol rendering mode.
+///
+/// {@category Menus}
 enum PrismSymbolRenderingMode {
   /// Uses the system rendering mode.
   automatic,

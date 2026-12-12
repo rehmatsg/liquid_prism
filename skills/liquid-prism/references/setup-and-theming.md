@@ -20,12 +20,12 @@
 ## Imports
 
 - `package:liquid_prism/liquid_prism.dart`: every widget, style, theme, menu
-  and enum an app normally needs.
-- `package:liquid_prism/primitives.dart`: `PrismOptics`, `PrismLensStyle`,
-  `PrismPressable`, `PrismSelection`, `PrismEdgeBlur`, `PrismEdgeBlurStrip`,
-  `PrismEdgeFade`, `PrismFadeCurve`, `PrismPresence`, `PrismSystemChrome`,
-  `PrismVerticalBarBehavior` and `PrismTabReselection`. Any code that sets
-  `optics:` or `lens:` needs this import too.
+  and enum an app normally needs, including `PrismOptics`, `PrismLensStyle`
+  and `PrismVerticalBarBehavior`. If the installed version's barrel does not
+  list them, import them from `primitives.dart`.
+- `package:liquid_prism/primitives.dart`: `PrismPressable`, `PrismSelection`,
+  `PrismEdgeBlur`, `PrismEdgeBlurStrip`, `PrismEdgeFade`, `PrismFadeCurve`,
+  `PrismPresence`, `PrismSystemChrome` and `PrismTabReselection`.
 - On Flutter 3.50, Cupertino and Material widgets come from
   `package:cupertino_ui/cupertino_ui.dart` and
   `package:material_ui/material_ui.dart`; `package:flutter/cupertino.dart` and

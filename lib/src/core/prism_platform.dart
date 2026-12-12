@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 
 /// An operating system version with ordered components.
+///
+/// {@category Surfaces & Glass}
 @immutable
 class PrismOSVersion implements Comparable<PrismOSVersion> {
   /// Creates a version from its components.
@@ -52,6 +54,8 @@ class PrismOSVersion implements Comparable<PrismOSVersion> {
 }
 
 /// Platform capabilities and fold state reported by the host device.
+///
+/// {@category Surfaces & Glass}
 abstract final class PrismPlatform {
   /// Whether the app runs on iOS.
   static bool get isIOS =>
