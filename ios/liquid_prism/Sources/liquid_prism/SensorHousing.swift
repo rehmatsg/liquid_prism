@@ -48,8 +48,9 @@ enum SensorHousing: Equatable {
   }
 
   @MainActor
-  private static func exclusionRect(of screen: UIScreen) -> CGRect? {
-    let area = NSSelectorFromString(["Area", "exclusion", "_"].reversed().joined())
+  static func exclusionRect(of screen: UIScreen) -> CGRect? {
+    #if LIQUID_PRISM_PRIVATE_IOS_APIS
+    let area = NSSelectorFromString("_exclusionArea")
     guard screen.responds(to: area),
       let method = class_getInstanceMethod(type(of: screen), area)
     else { return nil }
@@ -58,7 +59,7 @@ enum SensorHousing: Equatable {
     guard kind[0] == 0x40,
       let object = screen.perform(area)?.takeUnretainedValue() as? NSObject
     else { return nil }
-    let key = ["ct", "re"].reversed().joined()
+    let key = "rect"
     guard object.responds(to: NSSelectorFromString(key)),
       let value = object.value(forKey: key) as? NSValue
     else { return nil }
@@ -72,10 +73,13 @@ enum SensorHousing: Equatable {
         width: rect.width / scale, height: rect.height / scale)
     }
     return rect
+    #else
+    return nil
+    #endif
   }
 
   @MainActor
-  private static func estimate(window: UIWindow, bounds: CGRect) -> SensorHousing? {
+  static func estimate(window: UIWindow, bounds: CGRect) -> SensorHousing? {
     let insets = window.safeAreaInsets
     guard insets.left == 0, insets.right == 0, bounds.height > bounds.width * 1.9
     else { return nil }

@@ -147,7 +147,7 @@ PrismSurface(
 
 ### Follows the iPhone's Liquid Glass setting
 
-iOS lets people choose how clear or tinted Liquid Glass is. Prism reads that setting and matches it, so your app looks like the rest of their phone. No code needed.
+iOS lets people choose how clear or tinted Liquid Glass is. When you opt into [`LIQUID_PRISM_PRIVATE_IOS_APIS`](#private-ios-api), Prism reads that setting and matches it so your app looks like the rest of their phone. By default it uses `0.5` or your theme's `glassTint`.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/main/assets/readme/iphone-glass-setting.png" alt="The same screen with the iOS Liquid Glass setting at clear and at tinted: the glass search bar is see-through on the left and frosted on the right" />
@@ -376,12 +376,12 @@ Your app's font is picked up automatically, and `PrismColors.of(context)` gives 
 
 ## Private iOS API
 
-On iOS the plugin reads two values that UIKit does not make public, looking them up by name at run time:
+By default, the iOS plugin uses **public APIs only** and is App Store-safe:
 
-- the device's Liquid Glass setting, so glass follows the user's choice;
-- the Dynamic Island or notch rectangle, so pull to refresh can drop out of it.
+- glass uses your theme's `glassTint` (or the system default, `0.5`);
+- pull to refresh estimates the Dynamic Island or notch from the window's public safe-area insets.
 
-When a lookup finds nothing, glass uses your theme's `glassTint` (or the system default, 0.5) and the refresh indicator works from the public safe-area insets. Setting `glassTint` stops glass from depending on the device setting, but the plugin still performs both lookups; there is no switch to turn them off today. App Store review is the responsibility of the app that ships the plugin. [Platform integration](doc/platform_integration.md) has the details.
+If you want the plugin to read two additional private UIKit values at run time — the device's Liquid Glass setting and the exact sensor-housing exclusion rectangle — opt in by defining the `LIQUID_PRISM_PRIVATE_IOS_APIS` Swift compilation condition in your iOS build. App Store review is the responsibility of the app that enables this flag. [Platform integration](doc/platform_integration.md) has the details.
 
 ---
 

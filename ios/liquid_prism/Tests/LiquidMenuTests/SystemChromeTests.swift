@@ -107,4 +107,47 @@ final class SystemChromeTests: XCTestCase {
       SystemChrome(view: UIView()).reduceTransparency,
       UIAccessibility.isReduceTransparencyEnabled)
   }
+
+  @MainActor
+  func testPrivateLookupsAreDisabledByDefault() {
+    #if !LIQUID_PRISM_PRIVATE_IOS_APIS
+    XCTAssertNil(DeviceGlass.tintAmount)
+    XCTAssertNil(DeviceGlass.didChange)
+    XCTAssertNil(SystemChrome.unsupported.glassTintAmount)
+    XCTAssertTrue(SystemChrome.unsupported.map["glassTintAmount"] is NSNull)
+    XCTAssertNil(SensorHousing.exclusionRect(of: UIScreen.main))
+    #endif
+  }
+
+  @MainActor
+  func testSensorHousingEstimatesIslandAndNotchFromSafeAreaInsets() {
+    final class InsetWindow: UIWindow {
+      var stubbedSafeAreaInsets: UIEdgeInsets = .zero
+      override var safeAreaInsets: UIEdgeInsets { stubbedSafeAreaInsets }
+    }
+
+    let bounds = CGRect(x: 0, y: 0, width: 393, height: 852)
+    let window = InsetWindow(frame: bounds)
+
+    window.stubbedSafeAreaInsets = UIEdgeInsets(top: 59, left: 0, bottom: 34, right: 0)
+    if case .island(let rect) = SensorHousing.estimate(window: window, bounds: bounds) {
+      XCTAssertEqual(rect.width, 126)
+      XCTAssertEqual(rect.height, 37)
+      XCTAssertEqual(rect.midX, bounds.midX, accuracy: 0.01)
+    } else {
+      XCTFail("Expected Dynamic Island estimate for top inset 59")
+    }
+
+    window.stubbedSafeAreaInsets = UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0)
+    if case .notch(let rect) = SensorHousing.estimate(window: window, bounds: bounds) {
+      XCTAssertEqual(rect.minY, 0)
+      XCTAssertEqual(rect.width, 162)
+      XCTAssertEqual(rect.height, 33)
+    } else {
+      XCTFail("Expected notch estimate for top inset 47")
+    }
+
+    window.stubbedSafeAreaInsets = UIEdgeInsets(top: 20, left: 0, bottom: 0, right: 0)
+    XCTAssertNil(SensorHousing.estimate(window: window, bounds: bounds))
+  }
 }
