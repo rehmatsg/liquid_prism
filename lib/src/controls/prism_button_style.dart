@@ -94,7 +94,7 @@ enum PrismLabelPlacement {
 ///
 /// Null fields inherit from `PrismThemeData.button` and then native iOS
 /// defaults (`variant: PrismButtonVariant.regular`,
-/// `size: PrismControlSize.regular`, `sizing: PrismButtonSizing.intrinsic`).
+/// `size: PrismControlSize.large`, `sizing: PrismButtonSizing.intrinsic`).
 ///
 /// {@category Theming & Styles}
 @immutable

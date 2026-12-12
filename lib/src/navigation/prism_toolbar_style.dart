@@ -32,8 +32,9 @@ const double prismBottomToolbarHeight = 48;
 /// Shared toolbar appearance, spacing, and back-button defaults.
 ///
 /// Null fields inherit from `PrismThemeData.toolbar` and then native iOS
-/// defaults (44 pt navigation height, 48 pt bottom height, 12 pt
-/// `groupSpacing`, and `showsBackHistory: true`).
+/// defaults: the native capsule height for the toolbar's [PrismToolbarSize],
+/// the native gap between capsules for [groupSpacing], and
+/// [showsBackHistory] on.
 ///
 /// {@category Theming & Styles}
 @immutable
