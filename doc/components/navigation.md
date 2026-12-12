@@ -604,7 +604,11 @@ The avatar and leading are laid out in squares (64 and 22 points by default)
 so the bar knows its height: with an avatar it grows below the control row,
 which the leading control, actions and `trailing` keep, and the content starts
 below the capsule. For an inline company avatar, use `leading` with
-`PrismTitleStyle(leadingSize: 32)`. The leading is centred in the capsule's
+`PrismTitleStyle(leadingSize: 32)`. Because an `avatar` docks into the same
+inline `leading` slot when switched from `avatar:` to `leading:`, `leadingSize`
+also sets the docked avatar size; set it on individual `PrismTitle`s rather than
+in `PrismNavigationBarStyle.titleCapsule` when leading logos and docked avatars
+should differ. The leading is centred in the capsule's
 height and treated as a circle, as far from the capsule's start as from its top
 and bottom at every height. A rounded-square logo passes its
 `leadingCornerRadius`, which moves it in until its corners clear the capsule's
