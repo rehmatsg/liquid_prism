@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Semantic source colors resolved for light or dark appearance.
+///
+/// {@category Theming & Styles}
 @immutable
 final class PrismColors with Diagnosticable {
   /// Creates a palette for [brightness], with Increase Contrast variants.

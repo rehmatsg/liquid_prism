@@ -20,6 +20,8 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 const double prismToolbarMergeSpacing = 12;
 
 /// Typed toolbar content arranged in animated glass capsules.
+///
+/// {@category Navigation & Chrome}
 class PrismToolbar extends StatefulWidget {
   /// Creates a toolbar from typed content.
   const new({

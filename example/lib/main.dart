@@ -1,6 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism/primitives.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> main() async {

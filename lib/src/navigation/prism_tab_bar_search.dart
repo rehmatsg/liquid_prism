@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_search_style.dart';
 
 /// Search field a scaffold shows when its search tab is selected.
+///
+/// {@category Navigation & Chrome}
 @immutable
 final class PrismTabBarSearch with Diagnosticable {
   /// Creates the field configuration; null resources are owned by the field.

@@ -12,6 +12,9 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  FLUTTER_VERSION: '3.50.0'
+
 jobs:
   pr-lint:
     if: github.event_name == 'pull_request'
@@ -20,7 +23,7 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-      - uses: amannn/action-semantic-pull-request@v6
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
@@ -45,20 +48,20 @@ jobs:
     outputs:
       native: ${{ steps.filter.outputs.native }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         with:
           filters: |
             native:
               - 'Package.swift'
               - 'ios/**'
-              - 'android/**'
               - 'example/ios/**'
               - 'example/android/**'
               - 'shaders/**'
               - 'pubspec.yaml'
               - 'example/pubspec.yaml'
+              - 'example/pubspec.lock'
               - '.github/workflows/ci.yml'
 
   static:
@@ -66,10 +69,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2.23.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
-          flutter-version: '3.50.0'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
       - run: flutter pub get
@@ -90,15 +93,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2.23.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
-          flutter-version: '3.50.0'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
       - run: flutter pub get
       - run: dart doc --dry-run
       - run: flutter pub publish --dry-run
+      - name: Install WebP tools for pana's screenshot check
+        run: sudo apt-get update && sudo apt-get install -y webp
       - name: Pana keeps every pub point (160/160)
         env:
           PANA_VERSION: 0.23.19
@@ -116,18 +121,17 @@ jobs:
       matrix:
         shard: [0, 1, 2]
     steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2.23.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
-          flutter-version: '3.50.0'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
       - run: flutter pub get
       - run: >-
           flutter test --timeout=30s --total-shards 3 --shard-index ${{ matrix.shard }}
           --coverage --coverage-path coverage/shard-${{ matrix.shard }}.info
-      - uses: actions/upload-artifact@v7
-        continue-on-error: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-shard-${{ matrix.shard }}
           path: coverage/shard-${{ matrix.shard }}.info
@@ -139,17 +143,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        continue-on-error: true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: coverage-shard-*
           path: coverage/shards
           merge-multiple: true
-      - name: Summarize line coverage
-        continue-on-error: true
-        run: python3 tool/coverage.py --output coverage/lcov.info coverage/shards/*.info >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - name: Summarize and enforce line coverage
+        env:
+          COVERAGE_FLOOR: 80
+        run: python3 tool/coverage.py --min-coverage "$COVERAGE_FLOOR" --output coverage/lcov.info coverage/shards/*.info >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         continue-on-error: true
         with:
           name: coverage
@@ -161,10 +165,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2.23.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
-          flutter-version: '3.50.0'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
       - run: flutter pub get
@@ -173,7 +177,7 @@ jobs:
         working-directory: example
 
   checks:
-    needs: [changes, static, package, tests, example, ios, android]
+    needs: [changes, static, package, tests, coverage, example, ios, android]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -183,7 +187,7 @@ jobs:
           REQUIRED: >-
             ${{ needs.changes.result }} ${{ needs.static.result }}
             ${{ needs.package.result }} ${{ needs.tests.result }}
-            ${{ needs.example.result }}
+            ${{ needs.coverage.result }} ${{ needs.example.result }}
           NATIVE: ${{ needs.ios.result }} ${{ needs.android.result }}
         run: |
           echo "required: $REQUIRED"
@@ -201,10 +205,10 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2.23.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
-          flutter-version: '3.50.0'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
       - name: Run Swift unit tests
@@ -231,6 +235,8 @@ jobs:
       - run: flutter pub get
       - run: flutter build ios --simulator --debug
         working-directory: example
+      - run: flutter build ios --release --no-codesign
+        working-directory: example
 
   android:
     needs: changes
@@ -238,12 +244,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2.23.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
-          flutter-version: '3.50.0'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
       - run: flutter pub get
       - run: flutter build apk --debug
+        working-directory: example
+      - run: flutter build apk --release
         working-directory: example

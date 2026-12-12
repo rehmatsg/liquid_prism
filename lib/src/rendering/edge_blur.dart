@@ -13,6 +13,8 @@ import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 
 @immutable
 /// Immutable progressive blur, haze, and fade settings for one edge.
+///
+/// {@category Primitives}
 class PrismEdgeBlurStrip with Diagnosticable {
   /// Creates an edge strip with a plateau and progressive falloff.
   const new({
@@ -177,6 +179,8 @@ class PrismEdgeBlurStrip with Diagnosticable {
 }
 
 /// Progressively blurs and fades opposite edges above its content.
+///
+/// {@category Primitives}
 class PrismEdgeBlur extends StatefulWidget {
   /// Creates an effect with at most two distinct edges on one axis.
   const new({super.key, required this.edges, this.child});

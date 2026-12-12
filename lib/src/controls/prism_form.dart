@@ -1,6 +1,6 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_form_style.dart';
 import 'package:liquid_prism/src/controls/prism_text_field.dart';
 import 'package:liquid_prism/src/controls/prism_text_field_style.dart';
@@ -151,6 +151,8 @@ _Section _section(
 }
 
 /// An inset grouped section of form rows with an optional header and footer.
+///
+/// {@category Controls}
 class PrismFormSection extends StatelessWidget {
   /// Creates a grouped section from [children].
   const new({
@@ -218,6 +220,8 @@ class PrismFormSection extends StatelessWidget {
 }
 
 /// A [PrismFormSection] for a [CustomScrollView] that builds rows lazily.
+///
+/// {@category Controls}
 class PrismSliverFormSection extends StatelessWidget {
   /// Creates a grouped section of [itemCount] rows built by [itemBuilder].
   const new({
@@ -306,6 +310,8 @@ class PrismSliverFormSection extends StatelessWidget {
 }
 
 /// A form row; without [child] it is one accessibility element.
+///
+/// {@category Controls}
 class PrismFormRow extends StatelessWidget {
   /// Creates a row; [child] fills the space after the label.
   const new({
@@ -446,6 +452,8 @@ class PrismFormRow extends StatelessWidget {
 }
 
 /// A [PrismTextField] that takes part in a [Form] with validation.
+///
+/// {@category Controls}
 class PrismTextFormField extends FormField<String> {
   /// Creates a validated text field; pass [controller] or [initialValue].
   new({

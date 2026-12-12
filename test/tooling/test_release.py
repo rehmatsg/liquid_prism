@@ -70,6 +70,30 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(self.run_main('bump', '0.2.0'), (0, '0.2.0', ''))
         self.assertIn('liquid_prism: ^0.2.0', self.read('README.md'))
 
+    def test_check_and_bump_readme_raw_asset_tags(self):
+        self.write(
+            'README.md',
+            '![hero](https://raw.githubusercontent.com/rehmatsg/liquid_prism/v0.1.0/assets/hero.png)\n'
+            '```yaml\ndependencies:\n  liquid_prism: ^0.1.0\n```\n',
+        )
+        self.assertEqual(self.run_main('check'), (0, '0.1.0', ''))
+        self.assertEqual(self.run_main('bump', '0.2.0'), (0, '0.2.0', ''))
+        self.assertIn('/v0.2.0/assets/hero.png', self.read('README.md'))
+
+        self.write(
+            'README.md',
+            '![hero](https://raw.githubusercontent.com/rehmatsg/liquid_prism/v0.1.0/assets/hero.png)\n'
+            '```yaml\ndependencies:\n  liquid_prism: ^0.2.0\n```\n',
+        )
+        self.assertIn('README.md pins 0.1.0 != 0.2.0', self.run_main('check')[2])
+
+        self.write(
+            'README.md',
+            '![hero](https://raw.githubusercontent.com/rehmatsg/liquid_prism/main/assets/hero.png)\n'
+            '```yaml\ndependencies:\n  liquid_prism: ^0.2.0\n```\n',
+        )
+        self.assertIn('pinned to main', self.run_main('check')[2])
+
     def test_check_rejects_missing_changelog_section_and_wrong_tag(self):
         self.write('CHANGELOG.md', '# Changelog\n\n## Unreleased\n')
         self.assertIn('no "## 0.1.0"', self.run_main('check')[2])

@@ -41,6 +41,13 @@ Future<({AppSettings settings, ChatsStore chats})> pumpApp(
   final chats = ChatsStore(clock: () => testNow);
   addTearDown(settings.dispose);
   addTearDown(chats.dispose);
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages();
+    await tester.pumpWidget(const SizedBox());
+  });
   await tester.pumpWidget(ShowcaseApp(settings: settings, chats: chats));
   await settle(tester);
   return (settings: settings, chats: chats);

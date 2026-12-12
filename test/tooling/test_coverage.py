@@ -60,6 +60,7 @@ class CoverageTest(unittest.TestCase):
     def test_areas_follow_lib_src_wherever_the_checkout_lives(self):
         self.assertEqual(coverage.area('lib/src/rendering/glass.dart'), 'rendering')
         self.assertEqual(coverage.area('/work/lib/src/navigation/bar.dart'), 'navigation')
+        self.assertEqual(coverage.area('lib/src/testing/prism_testing.dart'), 'testing')
         self.assertEqual(coverage.area('lib/src/support/x.dart'), 'other')
         self.assertEqual(coverage.area('lib/primitives.dart'), 'other')
 
@@ -70,6 +71,7 @@ class CoverageTest(unittest.TestCase):
         self.assertIn('| `lib/src/core` | 3 | 4 | 75.0% |', out)
         self.assertIn('| `lib/src/theme` | 0 | 0 | n/a |', out)
         self.assertIn('| `lib/src/menu` | 0 | 1 | 0.0% |', out)
+        self.assertIn('| `lib/src/testing` | 0 | 0 | n/a |', out)
         self.assertIn('| Other | 1 | 1 | 100.0% |', out)
         self.assertIn('| **Total** | **4** | **6** | **66.7%** |', out)
 
@@ -91,6 +93,22 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn('No coverage data was found.', out)
         self.assertIn('skipping missing report', err)
+
+    def test_min_coverage_passes_at_or_above_floor(self):
+        code, out, err = self.run_main('--min-coverage', '66.6', self.a, self.b)
+        self.assertEqual((code, err), (0, ''))
+        self.assertIn('**66.7%**', out)
+
+    def test_min_coverage_fails_below_floor_and_on_missing_data(self):
+        code, out, err = self.run_main('--min-coverage', '70', self.a, self.b)
+        self.assertEqual(code, 1)
+        self.assertIn('**66.7%**', out)
+        self.assertIn('66.7% is below the 70.0% floor', err)
+
+        code, out, err = self.run_main('--min-coverage', '50', self.root / 'absent.info')
+        self.assertEqual(code, 1)
+        self.assertIn('No coverage data was found.', out)
+        self.assertIn('no coverage data found', err)
 
 
 if __name__ == '__main__':

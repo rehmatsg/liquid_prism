@@ -1,11 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 
 /// Material treatment for `PrismButton`.
+///
+/// {@category Controls}
 enum PrismButtonVariant {
   /// Standard glass treatment.
   regular,
@@ -24,6 +27,8 @@ enum PrismButtonVariant {
 }
 
 /// What an action does, which sets its default look and glyph.
+///
+/// {@category Controls}
 enum PrismButtonRole {
   /// Dismisses without saving; keeps the regular look.
   cancel,
@@ -39,6 +44,8 @@ enum PrismButtonRole {
 }
 
 /// Standard control size presets.
+///
+/// {@category Controls}
 enum PrismControlSize {
   /// Smallest control preset.
   mini,
@@ -57,6 +64,8 @@ enum PrismControlSize {
 }
 
 /// Horizontal sizing behavior for `PrismButton`.
+///
+/// {@category Controls}
 enum PrismButtonSizing {
   /// Sizes the button to its content.
   intrinsic,
@@ -66,6 +75,8 @@ enum PrismButtonSizing {
 }
 
 /// Label placement relative to a button icon.
+///
+/// {@category Controls}
 enum PrismLabelPlacement {
   /// Places the label before the icon.
   leading,
@@ -81,6 +92,12 @@ enum PrismLabelPlacement {
 }
 
 /// Reusable visual and layout overrides for `PrismButton`.
+///
+/// Null fields inherit from `PrismThemeData.button` and then native iOS
+/// defaults (`variant: PrismButtonVariant.regular`,
+/// `size: PrismControlSize.large`, `sizing: PrismButtonSizing.intrinsic`).
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismButtonStyle with Diagnosticable {
   /// Creates a partial button style override.
@@ -105,8 +122,8 @@ class PrismButtonStyle with Diagnosticable {
     this.tintColor,
     this.loadingIndicator,
   }) : assert(
-         blur == null || (blur >= 0 && blur <= 12),
-         'Blur must be between 0 and 12.',
+         blur == null || (blur >= 0 && blur <= prismMaxBlur),
+         'Blur must be between 0 and $prismMaxBlur.',
        ),
        assert(iconSize == null || iconSize > 0, 'Icon size must be positive.'),
        assert(spacing == null || spacing >= 0, 'Spacing must be non-negative.');
@@ -237,6 +254,58 @@ class PrismButtonStyle with Diagnosticable {
           tintColor: other.tintColor ?? tintColor,
           loadingIndicator: other.loadingIndicator ?? loadingIndicator,
         );
+
+  /// Linearly interpolates between [a] and [b].
+  static PrismButtonStyle? lerp(
+    PrismButtonStyle? a,
+    PrismButtonStyle? b,
+    double t,
+  ) {
+    if (a == b) return a;
+    if (t == 0) return a;
+    if (t == 1) return b;
+    return PrismButtonStyle(
+      variant: t < 0.5 ? a?.variant : b?.variant,
+      size: t < 0.5 ? a?.size : b?.size,
+      sizing: t < 0.5 ? a?.sizing : b?.sizing,
+      labelPlacement: t < 0.5 ? a?.labelPlacement : b?.labelPlacement,
+      spacing: prismLerpDouble(a?.spacing, b?.spacing, t, min: 0),
+      alignment: prismLerpWhenSet(
+        a?.alignment,
+        b?.alignment,
+        t,
+        AlignmentGeometry.lerp,
+      ),
+      glass: PrismGlass.lerp(a?.glass, b?.glass, t),
+      optics: PrismOptics.lerp(a?.optics, b?.optics, t),
+      blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: prismMaxBlur),
+      motion: PrismMotion.lerp(a?.motion, b?.motion, t),
+      shape: PrismShape.lerp(a?.shape, b?.shape, t),
+      padding: prismLerpInsets(a?.padding, b?.padding, t),
+      minimumSize: prismLerpSize(a?.minimumSize, b?.minimumSize, t),
+      maximumSize: prismLerpSize(a?.maximumSize, b?.maximumSize, t),
+      textStyle: prismLerpWhenSet(
+        a?.textStyle,
+        b?.textStyle,
+        t,
+        TextStyle.lerp,
+      ),
+      iconSize: prismLerpDouble(
+        a?.iconSize,
+        b?.iconSize,
+        t,
+        min: double.minPositive,
+      ),
+      foregroundColor: prismLerpWhenSet(
+        a?.foregroundColor,
+        b?.foregroundColor,
+        t,
+        Color.lerp,
+      ),
+      tintColor: prismLerpWhenSet(a?.tintColor, b?.tintColor, t, Color.lerp),
+      loadingIndicator: t < 0.5 ? a?.loadingIndicator : b?.loadingIndicator,
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
