@@ -3,6 +3,11 @@ import Foundation
 import UIKit
 
 enum DeviceGlass {
+  #if LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS
+  static var tintAmount: Double? { nil }
+
+  static let didChange: Notification.Name? = nil
+  #else
   private typealias Getter = @convention(c) () -> Unmanaged<AnyObject>?
 
   private static var everyImage: UnsafeMutableRawPointer? { UnsafeMutableRawPointer(bitPattern: -2) }
@@ -32,4 +37,5 @@ enum DeviceGlass {
     let name = pointer.assumingMemoryBound(to: Unmanaged<NSString>?.self).pointee
     return name.map { Notification.Name($0.takeUnretainedValue() as String) }
   }()
+  #endif
 }

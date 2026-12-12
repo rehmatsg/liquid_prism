@@ -2,6 +2,10 @@
 
 import PackageDescription
 
+let privateAPIOptOut = "LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS"
+let privateAPISettings: [SwiftSetting] =
+    Context.environment[privateAPIOptOut, default: ""].isEmpty ? [] : [.define(privateAPIOptOut)]
+
 let package = Package(
     name: "liquid_prism",
     platforms: [
@@ -19,12 +23,14 @@ let package = Package(
             ],
             resources: [
                 .process("PrivacyInfo.xcprivacy")
-            ]
+            ],
+            swiftSettings: privateAPISettings
         ),
         .testTarget(
             name: "LiquidMenuTests",
             dependencies: ["liquid_prism"],
-            path: "ios/liquid_prism/Tests/LiquidMenuTests"
+            path: "ios/liquid_prism/Tests/LiquidMenuTests",
+            swiftSettings: privateAPISettings
         )
     ],
     swiftLanguageModes: [.v6]

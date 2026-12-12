@@ -216,4 +216,31 @@ final class MenuBuilderTests: XCTestCase {
     ]))
     XCTAssertNotNil(actions(in: menu).first?.image)
   }
+
+  func testImageIconUsesTheWirePixelRatio() throws {
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    let bitmap = UIGraphicsImageRenderer(size: CGSize(width: 54, height: 54), format: format)
+      .pngData { context in
+        UIColor.red.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 54, height: 54))
+      }
+
+    func image(_ wire: [String: Any]) throws -> UIImage? {
+      if case .image(let image, _) = try XCTUnwrap(MenuIcon(imageBytes: bitmap, wire: wire)) {
+        return image
+      }
+      return nil
+    }
+
+    let dense = try XCTUnwrap(image(["pixelRatio": 3.0]))
+    XCTAssertEqual(dense.scale, 3)
+    XCTAssertEqual(dense.size.width * dense.scale, 54)
+
+    let invalid: [Any] = [0.5, 0.0, -2.0, Double.nan, Double.infinity, "3"]
+    for ratio in invalid {
+      XCTAssertEqual(try image(["pixelRatio": ratio])?.scale, 1, "\(ratio)")
+    }
+    XCTAssertEqual(try image([:])?.scale, 1)
+  }
 }

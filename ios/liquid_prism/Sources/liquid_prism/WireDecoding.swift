@@ -28,6 +28,15 @@ extension Optional {
   var orNull: Any { map { $0 as Any } ?? NSNull() }
 }
 
+extension MenuIcon {
+  init?(imageBytes bytes: Data, wire map: [String: Any]) {
+    let ratio = map.cgFloat("pixelRatio") ?? 1
+    guard let image = UIImage(data: bytes, scale: ratio.isFinite ? max(ratio, 1) : 1)
+    else { return nil }
+    self = .image(image, templated: map.bool("templated", default: false))
+  }
+}
+
 extension UIUserInterfaceStyle {
   init(wire value: Any?) {
     switch value as? String {

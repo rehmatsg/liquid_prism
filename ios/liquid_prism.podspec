@@ -15,5 +15,10 @@ Pod::Spec.new do |s|
   s.platform         = :ios, '15.0'
   s.swift_version    = '6.0'
   s.resource_bundles = { 'liquid_prism_privacy' => ['liquid_prism/Sources/liquid_prism/PrivacyInfo.xcprivacy'] }
-  s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
+  private_api_opt_out = 'LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS'
+  xcconfig = { 'DEFINES_MODULE' => 'YES' }
+  unless ENV[private_api_opt_out].to_s.empty?
+    xcconfig['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] = "$(inherited) #{private_api_opt_out}"
+  end
+  s.pod_target_xcconfig = xcconfig
 end
