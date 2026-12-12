@@ -180,4 +180,34 @@ final class ColorPickerTests: XCTestCase {
     XCTAssertFalse(accepted)
     XCTAssertFalse(presenter.isPresented)
   }
+
+  func testPresentReturnsFalseWhenSynchronousPresentationFails() throws {
+    final class RejectingViewController: UIViewController {
+      override func present(
+        _ viewControllerToPresent: UIViewController,
+        animated flag: Bool,
+        completion: (() -> Void)? = nil
+      ) {}
+    }
+
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+    let root = RejectingViewController()
+    window.rootViewController = root
+    let host = UIView(frame: window.bounds)
+    root.view.addSubview(host)
+
+    let presenter = ColorPickerPresenter()
+    var finishes = 0
+    let accepted = presenter.present(
+      try XCTUnwrap(ColorPickerRequest(wire: wire())),
+      in: host,
+      onChange: { _ in },
+      onFinish: { _ in finishes += 1 }
+    )
+    XCTAssertFalse(accepted)
+    XCTAssertFalse(presenter.isPresented)
+    XCTAssertNil(presenter.picker)
+    XCTAssertNil(presenter.currentId)
+    XCTAssertEqual(finishes, 0)
+  }
 }

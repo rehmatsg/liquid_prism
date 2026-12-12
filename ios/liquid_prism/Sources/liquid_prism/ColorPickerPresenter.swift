@@ -41,15 +41,18 @@ final class ColorPickerPresenter: NSObject {
     self.onChange = onChange
     self.onFinish = onFinish
     let gen = generation
-    let show = { [weak self, weak root] in
-      guard let self, let root, self.generation == gen, let picker = self.picker else { return }
-      Self.topController(from: root).present(picker, animated: true)
-      if picker.presentingViewController == nil { self.finish() }
-    }
     if let previous, previous.presentingViewController != nil {
-      previous.dismiss(animated: false, completion: show)
-    } else {
-      show()
+      previous.dismiss(animated: false) { [weak self, weak root] in
+        guard let self, let root, self.generation == gen, let picker = self.picker else { return }
+        Self.topController(from: root).present(picker, animated: true)
+        if picker.presentingViewController == nil { self.finish() }
+      }
+      return true
+    }
+    Self.topController(from: root).present(picker, animated: true)
+    guard picker.presentingViewController != nil else {
+      clearState()
+      return false
     }
     return true
   }
@@ -69,14 +72,18 @@ final class ColorPickerPresenter: NSObject {
     }
   }
 
+  private func clearState() {
+    generation += 1
+    currentId = nil
+    picker = nil
+    onChange = nil
+    onFinish = nil
+  }
+
   private func finish() {
     guard let picker else { return }
     let onFinish = self.onFinish
-    generation += 1
-    currentId = nil
-    self.picker = nil
-    self.onChange = nil
-    self.onFinish = nil
+    clearState()
     onFinish?(picker.selectedColor)
   }
 

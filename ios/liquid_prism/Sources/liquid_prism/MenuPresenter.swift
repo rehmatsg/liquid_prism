@@ -40,7 +40,10 @@ public final class MenuPresenter {
     onAction: @escaping @MainActor (String) -> Void,
     onLifecycle: @escaping @MainActor (MenuLifecycleEvent) -> Void
   ) -> Bool {
-    guard #available(iOS 17.4, *) else { return false }
+    guard #available(iOS 17.4, *) else {
+      host.overrideUserInterfaceStyle = .unspecified
+      return false
+    }
 
     generation += 1
     let gen = generation
@@ -59,10 +62,11 @@ public final class MenuPresenter {
       self.isPresented = true
       onLifecycle(.presented)
     }
-    control.onWillDismiss = { [weak self, weak control] in
+    control.onWillDismiss = { [weak self, weak control, weak host] in
       guard let self, self.generation == gen, !state.dismissed else { return }
       state.dismissed = true
       self.isPresented = false
+      host?.overrideUserInterfaceStyle = .unspecified
       onLifecycle(.dismissed)
       control?.removeFromSuperview()
     }
@@ -72,14 +76,16 @@ public final class MenuPresenter {
     self.control = control
 
     DispatchQueue.main.async { [weak control] in
-      control?.performPrimaryAction()
+      guard let control, control.window != nil else { return }
+      control.performPrimaryAction()
     }
 
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.presentationTimeout) {
-      [weak self, weak control] in
+      [weak self, weak control, weak host] in
       guard let self, self.generation == gen, !state.presented, !state.dismissed else { return }
       state.dismissed = true
       self.isPresented = false
+      host?.overrideUserInterfaceStyle = .unspecified
       control?.removeFromSuperview()
       if self.control === control { self.control = nil }
       onLifecycle(.dismissed)
