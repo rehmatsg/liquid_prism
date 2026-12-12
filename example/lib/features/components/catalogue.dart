@@ -26,6 +26,7 @@ import 'package:liquid_prism_example/features/components/demos/tab_bar_demo.dart
 import 'package:liquid_prism_example/features/components/demos/text_fields_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/theming_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/titles_demo.dart';
+import 'package:liquid_prism_example/features/components/demos/toasts_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/toolbars_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/tooltips_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/transitions_demo.dart';
@@ -414,6 +415,21 @@ final catalogue = <ComponentEntry>[
       'prismMenus',
     ],
     builder: (context) => const MenusDemo(),
+  ),
+  ComponentEntry(
+    id: 'toasts',
+    title: 'Toasts',
+    summary: 'Glass messages with progress and an Undo action.',
+    icon: CupertinoIcons.checkmark_circle_fill,
+    group: ComponentGroup.feedback,
+    symbols: [
+      'PrismToast',
+      'PrismToastController',
+      'PrismToastHandle',
+      'PrismToastStyle',
+      'PrismToastHost',
+    ],
+    builder: (context) => const ToastsDemo(),
   ),
   ComponentEntry(
     id: 'tooltips',

@@ -249,6 +249,18 @@ void main() {
           clearColor: r(8),
         ),
       ),
+      'PrismToastStyle': (
+        PrismToastStyle(
+          accentColor: d(1),
+          titleStyle: text(2),
+          textStyle: text(5),
+        ).resolve(colors),
+        PrismToastStyle(
+          accentColor: r(1),
+          titleStyle: resolved(2),
+          textStyle: resolved(5),
+        ),
+      ),
       'PrismTooltipStyle': (
         PrismTooltipStyle(textStyle: text(1)).resolve(colors),
         PrismTooltipStyle(textStyle: resolved(1)),

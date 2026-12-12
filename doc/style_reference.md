@@ -234,6 +234,22 @@ Defaults come from the SwiftUI `Form` capture in
 Apply through `PrismColorWell.style` or theme `colorWell`. These defaults are
 not yet measured against `UIColorWell`.
 
+## Toasts
+
+Apply `PrismToastStyle` through `PrismToast.style` or theme `toast`.
+The [toast guide](components/toasts.md) covers timeouts and actions.
+
+| Fields | Default / meaning |
+| --- | --- |
+| `alignment` | Bottom center within the space clear of chrome. Directional alignments follow the text direction. |
+| `margin`, `maxWidth` | 16 horizontal and 12 vertical outside the glass, up to 440 wide |
+| `padding` | 18 horizontal and 12 vertical, with 13 at a leading icon and 8 around an action |
+| `shape`, `glass`, `optics`, `blur`, `shadow` | 22-point corners and the host's glass defaults |
+| `accentColor` | Green for success, orange for warning, red for error, otherwise the theme tint |
+| `titleStyle`, `textStyle` | 15-point semibold title and medium message |
+| `actionStyle` | Small bordered `PrismButton` |
+| `enterSpring`, `exitSpring` | 380 ms response with 0.23 bounce on entry, 260 ms with zero bounce on exit. Reduce Motion skips both. |
+
 ## Tooltips: `PrismTooltipStyle`
 
 | Fields | Default / meaning |

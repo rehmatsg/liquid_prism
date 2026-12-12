@@ -9,6 +9,7 @@
 - Export `PrismTabReselection` from `package:liquid_prism/liquid_prism.dart` as well as `primitives.dart`.
 
 - Add `glyphId` to `PrismToolbarItem`, `PrismToolbarItem.menu`, and `PrismBackButton` so a stateful custom glyph can declare its route-flight identity without changing its widget key and remounting on in-place toggles.
+- [Glass toasts](doc/components/toasts.md) in `PrismScaffold` and `PrismToastHost`, with swipe dismissal, progress updates, inline actions and a themeable `PrismToastStyle`.
 
 - Add `lerp` to `PrismThemeData`, every `Prism*Style`, `PrismOptics`, `PrismGlass`, `PrismShape`, `PrismSpring`, `PrismMotion` and `PrismControlMotion`. A field set on only one side switches at the midpoint instead of starting from zero or transparent, durations stay between their endpoints, and insets and sizes stay non-negative under overshooting curves.
 

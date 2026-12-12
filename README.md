@@ -349,6 +349,7 @@ PrismButton.menu(
 | Search | `PrismSearchField` |
 | Forms | `PrismFormSection`, `PrismFormRow`, `PrismTextField` |
 | Colour picker, tooltip | `PrismColorWell`, `PrismTooltip` |
+| [Toasts, progress and Undo](doc/components/toasts.md) | `PrismToast`, `PrismToastController`, `PrismToastHost` |
 | Scroll edge blur and fade | `PrismScrollEdge` |
 | Appear and disappear transitions | `PrismVisibility` |
 | Native iOS menus | `PrismMenu`, `PrismMenuRegion` |

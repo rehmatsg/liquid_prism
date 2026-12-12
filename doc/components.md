@@ -25,6 +25,7 @@ motion and haptic overrides in immutable `Prism*Style` objects, and use
 | `search` | `PrismSearchStyle` | `PrismSearchField`, `PrismTabBarSearch` | `style:` |
 | `textField` | `PrismTextFieldStyle` | `PrismTextField` | `style:` |
 | `form` | `PrismFormStyle` | `PrismFormSection`, `PrismSliverFormSection`, `PrismFormRow` | `style:` |
+| `toast` | `PrismToastStyle` | `PrismToast` | `style:` |
 | `tooltip` | `PrismTooltipStyle` | `PrismTooltip` | `style:` |
 | `colorWell` | `PrismColorWellStyle` | `PrismColorWell` | `style:` |
 | `navigationBar` | `PrismNavigationBarStyle` | Titles, layout and minimization of `PrismScaffold` and `PrismSliverAppBar` | `navigationBarStyle:` |
@@ -77,6 +78,7 @@ destructive role, and the destructive role wins over a tint set in the theme.
 
 | Guide | Covers |
 | --- | --- |
+| [Toasts](components/toasts.md) | Messages, progress and inline actions |
 | [Surfaces & scroll edge effects](components/surfaces.md) | Surfaces, Scroll edge effects |
 | [Controls & menus](components/controls.md) | Buttons, Switches, Sliders, Segmented controls, Color wells, Tooltips, Native menus |
 | [Navigation, tab bars & scrolling pages](components/navigation.md) | Tab bars, Scrolling pages, Sliver app bar |
