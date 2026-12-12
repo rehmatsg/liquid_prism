@@ -252,8 +252,8 @@ Each change lists how to keep the 1.3.0 behaviour where there is a way.
   themselves twice. A `PrismSliverEdgeToEdge` sliver still sees the side insets
   it does not apply. Code inside `slivers:` that read `MediaQuery.paddingOf` to
   clear the bars or rail now reads zero; stop adding those insets again, or
-  read `MediaQuery.paddingOf(Scrollable.of(context).context)` if a sliver needs
-  the enclosing scroll view's applied insets.
+  read `PrismScaffold.chromeInsetsOf(context)` if a sliver needs the applied
+  insets (bars, rail, safe area, and consumed keyboard).
 - A `PrismScaffold` body's `MediaQuery.viewPadding` now includes the bars the
   scaffold covers, not only `padding`, so `viewPadding` is never smaller than
   `padding` and `SafeArea(maintainBottomViewPadding: true)` clears a tab bar.
