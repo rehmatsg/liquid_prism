@@ -263,7 +263,7 @@ void main() {
                 child: PrismSurfaceRenderWidget(
                   key: _probe,
                   shader: program.fragmentShader(),
-                  style: recipe.optics(0),
+                  style: recipe.optics,
                   shape: concentric.bind(own),
                   recipe: recipe,
                   frost: const [],

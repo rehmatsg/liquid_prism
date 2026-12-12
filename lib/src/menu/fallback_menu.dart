@@ -7,11 +7,17 @@ import 'package:liquid_prism/src/menu/menu_elements.dart';
 import 'package:liquid_prism/src/menu/menu_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
+const double _iconSize = 18;
+const double _iconGap = 12;
+
 /// Presents menu models with Flutter when native menus are unavailable.
 final class FallbackMenu {
   new _();
 
-  static ({BuildContext owner, Route<Object?> route})? _open;
+  static _Presentation? _open;
+
+  /// Whether a fallback menu is open or loading its rows.
+  static bool get isOpen => _open != null;
 
   /// Presents a menu and completes with the first selected value on dismissal.
   static Future<Object?> show(
@@ -20,27 +26,30 @@ final class FallbackMenu {
     PrismMenuAnchor anchor,
   ) async {
     final position = _position(context, anchor);
-    final material = Localizations.of<MaterialLocalizations>(
-      context,
-      MaterialLocalizations,
-    );
-    if (material != null) {
-      return await _present(context, context, menu, position);
+    final presentation = _open = _Presentation(context);
+    try {
+      final material = Localizations.of<MaterialLocalizations>(
+        context,
+        MaterialLocalizations,
+      );
+      if (material != null) {
+        return await _present(presentation, context, menu, position);
+      }
+      return await _MaterialLocalizationsHost.run(
+        context,
+        (host) => _present(presentation, host, menu, position),
+      );
+    } finally {
+      if (identical(_open, presentation)) _open = null;
     }
-    return await _MaterialLocalizationsHost.run(
-      context,
-      (host) => _present(context, host, menu, position),
-    );
   }
+
+  /// Closes the open popup, if any.
+  static void dismiss() => _open?.close();
 
   /// Closes the open popup if [owner] opened it.
   static void dismissFor(BuildContext owner) {
-    final open = _open;
-    if (open == null || open.owner != owner) return;
-    _open = null;
-    scheduleMicrotask(() {
-      if (open.route.isActive) open.route.navigator!.removeRoute(open.route);
-    });
+    if (_open?.owner == owner) dismiss();
   }
 
   static RelativeRect _position(BuildContext context, PrismMenuAnchor anchor) {
@@ -61,30 +70,35 @@ final class FallbackMenu {
   }
 
   static Future<Object?> _present(
-    BuildContext caller,
+    _Presentation presentation,
     BuildContext host,
     PrismMenu menu,
     RelativeRect position,
   ) async {
-    final items = await _entries(host, menu.children);
-    if (items.isEmpty || !caller.mounted || !host.mounted) return null;
+    final caller = presentation.owner;
+    final items = await _entries(host, menu.title, menu.children);
+    if (items.isEmpty || presentation.closed) return null;
+    if (!caller.mounted || !host.mounted) return null;
     final selected = await showMenu<Object?>(
       context: host,
       positionBuilder: (context, _) {
-        _open = (owner: caller, route: ModalRoute.of(context)!);
+        presentation.route ??= ModalRoute.of(context);
         return position;
       },
       items: items,
       useRootNavigator: true,
     );
-    if (_open?.owner == caller) _open = null;
+    presentation.route = null;
     switch (selected) {
       case _SubmenuJump(:final submenu):
-        if (!caller.mounted || !host.mounted) return null;
+        if (presentation.closed || !caller.mounted || !host.mounted) {
+          return null;
+        }
         return await _present(
-          caller,
+          presentation,
           host,
           PrismMenu(
+            title: submenu.title,
             children: [
               PrismMenuSection(
                 singleSelection: submenu.singleSelection,
@@ -104,16 +118,19 @@ final class FallbackMenu {
 
   static Future<List<PopupMenuEntry<Object?>>> _entries(
     BuildContext context,
+    String title,
     List<PrismMenuElement> children,
-  ) {
+  ) async {
     final theme = Theme.of(context);
-    return _entriesWithTheme(
+    final entries = await _entriesWithTheme(
       theme,
       theme.textTheme.bodySmall!.copyWith(
         color: PrismColors.of(context).secondaryLabel,
       ),
       children,
     );
+    if (title.isEmpty || entries.isEmpty) return entries;
+    return [_headerEntry(theme, title), ...entries];
   }
 
   static Future<List<PopupMenuEntry<Object?>>> _entriesWithTheme(
@@ -144,7 +161,7 @@ final class FallbackMenu {
             ),
           );
         case final PrismSubmenu submenu:
-          entries.add(_submenuEntry(subtitleStyle, submenu));
+          entries.add(_submenuEntry(theme, subtitleStyle, submenu));
         case final PrismMenuDeferred deferred:
           try {
             final resolved = await deferred.loader();
@@ -170,6 +187,7 @@ final class FallbackMenu {
   ) {
     final color = action.destructive ? theme.colorScheme.error : null;
     final checkable = exclusive || action.state != .off;
+    final icon = _icon(action.icon, color);
     return PopupMenuItem<Object?>(
       value: action,
       enabled: action.enabled,
@@ -179,10 +197,7 @@ final class FallbackMenu {
         inMutuallyExclusiveGroup: exclusive,
         child: Row(
           children: [
-            if (action.icon != null) ...[
-              _FallbackIcon(icon: action.icon!, color: color),
-              const SizedBox(width: 12),
-            ],
+            if (icon != null) ...[icon, const SizedBox(width: _iconGap)],
             Expanded(
               child: _label(
                 action.title,
@@ -192,8 +207,8 @@ final class FallbackMenu {
               ),
             ),
             if (action.state != .off) ...[
-              const SizedBox(width: 12),
-              Icon(Icons.check, size: 18, color: color),
+              const SizedBox(width: _iconGap),
+              Icon(Icons.check, size: _iconSize, color: color),
             ],
           ],
         ),
@@ -210,25 +225,44 @@ final class FallbackMenu {
   }
 
   static PopupMenuEntry<Object?> _submenuEntry(
+    ThemeData theme,
     TextStyle subtitleStyle,
     PrismSubmenu submenu,
   ) {
+    final color = submenu.destructive ? theme.colorScheme.error : null;
+    final icon = _icon(submenu.icon, color);
     return PopupMenuItem<Object?>(
       value: _SubmenuJump(submenu),
       child: Row(
         children: [
-          if (submenu.icon != null) ...[
-            _FallbackIcon(icon: submenu.icon!),
-            const SizedBox(width: 12),
-          ],
+          if (icon != null) ...[icon, const SizedBox(width: _iconGap)],
           Expanded(
-            child: _label(submenu.title, submenu.subtitle, null, subtitleStyle),
+            child: _label(
+              submenu.title,
+              submenu.subtitle,
+              TextStyle(color: color),
+              subtitleStyle,
+            ),
           ),
-          const Icon(Icons.chevron_right, size: 18),
+          Icon(Icons.chevron_right, size: _iconSize, color: color),
         ],
       ),
     );
   }
+
+  static Widget? _icon(PrismMenuIcon? icon, Color? color) => switch (icon) {
+    null || PrismMenuSfSymbol(fallback: null) => null,
+    PrismMenuSfSymbol(:final fallback?) ||
+    PrismMenuIconData(
+      icon: final fallback,
+    ) => Icon(fallback, size: _iconSize, color: color),
+    PrismMenuImage(:final bytes) => Image.memory(
+      bytes,
+      width: _iconSize,
+      height: _iconSize,
+      color: color,
+    ),
+  };
 
   static Widget _label(
     String title,
@@ -291,22 +325,20 @@ final class _SubmenuJump {
   final PrismSubmenu submenu;
 }
 
-final class _FallbackIcon extends StatelessWidget {
-  const new({required this.icon, this.color});
+final class _Presentation {
+  new(this.owner);
 
-  final PrismMenuIcon icon;
-  final Color? color;
+  final BuildContext owner;
+  Route<Object?>? route;
+  bool closed = false;
 
-  @override
-  Widget build(BuildContext context) {
-    return switch (icon) {
-      PrismMenuSfSymbol() => Icon(Icons.circle, size: 14, color: color),
-      PrismMenuImage(:final bytes) => Image.memory(
-        bytes,
-        width: 18,
-        height: 18,
-        color: color,
-      ),
-    };
+  void close() {
+    closed = true;
+    if (identical(FallbackMenu._open, this)) FallbackMenu._open = null;
+    final popup = route;
+    if (popup == null) return;
+    scheduleMicrotask(() {
+      if (popup.isActive) popup.navigator!.removeRoute(popup);
+    });
   }
 }

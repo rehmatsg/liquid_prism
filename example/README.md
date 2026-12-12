@@ -1,7 +1,12 @@
-# Prism: the Liquid Prism showcase
+# Liquid Prism examples
 
-`lib/main.dart` runs Prism, a small messaging app built only from the package's
-public API, with four tabs:
+`lib/main.dart` is a single-file example of the main APIs: shared
+`PrismThemeData`, local `Prism*Style` overrides, lens styling, controlled
+values, and app-owned search suggestions. It needs no assets, and it is the
+example pub.dev shows.
+
+`lib/showcase_main.dart` runs Prism, a small messaging app built only from the
+package's public API, with four tabs:
 
 - **Chats**: conversations with search, pinned contacts, native context menus,
   pull to refresh, and a chat screen with a floating glass composer and a
@@ -14,16 +19,12 @@ public API, with four tabs:
 - **Settings**: appearance, accent, glass material and tint, tab labels and a
   Reduce Motion preview, applied app-wide at once.
 
-`lib/api_main.dart` runs a smaller customization example with shared
-`PrismThemeData`, local `Prism*Style` overrides, lens styling, controlled values,
-and app-owned search suggestions.
-
 Run from `example/`:
 
 ```sh
 flutter pub get
-flutter run -t lib/main.dart -d <device-id>
-flutter run -t lib/api_main.dart -d <device-id>
+flutter run -t lib/showcase_main.dart -d <device-id>
+flutter run -d <device-id>
 ```
 
 Use `flutter devices` to find a device or simulator. Dart changes support hot
@@ -45,7 +46,7 @@ reload; shader changes require a rebuild. Native popup menus require iOS.
 
 The photographs are from Unsplash, used under the Unsplash License and credited
 in [`assets/ATTRIBUTION.md`](assets/ATTRIBUTION.md). They are not part of the
-published package.
+published package; the published archive holds only `lib/main.dart`.
 
 See the [migration guide](../doc/migration-1.0.md),
 [components](../doc/components.md), and [customization](../doc/customization.md).

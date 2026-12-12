@@ -9,6 +9,7 @@ import 'package:liquid_prism/src/controls/prism_search_controller.dart';
 import 'package:liquid_prism/src/controls/prism_search_style.dart';
 import 'package:liquid_prism/src/controls/prism_segmented_control.dart';
 import 'package:liquid_prism/src/controls/prism_segmented_style.dart';
+import 'package:liquid_prism/src/controls/prism_text_field.dart';
 import 'package:liquid_prism/src/controls/search_metrics.dart';
 import 'package:liquid_prism/src/controls/search_token_chip.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
@@ -21,7 +22,6 @@ import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
-import 'package:liquid_prism/src/theme/typography.dart';
 
 /// Wraps the search capsule without remounting the editor.
 typedef PrismSearchFieldBuilder = Widget Function(
@@ -378,6 +378,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
   late final _deleteAction = _DeleteTokenAction(this);
   late TextEditingValue _lastValue;
   late List<PrismSearchToken<Object>> _lastTokens;
+  late bool _reportedFocus;
   int? _selectedToken;
   bool? _expandedTarget;
 
@@ -388,6 +389,10 @@ class _PrismSearchFieldState extends State<PrismSearchField>
     PrismSearchController(:final tokens) => tokens,
     _ => const [],
   };
+  PrismSearchStyle get _appearance =>
+      (PrismTheme.of(context).search ?? const PrismSearchStyle()).merge(
+        widget.style,
+      );
   bool get _editable => widget.enabled && !widget.readOnly;
   bool get _expanded =>
       !widget.minimized ||
@@ -399,6 +404,19 @@ class _PrismSearchFieldState extends State<PrismSearchField>
     final selection = _controller.selection;
     return selection.isCollapsed && selection.baseOffset <= 0;
   }
+
+  SpringDescription get _focusSpring =>
+      _appearance.focusSpring?.description ??
+      SpringDescription.withDurationAndBounce(
+        duration: const Duration(milliseconds: 380),
+      );
+
+  SpringDescription get _cancelSpring =>
+      _appearance.cancelSpring?.description ??
+      SpringDescription.withDurationAndBounce(
+        duration: const Duration(milliseconds: 520),
+        bounce: .22,
+      );
 
   @override
   void initState() {
@@ -453,13 +471,6 @@ class _PrismSearchFieldState extends State<PrismSearchField>
     setState(() {});
   }
 
-  PrismSearchStyle get _appearance =>
-      (PrismTheme.of(context).search ?? const PrismSearchStyle()).merge(
-        widget.style,
-      );
-
-  late bool _reportedFocus;
-
   void _nodeChanged() {
     _focusChanged();
     final focused = _node.hasFocus;
@@ -470,12 +481,6 @@ class _PrismSearchFieldState extends State<PrismSearchField>
     }
     widget.onFocusChange?.call(focused);
   }
-
-  SpringDescription get _focusSpring =>
-      _appearance.focusSpring?.description ??
-      SpringDescription.withDurationAndBounce(
-        duration: const Duration(milliseconds: 380),
-      );
 
   void _expansionChanged() {
     final expanded = _expanded;
@@ -498,13 +503,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
     springPrism(
       _reveal,
       focused ? 1 : 0,
-      focused
-          ? _appearance.cancelSpring?.description ??
-                SpringDescription.withDurationAndBounce(
-                  duration: const Duration(milliseconds: 520),
-                  bounce: .22,
-                )
-          : focusSpring,
+      focused ? _cancelSpring : focusSpring,
       immediate: immediate,
     );
     _expansionChanged();
@@ -603,162 +602,37 @@ class _PrismSearchFieldState extends State<PrismSearchField>
 
   @override
   Widget build(BuildContext context) {
-    final colors = PrismTheme.colorsOf(context);
     final appearance = _appearance.resolve(PrismColorResolver.of(context));
-    final style = prismTextStyle(
+    final (:style, :height) = editorMetrics(
       context,
-      TextStyle(
-        fontSize: 17,
-        color: widget.enabled ? colors.label : colors.disabledLabel,
-      ),
-    ).merge(appearance.textStyle);
-    final height = math.max(
-      appearance.height ?? 48.0,
-      MediaQuery.textScalerOf(context).scale(style.fontSize ?? 17) + 28,
+      enabled: widget.enabled,
+      textStyle: appearance.textStyle,
+      height: appearance.height,
     );
-    final tokens = _tokens;
-    final clearButton =
-        widget.enabled &&
-            appearance.showClearButton != false &&
-            (_controller.text.isNotEmpty || tokens.isNotEmpty)
-        ? PrismPressable(
-            label:
-                widget.clearLabel ??
-                PrismLocalizations.of(context).clearSearchButtonLabel,
-            onPressed: _clear,
-            child: SizedBox(
-              width: appearance.clearWidth ?? 36,
-              height: height,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(end: 10 + 2 / 3),
-                child: Icon(
-                  CupertinoIcons.clear_thick_circled,
-                  size: 20,
-                  color: appearance.clearColor ?? colors.secondaryLabel,
-                ),
-              ),
-            ),
-          )
-        : null;
-    final leading =
-        widget.prefix ??
-        Padding(
-          padding:
-              appearance.prefixPadding ??
-              const EdgeInsetsDirectional.only(
-                start: SearchMetrics.iconStart,
-                end: SearchMetrics.iconEnd,
-              ),
-          child: ExcludeSemantics(
-            child: Icon(
-              CupertinoIcons.search,
-              size: appearance.iconSize ?? SearchMetrics.iconSize,
-              color: appearance.iconColor ?? colors.label,
-            ),
-          ),
-        );
     final capsule = (widget.fieldBuilder ?? _plainField)(
       context,
-      GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onTap: widget.enabled ? _node.requestFocus : null,
-        child: ChromeMaterial(
-          height: height,
-          role: PrismRole.searchField,
-          glass: appearance.glass,
-          optics: appearance.optics,
-          blur: appearance.blur,
-          shape: appearance.shape,
-          child: Semantics(
-            container: true,
-            child: Builder(
-              builder: (context) => PrismContentPresence(
-                presence: PrismPresence.of(context),
-                blur: PrismPresence.maybeData(context)?.contentBlur ?? 0,
-                child: LayoutBuilder(
-                  builder: (context, box) => Actions(
-                    actions: {DeleteCharacterIntent: _deleteAction},
-                    child: CupertinoTextField(
-                      controller: _controller,
-                      focusNode: _node,
-                      enabled: widget.enabled,
-                      autofocus: widget.autofocus,
-                      keyboardType: widget.keyboardType,
-                      inputFormatters: widget.inputFormatters,
-                      textCapitalization: widget.textCapitalization,
-                      autocorrect: widget.autocorrect,
-                      enableSuggestions: widget.enableSuggestions,
-                      readOnly: widget.readOnly,
-                      textAlign: widget.textAlign,
-                      onTap: widget.onTap,
-                      onEditingComplete: widget.onEditingComplete,
-                      onTapOutside: widget.onTapOutside,
-                      groupId: widget.groupId,
-                      placeholder: tokens.isNotEmpty
-                          ? null
-                          : widget.placeholder ??
-                                PrismLocalizations.of(context)
-                                    .searchFieldPlaceholder,
-                      placeholderStyle: style
-                          .copyWith(color: colors.secondaryLabel)
-                          .merge(appearance.placeholderStyle),
-                      style: style,
-                      cursorColor:
-                          appearance.cursorColor ?? PrismTheme.tintOf(context),
-                      decoration: null,
-                      padding: appearance.padding ?? EdgeInsets.zero,
-                      textInputAction: widget.textInputAction,
-                      onChanged: widget.onChanged,
-                      onSubmitted: widget.onSubmitted,
-                      prefix: tokens.isEmpty
-                          ? leading
-                          : Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                leading,
-                                _tokenStrip(
-                                  tokens,
-                                  box.maxWidth -
-                                      SearchMetrics.textOffset -
-                                      SearchMetrics.filledReduction -
-                                      SearchMetrics.minimumQueryWidth,
-                                  style,
-                                  appearance,
-                                ),
-                              ],
-                            ),
-                      suffix:
-                          widget.suffix ??
-                          (widget.suffixBuilder ?? _defaultSuffix)(
-                            context,
-                            clearButton,
-                          ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+      _capsule(appearance, style, height),
     );
+    final localizations = PrismLocalizations.of(context);
     final scopes = widget.scopes;
     return AnimatedBuilder(
       animation: Listenable.merge([_focus, _reveal, _expand]),
       builder: (context, _) => LayoutBuilder(
         builder: (context, constraints) {
           final progress = _focus.value.clamp(0.0, 1.0);
-          final showCancel = appearance.showCancelButton ?? true;
-          final cancelWidth = appearance.cancelWidth ?? 48;
-          final cancelGap = appearance.cancelSpacing ?? 12;
+          final cancelWidth =
+              appearance.cancelWidth ?? SearchMetrics.cancelWidth;
+          final cancelGap =
+              appearance.cancelSpacing ?? SearchMetrics.cancelSpacing;
           final fits =
-              showCancel &&
+              (appearance.showCancelButton ?? true) &&
               constraints.maxWidth >=
-                  math.max(160, cancelWidth + cancelGap + 100);
+                  math.max(
+                    160,
+                    cancelWidth + cancelGap + SearchMetrics.minimumFieldWidth,
+                  );
           final pinned =
-              (appearance.cancelVisibility) ==
-              PrismSearchCancelVisibility.always;
+              appearance.cancelVisibility == PrismSearchCancelVisibility.always;
           final cancel = fits ? (pinned ? 1.0 : progress) : 0.0;
           final reveal = fits ? (pinned ? 1.0 : _reveal.value) : 0.0;
           final active = pinned || _node.hasFocus;
@@ -775,26 +649,25 @@ class _PrismSearchFieldState extends State<PrismSearchField>
           final inset =
               math.min(
                 appearance.restingInset ?? 0,
-                math.max(0, (width - 100) / 2),
+                math.max(0, (width - SearchMetrics.minimumFieldWidth) / 2),
               ) *
               (1 - progress);
-          final field = SizedBox(
-            height: height,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: capsule),
-                SizedBox(width: (cancelGap + cancelWidth) * cancel),
-              ],
-            ),
-          );
           final rtl = Directionality.of(context) == TextDirection.rtl;
           final search = Padding(
             padding: EdgeInsets.symmetric(horizontal: inset),
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                field,
+                SizedBox(
+                  height: height,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: capsule),
+                      SizedBox(width: (cancelGap + cancelWidth) * cancel),
+                    ],
+                  ),
+                ),
                 if (reveal > .001)
                   PositionedDirectional(
                     end: 0,
@@ -809,27 +682,17 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                           (1 - reveal) * cancelWidth * .6 * (rtl ? -1 : 1),
                           0,
                         ),
-                        child: ExcludeSemantics(
-                          excluding: !active,
-                          child: TapRegion(
-                            groupId: widget.groupId,
-                            child: IgnorePointer(
-                              ignoring: !active,
-                              child: _loneAction(
-                                appearance,
-                                height: height,
-                                width: cancelWidth,
-                                label:
-                                    widget.cancelLabel ??
-                                    PrismLocalizations.of(context)
-                                        .cancelSearchButtonLabel,
-                                icon: const Icon(
-                                  CupertinoIcons.xmark,
-                                  size: 17,
-                                ),
-                                onPressed: _cancel,
-                              ),
-                            ),
+                        child: _whileActive(
+                          active,
+                          _loneAction(
+                            appearance,
+                            height: height,
+                            width: cancelWidth,
+                            label:
+                                widget.cancelLabel ??
+                                localizations.cancelSearchButtonLabel,
+                            icon: const Icon(CupertinoIcons.xmark, size: 17),
+                            onPressed: _cancel,
                           ),
                         ),
                       ),
@@ -855,19 +718,13 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                     child: PrismPresence(
                       progress: pinned ? kAlwaysCompleteAnimation : _focus,
                       materialize: false,
-                      child: ExcludeSemantics(
-                        excluding: !active,
-                        child: TapRegion(
-                          groupId: widget.groupId,
-                          child: IgnorePointer(
-                            ignoring: !active,
-                            child: scopes._bar(
-                              const PrismSegmentedStyle(
-                                variant: PrismSegmentedVariant.glass,
-                                width: double.infinity,
-                              ).merge(appearance.scopeStyle),
-                            ),
-                          ),
+                      child: _whileActive(
+                        active,
+                        scopes._bar(
+                          const PrismSegmentedStyle(
+                            variant: PrismSegmentedVariant.glass,
+                            width: double.infinity,
+                          ).merge(appearance.scopeStyle),
                         ),
                       ),
                     ),
@@ -908,8 +765,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                                 appearance,
                                 height: height,
                                 width: height,
-                                label: PrismLocalizations.of(context)
-                                    .searchButtonLabel,
+                                label: localizations.searchButtonLabel,
                                 icon: const Icon(CupertinoIcons.search),
                                 onPressed: widget.enabled
                                     ? _node.requestFocus
@@ -928,6 +784,140 @@ class _PrismSearchFieldState extends State<PrismSearchField>
       ),
     );
   }
+
+  Widget _capsule(PrismSearchStyle appearance, TextStyle style, double height) {
+    final colors = PrismTheme.colorsOf(context);
+    final localizations = PrismLocalizations.of(context);
+    final tokens = _tokens;
+    final clearButton =
+        widget.enabled &&
+            appearance.showClearButton != false &&
+            (_controller.text.isNotEmpty || tokens.isNotEmpty)
+        ? PrismPressable(
+            label: widget.clearLabel ?? localizations.clearSearchButtonLabel,
+            onPressed: _clear,
+            child: SizedBox(
+              width: appearance.clearWidth ?? SearchMetrics.clearWidth,
+              height: height,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(end: 10 + 2 / 3),
+                child: Icon(
+                  CupertinoIcons.clear_thick_circled,
+                  size: 20,
+                  color: appearance.clearColor ?? colors.secondaryLabel,
+                ),
+              ),
+            ),
+          )
+        : null;
+    final leading =
+        widget.prefix ??
+        Padding(
+          padding:
+              appearance.prefixPadding ??
+              const EdgeInsetsDirectional.only(
+                start: SearchMetrics.iconStart,
+                end: SearchMetrics.iconEnd,
+              ),
+          child: ExcludeSemantics(
+            child: Icon(
+              CupertinoIcons.search,
+              size: appearance.iconSize ?? SearchMetrics.iconSize,
+              color: appearance.iconColor ?? colors.label,
+            ),
+          ),
+        );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTap: widget.enabled ? _node.requestFocus : null,
+      child: ChromeMaterial(
+        height: height,
+        role: PrismRole.searchField,
+        glass: appearance.glass,
+        optics: appearance.optics,
+        blur: appearance.blur,
+        shape: appearance.shape,
+        child: Semantics(
+          container: true,
+          child: Builder(
+            builder: (context) => PrismContentPresence(
+              presence: PrismPresence.of(context),
+              blur: PrismPresence.maybeData(context)?.contentBlur ?? 0,
+              child: LayoutBuilder(
+                builder: (context, box) => Actions(
+                  actions: {DeleteCharacterIntent: _deleteAction},
+                  child: CupertinoTextField(
+                    controller: _controller,
+                    focusNode: _node,
+                    enabled: widget.enabled,
+                    autofocus: widget.autofocus,
+                    keyboardType: widget.keyboardType,
+                    inputFormatters: widget.inputFormatters,
+                    textCapitalization: widget.textCapitalization,
+                    autocorrect: widget.autocorrect,
+                    enableSuggestions: widget.enableSuggestions,
+                    readOnly: widget.readOnly,
+                    textAlign: widget.textAlign,
+                    onTap: widget.onTap,
+                    onEditingComplete: widget.onEditingComplete,
+                    onTapOutside: widget.onTapOutside,
+                    groupId: widget.groupId,
+                    placeholder: tokens.isNotEmpty
+                        ? null
+                        : widget.placeholder ??
+                              localizations.searchFieldPlaceholder,
+                    placeholderStyle: style
+                        .copyWith(color: colors.secondaryLabel)
+                        .merge(appearance.placeholderStyle),
+                    style: style,
+                    cursorColor:
+                        appearance.cursorColor ?? PrismTheme.tintOf(context),
+                    decoration: null,
+                    padding: appearance.padding ?? EdgeInsets.zero,
+                    textInputAction: widget.textInputAction,
+                    onChanged: widget.onChanged,
+                    onSubmitted: widget.onSubmitted,
+                    prefix: tokens.isEmpty
+                        ? leading
+                        : Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              leading,
+                              _tokenStrip(
+                                tokens,
+                                box.maxWidth -
+                                    SearchMetrics.textOffset -
+                                    SearchMetrics.filledReduction -
+                                    SearchMetrics.minimumQueryWidth,
+                                style,
+                                appearance,
+                              ),
+                            ],
+                          ),
+                    suffix:
+                        widget.suffix ??
+                        (widget.suffixBuilder ?? _defaultSuffix)(
+                          context,
+                          clearButton,
+                        ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _whileActive(bool active, Widget child) => ExcludeSemantics(
+    excluding: !active,
+    child: TapRegion(
+      groupId: widget.groupId,
+      child: IgnorePointer(ignoring: !active, child: child),
+    ),
+  );
 
   Widget _loneAction(
     PrismSearchStyle appearance, {
@@ -949,7 +939,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
         label: label,
         icon: icon,
         onPressed: onPressed,
-        width: SearchMetrics.actionWidth,
+        extent: SearchMetrics.actionWidth,
       ),
     ],
   );

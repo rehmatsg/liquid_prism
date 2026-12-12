@@ -19,6 +19,14 @@ enum PrismToolbarSize {
 @internal
 const double prismToolbarGroupSpacing = 12;
 
+/// Native capsule height of a [PrismToolbarSize.navigation] toolbar.
+@internal
+const double prismNavigationToolbarHeight = 44;
+
+/// Native capsule height of a [PrismToolbarSize.bottom] toolbar.
+@internal
+const double prismBottomToolbarHeight = 48;
+
 /// Shared toolbar appearance, spacing, and back-button defaults.
 @immutable
 class PrismToolbarStyle with Diagnosticable {
@@ -217,7 +225,9 @@ class PrismToolbarStyle with Diagnosticable {
           glass: other.glass ?? glass,
           optics: other.optics ?? optics,
           blur: other.blur ?? blur,
-          motion: other.motion ?? motion,
+          motion: motion == null && other.motion == null
+              ? null
+              : (motion ?? const PrismMotion()).merge(other.motion),
           itemTransition: other.itemTransition ?? itemTransition,
           itemTransitionStyle:
               itemTransitionStyle == null && other.itemTransitionStyle == null

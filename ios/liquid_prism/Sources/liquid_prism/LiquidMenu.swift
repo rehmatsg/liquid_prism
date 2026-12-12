@@ -18,8 +18,7 @@ public enum LiquidMenu {
     onAction: @escaping @MainActor (String) -> Void = { _ in },
     onLifecycle: @escaping @MainActor (MenuLifecycleEvent) -> Void = { _ in }
   ) -> Bool {
-    guard Self.isSupported, MenuOverlayHost.shared.ensureInstalled(),
-          let host = MenuOverlayHost.shared.hostView else {
+    guard Self.isSupported, let host = MenuOverlayHost.shared.installedHostView() else {
       return false
     }
     return presenter.present(

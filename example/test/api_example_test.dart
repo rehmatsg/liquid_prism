@@ -1,7 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism_example/api_main.dart';
+import 'package:liquid_prism_example/main.dart';
 
 void main() {
   testWidgets('API example runs and keeps values in the app', (tester) async {

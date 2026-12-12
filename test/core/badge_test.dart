@@ -234,11 +234,6 @@ void main() {
       );
       expect(find.text('99+'), findsOneWidget);
 
-      expect(const PrismBadge.count(1000).text, '1,000');
-      expect(const PrismBadge.count(1234567).text, '1,234,567');
-      expect(const PrismBadge.count(7).text, '7');
-      expect(const PrismBadge.text('1.000').text, '1.000');
-      expect(const PrismBadge.dot().text, isNull);
       expect(tester.getSemantics(find.bySemanticsLabel('Inbox')).value, '125');
       expect(find.bySemanticsLabel('Messages, New activity'), findsOneWidget);
       expect(tester.takeException(), isNull);

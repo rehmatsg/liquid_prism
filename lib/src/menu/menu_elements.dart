@@ -35,15 +35,15 @@ sealed class PrismMenuElement with Diagnosticable {
   /// Creates a PrismMenuElement.
   const new();
 
-  /// Serializes native wire fields.
-  Map<String, Object?> toMap();
-
   /// A copy whose actions, at any depth, return `map(value)` when selected.
   @internal
   PrismMenuElement mapValues(Object? Function(Object? value) map);
 }
 
 /// A selectable menu row with an optional result and callback.
+///
+/// [T] types [value] for this action only; menus mix actions of any value
+/// type, so menu callbacks receive the value as `Object?`.
 @immutable
 final class PrismMenuAction<T> extends PrismMenuElement {
   /// Creates a PrismMenuAction.
@@ -169,23 +169,6 @@ final class PrismMenuAction<T> extends PrismMenuElement {
     onSelected,
   );
 
-  /// Serializes native wire fields.
-  @override
-  Map<String, Object?> toMap() => {
-    'type': 'action',
-    if (id != null) 'id': id,
-    'title': title,
-    if (subtitle != null) 'subtitle': subtitle,
-    if (icon != null) 'icon': icon!.toMap(),
-    if (state != .off) 'state': state.name,
-    if (destructive) 'destructive': true,
-    if (!enabled) 'disabled': true,
-    if (hidden) 'hidden': true,
-    if (keepsMenuPresented) 'keepsMenuPresented': true,
-    if (discoverabilityTitle != null)
-      'discoverabilityTitle': discoverabilityTitle,
-  };
-
   @internal
   @override
   PrismMenuAction<Object?> mapValues(Object? Function(Object? value) map) =>
@@ -220,10 +203,6 @@ final class PrismMenuDivider extends PrismMenuElement {
   /// The hash of this value and its fields.
   @override
   int get hashCode => runtimeType.hashCode;
-
-  /// Serializes native wire fields.
-  @override
-  Map<String, Object?> toMap() => const {'type': 'divider'};
 
   @internal
   @override
@@ -310,21 +289,6 @@ final class PrismMenuSection extends PrismMenuElement {
     palette,
     preferredElementSize,
   );
-
-  /// Serializes native wire fields.
-  @override
-  Map<String, Object?> toMap() => {
-    'type': 'section',
-    'menu': {
-      'title': title,
-      if (icon != null) 'image': icon!.toMap(),
-      'elementSize': preferredElementSize.name,
-      'options': {
-        if (singleSelection) 'singleSelection': true,
-        if (palette) 'palette': true,
-      },
-    },
-  };
 
   @internal
   @override
@@ -429,22 +393,6 @@ final class PrismSubmenu extends PrismMenuElement {
     preferredElementSize,
   );
 
-  /// Serializes native wire fields.
-  @override
-  Map<String, Object?> toMap() => {
-    'type': 'submenu',
-    'menu': {
-      'title': title,
-      if (subtitle != null) 'subtitle': subtitle,
-      if (icon != null) 'image': icon!.toMap(),
-      'elementSize': preferredElementSize.name,
-      'options': {
-        if (destructive) 'destructive': true,
-        if (singleSelection) 'singleSelection': true,
-      },
-    },
-  };
-
   @internal
   @override
   PrismSubmenu mapValues(Object? Function(Object? value) map) => PrismSubmenu(
@@ -500,14 +448,6 @@ final class PrismMenuDeferred extends PrismMenuElement {
   /// The hash of this value and its fields.
   @override
   int get hashCode => Object.hash(runtimeType, id, subtitle, loader);
-
-  /// Serializes native wire fields.
-  @override
-  Map<String, Object?> toMap() => {
-    'type': 'deferred',
-    if (id != null) 'id': id,
-    if (subtitle != null) 'subtitle': subtitle,
-  };
 
   @internal
   @override

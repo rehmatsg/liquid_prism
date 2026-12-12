@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/hue_row.dart';
 import 'package:liquid_prism_example/shared/page_layout.dart';
 import 'package:liquid_prism_example/shared/symbol_tile.dart';
 
@@ -127,28 +128,8 @@ class _HeaderPageState extends State<HeaderPage> {
                 padding: const EdgeInsets.symmetric(horizontal: Space.page),
                 sliver: SliverList.builder(
                   itemCount: 30,
-                  itemBuilder: (context, i) => Container(
-                    height: 64,
-                    margin: const EdgeInsets.only(bottom: Space.s),
-                    padding: const EdgeInsets.symmetric(horizontal: Space.l),
-                    alignment: AlignmentDirectional.centerStart,
-                    decoration: BoxDecoration(
-                      color: HSLColor.fromAHSL(
-                        1,
-                        (i * 23) % 360,
-                        .7,
-                        .6,
-                      ).toColor(),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Text(
-                      'Detail $i',
-                      style: const TextStyle(
-                        fontSize: 17,
-                        color: Color(0xFF111111),
-                      ),
-                    ),
-                  ),
+                  itemBuilder: (context, i) =>
+                      HueRow(index: i, label: 'Detail $i'),
                 ),
               ),
             ],

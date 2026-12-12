@@ -1,43 +1,47 @@
 import CoreGraphics
 import Foundation
+import UIKit
 
 extension Dictionary where Key == String, Value == Any {
-  func int(_ key: String) -> Int? {
-    if let n = self[key] as? NSNumber { return n.intValue }
-    return self[key] as? Int
-  }
-
-  func double(_ key: String) -> Double? {
-    if let n = self[key] as? NSNumber { return n.doubleValue }
-    return self[key] as? Double
-  }
-
   func cgFloat(_ key: String) -> CGFloat? {
-    double(key).map { CGFloat($0) }
+    (self[key] as? NSNumber).map { CGFloat($0.doubleValue) }
   }
 
   func bool(_ key: String, default defaultValue: Bool) -> Bool {
-    if let n = self[key] as? NSNumber { return n.boolValue }
-    return self[key] as? Bool ?? defaultValue
+    (self[key] as? NSNumber)?.boolValue ?? defaultValue
   }
 
   func string(_ key: String) -> String? { self[key] as? String }
 
   func enumValue<E: RawRepresentable>(_ key: String, default defaultValue: E) -> E
   where E.RawValue == String {
-    (self[key] as? String).flatMap(E.init(rawValue:)) ?? defaultValue
+    enumValue(key) ?? defaultValue
   }
 
   func enumValue<E: RawRepresentable>(_ key: String) -> E?
   where E.RawValue == String {
-    (self[key] as? String).flatMap(E.init(rawValue:))
+    string(key).flatMap(E.init(rawValue:))
+  }
+}
+
+extension Optional {
+  var orNull: Any { map { $0 as Any } ?? NSNull() }
+}
+
+extension UIUserInterfaceStyle {
+  init(wire value: Any?) {
+    switch value as? String {
+    case "dark": self = .dark
+    case "light": self = .light
+    default: self = .unspecified
+    }
   }
 }
 
 extension MenuAnchor {
   init?(wire value: Any?) {
     guard let map = value as? [String: Any],
-          let type = map["type"] as? String else { return nil }
+          let type = map.string("type") else { return nil }
     switch type {
     case "point":
       guard let x = map.cgFloat("x"), let y = map.cgFloat("y") else { return nil }

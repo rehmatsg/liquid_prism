@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-sha="$1"
+sha="${1:?usage: tool/release_ci_gate.sh <commit-sha>}"
 repo="${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
 
 pr="$(gh api "repos/$repo/commits/$sha/pulls" --jq '[.[] | select(.merged_at != null)][0].number // empty')"

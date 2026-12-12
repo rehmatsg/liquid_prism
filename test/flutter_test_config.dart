@@ -1,12 +1,10 @@
 import 'dart:async';
 
 import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
-import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism/src/rendering/prism_display.dart';
+import 'package:liquid_prism/testing.dart';
 
 FutureOr<void> testExecutable(FutureOr<void> Function() testMain) {
-  PrismDisplay.headroom.value;
-  PrismPlatform.iosVersion.value;
+  PrismTesting.ensureInitialized();
   LeakTesting.enable();
   return testMain();
 }

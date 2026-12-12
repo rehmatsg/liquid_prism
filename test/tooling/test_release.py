@@ -51,9 +51,24 @@ class ReleaseTest(unittest.TestCase):
         self.write('README.md', '      ref: v0.0.9\n')
         code, _, err = self.run_main('check')
         self.assertEqual(code, 1)
-        self.assertIn('README.md ref v0.0.9 != v0.1.0', err)
+        self.assertIn('README.md pins 0.0.9 != 0.1.0', err)
         (self.root / 'README.md').unlink()
         self.assertEqual(self.run_main('check'), (0, '0.1.0', ''))
+
+    def test_check_reads_a_pub_constraint(self):
+        self.write('README.md', '```yaml\ndependencies:\n  liquid_prism: ^0.1.0\n```\n')
+        self.assertEqual(self.run_main('check'), (0, '0.1.0', ''))
+        self.write('README.md', '```yaml\ndependencies:\n  liquid_prism: ^0.0.9\n```\n')
+        self.assertIn('README.md pins 0.0.9 != 0.1.0', self.run_main('check')[2])
+
+    def test_check_rejects_a_readme_without_a_pinned_install_snippet(self):
+        self.write('README.md', '```sh\nflutter pub add liquid_prism\n```\n')
+        self.assertIn('no install snippet', self.run_main('check')[2])
+
+    def test_bump_rewrites_a_pub_constraint(self):
+        self.write('README.md', '```yaml\ndependencies:\n  liquid_prism: ^0.1.0\n```\n')
+        self.assertEqual(self.run_main('bump', '0.2.0'), (0, '0.2.0', ''))
+        self.assertIn('liquid_prism: ^0.2.0', self.read('README.md'))
 
     def test_check_rejects_missing_changelog_section_and_wrong_tag(self):
         self.write('CHANGELOG.md', '# Changelog\n\n## Unreleased\n')

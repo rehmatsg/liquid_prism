@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/prism_platform.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 
 /// App preference for whether iOS may place bars in a vertical rail.
@@ -105,67 +106,6 @@ class PrismSystemChromeData with Diagnosticable {
   static const _unreportedMargins = EdgeInsetsDirectional.symmetric(
     horizontal: 16,
   );
-
-  /// Decodes a system chrome event, or returns null when unsupported.
-  static PrismSystemChromeData? fromMap(Map<Object?, Object?> map) {
-    if (map['supported'] != true) return null;
-    double at(List<Object?> values, int index) =>
-        index < values.length ? (values[index]! as num).toDouble() : 0;
-    PrismReservedRegion region(List<Object?> values) => PrismReservedRegion(
-      frame: Rect.fromLTWH(
-        at(values, 0),
-        at(values, 1),
-        at(values, 2),
-        at(values, 3),
-      ),
-      margins: EdgeInsets.fromLTRB(
-        at(values, 4),
-        at(values, 5),
-        at(values, 6),
-        at(values, 7),
-      ),
-      active: values.length < 9 || at(values, 8) != 0,
-    );
-    List<PrismReservedRegion> regions(Object? value) => [
-      for (final values
-          in (value as List<Object?>? ?? const <Object?>[])
-              .cast<List<Object?>>())
-        region(values),
-    ];
-    PrismSizeClass? sizeClass(Object? value) => switch (value) {
-      'compact' => PrismSizeClass.compact,
-      'regular' => PrismSizeClass.regular,
-      _ => null,
-    };
-    return PrismSystemChromeData(
-      verticalBarEdge: switch (map['verticalBarEdge']) {
-        'left' => AxisDirection.left,
-        'right' => AxisDirection.right,
-        _ => null,
-      },
-      verticalBarBehavior: map['verticalBarBehavior'] == 'disabled'
-          ? PrismVerticalBarBehavior.disabled
-          : PrismVerticalBarBehavior.automatic,
-      horizontalSizeClass: sizeClass(map['horizontalSizeClass']),
-      verticalSizeClass: sizeClass(map['verticalSizeClass']),
-      occlusions: regions(map['occlusions']),
-      divisions: regions(map['divisions']),
-      hasHinge: map['hasHinge'] == true,
-      posture: switch (map['posture']) {
-        'closed' => PrismFoldPosture.closed,
-        'partiallyOpen' => PrismFoldPosture.partiallyOpen,
-        'fullyOpen' => PrismFoldPosture.fullyOpen,
-        _ => null,
-      },
-      layoutMargins: switch (map['layoutMargins']) {
-        [final num start, final num end] => EdgeInsetsDirectional.only(
-          start: start.toDouble(),
-          end: end.toDouble(),
-        ),
-        _ => _unreportedMargins,
-      },
-    );
-  }
 
   /// Physical edge preferred for a vertical bar, or null for horizontal bars.
   final AxisDirection? verticalBarEdge;
@@ -284,6 +224,67 @@ class PrismSystemChromeData with Diagnosticable {
   );
 }
 
+/// Decodes a system chrome event, or returns null when unsupported.
+@internal
+PrismSystemChromeData? systemChromeFromWire(Map<Object?, Object?> map) {
+  if (map['supported'] != true) return null;
+  double at(List<Object?> values, int index) =>
+      index < values.length ? (values[index]! as num).toDouble() : 0;
+  PrismReservedRegion region(List<Object?> values) => PrismReservedRegion(
+    frame: Rect.fromLTWH(
+      at(values, 0),
+      at(values, 1),
+      at(values, 2),
+      at(values, 3),
+    ),
+    margins: EdgeInsets.fromLTRB(
+      at(values, 4),
+      at(values, 5),
+      at(values, 6),
+      at(values, 7),
+    ),
+    active: values.length < 9 || at(values, 8) != 0,
+  );
+  List<PrismReservedRegion> regions(Object? value) => [
+    for (final values
+        in (value as List<Object?>? ?? const <Object?>[]).cast<List<Object?>>())
+      region(values),
+  ];
+  PrismSizeClass? sizeClass(Object? value) => switch (value) {
+    'compact' => PrismSizeClass.compact,
+    'regular' => PrismSizeClass.regular,
+    _ => null,
+  };
+  return PrismSystemChromeData(
+    verticalBarEdge: switch (map['verticalBarEdge']) {
+      'left' => AxisDirection.left,
+      'right' => AxisDirection.right,
+      _ => null,
+    },
+    verticalBarBehavior: map['verticalBarBehavior'] == 'disabled'
+        ? PrismVerticalBarBehavior.disabled
+        : PrismVerticalBarBehavior.automatic,
+    horizontalSizeClass: sizeClass(map['horizontalSizeClass']),
+    verticalSizeClass: sizeClass(map['verticalSizeClass']),
+    occlusions: regions(map['occlusions']),
+    divisions: regions(map['divisions']),
+    hasHinge: map['hasHinge'] == true,
+    posture: switch (map['posture']) {
+      'closed' => PrismFoldPosture.closed,
+      'partiallyOpen' => PrismFoldPosture.partiallyOpen,
+      'fullyOpen' => PrismFoldPosture.fullyOpen,
+      _ => null,
+    },
+    layoutMargins: switch (map['layoutMargins']) {
+      [final num start, final num end] => EdgeInsetsDirectional.only(
+        start: start.toDouble(),
+        end: end.toDouble(),
+      ),
+      _ => PrismSystemChromeData._unreportedMargins,
+    },
+  );
+}
+
 /// Publishes system chrome metrics and active fold display features.
 class PrismSystemChrome extends StatelessWidget {
   /// Creates a system chrome scope around [child].
@@ -333,7 +334,7 @@ class PrismSystemChrome extends StatelessWidget {
   static Future<bool> setVerticalBarBehavior(
     PrismVerticalBarBehavior behavior,
   ) async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return false;
+    if (!PrismPlatform.isIOS) return false;
     try {
       return await const MethodChannel('liquid_prism/system')
               .invokeMethod<bool>('setVerticalBarBehavior', {
@@ -446,43 +447,34 @@ class SystemChromeListener {
   final ValueNotifier<String?> _platformVersion = ValueNotifier<String?>(null);
   StreamSubscription<Object?>? _subscription;
   bool _started = false;
+  int _epoch = 0;
 
-  ValueListenable<PrismSystemChromeData?> get value {
-    if (!_started && !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
-      _started = true;
-      unawaited(_listen());
+  ValueListenable<PrismSystemChromeData?> get value => _live(_value);
+
+  ValueListenable<double?> get glassTintAmount => _live(_glassTintAmount);
+
+  ValueListenable<bool> get reduceTransparency => _live(_reduceTransparency);
+
+  ValueListenable<Rect?> get island => _live(_island);
+
+  ValueListenable<Rect?> get notch => _live(_notch);
+
+  ValueListenable<double?> get hingeAngle => _live(_hingeAngle);
+
+  ValueListenable<String?> get platformVersion => _live(_platformVersion);
+
+  /// Starts listening to the plugin on iOS; later calls do nothing.
+  void start() {
+    if (_started || !PrismPlatform.isIOS) {
+      return;
     }
-    return _value;
+    _started = true;
+    unawaited(_listen());
   }
 
-  ValueListenable<double?> get glassTintAmount {
-    value;
-    return _glassTintAmount;
-  }
-
-  ValueListenable<bool> get reduceTransparency {
-    value;
-    return _reduceTransparency;
-  }
-
-  ValueListenable<Rect?> get island {
-    value;
-    return _island;
-  }
-
-  ValueListenable<Rect?> get notch {
-    value;
-    return _notch;
-  }
-
-  ValueListenable<double?> get hingeAngle {
-    value;
-    return _hingeAngle;
-  }
-
-  ValueListenable<String?> get platformVersion {
-    value;
-    return _platformVersion;
+  ValueListenable<T> _live<T>(ValueNotifier<T> notifier) {
+    start();
+    return notifier;
   }
 
   static Rect? _rect(Object? value) => switch (value) {
@@ -496,21 +488,23 @@ class SystemChromeListener {
   };
 
   Future<void> _listen() async {
+    final epoch = _epoch;
     try {
       final version = await const MethodChannel('liquid_prism/menus')
           .invokeMethod<Object?>('getPlatformVersion');
+      if (epoch != _epoch) return;
       if (version is String) _platformVersion.value = version;
     } on MissingPluginException {
       return;
     }
-    if (!_started) return;
+    if (epoch != _epoch) return;
     _subscription = channel.receiveBroadcastStream().listen((event) {
       if (event is! Map) return;
       if (event.containsKey('hingeAngle')) {
         _hingeAngle.value = (event['hingeAngle'] as num?)?.toDouble();
       }
       if (!event.containsKey('supported')) return;
-      _value.value = PrismSystemChromeData.fromMap(event);
+      _value.value = systemChromeFromWire(event);
       _glassTintAmount.value = (event['glassTintAmount'] as num?)?.toDouble();
       _reduceTransparency.value = event['reduceTransparency'] == true;
       _island.value = _rect(event['island']);
@@ -518,9 +512,39 @@ class SystemChromeListener {
     }, onError: (Object _) {});
   }
 
-  @visibleForTesting
+  /// Reports system chrome and device settings in place of the plugin.
+  void report(
+    PrismSystemChromeData? data, {
+    required bool reduceTransparency,
+    required double? glassTintAmount,
+    required Rect? island,
+    required double? hingeAngle,
+  }) {
+    _detach();
+    _value.value = data;
+    _reduceTransparency.value = reduceTransparency;
+    _glassTintAmount.value = glassTintAmount;
+    _island.value = island;
+    _hingeAngle.value = hingeAngle;
+  }
+
+  /// Reports [version] as the platform version in place of the plugin.
+  void reportPlatformVersion(String? version) {
+    _detach();
+    _platformVersion.value = version;
+  }
+
+  void _detach() {
+    _started = true;
+    _epoch++;
+    unawaited(_subscription?.cancel());
+    _subscription = null;
+  }
+
+  /// Stops listening and clears every value, for the next test.
   Future<void> reset() async {
     _started = false;
+    _epoch++;
     final cancellation = _subscription?.cancel();
     _subscription = null;
     _value.value = null;

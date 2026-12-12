@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 
+import '../support/view.dart';
+
 const _anchor = Key('content top');
 const _large = Key('large title');
 const _rows = [
@@ -57,12 +59,7 @@ void _duo(WidgetTester tester, {bool rail = true}) {
     top: rail ? 0 : 82,
     bottom: 34,
   );
-  tester.view
-    ..devicePixelRatio = 1
-    ..physicalSize = const Size(466, 678)
-    ..viewPadding = padding
-    ..padding = padding;
-  addTearDown(tester.view.reset);
+  window(tester, (size: const Size(466, 678), padding: padding));
 }
 
 TextStyle _style(WidgetTester tester, String title) =>
@@ -280,12 +277,7 @@ void main() {
     testWidgets('a standard iPhone $kind keeps its measured bar metrics', (
       tester,
     ) async {
-      tester.view
-        ..devicePixelRatio = 1
-        ..physicalSize = const Size(402, 874)
-        ..viewPadding = const FakeViewPadding(top: 62, bottom: 34)
-        ..padding = const FakeViewPadding(top: 62, bottom: 34);
-      addTearDown(tester.view.reset);
+      window(tester, iPhone);
       for (final mode in [
         PrismTitleDisplayMode.automatic,
         PrismTitleDisplayMode.inline,

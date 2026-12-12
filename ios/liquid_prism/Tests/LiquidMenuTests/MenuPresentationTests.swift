@@ -5,27 +5,9 @@ import XCTest
 @available(iOS 17.4, *)
 final class MenuPresentationTests: XCTestCase {
 
-  private func makeHost() throws -> (UIWindow, UIView) {
-    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-    guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
-    else {
-      throw XCTSkip("No window scene in test host")
-    }
-    let window = UIWindow(windowScene: scene)
-    window.frame = scene.screen.bounds
-    let root = UIViewController()
-    window.rootViewController = root
-    window.makeKeyAndVisible()
-    let host = UIView(frame: window.bounds)
-    host.isUserInteractionEnabled = false
-    root.view.addSubview(host)
-    window.layoutIfNeeded()
-    return (window, host)
-  }
-
   func testPresentAtPointPresentsMenu() async throws {
     guard MenuPresenter.isSupported else { throw XCTSkip("requires iOS 17.4+") }
-    let (window, host) = try makeHost()
+    let (window, host) = try makeWindowHost()
     defer { window.isHidden = true }
 
     let presenter = MenuPresenter()
@@ -61,7 +43,7 @@ final class MenuPresentationTests: XCTestCase {
 
   func testPresentAtRectPresentsMenu() async throws {
     guard MenuPresenter.isSupported else { throw XCTSkip("requires iOS 17.4+") }
-    let (window, host) = try makeHost()
+    let (window, host) = try makeWindowHost()
     defer { window.isHidden = true }
 
     let presenter = MenuPresenter()
@@ -82,7 +64,7 @@ final class MenuPresentationTests: XCTestCase {
 
   func testReplaceWhilePresented() async throws {
     guard MenuPresenter.isSupported else { throw XCTSkip("requires iOS 17.4+") }
-    let (window, host) = try makeHost()
+    let (window, host) = try makeWindowHost()
     defer { window.isHidden = true }
 
     let presenter = MenuPresenter()
@@ -100,6 +82,28 @@ final class MenuPresentationTests: XCTestCase {
 
     await fulfillment(of: [secondPresented], timeout: 5)
     presenter.dismiss()
+  }
+
+  func testReplacementThatNeverAppearsClearsPresentedState() async throws {
+    guard MenuPresenter.isSupported else { throw XCTSkip("requires iOS 17.4+") }
+    let (window, host) = try makeWindowHost()
+    defer { window.isHidden = true }
+
+    let presenter = MenuPresenter()
+    let presented = expectation(description: "first menu presented")
+    let abandoned = expectation(description: "second menu reported dismissed")
+
+    let spec = MenuSpec(children: [.action(MenuAction(id: "a", title: "A"))])
+    presenter.present(spec, at: .point(CGPoint(x: 100, y: 300)), in: host, onAction: { _ in }) {
+      if $0 == .presented { presented.fulfill() }
+    }
+    await fulfillment(of: [presented], timeout: 5)
+
+    presenter.present(spec, at: .point(CGPoint(x: 10, y: 10)), in: UIView(), onAction: { _ in }) {
+      if $0 == .dismissed { abandoned.fulfill() }
+    }
+    await fulfillment(of: [abandoned], timeout: 5)
+    XCTAssertFalse(presenter.isPresented)
   }
 
   func testActionSelectionRoutesId() async throws {

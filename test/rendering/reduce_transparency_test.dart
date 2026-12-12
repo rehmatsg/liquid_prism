@@ -1,16 +1,13 @@
-import 'dart:async';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
-import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
-    show SystemChromeListener;
 import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/testing.dart';
 
 import '../support/rendering.dart';
+import '../support/view.dart';
 
 void main() {
   group('opaque recipe', () {
@@ -206,30 +203,9 @@ void main() {
   testWidgets('Reduce Transparency follows the device setting live', (
     tester,
   ) async {
-    final messenger = tester.binding.defaultBinaryMessenger;
-    late MockStreamHandlerEventSink events;
-    messenger
-      ..setMockMethodCallHandler(
-        const MethodChannel('liquid_prism/menus'),
-        (call) async => 'iOS 27.1',
-      )
-      ..setMockStreamHandler(
-        SystemChromeListener.channel,
-        MockStreamHandler.inline(
-          onListen: (_, sink) {
-            events = sink;
-            sink.success({'supported': false, 'reduceTransparency': true});
-          },
-        ),
-      );
-    addTearDown(() {
-      unawaited(SystemChromeListener.instance.reset());
-      messenger.setMockMethodCallHandler(
-        const MethodChannel('liquid_prism/menus'),
-        null,
-      );
-    });
-    unawaited(SystemChromeListener.instance.reset());
+    addTearDown(PrismTesting.reset);
+    PrismTesting.setIOSVersion(const PrismOSVersion(27, 1));
+    PrismTesting.setSystemChrome(null, reduceTransparency: true);
 
     await tester.pumpWidget(chrome());
     await tester.pump();
@@ -237,12 +213,12 @@ void main() {
     expect(PrismSystemChrome.reduceTransparency.value, isTrue);
     expect(backdrops(tester), isEmpty);
 
-    events.success({'supported': false, 'reduceTransparency': false});
+    PrismTesting.setSystemChrome(null);
     await tester.pump();
     await tester.pump();
     expect(backdrops(tester), isNotEmpty);
 
-    events.success({'supported': false, 'reduceTransparency': true});
+    PrismTesting.setSystemChrome(null, reduceTransparency: true);
     await tester.pump();
     await tester.pump();
     expect(backdrops(tester), isEmpty);
@@ -254,7 +230,7 @@ void main() {
       isNotEmpty,
       reason: 'the theme overrides the device',
     );
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: iOS);
 
   testWidgets('the sidebar material becomes the opaque bar background', (
     tester,

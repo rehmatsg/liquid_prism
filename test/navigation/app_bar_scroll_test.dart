@@ -4,64 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
-import 'scaffold_slivers_test.dart' show phone, rows;
-
-Widget page({
-  required bool sliver,
-  required ScrollController scroll,
-  required PrismNavigationBarStyle style,
-  bool large = false,
-  bool rtl = false,
-  bool reduceMotion = false,
-  bool scrollEdge = true,
-  FocusNode? focus,
-  PreferredSizeWidget? accessory,
-  Widget? title,
-  Widget? header,
-}) => CupertinoApp(
-  home: Builder(
-    builder: (context) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
-      child: Directionality(
-        textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-        child: sliver
-            ? CustomScrollView(
-                controller: scroll,
-                slivers: [
-                  PrismSliverAppBar(
-                    navigationBarStyle: style,
-                    scrollEdge: scrollEdge,
-                    accessory: accessory,
-                    title: title ?? const Text('Inline'),
-                    largeTitle: large ? const Text('Large') : null,
-                    leading: PrismButton(
-                      label: 'Back',
-                      focusNode: focus,
-                      onPressed: () {},
-                    ),
-                  ),
-                  ...rows(),
-                ],
-              )
-            : PrismScaffold(
-                navigationBarStyle: style,
-                scrollEdge: scrollEdge,
-                accessory: accessory,
-                title: title ?? const Text('Inline'),
-                header: header,
-                largeTitle: large ? const Text('Large') : null,
-                leading: PrismButton(
-                  label: 'Back',
-                  focusNode: focus,
-                  onPressed: () {},
-                ),
-                scrollController: scroll,
-                slivers: rows(),
-              ),
-      ),
-    ),
-  ),
-);
+import '../support/navigation.dart';
+import '../support/view.dart';
 
 void main() {
   testWidgets('rail controls stay fixed while the header minimizes', (
@@ -76,12 +20,7 @@ void main() {
           right: left ? 0 : 84,
           bottom: 34,
         );
-        tester.view
-          ..devicePixelRatio = 1
-          ..physicalSize = const Size(466, 678)
-          ..padding = padding
-          ..viewPadding = padding;
-        addTearDown(tester.view.reset);
+        window(tester, (size: const Size(466, 678), padding: padding));
         final scroll = ScrollController();
         addTearDown(scroll.dispose);
         var backTaps = 0;
@@ -332,12 +271,10 @@ void main() {
       final padding = rail
           ? const FakeViewPadding(left: 84, bottom: 34)
           : const FakeViewPadding(top: 62, bottom: 34);
-      tester.view
-        ..devicePixelRatio = 1
-        ..physicalSize = rail ? const Size(466, 678) : const Size(402, 874)
-        ..padding = padding
-        ..viewPadding = padding;
-      addTearDown(tester.view.reset);
+      window(tester, (
+        size: rail ? const Size(466, 678) : const Size(402, 874),
+        padding: padding,
+      ));
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       final scaffold = page(scroll);
@@ -467,7 +404,7 @@ void main() {
             var builds = 0;
             var taps = 0;
             const compactKey = Key('deferred compact title');
-            Widget subject({bool sticky = false}) => page(
+            Widget subject({bool sticky = false}) => navigationBarPage(
               sliver: sliver,
               scroll: scroll,
               large: !header,
@@ -584,7 +521,7 @@ void main() {
           final scroll = ScrollController();
           addTearDown(scroll.dispose);
           await tester.pumpWidget(
-            page(
+            navigationBarPage(
               sliver: sliver,
               scroll: scroll,
               style: const PrismNavigationBarStyle(
@@ -671,7 +608,7 @@ void main() {
             var taps = 0;
             const accessoryKey = Key('persistent accessory');
             await tester.pumpWidget(
-              page(
+              navigationBarPage(
                 sliver: sliver,
                 scroll: scroll,
                 style: mode.value,
@@ -758,7 +695,7 @@ void main() {
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       await tester.pumpWidget(
-        page(
+        navigationBarPage(
           sliver: sliver,
           scroll: scroll,
           large: true,
@@ -795,7 +732,7 @@ void main() {
                 minimizationThreshold: 40,
               ),
             ),
-            child: page(
+            child: navigationBarPage(
               sliver: sliver,
               scroll: scroll,
               style: const PrismNavigationBarStyle(
@@ -826,7 +763,7 @@ void main() {
               contentSpacing: 20,
             ),
           ),
-          child: page(
+          child: navigationBarPage(
             sliver: sliver,
             scroll: scroll,
             scrollEdge: false,
@@ -855,7 +792,7 @@ void main() {
         addTearDown(scroll.dispose);
         addTearDown(focus.dispose);
         await tester.pumpWidget(
-          page(
+          navigationBarPage(
             sliver: sliver,
             scroll: scroll,
             focus: focus,
@@ -906,7 +843,7 @@ void main() {
         final scroll = ScrollController();
         addTearDown(scroll.dispose);
         await tester.pumpWidget(
-          page(
+          navigationBarPage(
             sliver: sliver,
             scroll: scroll,
             style: const PrismNavigationBarStyle(
@@ -939,7 +876,7 @@ void main() {
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       await tester.pumpWidget(
-        page(
+        navigationBarPage(
           sliver: sliver,
           scroll: scroll,
           style: const PrismNavigationBarStyle(
@@ -973,7 +910,7 @@ void main() {
         final scroll = ScrollController();
         addTearDown(scroll.dispose);
         await tester.pumpWidget(
-          page(
+          navigationBarPage(
             sliver: sliver,
             scroll: scroll,
             style: PrismNavigationBarStyle(
@@ -1014,7 +951,7 @@ void main() {
         final scroll = ScrollController();
         addTearDown(scroll.dispose);
         await tester.pumpWidget(
-          page(
+          navigationBarPage(
             sliver: sliver,
             scroll: scroll,
             large: true,

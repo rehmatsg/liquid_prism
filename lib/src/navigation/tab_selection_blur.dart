@@ -9,6 +9,11 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 const double _nativeSelectionBlur = 2 * FrostPass.engineSigmaScale;
 
+const double _coveringFrost = 3;
+
+double _selectionBlurOver(double barFrost) =>
+    barFrost >= _coveringFrost ? 0 : _nativeSelectionBlur;
+
 @internal
 double selectionBlur(
   BuildContext context, {
@@ -18,7 +23,7 @@ double selectionBlur(
 }) {
   final theme = PrismTheme.of(context);
   final explicit = blur ?? (optics != null ? optics.frost : theme.blur);
-  if (explicit != null) return explicit >= 3 ? 0 : _nativeSelectionBlur;
+  if (explicit != null) return _selectionBlurOver(explicit);
   final recipe =
       PrismRecipe.resolve(
         glass ?? theme.glass ?? PrismGlass.regular,
@@ -32,14 +37,15 @@ double selectionBlur(
           PrismSystemChrome.deviceGlassTintAmount.value,
         ),
       );
-  final covering = FrostPass.effectiveSigma(
-    FrostPass.resolve(
-      kind: recipe.kind,
-      dark: recipe.dark,
-      frost: recipe.optics(0).frost,
-      fillFrost: PrismRecipe.blurFillFrost,
-      tint: recipe.tintAmount,
+  return _selectionBlurOver(
+    FrostPass.effectiveSigma(
+      FrostPass.resolve(
+        kind: recipe.kind,
+        dark: recipe.dark,
+        frost: recipe.optics.frost,
+        fillFrost: PrismRecipe.blurFillFrost,
+        tint: recipe.tintAmount,
+      ),
     ),
   );
-  return covering >= 3 ? 0 : _nativeSelectionBlur;
 }

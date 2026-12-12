@@ -5,8 +5,10 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_region.dart';
+import 'package:liquid_prism/src/navigation/navigation_bar_row.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_title.dart';
+import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
 @internal
@@ -72,7 +74,7 @@ TextStyle prismNavigationTitleTypography(
   TextStyle(
     fontFamily: large ? 'CupertinoSystemDisplay' : 'CupertinoSystemText',
     fontSize: large
-        ? (rail ? (hasSubtitle ? 22 : 28) : 34)
+        ? (rail ? (hasSubtitle ? 22 : 28) : NavigationBarRow.largeTitleFontSize)
         : (hasSubtitle ? 15 : 17),
     fontWeight: large ? FontWeight.w700 : FontWeight.w600,
     letterSpacing: large ? (rail ? 0 : .38) : (hasSubtitle ? -.23 : -.41),
@@ -105,12 +107,7 @@ Widget prismNavigationHeading(
   final heading = Semantics(
     header: true,
     headingLevel: 1,
-    child: DefaultTextStyle(
-      style: style,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      child: child,
-    ),
+    child: _singleLine(style, child),
   );
   if (menu == null) return heading;
   return PrismMenuRegion(
@@ -218,9 +215,7 @@ Widget prismNavigationPinnedTitle({
   required Widget Function(Widget, TextStyle) decorate,
   bool menu = false,
 }) {
-  final textAlignment = alignment == PrismTitleAlignment.automatic
-      ? PrismTitleAlignment.center
-      : alignment;
+  final textAlignment = prismTitleTextAlignment(alignment);
   Widget styled(Widget child, {required bool large}) => decorate(
     prismTitled(
       prismNavigationMenuTitle(child, menu: menu),
@@ -259,7 +254,7 @@ Widget prismTitled(
   required bool large,
   PrismTitleAlignment alignment = PrismTitleAlignment.center,
   double subtitleOffset = 0,
-  double controlHeight = 44,
+  double controlHeight = prismNavigationToolbarHeight,
 }) {
   if (!large && title is PrismTitle) {
     return _FitsRow(
@@ -275,12 +270,6 @@ Widget prismTitled(
     return _FitsRow(child: _titled(title, subtitle, subtitleStyle, alignment));
   }
   if (subtitle == null) return title;
-  final line = DefaultTextStyle(
-    style: subtitleStyle,
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    child: subtitle,
-  );
   return Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: prismTitleCrossAlignment(alignment),
@@ -293,7 +282,7 @@ Widget prismTitled(
           child: title,
         ),
       ),
-      line,
+      _singleLine(subtitleStyle, subtitle),
     ],
   );
 }
@@ -308,17 +297,16 @@ Widget _titled(
   return Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: prismTitleCrossAlignment(alignment),
-    children: [
-      title,
-      DefaultTextStyle(
-        style: subtitleStyle,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        child: subtitle,
-      ),
-    ],
+    children: [title, _singleLine(subtitleStyle, subtitle)],
   );
 }
+
+Widget _singleLine(TextStyle style, Widget child) => DefaultTextStyle(
+  style: style,
+  maxLines: 1,
+  overflow: TextOverflow.ellipsis,
+  child: child,
+);
 
 @internal
 PrismTitleAlignment prismDefaultTitleAlignment({
@@ -331,11 +319,15 @@ PrismTitleAlignment prismDefaultTitleAlignment({
     ? requested
     : glassTitle
     ? PrismTitleAlignment.center
-    : actions > 1
-    ? PrismTitleAlignment.leading
-    : foldedRail && !sheet
+    : actions > 1 || (foldedRail && !sheet)
     ? PrismTitleAlignment.leading
     : PrismTitleAlignment.automatic;
+
+@internal
+PrismTitleAlignment prismTitleTextAlignment(PrismTitleAlignment alignment) =>
+    alignment == PrismTitleAlignment.automatic
+    ? PrismTitleAlignment.center
+    : alignment;
 
 @internal
 PrismTitleAlignment prismResolvedTitleAlignment(
@@ -374,6 +366,13 @@ class _FitsRow extends SingleChildRenderObjectWidget {
 class _RenderFitsRow extends RenderProxyBox {
   double _scale = 1;
 
+  static double _scaleToFit(BoxConstraints constraints, double height) =>
+      constraints.hasBoundedHeight &&
+          height > constraints.maxHeight &&
+          height > 0
+      ? constraints.maxHeight / height
+      : 1;
+
   @override
   void performLayout() {
     final child = this.child;
@@ -385,13 +384,7 @@ class _RenderFitsRow extends RenderProxyBox {
       BoxConstraints(maxWidth: constraints.maxWidth),
       parentUsesSize: true,
     );
-    final height = child.size.height;
-    _scale =
-        constraints.hasBoundedHeight &&
-            height > constraints.maxHeight &&
-            height > 0
-        ? constraints.maxHeight / height
-        : 1;
+    _scale = _scaleToFit(constraints, child.size.height);
     size = constraints.constrain(child.size * _scale);
   }
 
@@ -402,19 +395,18 @@ class _RenderFitsRow extends RenderProxyBox {
     final natural = child.getDryLayout(
       BoxConstraints(maxWidth: constraints.maxWidth),
     );
-    final scale =
-        constraints.hasBoundedHeight &&
-            natural.height > constraints.maxHeight &&
-            natural.height > 0
-        ? constraints.maxHeight / natural.height
-        : 1.0;
-    return constraints.constrain(natural * scale);
+    return constraints.constrain(
+      natural * _scaleToFit(constraints, natural.height),
+    );
   }
 
   @override
   void paint(PaintingContext context, Offset offset) {
     if (child == null) return;
-    if (_scale == 1) return super.paint(context, offset);
+    if (_scale == 1) {
+      layer = null;
+      return super.paint(context, offset);
+    }
     layer = context.pushTransform(
       needsCompositing,
       offset,

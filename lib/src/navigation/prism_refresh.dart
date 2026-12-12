@@ -16,6 +16,7 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 class PrismRefreshController extends ChangeNotifier {
   PrismRefreshLayerState? _layer;
   bool _refreshing = false;
+  bool _disposed = false;
 
   /// Whether a refresh operation is currently running.
   bool get isRefreshing => _refreshing;
@@ -23,10 +24,34 @@ class PrismRefreshController extends ChangeNotifier {
   /// Starts a refresh when attached, coalescing overlapping requests.
   Future<void> refresh() => _layer?._refreshFromCode() ?? Future<void>.value();
 
+  void _attach(PrismRefreshLayerState layer) {
+    _layer = layer;
+    _syncAfterFrame();
+  }
+
+  void _detach(PrismRefreshLayerState layer) {
+    if (_layer != layer) return;
+    _layer = null;
+    _syncAfterFrame();
+  }
+
+  void _syncAfterFrame() {
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => _setRefreshing(_layer?._phase == _Phase.refreshing),
+    );
+  }
+
   void _setRefreshing(bool refreshing) {
-    if (_refreshing == refreshing) return;
+    if (_disposed || _refreshing == refreshing) return;
     _refreshing = refreshing;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _layer = null;
+    super.dispose();
   }
 }
 
@@ -59,8 +84,6 @@ class PrismRefreshLayer extends StatefulWidget {
 
   final ValueListenable<Rect>? headerBoundary;
   final ValueNotifier<double>? contentDisplacement;
-
-  static const extent = 260.0;
 
   @override
   State<PrismRefreshLayer> createState() => PrismRefreshLayerState();
@@ -138,9 +161,8 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
   @override
   void initState() {
     super.initState();
-    widget.controller?._layer = this;
-
-    SystemChromeListener.instance.island;
+    widget.controller?._attach(this);
+    SystemChromeListener.instance.start();
     _hold.addStatusListener(_onHoldStatus);
     _hold.addListener(_updateDisplacement);
     _pull.addListener(_updateDisplacement);
@@ -165,25 +187,14 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
   @override
   void didUpdateWidget(PrismRefreshLayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final previous = oldWidget.controller;
-    if (previous == widget.controller) return;
-    if (previous?._layer == this) {
-      previous!
-        .._layer = null
-        .._refreshing = false;
-    }
-    widget.controller
-      ?.._layer = this
-      .._refreshing = _phase == _Phase.refreshing;
+    if (oldWidget.controller == widget.controller) return;
+    oldWidget.controller?._detach(this);
+    widget.controller?._attach(this);
   }
 
   @override
   void dispose() {
-    if (widget.controller?._layer == this) {
-      widget.controller!
-        .._layer = null
-        .._refreshing = false;
-    }
+    widget.controller?._detach(this);
     _doneTimer?.cancel();
     _ticker.dispose();
     _hold.dispose();

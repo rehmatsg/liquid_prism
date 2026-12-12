@@ -25,10 +25,8 @@ void main() {
               height: 100,
               child: PrismSurface(
                 key: lensKey,
-                optics: PrismOptics.clear.copyWith(
-                  tint: tint,
-                  cornerRadius: 20,
-                ),
+                optics: PrismOptics.clear.copyWith(tint: tint),
+                shape: const PrismShape.rect(cornerRadius: 20),
                 child: const Align(
                   alignment: Alignment.bottomCenter,
                   child: Text('Lens', style: TextStyle(fontSize: 10)),

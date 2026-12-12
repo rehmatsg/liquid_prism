@@ -49,9 +49,7 @@ bool prismSheetClearsRail({
   required double windowWidth,
   required EdgeInsets viewPadding,
 }) {
-  final rail = viewPadding.left > viewPadding.right
-      ? viewPadding.left
-      : viewPadding.right;
+  final rail = math.max(viewPadding.left, viewPadding.right);
   return rail > 0 &&
       sheetWidth.isFinite &&
       sheetWidth <= windowWidth - 2 * rail + precisionErrorTolerance;

@@ -8,7 +8,7 @@ import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
 
 @internal
 final class TabBarMinimization {
-  static const double distance = 65;
+  static const double _distance = 65;
 
   final ValueNotifier<bool> minimized = ValueNotifier(false);
   PrismTabBarMinimizeBehavior _behavior = PrismTabBarMinimizeBehavior.never;
@@ -29,12 +29,7 @@ final class TabBarMinimization {
         metrics.axis != Axis.vertical) {
       return;
     }
-    final travelled = metrics.beyondTop
-        .clamp(
-          0.0,
-          math.max(0.0, metrics.maxScrollExtent - metrics.minScrollExtent),
-        )
-        .toDouble();
+    final travelled = metrics.beyondTopInRange;
     final along = _behavior == PrismTabBarMinimizeBehavior.onScrollDown
         ? travelled
         : -travelled;
@@ -44,7 +39,7 @@ final class TabBarMinimization {
       case ScrollUpdateNotification(dragDetails: _?):
         final anchor = math.min(_anchor ?? along, along);
         _anchor = anchor;
-        if (along - anchor >= distance) _set(true);
+        if (along - anchor >= _distance) _set(true);
       case ScrollUpdateNotification() || ScrollEndNotification():
         _anchor = null;
       default:

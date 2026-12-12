@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -8,6 +7,8 @@ import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
+
+import '../support/rendering.dart';
 
 const _pixelRatio = 3.0;
 const _centre = Offset(30, 24);
@@ -37,7 +38,7 @@ class _Glass extends StatelessWidget {
     ).withPresence(scope?.progress.value.clamp(0.0, 1.0) ?? 1);
     return PrismSurfaceRenderWidget(
       shader: _program.fragmentShader(),
-      style: recipe.optics(PrismShape.capsule.radius),
+      style: recipe.optics,
       shape: PrismShape.capsule,
       recipe: recipe,
       frost: const [],
@@ -91,19 +92,6 @@ List<double> _packet(GlobalKey key) {
   return [...surface.uniforms(), ...surface.glassTransform().storage];
 }
 
-String _digest(Iterable<List<double>> packets) {
-  var hash = 0x811c9dc5;
-  for (final packet in packets) {
-    final rounded = Float64List.fromList([
-      for (final value in packet) (value * 1e6).roundToDouble() + 0.0,
-    ]);
-    for (final byte in rounded.buffer.asUint8List()) {
-      hash = ((hash ^ byte) * 0x01000193) & 0xffffffff;
-    }
-  }
-  return hash.toRadixString(16).padLeft(8, '0');
-}
-
 Offset _matchedOrigin(Offset source, Offset topLeft, double scale) {
   final progress = (scale - .2) / .8;
   return topLeft +
@@ -155,10 +143,10 @@ void main() {
       ..[glassUniformCount + 12] = 0;
     expect(
       {
-        'first': _digest([masked]),
-        'enter': _digest(entering.skip(1).take(45)),
-        'exit': _digest(entering.skip(46)),
-        'source': _digest(source),
+        'first': uniformDigest([masked]),
+        'enter': uniformDigest(entering.skip(1).take(45)),
+        'exit': uniformDigest(entering.skip(46)),
+        'source': uniformDigest(source),
       },
       {
         'first': '57fef570',

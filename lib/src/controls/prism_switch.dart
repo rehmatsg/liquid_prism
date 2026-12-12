@@ -23,6 +23,10 @@ class PrismSwitch extends StatelessWidget {
     this.onChangeStart,
     this.onChangeEnd,
     this.style,
+    this.focusNode,
+    this.autofocus = false,
+    this.onFocusChange,
+    this.mouseCursor,
   });
 
   /// Parent-owned toggle value.
@@ -43,6 +47,18 @@ class PrismSwitch extends StatelessWidget {
   /// Called when user input ends.
   final ValueChanged<bool>? onChangeEnd;
 
+  /// Optional focus node for keyboard focus.
+  final FocusNode? focusNode;
+
+  /// Whether the switch requests focus on mount.
+  final bool autofocus;
+
+  /// Called when keyboard focus changes.
+  final ValueChanged<bool>? onFocusChange;
+
+  /// Pointer cursor; null defers to the cursor of the region behind it.
+  final MouseCursor? mouseCursor;
+
   @override
   Widget build(BuildContext context) {
     final theme = PrismTheme.of(context);
@@ -54,17 +70,18 @@ class PrismSwitch extends StatelessWidget {
       appearance.motion,
     );
     final scale = appearance.scale ?? 1;
-    final width = (appearance.width ?? 63) * scale;
-    final trackHeight = (appearance.trackHeight ?? 28) * scale;
-    final hitWidth = math.max<double>(44, width);
-    final hitHeight = math.max<double>(
-      44,
-      (appearance.hitHeight ?? 44) * scale,
+    final width = (appearance.width ?? NativeControl.switchTrack.width) * scale;
+    final trackHeight =
+        (appearance.trackHeight ?? NativeControl.switchTrack.height) * scale;
+    final hitWidth = math.max(NativeControl.hitExtent, width);
+    final hitHeight = math.max(
+      NativeControl.hitExtent,
+      (appearance.hitHeight ?? NativeControl.hitExtent) * scale,
     );
     final inset = (appearance.inset ?? 2) * scale;
-    final thumb = (appearance.thumbSize ?? const Size(37, 24)) * scale;
+    final thumb = (appearance.thumbSize ?? NativeControl.thumbSize) * scale;
     final held =
-        (appearance.liftedThumbSize ?? const Size(58, 115 / 3)) * scale;
+        (appearance.liftedThumbSize ?? NativeControl.liftedThumbSize) * scale;
     assert(
       thumb.width > 0 && thumb.height > 0 && held.width > 0 && held.height > 0,
       'Resting and lifted thumb dimensions must be positive.',
@@ -76,7 +93,6 @@ class PrismSwitch extends StatelessWidget {
     final travel = width - thumb.width - 2 * inset;
     final start = inset + thumb.width / 2;
     final offset = (hitWidth - width) / 2;
-    final feedback = appearance.haptics ?? true;
     final colors = PrismTheme.colorsOf(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final labels = MediaQuery.onOffSwitchLabelsOf(context);
@@ -92,31 +108,24 @@ class PrismSwitch extends StatelessWidget {
             ? null
             : (v) => onChangeStart!(v >= .5),
         onChangeEnd: onChangeEnd == null ? null : (v) => onChangeEnd!(v >= .5),
-        onSelectionFeedback:
-            feedback &&
-                (theme.haptics != null ||
-                    defaultTargetPlatform == TargetPlatform.iOS)
-            ? () => dispatchPrismHaptic(
-                context,
-                const PrismHapticEvent(
-                  PrismHapticComponent.switchControl,
-                  PrismHapticKind.toggle,
-                ),
-              )
-            : null,
+        onSelectionFeedback: controlHaptic(
+          context,
+          const PrismHapticEvent(
+            PrismHapticComponent.switchControl,
+            PrismHapticKind.toggle,
+          ),
+          enabled: appearance.haptics ?? true,
+        ),
         label: label,
+        focusNode: focusNode,
+        autofocus: autofocus,
+        onFocusChange: onFocusChange,
+        mouseCursor: mouseCursor,
         travel: travel,
         positionAt: (x) =>
             ((rtl ? width - (x - offset) : x - offset) - start) / travel,
         motion: timing,
-
-        spring: timing.travel?.description ?? NativeControl.switchTravel,
-        trackingSpring:
-            timing.tracking?.description ?? NativeControl.switchTravel,
-        liftSpring: timing.lift?.description ?? NativeControl.smallLift,
-        releaseSpring:
-            timing.release?.description ?? NativeControl.smallRelease,
-        hangTime: timing.minimumLiftDuration ?? NativeControl.switchHangTime,
+        springs: NativeControl.switchSprings,
         builder: (context, position, lift, stretch, activate) {
           final p = position.clamp(0.0, 1.0);
           final physical = rtl ? 1 - p : p;
@@ -138,7 +147,7 @@ class PrismSwitch extends StatelessWidget {
                     color: Color.lerp(
                       appearance.inactiveColor ?? colors.tertiaryLabel,
                       appearance.activeColor ??
-                          resolver.maybe(PrismTheme.of(context).tint) ??
+                          resolver.maybe(theme.tint) ??
                           colors.green,
                       p,
                     )!,
@@ -162,13 +171,8 @@ class PrismSwitch extends StatelessWidget {
                   top: hitHeight / 2 - thumbHeight / 2,
                   width: thumbWidth,
                   height: thumbHeight,
-                  child: Transform(
-                    alignment: Alignment.center,
-                    transform: Matrix4.diagonal3Values(
-                      1 + stretch,
-                      1 - stretch,
-                      1,
-                    ),
+                  child: ControlStretch(
+                    stretch: stretch,
                     child: ControlThumb(
                       lift: lift,
                       color: appearance.thumbColor,
@@ -214,6 +218,27 @@ class PrismSwitch extends StatelessWidget {
       )
       ..add(
         ObjectFlagProperty<ValueChanged<bool>>.has('onChangeEnd', onChangeEnd),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(
+        ObjectFlagProperty<ValueChanged<bool>>.has(
+          'onFocusChange',
+          onFocusChange,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MouseCursor>(
+          'mouseCursor',
+          mouseCursor,
+          defaultValue: null,
+        ),
       );
   }
 }
@@ -221,7 +246,6 @@ class PrismSwitch extends StatelessWidget {
 class _SwitchLabels extends CustomPainter {
   const new({required this.rtl, required this.presence});
 
-  static const _native = Size(63, 28);
   static const _onColor = Color(0xFFFFFFFF);
   static const _offColor = Color(0xFFB3B3B3);
 
@@ -230,8 +254,8 @@ class _SwitchLabels extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final x = size.width / _native.width;
-    final y = size.height / _native.height;
+    final x = size.width / NativeControl.switchTrack.width;
+    final y = size.height / NativeControl.switchTrack.height;
     final on = 14.5 * x;
     final off = size.width - 15.2 * x;
     final middle = size.height / 2;

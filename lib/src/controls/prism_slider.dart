@@ -58,6 +58,10 @@ class PrismSlider extends StatelessWidget {
     this.label,
     this.semanticFormatterCallback,
     this.style,
+    this.focusNode,
+    this.autofocus = false,
+    this.onFocusChange,
+    this.mouseCursor,
   }) : assert(min <= max, 'Min must not exceed max.'),
        assert(
          value >= min && value <= max,
@@ -130,6 +134,18 @@ class PrismSlider extends StatelessWidget {
   /// Formats actual range values, including accessibility step previews.
   final String Function(double value)? semanticFormatterCallback;
 
+  /// Optional focus node for keyboard focus.
+  final FocusNode? focusNode;
+
+  /// Whether the slider requests focus on mount.
+  final bool autofocus;
+
+  /// Called when keyboard focus changes.
+  final ValueChanged<bool>? onFocusChange;
+
+  /// Pointer cursor; null defers to the cursor of the region behind it.
+  final MouseCursor? mouseCursor;
+
   @override
   Widget build(BuildContext context) {
     final theme = PrismTheme.of(context);
@@ -140,24 +156,25 @@ class PrismSlider extends StatelessWidget {
       appearance.motion,
     );
     final scale = appearance.scale ?? 1;
-    final hitHeight = math.max<double>(
-      44,
-      (appearance.hitHeight ?? 44) * scale,
+    final hitHeight = math.max(
+      NativeControl.hitExtent,
+      (appearance.hitHeight ?? NativeControl.hitExtent) * scale,
     );
     final trackHeight = (appearance.trackHeight ?? 6) * scale;
-    final desiredThumb = (appearance.thumbSize ?? const Size(37, 24)) * scale;
+    final desiredThumb =
+        (appearance.thumbSize ?? NativeControl.thumbSize) * scale;
     assert(
       desiredThumb.width > 0 && desiredThumb.height > 0,
       'Thumb dimensions must be positive.',
     );
-    final heldScale = appearance.heldScale ?? 1.55;
+    final heldScale = appearance.heldScale ?? NativeControl.thumbHeldScale;
     final colors = PrismTheme.colorsOf(context);
     double fraction(double value) =>
         max == min ? 0 : (value - min) / (max - min);
     final lower = max > min ? fraction(enabledMin ?? min) : 0.0;
     final upper = max > min ? fraction(enabledMax ?? max) : 1.0;
     bool reachable(double fraction) =>
-        fraction >= lower - 1e-9 && fraction <= upper + 1e-9;
+        _reachable(fraction, lower: lower, upper: upper);
     final showsTicks =
         appearance.showTicks ??
         (ticks != null || NativeControl.sliderShowsTicks);
@@ -182,8 +199,8 @@ class PrismSlider extends StatelessWidget {
     assert(
       stops != null ||
           divisions == null ||
-          (lower * divisions! - 1e-9).ceil() <=
-              (upper * divisions! + 1e-9).floor(),
+          (lower * divisions! - ControlInteraction.tolerance).ceil() <=
+              (upper * divisions! + ControlInteraction.tolerance).floor(),
       'The enabled range must contain a division value.',
     );
     final drawsTicks = showsTicks && marks.isNotEmpty;
@@ -192,18 +209,22 @@ class PrismSlider extends StatelessWidget {
     final neutral = neutralValue == null ? 0.0 : fraction(neutralValue!);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final enabled = onChanged != null && max > min;
-    final feedback = appearance.haptics ?? true;
     final semanticRange = max == min ? 1 : max - min;
+    final trackShape = appearance.trackShape ?? PrismShape.capsule;
     double actual(double fraction) => min + fraction * (max - min);
     Widget slider(double width) {
       if (width <= 0) return const SizedBox.shrink();
       final thumb = desiredThumb * math.min(1, width / desiredThumb.width);
       final travel = width - thumb.width;
+      final reach = math.max(travel, .001);
       final center = thumb.width / 2;
       double trackX(double fraction) {
         final edgeBlend =
-            ((.02 - fraction) / .02).clamp(0.0, 1.0) +
-            ((fraction - .98) / .02).clamp(0.0, 1.0);
+            ((_fillBlendSpan - fraction) / _fillBlendSpan).clamp(0.0, 1.0) +
+            ((fraction - (1 - _fillBlendSpan)) / _fillBlendSpan).clamp(
+              0.0,
+              1.0,
+            );
         final centered = center + travel * fraction;
         return centered + (width * fraction - centered) * edgeBlend;
       }
@@ -218,9 +239,13 @@ class PrismSlider extends StatelessWidget {
           stops: stops,
           lower: lower,
           upper: upper,
-          travel: math.max(travel, .001),
+          travel: reach,
           motion: timing,
           label: label,
+          focusNode: focusNode,
+          autofocus: autofocus,
+          onFocusChange: onFocusChange,
+          mouseCursor: mouseCursor,
           semanticFormatter: semanticFormatterCallback == null
               ? null
               : (v) => semanticFormatterCallback!(actual(v)),
@@ -234,40 +259,26 @@ class PrismSlider extends StatelessWidget {
           onChangeEnd: onChangeEnd == null
               ? null
               : (v) => onChangeEnd!(actual(v)),
-          onEdgeFeedback:
-              feedback &&
-                  (theme.haptics != null ||
-                      defaultTargetPlatform == TargetPlatform.iOS)
-              ? () => dispatchPrismHaptic(
-                  context,
-                  const PrismHapticEvent(
-                    PrismHapticComponent.slider,
-                    PrismHapticKind.limitReached,
-                  ),
-                )
-              : null,
+          onEdgeFeedback: controlHaptic(
+            context,
+            const PrismHapticEvent(
+              PrismHapticComponent.slider,
+              PrismHapticKind.limitReached,
+            ),
+            enabled: appearance.haptics ?? true,
+          ),
           positionAt: (x) =>
-              (((rtl ? width - x : x) - center) / math.max(travel, .001)).clamp(
-                0.0,
-                1.0,
-              ),
-          spring: timing.travel?.description ?? NativeControl.sliderTravel,
-          trackingSpring:
-              timing.tracking?.description ?? NativeControl.sliderTracking,
-          liftSpring: timing.lift?.description ?? NativeControl.smallLift,
-          releaseSpring:
-              timing.release?.description ?? NativeControl.smallRelease,
-          hangTime: timing.minimumLiftDuration ?? Duration.zero,
+              (((rtl ? width - x : x) - center) / reach).clamp(0.0, 1.0),
+          springs: NativeControl.sliderSprings,
           grabExtent: math.max(22, thumb.width * heldScale / 2),
           builder: (context, position, lift, stretch, activate) {
             final p = position.clamp(0.0, 1.0);
             final x = center + travel * (rtl ? 1 - p : p);
-            final thumbWidth = thumb.width * (1 + (heldScale - 1) * lift);
-            final thumbHeight = thumb.height * (1 + (heldScale - 1) * lift);
+            final held = thumb * (1 + (heldScale - 1) * lift);
             final fillStart = trackX(math.min(neutral, p));
             final fillEnd = trackX(math.max(neutral, p));
             final track = ControlTrack(
-              shape: appearance.trackShape ?? PrismShape.capsule,
+              shape: trackShape,
               color: appearance.inactiveColor ?? colors.sliderTrack,
               child: Stack(
                 children: [
@@ -278,7 +289,7 @@ class PrismSlider extends StatelessWidget {
                     right: rtl ? fillStart : null,
                     width: fillEnd - fillStart,
                     child: ControlTrack(
-                      shape: appearance.trackShape ?? PrismShape.capsule,
+                      shape: trackShape,
                       color:
                           appearance.activeColor ?? PrismTheme.tintOf(context),
                     ),
@@ -327,17 +338,12 @@ class PrismSlider extends StatelessWidget {
                       ),
                     ),
                   Positioned(
-                    left: x - thumbWidth / 2,
-                    top: hitHeight / 2 - thumbHeight / 2,
-                    width: thumbWidth,
-                    height: thumbHeight,
-                    child: Transform(
-                      alignment: Alignment.center,
-                      transform: Matrix4.diagonal3Values(
-                        1 + stretch,
-                        1 - stretch,
-                        1,
-                      ),
+                    left: x - held.width / 2,
+                    top: hitHeight / 2 - held.height / 2,
+                    width: held.width,
+                    height: held.height,
+                    child: ControlStretch(
+                      stretch: stretch,
                       child: ControlThumb(
                         restingShadow: true,
                         minifyUnderlay: false,
@@ -474,9 +480,40 @@ class PrismSlider extends StatelessWidget {
           'semanticFormatterCallback',
           semanticFormatterCallback,
         ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(
+        ObjectFlagProperty<ValueChanged<bool>>.has(
+          'onFocusChange',
+          onFocusChange,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MouseCursor>(
+          'mouseCursor',
+          mouseCursor,
+          defaultValue: null,
+        ),
       );
   }
 }
+
+const _fillBlendSpan = .02;
+
+bool _reachable(
+  double fraction, {
+  required double lower,
+  required double upper,
+}) =>
+    fraction >= lower - ControlInteraction.tolerance &&
+    fraction <= upper + ControlInteraction.tolerance;
 
 class _InertTrack extends StatelessWidget {
   const new({
@@ -572,7 +609,7 @@ class _SliderTicks extends CustomPainter {
       canvas.drawCircle(
         Offset(inset + span * (rtl ? 1 - mark : mark), radius),
         radius,
-        mark < lower - 1e-9 || mark > upper + 1e-9 ? inert : active,
+        _reachable(mark, lower: lower, upper: upper) ? active : inert,
       );
     }
   }

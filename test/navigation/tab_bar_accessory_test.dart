@@ -6,52 +6,11 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
-final _iOS = TargetPlatformVariant.only(TargetPlatform.iOS);
-const _labels = ['Home', 'Library', 'Browse', 'Settings'];
-const _minimizedKey = ValueKey<String>('tab-minimized');
-const _prominentKey = ValueKey<String>('tab-prominent');
-const _searchKey = ValueKey<String>('tab-search');
+import '../support/navigation.dart';
+import '../support/view.dart';
+
 const _bodyKey = ValueKey<String>('body');
 const _contentKey = ValueKey<String>('accessory-content');
-
-PrismTab _tab(String label, {PrismTabRole? role}) => PrismTab(
-  label: label,
-  icon: SizedBox(key: ValueKey('icon-$label'), width: 25, height: 25),
-  role: role,
-);
-
-List<PrismTab> _tabs({bool prominent = false, bool search = false}) => [
-  for (final label in _labels) _tab(label),
-  if (search) _tab('Search', role: PrismTabRole.search),
-  if (prominent) _tab('Add', role: PrismTabRole.prominent),
-];
-
-void _window(WidgetTester tester, Size size, FakeViewPadding padding) {
-  tester.view
-    ..devicePixelRatio = 1
-    ..physicalSize = size
-    ..padding = padding
-    ..viewPadding = padding;
-  addTearDown(tester.view.reset);
-}
-
-void _iPhone(WidgetTester tester) => _window(
-  tester,
-  const Size(402, 874),
-  const FakeViewPadding(top: 62, bottom: 34),
-);
-
-void _openDuo(WidgetTester tester) => _window(
-  tester,
-  const Size(669, 951),
-  const FakeViewPadding(top: 82, bottom: 34),
-);
-
-void _foldedDuo(WidgetTester tester) => _window(
-  tester,
-  const Size(466, 678),
-  const FakeViewPadding(right: 84, bottom: 34),
-);
 
 final _placements = <PrismTabBarAccessoryPlacement>[];
 
@@ -106,7 +65,7 @@ class _HostState extends State<_Host> {
             style: widget.style,
             tabBarAccessory: widget.accessory ? const _Content() : null,
             tabBar: PrismTabBar(
-              tabs: widget.tabs ?? _tabs(),
+              tabs: widget.tabs ?? sizedTabs(),
               selectedIndex: selected,
               minimized: minimized,
               onExpand: () => minimize(false),
@@ -188,8 +147,8 @@ void main() {
       final name = prominent ? 'with a prominent tab' : 'four tabs';
       testWidgets('$name: expanded above the group, inline between the '
           'circles', (tester) async {
-        _iPhone(tester);
-        await _mount(tester, _Host(tabs: _tabs(prominent: prominent)));
+        window(tester, iPhone);
+        await _mount(tester, _Host(tabs: sizedTabs(prominent: prominent)));
         expect(_accessoryRect(tester), const Rect.fromLTWH(21, 735, 360, 48));
         expect(_placement(tester), PrismTabBarAccessoryPlacement.expanded);
         final expandedInset = _bodyInset(tester);
@@ -204,22 +163,22 @@ void main() {
         );
         expect(_placement(tester), PrismTabBarAccessoryPlacement.inline);
         expect(_bodyInset(tester), expandedInset - 56);
-        final circle = tester.getRect(find.byKey(_minimizedKey));
+        final circle = tester.getRect(find.byKey(minimizedTabKey));
         expect(_accessoryRect(tester).left - circle.right, 14);
         if (prominent) {
           expect(
-            tester.getRect(find.byKey(_prominentKey)).left -
+            tester.getRect(find.byKey(prominentTabKey)).left -
                 _accessoryRect(tester).right,
             14,
           );
         }
-      }, variant: _iOS);
+      }, variant: iOS);
     }
 
     testWidgets('the body inset grows by 56 only while expanded', (
       tester,
     ) async {
-      _iPhone(tester);
+      window(tester, iPhone);
       await _mount(tester, const _Host(accessory: false));
       final plain = _bodyInset(tester);
       await _mount(tester, const _Host());
@@ -232,53 +191,56 @@ void main() {
         reason: 'the inset returns in the frame minimize starts',
       );
       expect(_placement(tester), PrismTabBarAccessoryPlacement.inline);
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('a plain search tab takes the trailing circle', (tester) async {
-      _iPhone(tester);
-      await _mount(tester, _Host(tabs: _tabs(search: true), minimized: true));
-      final trailing = tester.getRect(find.byKey(_searchKey));
+      window(tester, iPhone);
+      await _mount(
+        tester,
+        _Host(tabs: sizedTabs(search: true), minimized: true),
+      );
+      final trailing = tester.getRect(find.byKey(searchTabKey));
       expect(trailing.left - _accessoryRect(tester).right, 14);
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('a selected search tab leaves the row to the edge', (
       tester,
     ) async {
-      _iPhone(tester);
+      window(tester, iPhone);
       await _mount(
         tester,
-        _Host(tabs: _tabs(search: true), minimized: true, selected: 4),
+        _Host(tabs: sizedTabs(search: true), minimized: true, selected: 4),
       );
-      expect(find.byKey(_searchKey), findsNothing);
+      expect(find.byKey(searchTabKey), findsNothing);
       expect(_accessoryRect(tester), const Rect.fromLTWH(90, 798, 284, 48));
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('RTL mirrors the inline row', (tester) async {
-      _iPhone(tester);
+      window(tester, iPhone);
       await _mount(
         tester,
         _Host(
-          tabs: _tabs(prominent: true),
+          tabs: sizedTabs(prominent: true),
           minimized: true,
           direction: TextDirection.rtl,
         ),
       );
       expect(_accessoryRect(tester), const Rect.fromLTWH(90, 798, 222, 48));
-      final circle = tester.getRect(find.byKey(_minimizedKey));
+      final circle = tester.getRect(find.byKey(minimizedTabKey));
       expect(circle.left - _accessoryRect(tester).right, 14);
-      final prominent = tester.getRect(find.byKey(_prominentKey));
+      final prominent = tester.getRect(find.byKey(prominentTabKey));
       expect(_accessoryRect(tester).left - prominent.right, 14);
-    }, variant: _iOS);
+    }, variant: iOS);
   });
 
   group('iPhone Duo geometry', () {
     testWidgets('open: expanded at the 400 pt group, inline between the '
         'circles', (tester) async {
-      _openDuo(tester);
+      window(tester, duoUnfoldedPortrait);
       await _mount(
         tester,
         _Host(
-          tabs: _tabs(prominent: true),
+          tabs: sizedTabs(prominent: true),
           style: const PrismScaffoldStyle(tabBarMaxWidth: 400),
         ),
       );
@@ -287,22 +249,22 @@ void main() {
       expect(_accessoryRect(tester), const Rect.fromLTWH(134.5, 812, 400, 48));
       _host(tester).minimize(true);
       await tester.pumpAndSettle();
-      final circle = tester.getRect(find.byKey(_minimizedKey));
-      final prominent = tester.getRect(find.byKey(_prominentKey));
+      final circle = tester.getRect(find.byKey(minimizedTabKey));
+      final prominent = tester.getRect(find.byKey(prominentTabKey));
       final accessory = _accessoryRect(tester);
       expect(circle, const Rect.fromLTWH(134.5, 875, 48, 48));
       expect(prominent, const Rect.fromLTWH(486.5, 875, 48, 48));
       expect(accessory, const Rect.fromLTWH(196.5, 875, 276, 48));
       expect(accessory.left - circle.right, 14);
       expect(prominent.left - accessory.right, 14);
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('folded: in the content column at the circle row, always '
         'expanded', (tester) async {
-      _foldedDuo(tester);
-      await _mount(tester, _Host(tabs: _tabs(prominent: true)));
+      window(tester, duo);
+      await _mount(tester, _Host(tabs: sizedTabs(prominent: true)));
       expect(
-        tester.getRect(find.byKey(_prominentKey)),
+        tester.getRect(find.byKey(prominentTabKey)),
         const Rect.fromLTWH(394, 606, 48, 48),
       );
       expect(_accessoryRect(tester), const Rect.fromLTWH(50, 606, 290, 48));
@@ -312,25 +274,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(_accessoryRect(tester), const Rect.fromLTWH(50, 606, 290, 48));
       expect(_placement(tester), PrismTabBarAccessoryPlacement.expanded);
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('open in landscape: the rail posture', (tester) async {
-      _window(
-        tester,
-        const Size(951, 669),
-        const FakeViewPadding(top: 24, right: 84, bottom: 21),
-      );
-      await _mount(tester, _Host(tabs: _tabs(prominent: true)));
+      window(tester, const (
+        size: Size(951, 669),
+        padding: FakeViewPadding(top: 24, right: 84, bottom: 21),
+      ));
+      await _mount(tester, _Host(tabs: sizedTabs(prominent: true)));
       expect(_accessoryRect(tester), const Rect.fromLTWH(50, 597, 775, 48));
       expect(_bodyInset(tester), 72);
-    }, variant: _iOS);
+    }, variant: iOS);
   });
 
   group('unchanged without an accessory', () {
     testWidgets('bar, body inset and semantics match a scaffold without one', (
       tester,
     ) async {
-      _iPhone(tester);
+      window(tester, iPhone);
       await _mount(tester, const _Host(accessory: false));
       final bar = tester.getRect(find.byType(PrismTabBar));
       final inset = _bodyInset(tester);
@@ -340,7 +301,7 @@ void main() {
       expect(tester.getRect(find.byType(PrismTabBar)), bar);
       expect(_bodyInset(tester), inset);
       expect(_accessory(), findsNothing);
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('outside an accessory the placement reads expanded', (
       tester,
@@ -375,9 +336,9 @@ void main() {
         );
         out.add((
           _accessoryRect(tester),
-          _maybeRect(tester, _minimizedKey),
-          _maybeRect(tester, _prominentKey),
-          _maybeRect(tester, _searchKey),
+          _maybeRect(tester, minimizedTabKey),
+          _maybeRect(tester, prominentTabKey),
+          _maybeRect(tester, searchTabKey),
         ));
       }
       await tester.pumpAndSettle();
@@ -385,13 +346,13 @@ void main() {
     }
 
     for (final (name, tabs) in [
-      ('four tabs', _tabs()),
-      ('a prominent tab', _tabs(prominent: true)),
-      ('a search tab', _tabs(search: true)),
+      ('four tabs', sizedTabs()),
+      ('a prominent tab', sizedTabs(prominent: true)),
+      ('a search tab', sizedTabs(search: true)),
     ]) {
       testWidgets('$name: no pop and no collision with the circles through '
           'minimize and restore', (tester) async {
-        _iPhone(tester);
+        window(tester, iPhone);
         await _mount(tester, _Host(tabs: tabs));
         final expanded = _accessoryRect(tester);
         for (final minimized in [true, false]) {
@@ -427,15 +388,15 @@ void main() {
           }
         }
         expect(_accessoryRect(tester), expanded);
-      }, variant: _iOS);
+      }, variant: iOS);
     }
 
     for (final prominent in [false, true]) {
       testWidgets('${prominent ? 'prominent' : 'four tabs'}: while '
           'minimizing it only meets the housing where the tabs have faded, '
           'and never the selected icon', (tester) async {
-        _iPhone(tester);
-        await _mount(tester, _Host(tabs: _tabs(prominent: prominent)));
+        window(tester, iPhone);
+        await _mount(tester, _Host(tabs: sizedTabs(prominent: prominent)));
         double items() {
           final content = find.descendant(
             of: find.byKey(const ValueKey('tab-minimizing-content')),
@@ -466,7 +427,7 @@ void main() {
                 reason: 'frame $i: the accessory covers the selected icon',
               );
             }
-            final housing = _maybeRect(tester, _minimizedKey);
+            final housing = _maybeRect(tester, minimizedTabKey);
             if (minimized &&
                 housing != null &&
                 _capsuleGap(accessory, housing) < 0) {
@@ -479,11 +440,11 @@ void main() {
           }
           await tester.pumpAndSettle();
         }
-      }, variant: _iOS);
+      }, variant: iOS);
     }
 
     testWidgets('the tab bar paints over the accessory', (tester) async {
-      _iPhone(tester);
+      window(tester, iPhone);
       await _mount(tester, const _Host());
       final order = <Object>[];
       void visit(Element element) {
@@ -500,11 +461,11 @@ void main() {
 
       tester.binding.rootElement!.visitChildren(visit);
       expect(order, ['accessory', 'bar']);
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('restore follows the native springs: the row first, the '
         'width 0.05 s later', (tester) async {
-      _iPhone(tester);
+      window(tester, iPhone);
       await _mount(tester, const _Host(minimized: true));
       final inline = _accessoryRect(tester);
       _host(tester).minimize(false);
@@ -548,11 +509,11 @@ void main() {
         );
       }
       await tester.pumpAndSettle();
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('minimize: the width moves in the frame the bar does, the row '
         'after it', (tester) async {
-      _iPhone(tester);
+      window(tester, iPhone);
       await _mount(tester, const _Host());
       final expanded = _accessoryRect(tester);
       _host(tester).minimize(true);
@@ -562,17 +523,17 @@ void main() {
       expect(first.left, greaterThan(expanded.left));
       expect(first.top, expanded.top);
       expect(
-        tester.getRect(find.byKey(_minimizedKey)).width,
+        tester.getRect(find.byKey(minimizedTabKey)).width,
         lessThan(360),
         reason: 'the bar morph started in the same frame',
       );
       await tester.pump(const Duration(microseconds: 16667 * 2));
       expect(_accessoryRect(tester).top, greaterThan(expanded.top));
       await tester.pumpAndSettle();
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('Reduce Motion switches in one frame', (tester) async {
-      _iPhone(tester);
+      window(tester, iPhone);
       await _mount(tester, const _Host(reduceMotion: true));
       _host(tester).minimize(true);
       await tester.pump();
@@ -581,12 +542,12 @@ void main() {
       _host(tester).minimize(false);
       await tester.pump();
       expect(_accessoryRect(tester), const Rect.fromLTWH(21, 735, 360, 48));
-    }, variant: _iOS);
+    }, variant: iOS);
   });
 
   group('scaffold', () {
     testWidgets('scrolling down minimizes it with the bar', (tester) async {
-      _iPhone(tester);
+      window(tester, iPhone);
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       await _mount(
@@ -597,7 +558,7 @@ void main() {
             tabBarMinimizeBehavior: PrismTabBarMinimizeBehavior.onScrollDown,
             tabBarAccessory: const _Content(),
             tabBar: PrismTabBar(
-              tabs: _tabs(),
+              tabs: sizedTabs(),
               selectedIndex: 0,
               onSelected: (_) {},
             ),
@@ -610,16 +571,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(_placement(tester), PrismTabBarAccessoryPlacement.inline);
       expect(_accessoryRect(tester), const Rect.fromLTWH(90, 798, 284, 48));
-      await tester.tap(find.byKey(_minimizedKey));
+      await tester.tap(find.byKey(minimizedTabKey));
       await tester.pumpAndSettle();
       expect(_placement(tester), PrismTabBarAccessoryPlacement.expanded);
       expect(_accessoryRect(tester), const Rect.fromLTWH(21, 735, 360, 48));
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('tab bar search keeps it expanded above the collapsed row', (
       tester,
     ) async {
-      _iPhone(tester);
+      window(tester, iPhone);
       final query = TextEditingController();
       addTearDown(query.dispose);
       var selected = 0;
@@ -631,7 +592,7 @@ void main() {
               tabBarSearch: PrismTabBarSearch(controller: query),
               tabBarAccessory: const _Content(),
               tabBar: PrismTabBar(
-                tabs: _tabs(search: true),
+                tabs: sizedTabs(search: true),
                 selectedIndex: selected,
                 onSelected: (index) => setState(() => selected = index),
               ),
@@ -641,17 +602,17 @@ void main() {
         ),
       );
       final resting = _bodyInset(tester);
-      await tester.tap(find.byKey(_searchKey));
+      await tester.tap(find.byKey(searchTabKey));
       await tester.pumpAndSettle();
       expect(_placement(tester), PrismTabBarAccessoryPlacement.expanded);
       expect(_accessoryRect(tester), const Rect.fromLTWH(28, 742, 346, 48));
       expect(_bodyInset(tester), resting - 7);
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('rail search lifts it 56 pt above the circle row', (
       tester,
     ) async {
-      _foldedDuo(tester);
+      window(tester, duo);
       final query = TextEditingController();
       addTearDown(query.dispose);
       var selected = 0;
@@ -663,7 +624,7 @@ void main() {
               tabBarSearch: PrismTabBarSearch(controller: query),
               tabBarAccessory: const _Content(),
               tabBar: PrismTabBar(
-                tabs: _tabs(search: true),
+                tabs: sizedTabs(search: true),
                 selectedIndex: selected,
                 onSelected: (index) => setState(() => selected = index),
               ),
@@ -673,17 +634,17 @@ void main() {
         ),
       );
       expect(_accessoryRect(tester), const Rect.fromLTWH(50, 606, 290, 48));
-      await tester.tap(find.byKey(_searchKey));
+      await tester.tap(find.byKey(searchTabKey));
       await tester.pumpAndSettle();
       expect(_placement(tester), PrismTabBarAccessoryPlacement.expanded);
       expect(_accessoryRect(tester), const Rect.fromLTWH(50, 550, 290, 48));
       expect(_bodyInset(tester), 128);
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('inline content receives taps through the bar row', (
       tester,
     ) async {
-      _iPhone(tester);
+      window(tester, iPhone);
       var taps = 0;
       await _mount(
         tester,
@@ -695,7 +656,7 @@ void main() {
               child: const SizedBox.expand(key: _contentKey),
             ),
             tabBar: PrismTabBar(
-              tabs: _tabs(prominent: true),
+              tabs: sizedTabs(prominent: true),
               selectedIndex: 0,
               minimized: true,
               onSelected: (_) {},
@@ -706,10 +667,10 @@ void main() {
       );
       await tester.tap(find.byKey(_contentKey));
       expect(taps, 1);
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('a software keyboard hides it with the bar', (tester) async {
-      _iPhone(tester);
+      window(tester, iPhone);
       await _mount(tester, const _Host());
       expect(_accessory(), findsOneWidget);
       tester.view.viewInsets = const FakeViewPadding(bottom: 336);
@@ -719,12 +680,12 @@ void main() {
       tester.view.resetViewInsets();
       await tester.pumpAndSettle();
       expect(_accessoryRect(tester), const Rect.fromLTWH(21, 735, 360, 48));
-    }, variant: _iOS);
+    }, variant: iOS);
 
     testWidgets('with the tabs in a sidebar it sits at the content bottom', (
       tester,
     ) async {
-      _window(tester, const Size(1024, 768), const FakeViewPadding(top: 24));
+      window(tester, iPad);
       await _mount(
         tester,
         CupertinoApp(
@@ -732,7 +693,7 @@ void main() {
             tabBarPlacement: PrismTabBarPlacement.sidebar,
             tabBarAccessory: const _Content(),
             tabBar: PrismTabBar(
-              tabs: _tabs(),
+              tabs: sizedTabs(),
               selectedIndex: 0,
               onSelected: (_) {},
             ),
@@ -748,6 +709,6 @@ void main() {
       expect(accessory.center.dx, closeTo(body.center.dx, 200));
       expect(_placement(tester), PrismTabBarAccessoryPlacement.expanded);
       expect(_bodyInset(tester), 768 - accessory.top + 3);
-    }, variant: _iOS);
+    }, variant: iOS);
   });
 }

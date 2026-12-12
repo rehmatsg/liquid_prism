@@ -232,7 +232,9 @@ class PrismTabBarStyle with Diagnosticable {
           glass: other.glass ?? glass,
           optics: other.optics ?? optics,
           blur: other.blur ?? blur,
-          motion: other.motion ?? motion,
+          motion: motion == null && other.motion == null
+              ? null
+              : (motion ?? const PrismMotion()).merge(other.motion),
           labelBehavior: other.labelBehavior ?? labelBehavior,
           height: other.height ?? height,
           padding: other.padding ?? padding,

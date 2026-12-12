@@ -8,7 +8,8 @@ import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
-import 'scaffold_slivers_test.dart' show phone;
+import '../support/navigation.dart';
+import '../support/view.dart';
 
 const _report = bool.fromEnvironment('PRISM_MOTION_REPORT');
 
@@ -828,15 +829,6 @@ Finder _glass(PrismToolbarFlightSlot slot) =>
 Finder _icon(PrismToolbarFlightSlot slot, IconData symbol) =>
     find.descendant(of: _flight(slot), matching: find.byIcon(symbol));
 
-double _opacity(WidgetTester tester, Finder icon) => tester
-    .widget<PrismContentPresence>(
-      find
-          .ancestor(of: icon, matching: find.byType(PrismContentPresence))
-          .first,
-    )
-    .presence
-    .clamp(0.0, 1.0);
-
 double _glassOpacity(WidgetTester tester, Finder glass) =>
     PrismPresence.of(tester.element(glass));
 
@@ -957,9 +949,9 @@ void main() {
           'width': glass.width,
           'height': glass.height,
           'heart': present ? tester.getRect(heart).width : 0,
-          'heartOpacity': present ? _opacity(tester, heart) : 0,
+          'heartOpacity': present ? contentPresence(tester, heart) : 0,
           'bell': tester.getRect(bell).width,
-          'bellOpacity': _opacity(tester, bell),
+          'bellOpacity': contentPresence(tester, bell),
         };
       },
     );
@@ -1209,7 +1201,10 @@ void main() {
       expect(tester.getSize(_glass(_trailing)).height, 44);
       expect(tester.getRect(heart).width, closeTo(heartRest.width, .01));
       expect(tester.getRect(bell).width, closeTo(heartRest.width, .01));
-      return {'in': _opacity(tester, bell), 'out': _opacity(tester, heart)};
+      return {
+        'in': contentPresence(tester, bell),
+        'out': contentPresence(tester, heart),
+      };
     });
     _compare(
       'reduced incoming opacity',
@@ -1254,7 +1249,7 @@ void main() {
       if (flying.evaluate().isEmpty) break;
       expect(tester.getRect(_glass(_trailing)), glass);
       expect(tester.getRect(flying), star);
-      expect(_opacity(tester, flying), 1);
+      expect(contentPresence(tester, flying), 1);
     }
     await tester.pumpAndSettle();
   });
@@ -1289,7 +1284,10 @@ void main() {
       final readings = await _record(tester, [_swapInOpacity], () {
         final glass = tester.getRect(_glass(_trailing));
         return {
-          'bell': _opacity(tester, _icon(_trailing, CupertinoIcons.bell)),
+          'bell': contentPresence(
+            tester,
+            _icon(_trailing, CupertinoIcons.bell),
+          ),
           'height': glass.height,
         };
       });
@@ -1377,7 +1375,7 @@ void main() {
             final icon = _icon(slot, symbol);
             for (final element in icon.evaluate()) {
               final one = find.byElementPredicate((e) => e == element);
-              final opacity = _opacity(tester, one);
+              final opacity = contentPresence(tester, one);
               final previous = opacities[symbol];
               if (previous != null) {
                 expect(
@@ -1516,7 +1514,9 @@ void main() {
       if (_flight(_trailing).evaluate().isEmpty) break;
       final rect = tester.getRect(_glass(_trailing));
       final icon = _icon(_trailing, CupertinoIcons.heart);
-      final opacity = icon.evaluate().isEmpty ? 0.0 : _opacity(tester, icon);
+      final opacity = icon.evaluate().isEmpty
+          ? 0.0
+          : contentPresence(tester, icon);
       if (glass != null) {
         expect((rect.height - glass.height).abs(), lessThan(3));
         expect((rect.width - glass.width).abs(), lessThan(5));
@@ -1616,9 +1616,9 @@ void main() {
         );
         return {
           'out': tester.getRect(old).width / folder.width,
-          'outOpacity': _opacity(tester, old),
+          'outOpacity': contentPresence(tester, old),
           'in': tester.getRect(next).width / folder.width,
-          'inOpacity': _opacity(tester, next),
+          'inOpacity': contentPresence(tester, next),
         };
       },
     );
@@ -1842,7 +1842,7 @@ void main() {
           folder,
         );
       }
-      final incoming = _opacity(tester, icons.last);
+      final incoming = contentPresence(tester, icons.last);
       if (last != null) expect(incoming, greaterThanOrEqualTo(last - 1e-9));
       last = incoming;
     }

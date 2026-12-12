@@ -47,6 +47,9 @@ class PrismTextField extends StatefulWidget {
     this.prefix,
     this.suffix,
     this.clearLabel,
+    this.groupId = EditableText,
+    this.keyboardAppearance,
+    this.contextMenuBuilder = prismTextFieldContextMenu,
     this.style,
   }) : assert(maxLines == null || maxLines > 0, 'maxLines must be positive.'),
        assert(minLines == null || minLines > 0, 'minLines must be positive.'),
@@ -146,6 +149,15 @@ class PrismTextField extends StatefulWidget {
 
   /// Accessible name for the clear action; null uses [PrismLocalizations].
   final String? clearLabel;
+
+  /// Tap region group whose taps do not count as taps outside the field.
+  final Object groupId;
+
+  /// Keyboard brightness on iOS; null follows the ambient brightness.
+  final Brightness? keyboardAppearance;
+
+  /// Builds the selection context menu; null shows none.
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   /// Visual overrides merged over the text field theme.
   final PrismTextFieldStyle? style;
@@ -265,6 +277,26 @@ class PrismTextField extends StatefulWidget {
       )
       ..add(StringProperty('clearLabel', clearLabel, defaultValue: null))
       ..add(
+        DiagnosticsProperty<Object>(
+          'groupId',
+          groupId,
+          defaultValue: EditableText,
+        ),
+      )
+      ..add(
+        EnumProperty<Brightness>(
+          'keyboardAppearance',
+          keyboardAppearance,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<EditableTextContextMenuBuilder>.has(
+          'contextMenuBuilder',
+          contextMenuBuilder,
+        ),
+      )
+      ..add(
         DiagnosticsProperty<PrismTextFieldStyle>(
           'style',
           style,
@@ -345,15 +377,12 @@ class _PrismTextFieldState extends State<PrismTextField> {
     final form = PrismFormScope.maybeOf(context);
     final plain = appearance.plain ?? form != null;
     final multiline = widget.maxLines != 1;
-    final style = prismTextStyle(
+    final (:style, :height) = editorMetrics(
       context,
-      TextStyle(
-        fontSize: 17,
-        color: widget.enabled ? colors.label : colors.disabledLabel,
-      ),
-    ).merge(appearance.textStyle);
-    final line = MediaQuery.textScalerOf(context).scale(style.fontSize ?? 17);
-    final height = math.max(appearance.height ?? 48.0, line + 28);
+      enabled: widget.enabled,
+      textStyle: appearance.textStyle,
+      height: appearance.height,
+    );
     final clear =
         widget.enabled &&
             !widget.readOnly &&
@@ -402,6 +431,9 @@ class _PrismTextFieldState extends State<PrismTextField> {
       onEditingComplete: widget.onEditingComplete,
       onTap: widget.onTap,
       onTapOutside: widget.onTapOutside,
+      groupId: widget.groupId,
+      keyboardAppearance: widget.keyboardAppearance,
+      contextMenuBuilder: widget.contextMenuBuilder,
       placeholder: widget.placeholder,
       placeholderStyle: style
           .copyWith(color: colors.tertiaryLabel)
@@ -451,3 +483,36 @@ class _PrismTextFieldState extends State<PrismTextField> {
     );
   }
 }
+
+/// The editor text style over the native default, and the single-line height
+/// that fits it: [height] or the native default, grown for larger text.
+@internal
+({TextStyle style, double height}) editorMetrics(
+  BuildContext context, {
+  required bool enabled,
+  required TextStyle? textStyle,
+  required double? height,
+}) {
+  const fontSize = 17.0;
+  final colors = PrismTheme.colorsOf(context);
+  final style = prismTextStyle(
+    context,
+    TextStyle(
+      fontSize: fontSize,
+      color: enabled ? colors.label : colors.disabledLabel,
+    ),
+  ).merge(textStyle);
+  final line = MediaQuery.textScalerOf(context)
+      .scale(style.fontSize ?? fontSize);
+  return (style: style, height: math.max(height ?? 48.0, line + 28));
+}
+
+@internal
+Widget prismTextFieldContextMenu(
+  BuildContext context,
+  EditableTextState editableTextState,
+) => SystemContextMenu.isSupportedByField(editableTextState)
+    ? SystemContextMenu.editableText(editableTextState: editableTextState)
+    : CupertinoAdaptiveTextSelectionToolbar.editableText(
+        editableTextState: editableTextState,
+      );

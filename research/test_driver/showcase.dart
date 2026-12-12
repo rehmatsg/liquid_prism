@@ -13,7 +13,7 @@ import 'package:liquid_prism_example/app/shell.dart';
 import 'package:liquid_prism_example/features/components/catalogue.dart';
 import 'package:liquid_prism_example/features/components/pages/refresh_pages.dart';
 import 'package:liquid_prism_example/features/studio/lens_canvas.dart';
-import 'package:liquid_prism_example/main.dart' as app;
+import 'package:liquid_prism_example/showcase_main.dart' as app;
 
 Element? _find(bool Function(Widget widget) test) {
   Element? found;

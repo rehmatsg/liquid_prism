@@ -2,6 +2,8 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
+import '../support/view.dart';
+
 void main() {
   Widget page(List<Widget> slivers) => CupertinoApp(
     home: PrismScaffold(title: const Text('Gaming'), slivers: slivers),
@@ -20,12 +22,7 @@ void main() {
   );
 
   void rail(WidgetTester tester) {
-    tester.view
-      ..devicePixelRatio = 1
-      ..physicalSize = const Size(466, 678)
-      ..padding = const FakeViewPadding(right: 84, bottom: 34)
-      ..viewPadding = const FakeViewPadding(right: 84, bottom: 34);
-    addTearDown(tester.view.reset);
+    window(tester, duo);
   }
 
   testWidgets('an edge-to-edge sliver spans under the rail and rests inside', (

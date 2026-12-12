@@ -9,7 +9,6 @@ import 'package:liquid_prism/src/controls/control_material.dart';
 import 'package:liquid_prism/src/controls/prism_color_well_style.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
-import 'package:liquid_prism/src/core/prism_platform.dart';
 import 'package:liquid_prism/src/menu/menu_anchor.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
@@ -44,10 +43,12 @@ class PrismColorWell extends StatefulWidget {
     this.supportsAlpha = true,
     this.title,
     this.label,
-    this.fallback,
+    this.onFallback,
     this.style,
     this.focusNode,
     this.autofocus = false,
+    this.onFocusChange,
+    this.mouseCursor,
   });
 
   /// The color shown in the well and selected when the picker opens.
@@ -65,11 +66,11 @@ class PrismColorWell extends StatefulWidget {
   /// Title shown at the top of the picker.
   final String? title;
 
-  /// Accessible name; defaults to [title].
+  /// Accessible name; defaults to [title], then a localized generic name.
   final String? label;
 
-  /// Runs on tap where the native picker is unavailable; null does nothing.
-  final VoidCallback? fallback;
+  /// Runs on tap without the native picker; off iOS, null disables the well.
+  final VoidCallback? onFallback;
 
   /// Local geometry overrides merged over the theme's.
   final PrismColorWellStyle? style;
@@ -79,6 +80,12 @@ class PrismColorWell extends StatefulWidget {
 
   /// Whether this well requests focus on mount.
   final bool autofocus;
+
+  /// Called when keyboard focus changes.
+  final ValueChanged<bool>? onFocusChange;
+
+  /// Pointer cursor; null defers to the cursor of the region behind it.
+  final MouseCursor? mouseCursor;
 
   @override
   State<PrismColorWell> createState() => _PrismColorWellState();
@@ -96,8 +103,39 @@ class PrismColorWell extends StatefulWidget {
         ),
       )
       ..add(StringProperty('title', title, defaultValue: null))
+      ..add(StringProperty('label', label, defaultValue: null))
+      ..add(ObjectFlagProperty<ValueChanged<Color>>.has('onChanged', onChanged))
       ..add(
-        ObjectFlagProperty<ValueChanged<Color>>.has('onChanged', onChanged),
+        ObjectFlagProperty<ValueChanged<Color>>.has('onChangeEnd', onChangeEnd),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onFallback', onFallback))
+      ..add(
+        DiagnosticsProperty<PrismColorWellStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(
+        ObjectFlagProperty<ValueChanged<bool>>.has(
+          'onFocusChange',
+          onFocusChange,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MouseCursor>(
+          'mouseCursor',
+          mouseCursor,
+          defaultValue: null,
+        ),
       );
   }
 }
@@ -105,20 +143,20 @@ class PrismColorWell extends StatefulWidget {
 class _PrismColorWellState extends State<PrismColorWell> {
   ColorPickerEngine get _picker => ColorPickerEngine.instance;
 
+  final GlobalKey _swatch = GlobalKey();
+
   Future<void> _present() async {
-    final presented =
-        PrismPlatform.isIOS &&
-        await _picker.present(
-          owner: context,
-          color: widget.color,
-          supportsAlpha: widget.supportsAlpha,
-          title: widget.title,
-          anchor: .rect(globalBoundsOf(context) ?? Rect.zero),
-          appearance: PrismTheme.brightnessOf(context),
-          onChanged: _changed,
-          onDismissed: _dismissed,
-        );
-    if (!presented && mounted) widget.fallback?.call();
+    final presented = await _picker.present(
+      owner: context,
+      color: widget.color,
+      supportsAlpha: widget.supportsAlpha,
+      title: widget.title,
+      anchor: .rect(globalBoundsOf(_swatch.currentContext!) ?? Rect.zero),
+      appearance: PrismTheme.brightnessOf(context),
+      onChanged: _changed,
+      onDismissed: _dismissed,
+    );
+    if (!presented && mounted) widget.onFallback?.call();
   }
 
   void _changed(Color color) {
@@ -147,24 +185,40 @@ class _PrismColorWellState extends State<PrismColorWell> {
         (PrismTheme.of(context).colorWell ?? const PrismColorWellStyle()).merge(
           widget.style,
         );
-    final enabled = widget.onChanged != null;
+    final enabled =
+        widget.onChanged != null &&
+        (ColorPickerPlatform.instance.isAvailable || widget.onFallback != null);
+    final localizations = PrismLocalizations.of(context);
     return MergeSemantics(
       child: Semantics(
-        value: PrismLocalizations.of(context).colorWellValue(widget.color),
+        value: localizations.colorWellValue(widget.color),
         child: PrismPressable(
-          label: widget.label ?? widget.title ?? '',
+          label: widget.label ?? widget.title ?? localizations.colorWellLabel,
           onPressed: enabled ? _present : null,
           focusNode: widget.focusNode,
           autofocus: widget.autofocus,
-          child: ControlDisabled(
-            enabled: enabled,
-            child: SizedBox.square(
-              dimension: style.size ?? NativeColorWell.size,
-              child: CustomPaint(
-                painter: ColorWellPainter(
-                  color: widget.color,
-                  ringWidth: style.ringWidth ?? NativeColorWell.ringWidth,
-                  ringGap: style.ringGap ?? NativeColorWell.ringGap,
+          onFocusChange: widget.onFocusChange,
+          mouseCursor: widget.mouseCursor,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: NativeControl.hitExtent,
+              minHeight: NativeControl.hitExtent,
+            ),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: ControlDisabled(
+                enabled: enabled,
+                child: SizedBox.square(
+                  key: _swatch,
+                  dimension: style.size ?? NativeColorWell.size,
+                  child: CustomPaint(
+                    painter: _ColorWellPainter(
+                      color: widget.color,
+                      ringWidth: style.ringWidth ?? NativeColorWell.ringWidth,
+                      ringGap: style.ringGap ?? NativeColorWell.ringGap,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -175,9 +229,7 @@ class _PrismColorWellState extends State<PrismColorWell> {
   }
 }
 
-/// Paints the hue ring and, inside it, the color over a checkerboard.
-@internal
-class ColorWellPainter extends CustomPainter {
+class _ColorWellPainter extends CustomPainter {
   const new({
     required this.color,
     required this.ringWidth,
@@ -239,7 +291,7 @@ class ColorWellPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(ColorWellPainter oldDelegate) =>
+  bool shouldRepaint(_ColorWellPainter oldDelegate) =>
       oldDelegate.color != color ||
       oldDelegate.ringWidth != ringWidth ||
       oldDelegate.ringGap != ringGap;

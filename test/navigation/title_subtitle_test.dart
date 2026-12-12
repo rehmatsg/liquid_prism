@@ -3,7 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
-import 'scaffold_slivers_test.dart' show phone, rows;
+import '../support/navigation.dart';
+import '../support/view.dart';
 
 const _avatar = Key('avatar');
 

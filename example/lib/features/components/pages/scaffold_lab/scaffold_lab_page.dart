@@ -4,6 +4,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/features/components/pages/scaffold_lab/scaffold_lab_options.dart';
 import 'package:liquid_prism_example/features/components/pages/sheet_route.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/hue_row.dart';
 
 enum _Heading { automatic, large, inlineLarge, inline, header }
 
@@ -252,20 +253,8 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         sliver: SliverList.builder(
           itemCount: 24,
-          itemBuilder: (context, i) => Container(
-            height: 64,
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: AlignmentDirectional.centerStart,
-            decoration: BoxDecoration(
-              color: HSLColor.fromAHSL(1, (i * 23) % 360, .7, .6).toColor(),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(
-              'Row $i: scroll it under the bar',
-              style: const TextStyle(fontSize: 17, color: Color(0xFF111111)),
-            ),
-          ),
+          itemBuilder: (context, i) =>
+              HueRow(index: i, label: 'Row $i: scroll it under the bar'),
         ),
       ),
     ];

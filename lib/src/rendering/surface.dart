@@ -18,6 +18,8 @@ import 'package:liquid_prism/src/rendering/surface_render.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
+const _opticsShape = PrismShape.rect(cornerRadius: 32);
+
 /// Live backdrop glass with sharp foreground content.
 class PrismSurface extends StatelessWidget {
   /// Creates a surface using local, themed, and native material defaults.
@@ -41,7 +43,8 @@ class PrismSurface extends StatelessWidget {
   /// Complete optical override for the material recipe.
   final PrismOptics? optics;
 
-  /// Surface contour, otherwise inherited or resolved from optics.
+  /// Surface contour; null uses a rounded rectangle with [optics], else the
+  /// theme's shape.
   final PrismShape? shape;
 
   /// Whether exterior and inset material shadows are painted.
@@ -276,15 +279,9 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     final optics = (widget.optics ?? theme.optics)?.resolve(colors);
     final declared =
         (widget.shape ??
-                (widget.optics == null
-                    ? null
-                    : PrismShape.rect(
-                        cornerRadius: widget.optics!.cornerRadius,
-                      )) ??
+                (widget.optics == null ? null : _opticsShape) ??
                 theme.shape ??
-                (optics == null
-                    ? PrismShape.capsule
-                    : PrismShape.rect(cornerRadius: optics.cornerRadius)))
+                (optics == null ? PrismShape.capsule : _opticsShape))
             .resolve(Directionality.maybeOf(context) ?? TextDirection.ltr);
     final shape = declared.bind(_container);
     if (widget.resting) {
@@ -324,8 +321,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
             .withShadow(widget.shadow ?? theme.shadow ?? true);
     _tint = recipe.tintAmount;
     var style = resolveSurfaceOptics(
-      optics ?? recipe.optics(shape.radius),
-      cornerRadius: shape.radius,
+      optics ?? recipe.optics,
       widgetOptics: widget.optics,
       widgetBlur: widget.blur,
       themeBlur: theme.blur,

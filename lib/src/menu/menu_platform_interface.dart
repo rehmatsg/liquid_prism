@@ -39,7 +39,7 @@ abstract class PrismMenuPlatform extends PlatformInterface {
     throw UnimplementedError('dismiss() has not been implemented.');
   }
 
-  /// Selects a native action through the bridge for testing.
+  /// Selects the native action [actionId] as a person would, for tests.
   Future<void> debugSelect(String actionId) {
     throw UnimplementedError('debugSelect() has not been implemented.');
   }

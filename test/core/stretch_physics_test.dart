@@ -177,6 +177,44 @@ void main() {
     });
   });
 
+  group('PrismMotion.resolveStretch', () {
+    test('an empty motion keeps the size-adaptive native physics', () {
+      expect(const PrismMotion().resolveStretch(), PrismStretchPhysics.native);
+    });
+
+    test('press, release and press scale override the native physics', () {
+      const press = PrismSpring(response: Duration(milliseconds: 200));
+      const release = PrismSpring(bounce: .3);
+      final physics = const PrismMotion(
+        press: press,
+        release: release,
+        pressScale: 1.05,
+      ).resolveStretch();
+      const size = Size(56, 56);
+      expect(physics.trackingSpringFor(size), press);
+      expect(physics.releaseSpringFor(size), release);
+      expect(physics.pressScaleFor(size), 1.05);
+    });
+
+    test('a press scale of one turns off drag stretch', () {
+      final physics = const PrismMotion(pressScale: 1).resolveStretch();
+      expect(
+        physics.evaluate(const Size(80, 44), const Offset(60, 0)).scaleX,
+        1,
+      );
+    });
+
+    test('an explicit stretch wins over every other field', () {
+      expect(
+        const PrismMotion(
+          pressScale: 1,
+          stretch: PrismStretchPhysics.sheet,
+        ).resolveStretch(),
+        PrismStretchPhysics.sheet,
+      );
+    });
+  });
+
   group('PrismStretch widget', () {
     testWidgets('reusable upward bottom sheet stretch anchors bottom edge', (
       tester,
@@ -256,6 +294,44 @@ void main() {
       await tester.pumpWidget(build(Offset.zero));
       await tester.pumpAndSettle();
       expect(tester.getRect(find.byKey(cardKey)).top, closeTo(restTop, 0.5));
+    });
+
+    testWidgets('driven mode applies the drag and press it mounts with', (
+      tester,
+    ) async {
+      const cardKey = ValueKey('driven-card');
+      Widget build({
+        Offset drag = Offset.zero,
+        bool pressed = false,
+        PrismStretchPhysics physics = PrismStretchPhysics.sheet,
+      }) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: PrismStretch.driven(
+            key: UniqueKey(),
+            drag: drag,
+            pressed: pressed,
+            physics: physics,
+            alignment: Alignment.bottomCenter,
+            child: const SizedBox(key: cardKey, width: 200, height: 200),
+          ),
+        ),
+      );
+      await tester.pumpWidget(build());
+      final rest = tester.getRect(find.byKey(cardKey));
+
+      await tester.pumpWidget(build(drag: const Offset(0, -100)));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(cardKey)).top, lessThan(rest.top - 5));
+
+      await tester.pumpWidget(
+        build(pressed: true, physics: PrismStretchPhysics.native),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.byKey(cardKey)).width,
+        greaterThan(rest.width + 1),
+      );
     });
 
     testWidgets(
