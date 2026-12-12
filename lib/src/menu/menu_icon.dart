@@ -82,12 +82,15 @@ final class PrismMenuSfSymbol extends PrismMenuIcon {
   );
 }
 
-/// Encoded bitmap bytes with optional template tinting and scale factor.
+/// Encoded bitmap bytes with optional template tinting and pixel ratio.
 @immutable
 final class PrismMenuImage extends PrismMenuIcon {
   /// Creates a bitmap menu icon.
-  const new(this.bytes, {this.templated = false, this.scale = 1.0})
-    : assert(scale > 0, 'scale must be greater than zero');
+  const new(this.bytes, {this.templated = false, this.pixelRatio = 1.0})
+    : assert(
+        pixelRatio >= 1 && pixelRatio < double.infinity,
+        'pixelRatio must be finite and at least 1',
+      );
 
   /// The encoded image bytes.
   final Uint8List bytes;
@@ -95,8 +98,11 @@ final class PrismMenuImage extends PrismMenuIcon {
   /// Whether the bitmap uses the menu tint.
   final bool templated;
 
-  /// The pixel scale factor of the encoded bitmap.
-  final double scale;
+  /// Bitmap pixels per logical point, finite and at least 1.
+  ///
+  /// A bitmap drawn for a 3x screen passes 3 so menus show it at its point
+  /// size instead of three times larger.
+  final double pixelRatio;
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -104,7 +110,7 @@ final class PrismMenuImage extends PrismMenuIcon {
     properties
       ..add(DiagnosticsProperty<Uint8List>('bytes', bytes))
       ..add(FlagProperty('templated', value: templated, ifTrue: 'templated'))
-      ..add(DoubleProperty('scale', scale, defaultValue: 1.0));
+      ..add(DoubleProperty('pixelRatio', pixelRatio, defaultValue: 1.0));
   }
 
   /// Whether another value has the same type and fields.
@@ -115,12 +121,12 @@ final class PrismMenuImage extends PrismMenuIcon {
           runtimeType == other.runtimeType &&
           listEquals(bytes, other.bytes) &&
           templated == other.templated &&
-          scale == other.scale);
+          pixelRatio == other.pixelRatio);
 
   /// The hash of this value and its fields.
   @override
   int get hashCode =>
-      Object.hash(runtimeType, Object.hashAll(bytes), templated, scale);
+      Object.hash(runtimeType, Object.hashAll(bytes), templated, pixelRatio);
 }
 
 /// A Flutter icon drawn by the fallback menu; native menus show no image.

@@ -57,7 +57,8 @@ final menu = PrismMenu(
   `subtitle`. `PrismMenuDivider` separates. `PrismMenuDeferred(loader: ...)`
   loads items when the menu opens.
 - Icons: `PrismMenuSfSymbol('name')` with optional weight, scale, rendering
-  mode and palette; `PrismMenuImage(bytes)` for a bitmap. The fallback menu
+  mode and palette; `PrismMenuImage(bytes)` for a bitmap, with `pixelRatio`
+  set to its pixels per point (3 for a 3x bitmap). The fallback menu
   draws an SF Symbol as a small dot, so pass a `PrismMenuImage` if icons must
   show on Android.
 
