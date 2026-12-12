@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add the `LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS` environment variable, which builds the iOS plugin without its two private UIKit lookups (the device Liquid Glass setting and the Dynamic Island or notch rectangle). Set it in your Podfile with CocoaPods, or in the build's environment with Swift Package Manager; glass then uses your theme's `glassTint` or 0.5, and pull to refresh estimates the housing from the safe area. Without it the plugin behaves as before. See [turning them off](doc/platform_integration.md#turning-them-off).
+
 ## 2.0.0
 
 Upgrading from 1.x: raise the constraint to `^2.0.0`, run `dart fix --apply`, then follow the [2.0 migration guide](https://github.com/rehmatsg/liquid_prism/blob/main/doc/migration-2.0.md).
