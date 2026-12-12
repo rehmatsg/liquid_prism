@@ -7,6 +7,8 @@ import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 
 /// Geometry and glass overrides for `PrismTitle`.
+///
+/// {@category Theming & Styles}
 @immutable
 final class PrismTitleStyle with Diagnosticable {
   /// Creates a partial title capsule style override.

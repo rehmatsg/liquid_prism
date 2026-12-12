@@ -41,5 +41,7 @@ key.properties
 *.jks
 *.keystore
 
+/.agents/
+/.claude/
 /.swiftpm/
-/.build/
+**/.build/

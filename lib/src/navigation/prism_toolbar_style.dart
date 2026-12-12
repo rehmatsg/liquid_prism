@@ -8,6 +8,8 @@ import 'package:liquid_prism/src/core/prism_optics.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 
 /// Standard toolbar placement presets.
+///
+/// {@category Navigation & Chrome}
 enum PrismToolbarSize {
   /// Uses navigation toolbar sizing.
   navigation,
@@ -29,6 +31,13 @@ const double prismNavigationToolbarHeight = 44;
 const double prismBottomToolbarHeight = 48;
 
 /// Shared toolbar appearance, spacing, and back-button defaults.
+///
+/// Null fields inherit from `PrismThemeData.toolbar` and then native iOS
+/// defaults: the native capsule height for the toolbar's [PrismToolbarSize],
+/// the native gap between capsules for [groupSpacing], and
+/// [showsBackHistory] on.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismToolbarStyle with Diagnosticable {
   /// Creates a partial toolbar style override.

@@ -19,6 +19,9 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  integration_test:
+    sdk: flutter
+  leak_tracker_flutter_testing: ^3.0.10
   very_good_analysis: ^11.0.0
 
 flutter:

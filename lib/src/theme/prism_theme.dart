@@ -30,6 +30,18 @@ import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:material_ui/material_ui.dart' show Theme, ThemeExtension;
 
 /// App-wide glass, motion, and component style defaults.
+///
+/// Every field is nullable; null inherits from an ancestor [PrismTheme] or
+/// falls back to measured native iOS defaults.
+///
+/// ```dart
+/// const PrismThemeData(
+///   tint: Color(0xFF6155F5),
+///   button: PrismButtonStyle(minimumSize: Size(88, 48)),
+/// )
+/// ```
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismThemeData extends ThemeExtension<PrismThemeData>
     with Diagnosticable {
@@ -626,8 +638,20 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
 
 /// Provides [PrismThemeData] defaults to descendant Prism widgets.
 ///
+/// Merges with enclosing [PrismTheme] scopes by default (`inherit: true`) and
+/// preserves theme overrides across routes captured via `InheritedTheme`.
+///
 /// A [PrismThemeData] in the ambient Material [Theme]'s `extensions` applies
 /// underneath every [PrismTheme], wherever the two sit in the tree.
+///
+/// ```dart
+/// PrismTheme(
+///   data: const PrismThemeData(tint: Color(0xFF6155F5)),
+///   child: myApp,
+/// )
+/// ```
+///
+/// {@category Theming & Styles}
 class PrismTheme extends StatelessWidget {
   /// Creates a theme scope; set [inherit] to false to ignore ancestor themes.
   const new({
@@ -754,6 +778,8 @@ class _PrismThemeScope extends InheritedTheme {
 }
 
 /// Implicitly animates [PrismTheme] transitions when [data] changes.
+///
+/// {@category Theming & Styles}
 class PrismAnimatedTheme extends ImplicitlyAnimatedWidget {
   /// Creates an animated theme that interpolates [data] over [duration].
   const new({

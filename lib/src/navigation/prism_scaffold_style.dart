@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/lerp.dart';
 
 /// Page background, status bar, and chrome dock overrides for `PrismScaffold`.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismScaffoldStyle with Diagnosticable {
   /// Creates a partial scaffold style override.

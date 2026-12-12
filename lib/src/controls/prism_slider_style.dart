@@ -7,6 +7,8 @@ import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 
 /// Geometry, colors, and thumb overrides for `PrismSlider`.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismSliderStyle with Diagnosticable {
   /// Creates a partial slider style override.

@@ -14,6 +14,8 @@ const double prismMaxCornerRadius = 10000;
 const double prismMaxBlur = 12;
 
 /// Material recipes supported by [PrismGlass].
+///
+/// {@category Surfaces & Glass}
 enum PrismGlassVariant {
   /// Adaptive frosted glass.
   regular,
@@ -26,6 +28,8 @@ enum PrismGlassVariant {
 }
 
 /// Composable glass material configuration.
+///
+/// {@category Surfaces & Glass}
 @immutable
 final class PrismGlass with Diagnosticable {
   const new _(this.variant, this.tintColor, this.isInteractive);
@@ -136,6 +140,8 @@ typedef PrismCornerRadii = (
 );
 
 /// Contour geometry used for glass optics, clipping, and shadows.
+///
+/// {@category Surfaces & Glass}
 @immutable
 final class PrismShape with Diagnosticable {
   /// Continuous superellipse rounded rectangle.

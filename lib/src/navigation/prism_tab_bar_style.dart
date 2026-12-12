@@ -8,6 +8,8 @@ import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 
 /// Visibility behavior for tab labels.
+///
+/// {@category Navigation & Chrome}
 enum PrismTabLabelBehavior {
   /// Shows labels for every tab.
   always,
@@ -20,6 +22,8 @@ enum PrismTabLabelBehavior {
 }
 
 /// Main-axis sizing behavior for `PrismTabBar`.
+///
+/// {@category Navigation & Chrome}
 enum PrismTabBarSizing {
   /// Sizes the bar to fit its tabs.
   compact,
@@ -29,6 +33,8 @@ enum PrismTabBarSizing {
 }
 
 /// Layout, typography, color, and lens overrides for `PrismTabBar`.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismTabBarStyle with Diagnosticable {
   /// Creates a partial tab bar style override.

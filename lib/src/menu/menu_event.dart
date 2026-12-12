@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 /// A native menu lifecycle or selection event.
+///
+/// {@category Menus}
 @immutable
 sealed class PrismMenuEvent with Diagnosticable {
   /// Creates a PrismMenuEvent.
@@ -17,6 +19,8 @@ sealed class PrismMenuEvent with Diagnosticable {
 }
 
 /// Reports that the system began presenting a menu.
+///
+/// {@category Menus}
 @immutable
 final class PrismMenuPresented extends PrismMenuEvent {
   /// Creates a PrismMenuPresented.
@@ -36,6 +40,8 @@ final class PrismMenuPresented extends PrismMenuEvent {
 }
 
 /// Reports that a menu finished dismissing.
+///
+/// {@category Menus}
 @immutable
 final class PrismMenuDismissed extends PrismMenuEvent {
   /// Creates a PrismMenuDismissed.
@@ -55,6 +61,8 @@ final class PrismMenuDismissed extends PrismMenuEvent {
 }
 
 /// Reports a row selection, including repeated selections.
+///
+/// {@category Menus}
 @immutable
 final class PrismMenuActionEvent extends PrismMenuEvent {
   /// Creates a PrismMenuActionEvent.

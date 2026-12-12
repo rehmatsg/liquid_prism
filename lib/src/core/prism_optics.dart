@@ -6,6 +6,8 @@ import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 
 /// Complete optical parameter packet for custom glass rendering.
+///
+/// {@category Primitives}
 @immutable
 class PrismOptics with Diagnosticable {
   /// Creates an optical configuration in logical pixels.

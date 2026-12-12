@@ -6,6 +6,8 @@ import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// How a scroll edge effect terminates at a bar's inner boundary.
+///
+/// {@category Navigation & Chrome}
 enum PrismScrollEdgeVariant {
   /// Extends the effect softly beyond the bar.
   soft,
@@ -19,6 +21,8 @@ enum PrismScrollEdgeVariant {
 /// [extent], [endExtent] and [plateau] shape only `PrismScrollEdge.fade`;
 /// [variant], [falloff], [extension], [floor], [haze], [hazeOpacity],
 /// [hairline] and [revealExtent] shape only the effect under a bar.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismScrollEdgeStyle with Diagnosticable {
   /// Creates a partial scroll edge style override.

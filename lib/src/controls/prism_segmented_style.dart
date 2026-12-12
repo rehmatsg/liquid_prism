@@ -7,6 +7,8 @@ import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 
 /// Sizing behavior for `PrismSegmentedControl`.
+///
+/// {@category Controls}
 enum PrismSegmentedSizing {
   /// Uses the preferred width for equal segment slots.
   fixed,
@@ -16,6 +18,8 @@ enum PrismSegmentedSizing {
 }
 
 /// Track material for `PrismSegmentedControl`.
+///
+/// {@category Controls}
 enum PrismSegmentedVariant {
   /// A tinted track with an opaque selection that lifts into a lens.
   plain,
@@ -25,6 +29,8 @@ enum PrismSegmentedVariant {
 }
 
 /// Track, typography, and selection overrides for `PrismSegmentedControl`.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismSegmentedStyle with Diagnosticable {
   /// Creates a partial segmented control style override.

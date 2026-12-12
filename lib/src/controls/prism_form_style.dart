@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/lerp.dart';
 
 /// Visual overrides for grouped form sections.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismFormStyle with Diagnosticable {
   /// Creates overrides; null fields inherit.

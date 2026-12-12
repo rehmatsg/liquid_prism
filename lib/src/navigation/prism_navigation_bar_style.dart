@@ -6,6 +6,8 @@ import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/navigation/prism_title_style.dart';
 
 /// Placement and typography mode for a navigation bar title.
+///
+/// {@category Navigation & Chrome}
 enum PrismTitleDisplayMode {
   /// Chooses the title display mode from context.
   automatic,
@@ -21,6 +23,8 @@ enum PrismTitleDisplayMode {
 }
 
 /// Horizontal alignment for a navigation bar title.
+///
+/// {@category Navigation & Chrome}
 enum PrismTitleAlignment {
   /// Chooses the title alignment from context.
   automatic,
@@ -36,6 +40,8 @@ enum PrismTitleAlignment {
 }
 
 /// Scroll-driven minimization behavior for a navigation bar.
+///
+/// {@category Navigation & Chrome}
 enum PrismMinimizationBehavior {
   /// Chooses minimization behavior from context.
   automatic,
@@ -51,6 +57,8 @@ enum PrismMinimizationBehavior {
 }
 
 /// Restoration policy for a minimized navigation bar.
+///
+/// {@category Navigation & Chrome}
 enum PrismMinimizationRestoration {
   /// Uses automatic bar restoration.
   automatic,
@@ -60,6 +68,8 @@ enum PrismMinimizationRestoration {
 }
 
 /// Safe-area inset behavior while a navigation bar minimizes.
+///
+/// {@category Navigation & Chrome}
 enum PrismMinimizationSafeArea {
   /// Chooses safe-area adjustment from context.
   automatic,
@@ -72,6 +82,8 @@ enum PrismMinimizationSafeArea {
 }
 
 /// Typography, layout, and minimization overrides for navigation bars.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismNavigationBarStyle with Diagnosticable {
   /// Creates a partial navigation bar style override.

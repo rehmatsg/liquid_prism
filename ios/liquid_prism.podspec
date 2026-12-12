@@ -6,7 +6,7 @@ Pod::Spec.new do |s|
   s.homepage         = 'https://github.com/rehmatsg/liquid_prism'
   s.license          = {
     :type => 'BSD-3-Clause AND MIT',
-    :text => %w[LICENSE LICENSE-liquid-menu].map { |name| File.read(File.join(__dir__, '..', name)) }.join("\n")
+    :text => File.read(File.join(__dir__, '..', 'LICENSE'))
   }
   s.author           = 'Rehmat Singh Gill'
   s.source           = { :path => '.' }

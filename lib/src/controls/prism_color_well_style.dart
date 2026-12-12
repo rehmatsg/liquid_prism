@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:liquid_prism/src/core/lerp.dart';
 
 /// Geometry overrides for color wells.
+///
+/// {@category Theming & Styles}
 @immutable
 class PrismColorWellStyle with Diagnosticable {
   /// Creates overrides; null fields inherit.
