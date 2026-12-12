@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Security fixes are applied to the latest major release line (`1.x`).
+Security fixes are applied to the latest major release line (`2.x`).
 
 ## Reporting a Vulnerability
 
