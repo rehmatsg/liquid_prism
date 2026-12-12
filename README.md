@@ -309,7 +309,7 @@ Show a message from anywhere inside a `PrismScaffold`. Toasts stay clear of the 
 ```dart
 final toasts = PrismToastController.of(context);
 toasts.show(
-  PrismToast(
+  PrismToastPreset.archived(
     'Photo archived',
     actionLabel: 'Undo',
     onAction: () {

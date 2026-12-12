@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoIcons, CupertinoLinearActivityIndicator;
+    show CupertinoColors, CupertinoIcons, CupertinoLinearActivityIndicator;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
@@ -19,6 +19,7 @@ import 'package:liquid_prism/src/theme/typography.dart';
 
 part 'toast_content.dart';
 part 'toast_layer.dart';
+part 'toast_preset.dart';
 part 'toast_view.dart';
 
 /// Default leading treatment for a toast.
@@ -40,6 +41,15 @@ enum PrismToastKind {
 
   /// An operation in progress, persistent until updated or dismissed.
   loading,
+
+  /// The device or service is offline.
+  offline,
+
+  /// Work is waiting to start.
+  pending,
+
+  /// A privacy or security confirmation.
+  secure,
 }
 
 /// A transient message presented by a [PrismToastController].

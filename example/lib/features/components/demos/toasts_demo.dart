@@ -89,24 +89,19 @@ class _ToastsDemoState extends State<ToastsDemo> {
 
   Future<void> _burst() async {
     final generation = _generation;
-    final red = PrismColors.of(context).red;
     for (final toast in [
-      PrismToast(
+      PrismToastPreset.copied(
         'Link copied',
-        leading: const Icon(CupertinoIcons.link),
         duration: _duration,
         tapToDismiss: _tap,
       ),
-      PrismToast(
+      PrismToastPreset.favorited(
         'Saved to Favorites',
-        leading: const Icon(CupertinoIcons.heart_fill),
-        style: PrismToastStyle(accentColor: red),
         duration: _duration,
         tapToDismiss: _tap,
       ),
-      PrismToast(
+      PrismToastPreset.archived(
         'Photo archived',
-        leading: const Icon(CupertinoIcons.archivebox_fill),
         actionLabel: 'Undo',
         onAction: _undo,
         duration: _duration,
@@ -117,6 +112,36 @@ class _ToastsDemoState extends State<ToastsDemo> {
       _toasts.show(toast);
       await Future<void>.delayed(const Duration(milliseconds: 350));
     }
+  }
+
+  void _connection() {
+    _toasts.show(
+      PrismToast(
+        'You’re offline',
+        kind: PrismToastKind.offline,
+        duration: null,
+        actionLabel: 'Reconnect',
+        onAction: () => _toasts.show(
+          PrismToastPreset.reconnected('Back online', duration: _duration),
+          id: 'connection',
+        ),
+      ),
+      id: 'connection',
+    );
+  }
+
+  void _download() {
+    _toasts.show(
+      PrismToast(
+        'Download paused',
+        kind: PrismToastKind.pending,
+        duration: _duration,
+        actionLabel: 'Resume',
+        onAction: () => _toasts.show(
+          PrismToastPreset.downloaded('Photo downloaded', duration: _duration),
+        ),
+      ),
+    );
   }
 
   void _invite() {
@@ -588,6 +613,41 @@ class _ToastsDemoState extends State<ToastsDemo> {
             leading: const Icon(CupertinoIcons.photo_on_rectangle),
             label: const Text('Album invitation with two actions'),
             onTap: _invite,
+          ),
+          PrismFormRow(
+            leading: const Icon(CupertinoIcons.wifi),
+            label: const Text('Offline and reconnect'),
+            onTap: _connection,
+          ),
+          PrismFormRow(
+            leading: const Icon(CupertinoIcons.arrow_down_circle),
+            label: const Text('Resume a download'),
+            onTap: _download,
+          ),
+          PrismFormRow(
+            leading: const Icon(CupertinoIcons.lock_shield),
+            label: const Text('Security confirmation'),
+            onTap: () => _toasts.show(
+              PrismToast(
+                'End-to-end encrypted',
+                kind: PrismToastKind.secure,
+                duration: _duration,
+                tapToDismiss: _tap,
+              ),
+            ),
+          ),
+          PrismFormRow(
+            leading: const Icon(CupertinoIcons.trash),
+            label: const Text('Delete with Undo'),
+            onTap: () => _toasts.show(
+              PrismToastPreset.deleted(
+                'Photo deleted',
+                actionLabel: 'Undo',
+                onAction: _undo,
+                duration: _duration,
+                tapToDismiss: _tap,
+              ),
+            ),
           ),
           PrismFormRow(
             leading: const Icon(CupertinoIcons.cloud_upload),

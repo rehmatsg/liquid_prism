@@ -109,7 +109,12 @@ class _ToastContent extends StatelessWidget {
         switch (toast.kind) {
           PrismToastKind.success => colors.green,
           PrismToastKind.error => colors.red,
-          PrismToastKind.warning => colors.orange,
+          PrismToastKind.warning || PrismToastKind.offline => colors.orange,
+          PrismToastKind.pending =>
+            style.backgroundColor == null
+                ? colors.secondaryLabel
+                : label.withValues(alpha: .7),
+          PrismToastKind.secure => colors.blue,
           PrismToastKind.loading => label,
           _ => PrismTheme.tintOf(context),
         };
@@ -307,16 +312,26 @@ class _StatusSymbol extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = IconTheme.of(context);
-    final icon = switch (kind) {
-      PrismToastKind.success => CupertinoIcons.checkmark_circle_fill,
-      PrismToastKind.info => CupertinoIcons.info_circle_fill,
-      PrismToastKind.error => CupertinoIcons.exclamationmark_circle_fill,
-      PrismToastKind.warning => CupertinoIcons.exclamationmark_triangle_fill,
-      _ => throw StateError('No status symbol for $kind'),
+    final (icon, disc) = switch (kind) {
+      PrismToastKind.success => (CupertinoIcons.checkmark_circle_fill, true),
+      PrismToastKind.info => (CupertinoIcons.info_circle_fill, true),
+      PrismToastKind.error => (
+        CupertinoIcons.exclamationmark_circle_fill,
+        true,
+      ),
+      PrismToastKind.warning => (
+        CupertinoIcons.exclamationmark_triangle_fill,
+        false,
+      ),
+      PrismToastKind.offline => (CupertinoIcons.wifi_slash, false),
+      PrismToastKind.pending => (CupertinoIcons.clock_fill, false),
+      PrismToastKind.secure => (CupertinoIcons.lock_shield_fill, false),
+      PrismToastKind.plain ||
+      PrismToastKind.loading => throw StateError('No status symbol for $kind'),
     };
     final size = theme.size!;
     final color = theme.color!;
-    final circular = kind != PrismToastKind.warning && color.a == 1;
+    final circular = disc && color.a == 1;
     final symbol = SizedBox.square(
       dimension: size,
       child: Stack(
@@ -365,16 +380,20 @@ class _StatusSymbol extends StatelessWidget {
         ],
       ),
     );
-    if (!animate) return symbol;
-    return TweenAnimationBuilder(
-      tween: Tween<double>(begin: .64, end: 1),
-      duration: const Duration(milliseconds: 380),
-      curve: Curves.easeOutBack,
-      builder: (context, scale, child) =>
-          Transform.scale(scale: scale, child: child),
-      child: symbol,
-    );
+    return _symbolEntrance(symbol, animate: animate);
   }
+}
+
+Widget _symbolEntrance(Widget symbol, {required bool animate}) {
+  if (!animate) return symbol;
+  return TweenAnimationBuilder(
+    tween: Tween<double>(begin: .64, end: 1),
+    duration: const Duration(milliseconds: 380),
+    curve: Curves.easeOutBack,
+    builder: (context, scale, child) =>
+        Transform.scale(scale: scale, child: child),
+    child: symbol,
+  );
 }
 
 class _Ring extends StatefulWidget {

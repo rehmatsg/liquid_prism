@@ -122,11 +122,72 @@ the timer. It restarts when interaction ends. With accessible navigation
 enabled, standard actions and custom controls stay available.
 Set `duration: null` for a persistent message.
 
-Use `kind` for a plain message, success, info, warning, error or loading.
 The status icons use the `cupertino_icons` font. Supply `leading` to use
 your own glyph or thumbnail. For formatted content, set `richMessage` and
 keep the plain message as its accessible description. Both slots are
 display-only. Put interactive behavior in `onAction`.
+
+## Status kinds and presets
+
+Choose a `PrismToastKind` for the state you want to communicate.
+
+| Kind | Default symbol | Example |
+| --- | --- | --- |
+| `plain` | None | Draft saved |
+| `success` | Checkmark | Upload complete |
+| `info` | Information | Update available |
+| `warning` | Warning triangle | Storage almost full |
+| `error` | Exclamation mark | Upload failed |
+| `loading` | Spinner | Syncing photos |
+| `offline` | Wi-Fi with a slash | No internet connection |
+| `pending` | Clock | Waiting to upload |
+| `secure` | Lock and shield | End-to-end encrypted |
+
+Waiting, offline and security messages follow the normal timeout. Use
+`duration: null` when the message should remain until a state change.
+Your app supplies the actual state. For example, update one connection
+message from your network listener.
+
+```dart
+void connectionChanged(PrismToastController toasts, {required bool online}) {
+  toasts.show(
+    online
+        ? PrismToastPreset.reconnected('Back online')
+        : const PrismToast(
+            'No internet connection',
+            kind: PrismToastKind.offline,
+            duration: null,
+          ),
+    id: 'connection',
+  );
+}
+```
+
+Use `PrismToastPreset` for repeated messages. The built-in presets are
+`copied`, `favorited`, `archived`, `deleted`, `downloaded` and `reconnected`.
+Calling a preset creates a standard toast. Supply localized labels and
+the action for the specific item each time.
+
+```dart
+toasts.show(
+  PrismToastPreset.archived(
+    'Photo archived',
+    actionLabel: 'Undo',
+    onAction: restorePhoto,
+  ),
+);
+
+const scheduled = PrismToastPreset(
+  kind: PrismToastKind.pending,
+  style: PrismToastStyle(alignment: Alignment.topCenter, maxLines: 2),
+);
+toasts.show(scheduled('Your post is scheduled for Friday'));
+```
+
+Pass `leading` for a custom symbol. A message's style overrides individual
+preset fields, and the host theme fills the remaining fields. Use
+`PrismToastPreset.downloaded` after the transfer finishes. Its arrow
+changes to a checkmark, which appears immediately with Reduce Motion.
 
 ## Custom controls
 

@@ -20,6 +20,34 @@ Future<void> _open(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('connection and download actions update the current toast', (
+    tester,
+  ) async {
+    await _open(tester);
+    final example = find.text('Offline and reconnect');
+    await tester.scrollUntilVisible(
+      example,
+      360,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(example);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reconnect'));
+    await tester.pumpAndSettle();
+    expect(find.text('Back online'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    final download = find.text('Resume a download');
+    await tester.ensureVisible(download);
+    await tester.pumpAndSettle();
+    await tester.tap(download);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Resume'));
+    await tester.pumpAndSettle();
+    expect(find.text('Photo downloaded'), findsOneWidget);
+  });
+
   testWidgets('album invitation supports both custom buttons', (tester) async {
     await _open(tester);
     final invite = find.text('Album invitation with two actions');

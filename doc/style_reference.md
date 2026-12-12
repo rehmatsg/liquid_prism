@@ -247,7 +247,7 @@ The [toast guide](components/toasts.md) covers timeouts and actions.
 | `padding` | 22 at an empty end, 12 beside an icon, 7 beside an action and 2 above and below the row |
 | `shape`, `glass`, `optics`, `blur`, `shadow` | Adaptive glass capsule. Titles, progress and large text use a 24-point corner radius. |
 | `backgroundColor` | Optional solid color with an adaptive foreground and light-mode shadow |
-| `accentColor`, `iconSize` | 24-point glyph. Green for success, orange for warning, red for error, label color for loading, otherwise the theme tint |
+| `accentColor`, `iconSize` | 24-point glyph. Green for success, orange for warning and offline, red for error, secondary label for pending, blue for secure, label color for loading, otherwise the theme tint |
 | `titleStyle`, `textStyle`, `maxLines` | 16-point semibold main label. A title adds a 14-point supporting message. One message line, or three with a title or large text |
 | `actionStyle` | Contrasting capsule, minimum face of 64 × 34 with a 44-point touch target. An explicit button variant selects its own treatment. |
 | `enterSpring`, `exitSpring` | 360 ms entry response with 0.22 bounce, 260 ms exit response without bounce. Reduce Motion skips both. |

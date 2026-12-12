@@ -83,6 +83,157 @@ void main() {
     expect(a, isNot(const PrismToast('B')));
   });
 
+  test('presets compose local styles without sharing callbacks', () {
+    const preset = PrismToastPreset(
+      kind: PrismToastKind.pending,
+      style: PrismToastStyle(blur: 4, shadow: true, iconSize: 20),
+    );
+    final samePreset = PrismToastPreset(kind: preset.kind, style: preset.style);
+    expect(preset, samePreset);
+    expect(preset.hashCode, samePreset.hashCode);
+    expect(preset, isNot(PrismToastPreset.deleted));
+    final first = preset(
+      'Waiting',
+      actionLabel: 'Cancel',
+      onAction: () {},
+      duration: null,
+      style: const PrismToastStyle(blur: 0, shadow: false),
+    );
+    final second = preset('Queued');
+    expect(first.kind, PrismToastKind.pending);
+    expect(
+      first.style,
+      const PrismToastStyle(blur: 0, shadow: false, iconSize: 20),
+    );
+    expect(first.duration, isNull);
+    expect(second.style, preset.style);
+    expect(second.onAction, isNull);
+    expect(second.duration, const Duration(seconds: 3));
+  });
+
+  testWidgets('status kinds resolve adaptive symbols and remain dismissible', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    final controller = _toasts(tester);
+    final colors = PrismColors.of(tester.element(find.byKey(_body.key!)));
+    final statuses = [
+      (PrismToastKind.offline, CupertinoIcons.wifi_slash, colors.orange),
+      (
+        PrismToastKind.pending,
+        CupertinoIcons.clock_fill,
+        colors.secondaryLabel,
+      ),
+      (PrismToastKind.secure, CupertinoIcons.lock_shield_fill, colors.blue),
+    ];
+    for (final (kind, _, _) in statuses) {
+      final message = PrismToast(kind.name, kind: kind);
+      expect(message.dismissible, isTrue);
+      controller.show(message);
+    }
+    await tester.pumpAndSettle();
+    for (final (kind, icon, color) in statuses) {
+      expect(IconTheme.of(tester.element(find.byIcon(icon))).color, color);
+      expect(find.bySemanticsLabel(kind.name), findsOneWidget);
+    }
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(controller.activeCount, 0);
+  });
+
+  testWidgets('preset actions reuse the capsule with localized labels', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    final controller = _toasts(tester);
+    for (final (preset, icon) in [
+      (PrismToastPreset.archived, CupertinoIcons.archivebox_fill),
+      (PrismToastPreset.deleted, CupertinoIcons.trash_fill),
+    ]) {
+      final original = controller.show(
+        preset(
+          'Foto',
+          actionLabel: 'Deshacer',
+          onAction: () => controller.show(_persistent),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final surface = tester.element(_glass('Foto'));
+      expect(find.byIcon(icon), findsOneWidget);
+      await tester.tap(find.text('Deshacer'));
+      await tester.pumpAndSettle();
+      expect(await original.closed, PrismToastClosedReason.action);
+      expect(tester.element(_glass('Saved')), same(surface));
+      controller.clear();
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('offline updates to reconnected using the original handle', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    final controller = _toasts(tester);
+    final handle = controller.show(
+      const PrismToast('Offline', kind: PrismToastKind.offline, duration: null),
+      id: 'connection',
+    );
+    await tester.pumpAndSettle();
+    final glass = tester.element(_glass('Offline'));
+    final online = controller.show(
+      PrismToastPreset.reconnected('Back online'),
+      id: 'connection',
+    );
+    await tester.pumpAndSettle();
+    expect(online, same(handle));
+    expect(tester.element(_glass('Back online')), same(glass));
+    expect(find.byIcon(CupertinoIcons.wifi), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(await handle.closed, PrismToastClosedReason.timeout);
+  });
+
+  testWidgets('built-in decorations honor overrides and Reduce Motion', (
+    tester,
+  ) async {
+    const tint = Color(0xff0b729e);
+    await tester.pumpWidget(_app(reduceMotion: true));
+    final controller = _toasts(tester)
+      ..show(PrismToastPreset.copied('Copied'))
+      ..show(
+        PrismToastPreset.favorited(
+          'Favorite',
+          style: const PrismToastStyle(accentColor: tint),
+        ),
+      )
+      ..show(PrismToastPreset.downloaded('Done'));
+    await tester.pump();
+    expect(find.byIcon(CupertinoIcons.doc_on_clipboard_fill), findsOneWidget);
+    expect(
+      IconTheme.of(tester.element(find.byIcon(CupertinoIcons.heart_fill)))
+          .color,
+      tint,
+    );
+    expect(find.byIcon(CupertinoIcons.arrow_down_circle_fill), findsNothing);
+    expect(find.byIcon(CupertinoIcons.checkmark_circle_fill), findsOneWidget);
+    controller.clear();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('download completion changes symbol without resizing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    _toasts(tester).show(PrismToastPreset.downloaded('Done'));
+    await tester.pump();
+    expect(find.byIcon(CupertinoIcons.arrow_down_circle_fill), findsOneWidget);
+    final size = tester.getSize(_glass('Done'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(CupertinoIcons.checkmark_circle_fill), findsOneWidget);
+    expect(find.byIcon(CupertinoIcons.arrow_down_circle_fill), findsNothing);
+    expect(tester.getSize(_glass('Done')), size);
+  });
+
   test('custom content and update timing are part of value equality', () {
     Widget one(BuildContext context, PrismToastHandle handle) => _body;
     Widget two(BuildContext context, PrismToastHandle handle) => _body;
