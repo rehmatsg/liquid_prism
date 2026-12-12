@@ -1,9 +1,9 @@
 # Customization
 
 Import `package:liquid_prism/liquid_prism.dart`. The entry point exposes the public
-widgets, styles and menus. Add `package:liquid_prism/primitives.dart` for
-`PrismOptics`, `PrismLensStyle`, `PrismSelection`, `PrismPressable` and
-`PrismSystemChrome`. Files under `lib/src/` are implementation details.
+widgets, styles, menus, `PrismOptics` and `PrismLensStyle`. Add
+`package:liquid_prism/primitives.dart` for `PrismSelection`, `PrismPressable`
+and `PrismSystemChrome`. Files under `lib/src/` are implementation details.
 
 Call `await Prism.initialize()` after initializing Flutter bindings to load
 the shaders and enable adaptive HDR rim lighting on supported iOS displays.

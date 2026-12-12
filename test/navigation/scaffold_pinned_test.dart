@@ -70,7 +70,7 @@ void survivesEdgeCases() {
             home: PrismScaffold(
               title: const Text('Company'),
               scrollController: controller,
-              onRefresh: refresh ? () async => null : null,
+              onRefresh: refresh ? () async {} : null,
               header: const SizedBox(height: 120),
               slivers: [
                 SliverPersistentHeader(pinned: true, delegate: _Tabs()),

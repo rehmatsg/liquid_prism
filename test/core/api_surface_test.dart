@@ -262,5 +262,23 @@ void main() {
       ),
     );
     expect(tester.takeException(), isAssertionError);
+
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: PrismTheme(
+          data: PrismThemeData(
+            tooltip: PrismTooltipStyle(
+              waitDuration: Duration(milliseconds: -1),
+            ),
+          ),
+          child: PrismTooltip(
+            message: 'Tip',
+            child: SizedBox(width: 20, height: 20),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isAssertionError);
   });
 }

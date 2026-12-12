@@ -3,8 +3,8 @@
 Import `package:liquid_prism/liquid_prism.dart`, `package:material_ui/material_ui.dart`
 and `package:cupertino_ui/cupertino_ui.dart` for the examples below.
 Also import `package:liquid_prism/primitives.dart` for examples using
-`PrismOptics`, `PrismLensStyle`, `PrismEdgeBlur`, `PrismEdgeBlurStrip`,
-`PrismEdgeFade`, `PrismSystemChrome` or `PrismTabReselection`.
+`PrismEdgeBlur`, `PrismEdgeBlurStrip`, `PrismEdgeFade`, `PrismSystemChrome` or
+`PrismTabReselection`.
 The snippets below use values and callbacks owned by your widget's State. A
 runnable customization example is in `example/lib/main.dart`.
 
@@ -898,9 +898,10 @@ final isRefreshing = refresh.isRefreshing;
 when `isRefreshing` changes; dispose it when its owner is disposed.
 
 **Report a failure.** A callback whose future completes with `false`, such as
-`() => feed.reload()` for a `Future<bool> reload()`, or one that throws, ends
-without the check and without the success haptic: the spinner just returns.
-Any other value, or none, is a success.
+`() => feed.reload()` for a `Future<bool> reload()` or an `async` block that
+returns `false`, or one that throws, ends without the check and without the
+success haptic: the spinner just returns. Any other value, or none, is a
+success.
 
 **Turn it on and off freely.** `onRefresh: canRefresh ? reload : null` keeps
 the page's scroll position, focus and bar when it changes; the scaffold builds

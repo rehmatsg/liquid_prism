@@ -71,7 +71,7 @@ class PrismRefreshLayer extends StatefulWidget {
     this.contentDisplacement,
   });
 
-  final Future<Object?> Function()? onRefresh;
+  final Future<dynamic> Function()? onRefresh;
   final PrismRefreshController? controller;
   final String? announcement;
 

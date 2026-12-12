@@ -90,21 +90,10 @@ class PrismTooltipState extends State<PrismTooltip> {
   bool _visible = false;
   bool _hovering = false;
 
-  PrismTooltipStyle get _appearance {
-    final resolved =
-        (PrismTheme.of(context).tooltip ?? const PrismTooltipStyle()).merge(
-          widget.style,
-        );
-    assert(
-      resolved.waitDuration == null || !resolved.waitDuration!.isNegative,
-      'Wait duration must be non-negative.',
-    );
-    assert(
-      resolved.showDuration == null || !resolved.showDuration!.isNegative,
-      'Show duration must be non-negative.',
-    );
-    return resolved;
-  }
+  PrismTooltipStyle get _appearance =>
+      (PrismTheme.of(context).tooltip ?? const PrismTooltipStyle()).merge(
+        widget.style,
+      );
 
   /// Shows the bubble now and keeps it until [hide] or the show duration.
   void show({bool temporary = true}) {
@@ -258,13 +247,11 @@ class PrismTooltipState extends State<PrismTooltip> {
   @override
   Widget build(BuildContext context) {
     assert(
-      widget.style?.waitDuration == null ||
-          !widget.style!.waitDuration!.isNegative,
+      !(_appearance.waitDuration?.isNegative ?? false),
       'Wait duration must be non-negative.',
     );
     assert(
-      widget.style?.showDuration == null ||
-          !widget.style!.showDuration!.isNegative,
+      !(_appearance.showDuration?.isNegative ?? false),
       'Show duration must be non-negative.',
     );
     return Semantics(

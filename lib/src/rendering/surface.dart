@@ -20,6 +20,8 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 const _opticsShape = PrismShape.rect(cornerRadius: 32);
 
+const _maxBlur = 12.0;
+
 /// Live backdrop glass with sharp foreground content.
 class PrismSurface extends StatelessWidget {
   /// Creates a surface using local, themed, and native material defaults.
@@ -33,8 +35,8 @@ class PrismSurface extends StatelessWidget {
     this.renderMode,
     this.child,
   }) : assert(
-         blur == null || (blur >= 0 && blur <= 12),
-         'blur must be null or in [0, 12]',
+         blur == null || (blur >= 0 && blur <= _maxBlur),
+         'blur must be null or in [0, $_maxBlur]',
        );
 
   /// Material override, otherwise inherited from the theme.
@@ -110,8 +112,8 @@ class RawPrismSurface extends StatefulWidget {
     this.materialOptics = false,
     this.disabledProminent = false,
   }) : assert(
-         blur == null || (blur >= 0 && blur <= 12),
-         'blur must be null or in [0, 12]',
+         blur == null || (blur >= 0 && blur <= _maxBlur),
+         'blur must be null or in [0, $_maxBlur]',
        ),
        assert(lensRim >= 0, 'lensRim must be nonnegative'),
        assert(underlay >= 0, 'underlay must be nonnegative');
@@ -354,7 +356,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     }
 
     style = style.copyWith(
-      frost: math.min(FrostPass.effectiveSigma(frost), 12),
+      frost: math.min(FrostPass.effectiveSigma(frost), _maxBlur),
     );
     final opaque = recipe.opaque;
     final shader = opaque == null && !_frosted ? _shader : null;
