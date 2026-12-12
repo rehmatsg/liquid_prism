@@ -30,6 +30,10 @@
 
 - The package asks the iOS plugin for the platform version on the `liquid_prism/system` channel instead of `liquid_prism/menus`. Tests that mocked `getPlatformVersion` on `liquid_prism/menus` to set `PrismPlatform.iosVersion` must mock it on `liquid_prism/system`, or call `PrismTesting.setIOSVersion`.
 
+- Fix batched glass on OpenGL ES devices that only offer the minimum fragment uniform space. A shared optical pass holds at most 12 lenses on every renderer, so a group of 13 to 15 batchable lenses draws in two passes instead of one.
+
+- Shaders load in parallel, and a shader that fails to load is reported once and never retried. Regular glass draws frosted when either its optical or its fill shader fails; the edge blur, tab foreground lens and pull-to-refresh effects fall back on their own when only their shader fails.
+
 ## 2.0.0
 
 Upgrading from 1.x: raise the constraint to `^2.0.0`, run `dart fix --apply`, then follow the [2.0 migration guide](doc/migration-2.0.md).

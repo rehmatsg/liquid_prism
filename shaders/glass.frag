@@ -28,5 +28,6 @@ uniform float u_headroom;
 uniform sampler2D u_backdrop;
 out vec4 frag_color;
 
+#define PRISM_HAS_CURVE
 #include "glass_core.glsl"
 void main() { shadeGlass(); }

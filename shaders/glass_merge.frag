@@ -22,11 +22,6 @@ vec4 u_tintRed;
 vec4 u_tintGreen;
 vec4 u_tintBlue;
 vec4 u_state;
-const vec4 u_shapeA = vec4(0.);
-const vec4 u_shapeB = vec4(0.);
-const vec4 u_shapeC = vec4(0.);
-const vec4 u_shapeD = vec4(0.);
-vec4 u_curve[65];
 vec4 u_derived[4];
 vec4 u_face;
 vec4 u_frost;
@@ -72,62 +67,6 @@ vec4 evalMemberSdf(vec4 og, vec4 tr, vec4 go, vec2 screen, float dpr) {
     return vec4(dLocal / gLen, gWorld / gLen, nLen);
 }
 
-vec3 gradeMemberFace(
-    vec3 color,
-    vec4 mat,
-    vec4 face,
-    vec4 tR,
-    vec4 tG,
-    vec4 tB
-) {
-    vec3 outColor = color;
-    if (mat.x > .5 && mat.x < 2.5) {
-        bool dark = mat.y > .5;
-        bool clear = mat.x > 1.5;
-        float value = dot(outColor, vec3(.2126, .7152, .0722));
-        float black = clear || dark ? .125 : .4000000059604645;
-        float white = clear ? 1.0800000429153442 :
-            (dark ? 1.125 : 1.0299999713897705);
-        float saturation = clear ? 1.059999942779541 :
-            (dark ? 1.2999999523162842 : 1.2000000476837158);
-        float tone = mix(black, white, value);
-        if (!clear && !dark) tone = .4 + value * (.627 - .035 * value);
-        if (!clear && !dark && u_headroom > 1.)
-            tone = mix(tone, .4 + .63 * value, hdrAmount());
-        if (!clear && dark) tone = .125 + value * (.97 + (face.z - .97) * value);
-        outColor = (outColor - vec3(value)) * saturation + tone;
-        float fill = clear ? 0. : face.x;
-        outColor = mix(outColor, vec3(face.w), fill);
-        if (!clear && !dark) outColor = .4 + (outColor - .4) * face.z;
-        float fw = (dark || mat.x < .5 || mat.x > 2.5)
-            ? 1.
-            : 1. + (clear ? .08 : .03) * hdrAmount();
-        outColor = clamp(outColor, 0., fw);
-    }
-    if (mat.w > 0.) {
-        vec4 inp = vec4(outColor, 1.);
-        vec3 tinted = clamp(
-            vec3(dot(tR, inp), dot(tG, inp), dot(tB, inp)),
-            0.,
-            1.
-        );
-        outColor = mix(outColor, tinted, mat.w);
-    }
-    return outColor;
-}
-
-vec3 srgbToLinear(vec3 c) {
-    vec3 lo = c / 12.92;
-    vec3 hi = pow(max((c + 0.055) / 1.055, vec3(0.)), vec3(2.4));
-    return mix(lo, hi, step(vec3(0.04045), c));
-}
-
-vec3 linearToSrgb(vec3 c) {
-    vec3 lo = c * 12.92;
-    vec3 hi = 1.055 * pow(max(c, vec3(0.)), vec3(1. / 2.4)) - 0.055;
-    return mix(lo, hi, step(vec3(0.0031308), c));
-}
-
 vec3 linearToOklab(vec3 c) {
     float l = 0.4122214708 * c.r + 0.5363325363 * c.g + 0.0514459929 * c.b;
     float m = 0.2119034982 * c.r + 0.6806995451 * c.g + 0.1073969566 * c.b;
@@ -163,13 +102,16 @@ vec3 blendMemberFaces(vec3 color, int count) {
         if (i >= count) break;
         float w = g_weights[i];
         if (w <= 0.0001) continue;
-        vec3 graded = gradeMemberFace(
+        vec4 face = u_members[i * 13 + 10];
+        vec3 graded = prismGradeFace(
             color,
             u_members[i * 13 + 5],
-            u_members[i * 13 + 10],
+            face,
+            face.z,
             u_members[i * 13 + 6],
             u_members[i * 13 + 7],
-            u_members[i * 13 + 8]
+            u_members[i * 13 + 8],
+            u_headroom
         );
         maxWhite = max(maxWhite, max(graded.r, max(graded.g, graded.b)));
         accLab += linearToOklab(srgbToLinear(max(graded, vec3(0.)))) * w;

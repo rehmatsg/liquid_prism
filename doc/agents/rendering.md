@@ -187,7 +187,8 @@ lenses), z the SDR luma limit and w the fill gray. The last two fields are used
 by dark regular grading; clear glass and lenses bypass that grading. The batch
 shader carries it as
 each lens's seventeenth vec4 (`batchLensStride` 68 floats), so a batch holds
-at most `batchMaxLenses` 15 lenses in its 256 vec4. `test/core/glass_tint_test.dart`
+at most `batchMaxLenses` 12 lenses in its 204 vec4 (under OpenGL ES 3.0's 224
+vec4 fragment uniform floor). `test/core/glass_tint_test.dart`
 parses both shaders against these constants.
 
 The batch packet has one shared headroom float after `u_count`; per-lens
@@ -553,10 +554,17 @@ are local evidence, not package assets.
 ## Fallback and lifecycle
 
 Shader initialization is an optimization, not a requirement that removes fallback paths.
-Check supported renderer APIs before installing a filter. A failed
-`PrismShaderCache` load is reported once and is final for the process:
-`PrismShaderCache.loadable` turns false, so surfaces and edge blurs take the
-same fallback as on a renderer without shader filters and never retry. Dispose owned images,
+Check supported renderer APIs before installing a filter. `PrismShaderCache`
+loads all seven programs concurrently, once per process: after the attempt
+`PrismShaderCache.loadable` is false and nothing retries, and every failed
+asset is named in one reported error. A program that failed stays null and its
+effect takes the fallback of a renderer without shader filters. Regular glass
+needs both `glass.frag` and `frost_fill.frag`, because its fill passes go
+through `PrismShaderCache.fillFilter`; if either fails, both stay null and so
+do `glass_batch.frag` and `glass_merge.frag`, which only draw optical
+surfaces, so glass draws frosted. The edge blur, the tab foreground lens and
+the pull-to-refresh shader are independent: each falls back alone when its
+own program fails. Dispose owned images,
 listeners and animations, and ignore stale async completions after disposal.
 Fallback still needs correct geometry, semantics, colors and controlled input.
 

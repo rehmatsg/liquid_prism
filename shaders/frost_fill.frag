@@ -5,14 +5,11 @@ uniform vec2 u_textureSize;
 uniform sampler2D u_texture;
 out vec4 frag_color;
 
+#include "prism_common.glsl"
+
 void main() {
   vec2 p = FlutterFragCoord().xy;
-  vec2 uv = p / u_textureSize;
-#ifdef IMPELLER_TARGET_OPENGLES
-#ifndef IMPELLER_OPENGLES_UNFLIPPED_DEPRECATED
-  uv.y = 1.0 - uv.y;
-#endif
-#endif
+  vec2 uv = prismSampleUV(p / u_textureSize);
   vec3 blurred = clamp(texture(u_texture, uv).rgb, 0.0, 1.0) * 0.9;
   float column = mod(floor(p.x), 4.0);
   float value = column < 0.5 ? 1.0

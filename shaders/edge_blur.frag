@@ -26,14 +26,10 @@ float ramp(float dist, float extent, float plateau, float floorStrength) {
   return floorStrength + (1.0 - floorStrength) * fall;
 }
 
+#include "prism_common.glsl"
+
 vec4 sampleUV(vec2 uv) {
-  uv = clamp(uv, 0.0, 1.0);
-#ifdef IMPELLER_TARGET_OPENGLES
-#ifndef IMPELLER_OPENGLES_UNFLIPPED_DEPRECATED
-  uv.y = 1.0 - uv.y;
-#endif
-#endif
-  return texture(u_texture, uv);
+  return texture(u_texture, prismSampleUV(clamp(uv, 0.0, 1.0)));
 }
 
 void main() {

@@ -1222,7 +1222,7 @@ const int batchLensStride = 68;
 
 /// Maximum number of lenses supported by one shader batch.
 @visibleForTesting
-const int batchMaxLenses = 15;
+const int batchMaxLenses = 12;
 
 /// Number of scalar uniforms reserved for each merged cluster member.
 @visibleForTesting

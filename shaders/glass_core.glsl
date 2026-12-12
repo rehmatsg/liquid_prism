@@ -1,27 +1,19 @@
 // Optical profile and lighting adapted from GPUI glass
 // contributors (BSD-3-Clause). See THIRD_PARTY_NOTICES.md.
+#include "prism_common.glsl"
+
 vec2 scenePoint(vec2 local) {
     return u_origin + mat2(u_transform.x, u_transform.z,
                           u_transform.y, u_transform.w) * local * u_geometry.y;
 }
 vec3 readScene(vec2 px) {
     vec2 uv = clamp(px, vec2(0.5), u_textureSize - 0.5) * (1. / u_textureSize);
-    #ifdef IMPELLER_TARGET_OPENGLES
-    #ifndef IMPELLER_OPENGLES_UNFLIPPED_DEPRECATED
-    uv.y = 1.0 - uv.y;
-    #endif
-    #endif
-    return texture(u_backdrop, uv).rgb;
+    return texture(u_backdrop, prismSampleUV(uv)).rgb;
 }
 
 float readAlpha(vec2 px) {
     vec2 uv = clamp(px, vec2(0.5), u_textureSize - 0.5) * (1. / u_textureSize);
-    #ifdef IMPELLER_TARGET_OPENGLES
-    #ifndef IMPELLER_OPENGLES_UNFLIPPED_DEPRECATED
-    uv.y = 1.0 - uv.y;
-    #endif
-    #endif
-    return texture(u_backdrop, uv).a;
+    return texture(u_backdrop, prismSampleUV(uv)).a;
 }
 vec3 readFill(vec2 px, vec3 fallback) {
     vec2 c = floor(px) + .5;
@@ -84,19 +76,25 @@ vec3 filteredScene(vec2 p, vec2 dx, vec2 dy) {
     return result * 0.25;
 }
 
+#ifdef PRISM_HAS_CURVE
 #include "superellipse.glsl"
 #include "contour.glsl"
+#endif
 
 vec4 shape(vec2 p) {
+    #ifdef PRISM_HAS_CURVE
     if (u_state.y > 1.5) return contourField(p);
+    #endif
     vec2 rel = p - u_extent * 0.5;
     float radius = u_derived[2].w;
+    #ifdef PRISM_HAS_CURVE
     if (u_state.y > .5) {
         vec2 qb = abs(rel) - u_extent*0.5 + radius;
         float roundDepth = -(min(max(qb.x,qb.y),0.) + length(max(qb,0.)) - radius);
         if (roundDepth > u_derived[3].w) return vec4(-roundDepth, 0., 0., 0.);
         return vec4(roundedSuperellipse(p), 1.);
     }
+    #endif
     return boxField(rel, u_extent * 0.5, radius);
 }
 float erfApprox(float x) {
@@ -159,41 +157,15 @@ vec3 gradeInput(vec3 color) {
     color = clamp(mix(vec3(luma),color,u_finish.x),0.,1.);
     return clamp(mix(color,u_tint.rgb,u_tint.a) + u_geometry.w,0.,1.);
 }
-float hdrAmount() { return clamp((u_headroom-1.)/.3,0.,1.); }
-float faceWhite() {
-    if (u_material.y > .5 || u_material.x < .5 || u_material.x > 2.5) return 1.;
-    return 1.+(u_material.x > 1.5 ? .08 : .03)*hdrAmount();
-}
+float hdrAmount() { return prismHdrAmount(u_headroom); }
+float faceWhite() { return prismFaceWhite(u_material, u_headroom); }
 vec3 gradeFaceAt(vec3 color, float limit) {
-    if (u_material.x > .5 && u_material.x < 2.5) {
-        bool dark = u_material.y > .5;
-        bool clear = u_material.x > 1.5;
-        float value = dot(color,vec3(.2126,.7152,.0722));
-        float black = clear || dark ? .125 : .4000000059604645;
-        float white = clear ? 1.0800000429153442 :
-            (dark ? 1.125 : 1.0299999713897705);
-        float saturation = clear ? 1.059999942779541 :
-            (dark ? 1.2999999523162842 : 1.2000000476837158);
-        float tone = mix(black,white,value);
-        if (!clear && !dark) tone = .4 + value*(.627-.035*value);
-        if (!clear && !dark && u_headroom > 1.)
-            tone = mix(tone,.4+.63*value,hdrAmount());
-        if (!clear && dark) tone = .125 + value*(.97+(limit-.97)*value);
-        color = (color-vec3(value))*saturation + tone;
-        float fill = clear ? 0. : u_face.x;
-        color = mix(color,vec3(u_face.w),fill);
-        if (!clear && !dark) color = .4 + (color-.4)*limit;
-        color = clamp(color,0.,faceWhite());
-    }
-    if (u_material.w > 0.) {
-        vec4 inputColor = vec4(color,1.);
-        vec3 tinted = clamp(vec3(dot(u_tintRed,inputColor),
-            dot(u_tintGreen,inputColor),dot(u_tintBlue,inputColor)),0.,1.);
-        color = mix(color,tinted,u_material.w);
-    }
-    return color;
+    return prismGradeFace(
+        color, u_material, u_face, limit,
+        u_tintRed, u_tintGreen, u_tintBlue, u_headroom
+    );
 }
-vec3 gradeFace(vec3 color) { return gradeFaceAt(color,u_face.z); }
+vec3 gradeFace(vec3 color) { return gradeFaceAt(color, u_face.z); }
 vec3 shadeInnerRing(vec3 color, float d, vec2 normal, float depth) {
     float opacity = u_face.y;
     return opacity > 0. ? color*(1.-opacity*ringShadow(d,normal,depth)) : color;
@@ -258,10 +230,6 @@ vec4 exteriorRim(float d, vec2 normal, float aa, float coverage, vec2 local) {
     }
     return vec4(0.);
 }
-vec3 spectralWeight(float t) {
-    return vec3(clamp(t,0.,1.), max(1.-abs(t),0.), clamp(-t,0.,1.));
-}
-
 vec3 spectralScene(vec2 p, vec2 spread) {
     int count = int(clamp(ceil(length(spread)*1.1667),7.,20.));
     vec2 across = vec2(-spread.y,spread.x)*.0907;
@@ -395,11 +363,8 @@ vec3 hdrRim(vec3 color, vec2 normal, float depth) {
         radiance = (.01+.09*n2+.12*n32)*band;
     }
     radiance *= hdrAmount()*clamp(u_finish.y,0.,1.);
-    vec3 linear = mix(color/12.92, pow((color+.055)/1.055,vec3(2.4)),
-                      step(vec3(.04045),color));
-    linear = min(linear+radiance,vec3(u_headroom));
-    return mix(12.92*linear,1.055*pow(linear,vec3(1./2.4))-.055,
-               step(vec3(.0031308),linear));
+    vec3 linear = min(srgbToLinear(color) + radiance, vec3(u_headroom));
+    return linearToSrgb(linear);
 }
 
 void shadeGlass() {
@@ -429,13 +394,16 @@ void shadeGlass() {
         offset = direction*displacement*profile;
     }
     vec2 underlayOffset = vec2(0.);
-    bool underlay = u_material.x > 2.5 && u_material.x < 3.5 &&
-                    u_material.z < 8.5 && u_shapeD.w > 0.;
+    bool underlay = false;
+    #ifdef PRISM_HAS_CURVE
+    underlay = u_material.x > 2.5 && u_material.x < 3.5 &&
+               u_material.z < 8.5 && u_shapeD.w > 0.;
     if (underlay) {
         float underlayT = clamp(1.-(depth+length(offset))/36.,0.,1.);
         float underlayProfile = 1.-sqrt(max(1.-underlayT*underlayT,0.));
         underlayOffset = normal*u_shapeD.w*underlayProfile;
     }
+    #endif
     vec2 samplePoint = scenePoint(local+underlayOffset-offset);
     vec2 dx = vec2(1., 0.);
     vec2 dy = vec2(0., 1.);

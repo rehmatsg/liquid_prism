@@ -33,7 +33,7 @@ enum PrismUniformLayout {
     ('u_textureSize', 2),
     ('u_count', 1),
     ('u_headroom', 1),
-    ('u_lenses', 1024),
+    ('u_lenses', 816),
   ]),
   merge([
     ('u_textureSize', 2),

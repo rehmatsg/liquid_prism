@@ -1,8 +1,21 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 
+const _allFragmentShaders = [
+  'frost_fill',
+  'edge_blur',
+  'glass',
+  'glass_batch',
+  'glass_merge',
+  'refresh',
+  'tab_content',
+];
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('OpenGL ES y-flips skip top-down Impeller targets', () {
     final flip = RegExp(r'\b1(\.0*)?\s*-\s*\w+\.y\b');
     for (final file in Directory('shaders').listSync().whereType<File>()) {
@@ -19,6 +32,36 @@ void main() {
           );
         }
       }
+    }
+  });
+
+  test(
+    'every fragment shader stays under OpenGL ES 3.0 224 vec4 uniform floor',
+    () {
+      final uniformDecl = RegExp(
+        r'^uniform\s+(float|vec2|vec3|vec4)\s+(\w+)(?:\[(\d+)\])?\s*;',
+        multiLine: true,
+      );
+      for (final name in _allFragmentShaders) {
+        final source = File('shaders/$name.frag').readAsStringSync();
+        var vec4Count = 0;
+        for (final match in uniformDecl.allMatches(source)) {
+          final arrayLen = int.parse(match[3] ?? '1');
+          vec4Count += arrayLen;
+        }
+        expect(
+          vec4Count,
+          lessThanOrEqualTo(224),
+          reason: '$name.frag uses $vec4Count vec4 uniform slots (> 224)',
+        );
+      }
+    },
+  );
+
+  test('all 7 fragment shaders compile and load via FragmentProgram', () async {
+    for (final name in _allFragmentShaders) {
+      final program = await ui.FragmentProgram.fromAsset('shaders/$name.frag');
+      program.fragmentShader().dispose();
     }
   });
 }

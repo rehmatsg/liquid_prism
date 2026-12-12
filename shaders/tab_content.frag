@@ -16,6 +16,7 @@ uniform float u_wrapper;
 uniform sampler2D u_content;
 out vec4 frag_color;
 
+#include "prism_common.glsl"
 #include "superellipse.glsl"
 
 float fieldProfile(float depth, float h) {
@@ -24,13 +25,8 @@ float fieldProfile(float depth, float h) {
 }
 vec4 readContent(vec2 p) {
     vec2 uv = p / u_textureSize;
-    #ifdef IMPELLER_TARGET_OPENGLES
-    #ifndef IMPELLER_OPENGLES_UNFLIPPED_DEPRECATED
-    uv.y = 1. - uv.y;
-    #endif
-    #endif
     if (any(lessThan(uv, vec2(0.))) || any(greaterThan(uv, vec2(1.)))) return vec4(0.);
-    return texture(u_content, uv);
+    return texture(u_content, prismSampleUV(uv));
 }
 vec4 spectralContent(vec2 p, vec2 spread) {
     int count = int(clamp(ceil(length(spread)*1.1667),7.,20.));
@@ -40,7 +36,7 @@ vec4 spectralContent(vec2 p, vec2 spread) {
     for (int i = 0; i < 20; i++) {
         if (i >= count) break;
         float t = ((float(i)+.5)/float(count)*2.-1.)*1.1667;
-        vec3 w = vec3(clamp(t,0.,1.), max(1.-abs(t),0.), clamp(-t,0.,1.));
+        vec3 w = spectralWeight(t);
         vec4 c = readContent(p+spread*t);
         colour += c.rgb*w;
         cover += c.a*w;

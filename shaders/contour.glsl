@@ -1,17 +1,3 @@
-vec4 boxField(vec2 rel, vec2 halfExtent, float radius) {
-    vec2 q = abs(rel) - halfExtent + radius;
-    float d = min(max(q.x,q.y),0.) + length(max(q,0.)) - radius;
-    vec2 n;
-    float len = 1.;
-    if (q.x > 0. && q.y > 0.) {
-        n = sign(rel) * normalize(max(q,vec2(0.0001)));
-    } else {
-        n = q.x > q.y ? vec2(sign(rel.x),0.) : vec2(0.,sign(rel.y));
-        len = smoothstep(0.,1.,abs(q.x-q.y));
-        n *= len;
-    }
-    return vec4(d,n,len);
-}
 vec4 unevenBox(vec2 rel, vec2 halfExtent, vec4 radii) {
     vec4 field = boxField(rel, halfExtent, 0.);
     for (int i = 0; i < 4; i++) {
