@@ -20,6 +20,27 @@ Future<void> _open(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('album invitation supports both custom buttons', (tester) async {
+    await _open(tester);
+    final invite = find.text('Album invitation with two actions');
+    await tester.scrollUntilVisible(
+      invite,
+      360,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(invite);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    expect(find.text('Join Lake Trip?'), findsNothing);
+    await tester.tap(invite);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Join'));
+    await tester.pumpAndSettle();
+    expect(find.text('Joined Lake Trip'), findsOneWidget);
+  });
+
   testWidgets('photo preview keeps the same live toast across backdrops', (
     tester,
   ) async {

@@ -46,8 +46,7 @@ class _ToastLayerState extends State<ToastLayer> {
     });
   }
 
-  Iterable<PrismToastHandle> get _active =>
-      _queue.where((h) => h._reason == null);
+  Iterable<PrismToastHandle> get _active => _queue.where((h) => h.isActive);
 
   PrismToastHandle? _find(Object id) =>
       _active.where((h) => h._id == id).firstOrNull;
@@ -72,26 +71,35 @@ class _ToastLayerState extends State<ToastLayer> {
   }
 
   PrismToastHandle _show(PrismToast toast, Object? id) {
+    final acting = _acting;
+    _acting = null;
     final existing = id == null ? null : _find(id);
     if (existing != null) return existing..update(toast);
-    final acting = _acting;
-    if (acting != null &&
-        acting == _queue.lastOrNull &&
-        acting._toast!.style?.alignment == toast.style?.alignment &&
-        acting._toast!.style?.margin == toast.style?.margin) {
+    if (acting != null && _canReplace(acting, toast)) {
       final next = PrismToastHandle._(this, toast, id, replacing: acting);
       setState(() {
-        _queue.last = next;
+        _queue[_queue.indexOf(acting)] = next;
         _visible
           ..remove(acting)
           ..add(next);
-        acting._finish();
+        acting._finish(keepLayout: true);
       });
       return next;
     }
     final handle = PrismToastHandle._(this, toast, id);
     setState(() => _queue.add(handle));
     return handle;
+  }
+
+  bool _canReplace(PrismToastHandle acting, PrismToast next) {
+    final theme = PrismTheme.of(context).toast ?? const PrismToastStyle();
+    if (theme.layout == PrismToastLayout.queue && _queue.length > 1) {
+      return false;
+    }
+    final direction = Directionality.of(context);
+    final previous = theme.merge(acting._toast!.style);
+    return previous._placement(direction) ==
+        theme.merge(next.style)._placement(direction);
   }
 
   FutureOr<void> _act(PrismToastHandle handle, int revision) {
@@ -176,15 +184,13 @@ class _ToastLayerState extends State<ToastLayer> {
         }
       }
       final style = theme.merge(handle._toast!.style);
-      final alignment = (style.alignment ?? Alignment.bottomCenter).resolve(
-        direction,
-      );
+      final (alignment, margin) = style._placement(direction);
       final top = alignment.y < 0;
       slots.add((
         handle: handle,
         style: style,
         alignment: alignment,
-        margin: (style.margin ?? const EdgeInsets.all(16)).resolve(direction),
+        margin: margin,
         depth: depth[top] ?? 0,
       ));
       if (handle._reason == null) depth[top] = (depth[top] ?? 0) + 1;
@@ -236,7 +242,7 @@ class _ToastLayerState extends State<ToastLayer> {
     final revision = handle._revision;
     final behind = stack && slot.depth > 0;
     return LayoutId(
-      key: handle._slot,
+      key: ObjectKey(handle._layout),
       id: handle,
       child: TickerMode(
         enabled: !_hidden.contains(handle),
@@ -266,7 +272,7 @@ class _ToastLayerState extends State<ToastLayer> {
                   depth: math.min(4, slot.depth) * overlap,
                   front: slot.depth == 0,
                   direction: slot.alignment.y < 0 ? -1 : 1,
-                  layout: handle._layout,
+                  handle: handle,
                   revision: revision,
                   closing: handle._reason != null,
                   close: (reason) =>
@@ -281,6 +287,13 @@ class _ToastLayerState extends State<ToastLayer> {
       ),
     );
   }
+}
+
+extension on PrismToastStyle {
+  (Alignment, EdgeInsets) _placement(TextDirection direction) => (
+    (alignment ?? Alignment.bottomCenter).resolve(direction),
+    (margin ?? const EdgeInsets.all(16)).resolve(direction),
+  );
 }
 
 typedef _SlotData = ({

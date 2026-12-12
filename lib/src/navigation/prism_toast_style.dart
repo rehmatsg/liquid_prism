@@ -46,6 +46,7 @@ class PrismToastStyle with Diagnosticable {
     this.actionStyle,
     this.enterSpring,
     this.exitSpring,
+    this.updateDuration,
   }) : assert(
          maxVisible == null || maxVisible > 0,
          'Max visible must be positive.',
@@ -135,6 +136,9 @@ class PrismToastStyle with Diagnosticable {
   /// Spring for the return to the edge on dismissal.
   final PrismSpring? exitSpring;
 
+  /// Duration for content changes and resizing, zero to replace instantly.
+  final Duration? updateDuration;
+
   /// Returns a copy with the given fields replaced.
   PrismToastStyle copyWith({
     PrismToastLayout? layout,
@@ -160,6 +164,7 @@ class PrismToastStyle with Diagnosticable {
     PrismButtonStyle? actionStyle,
     PrismSpring? enterSpring,
     PrismSpring? exitSpring,
+    Duration? updateDuration,
   }) => PrismToastStyle(
     layout: layout ?? this.layout,
     maxVisible: maxVisible ?? this.maxVisible,
@@ -184,6 +189,7 @@ class PrismToastStyle with Diagnosticable {
     actionStyle: actionStyle ?? this.actionStyle,
     enterSpring: enterSpring ?? this.enterSpring,
     exitSpring: exitSpring ?? this.exitSpring,
+    updateDuration: updateDuration ?? this.updateDuration,
   );
 
   /// Merges non-null fields of [other] over this style.
@@ -214,6 +220,7 @@ class PrismToastStyle with Diagnosticable {
               actionStyle?.merge(other.actionStyle) ?? other.actionStyle,
           enterSpring: other.enterSpring,
           exitSpring: other.exitSpring,
+          updateDuration: other.updateDuration,
         );
 
   /// Interpolates the appearance of two toasts.
@@ -279,6 +286,11 @@ class PrismToastStyle with Diagnosticable {
       actionStyle: PrismButtonStyle.lerp(a?.actionStyle, b?.actionStyle, t),
       enterSpring: PrismSpring.lerp(a?.enterSpring, b?.enterSpring, t),
       exitSpring: PrismSpring.lerp(a?.exitSpring, b?.exitSpring, t),
+      updateDuration: prismLerpDuration(
+        a?.updateDuration,
+        b?.updateDuration,
+        t,
+      ),
     );
   }
 
@@ -380,6 +392,13 @@ class PrismToastStyle with Diagnosticable {
           exitSpring,
           defaultValue: null,
         ),
+      )
+      ..add(
+        DiagnosticsProperty<Duration>(
+          'updateDuration',
+          updateDuration,
+          defaultValue: null,
+        ),
       );
   }
 
@@ -409,7 +428,8 @@ class PrismToastStyle with Diagnosticable {
           other.textStyle == textStyle &&
           other.actionStyle == actionStyle &&
           other.enterSpring == enterSpring &&
-          other.exitSpring == exitSpring;
+          other.exitSpring == exitSpring &&
+          other.updateDuration == updateDuration;
 
   @override
   int get hashCode => Object.hashAll([
@@ -436,5 +456,6 @@ class PrismToastStyle with Diagnosticable {
     actionStyle,
     enterSpring,
     exitSpring,
+    updateDuration,
   ]);
 }

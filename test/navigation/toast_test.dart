@@ -83,6 +83,131 @@ void main() {
     expect(a, isNot(const PrismToast('B')));
   });
 
+  test('custom content and update timing are part of value equality', () {
+    Widget one(BuildContext context, PrismToastHandle handle) => _body;
+    Widget two(BuildContext context, PrismToastHandle handle) => _body;
+    final toast = PrismToast.custom('A', builder: one);
+    final sameContent = PrismToast.custom('A', builder: one);
+    expect(toast, sameContent);
+    expect(toast.hashCode, sameContent.hashCode);
+    expect(toast, isNot(PrismToast.custom('A', builder: two)));
+    expect(toast, isNot(const PrismToast('A', duration: null)));
+    const instant = PrismToastStyle(updateDuration: Duration.zero);
+    final slow = instant.copyWith(updateDuration: const Duration(seconds: 1));
+    expect(slow, isNot(instant));
+    expect(slow.merge(instant), instant);
+    expect(
+      PrismToastStyle.lerp(instant, slow, .25)?.updateDuration,
+      const Duration(milliseconds: 250),
+    );
+  });
+
+  testWidgets('custom controls keep semantics and update their own capsule', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    final controller = _toasts(tester);
+    final invite = controller.show(
+      PrismToast.custom(
+        'New invitation',
+        builder: (context, handle) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PrismButton(label: 'Decline', onPressed: handle.dismiss),
+            PrismButton(
+              label: 'Accept',
+              onPressed: () => handle.update(_persistent),
+            ),
+          ],
+        ),
+      ),
+      id: 'invite',
+    );
+    controller.show(const PrismToast('Next', duration: null), id: 'next');
+    await tester.pumpAndSettle();
+    final surface = tester.element(_glass('Decline'));
+    expect(find.bySemanticsLabel('New invitation'), findsOneWidget);
+    expect(find.bySemanticsLabel('Accept'), findsOneWidget);
+    expect(find.bySemanticsLabel('Decline'), findsOneWidget);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.tap(find.text('Accept'));
+    await tester.pumpAndSettle();
+    expect(tester.element(_glass('Saved')), same(surface));
+    expect(controller.activeIds, ['invite', 'next']);
+    invite.dismiss();
+    await tester.pumpAndSettle();
+    expect(await invite.closed, PrismToastClosedReason.removed);
+    expect(controller.activeIds, ['next']);
+  });
+
+  testWidgets('custom timers wait for focus to leave the controls', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    final handle = _toasts(tester).show(
+      PrismToast.custom(
+        'A request',
+        duration: const Duration(seconds: 2),
+        builder: (context, toast) => PrismButton(
+          focusNode: focus,
+          label: 'Dismiss',
+          onPressed: toast.dismiss,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    focus.requestFocus();
+    await tester.pumpAndSettle();
+    expect(focus.hasFocus, isTrue);
+    await tester.pump(const Duration(seconds: 4));
+    expect(_toasts(tester).activeCount, 1);
+    focus.unfocus();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(await handle.closed, PrismToastClosedReason.timeout);
+  });
+
+  testWidgets('accessible navigation protects custom buttons from timeout', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(accessible: true));
+    final handle = _toasts(tester).show(
+      PrismToast.custom(
+        'New album',
+        duration: const Duration(seconds: 1),
+        builder: (context, toast) =>
+            PrismButton(label: 'Close', onPressed: toast.dismiss),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 10));
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(await handle.closed, PrismToastClosedReason.removed);
+  });
+
+  testWidgets('zero update duration removes outgoing content immediately', (
+    tester,
+  ) async {
+    const instant = PrismToastStyle(updateDuration: Duration.zero);
+    await tester.pumpWidget(
+      _app(style: const PrismToastStyle(updateDuration: Duration(seconds: 1))),
+    );
+    final handle = _toasts(tester)
+        .show(const PrismToast('Before', style: instant));
+    await tester.pumpAndSettle();
+    final glass = tester.element(_glass('Before'));
+    handle.update(const PrismToast('After', style: instant));
+    await tester.pump();
+    expect(find.text('Before'), findsNothing);
+    expect(tester.element(_glass('After')), same(glass));
+    handle.dismiss();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('queues in order and only times out the visible message', (
     tester,
   ) async {
@@ -223,6 +348,100 @@ void main() {
     restored.dismiss();
     await tester.pumpAndSettle();
     expect(await restored.closed, PrismToastClosedReason.removed);
+  });
+
+  testWidgets('acting during entry preserves the moving capsule', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    final controller = _toasts(tester);
+    final original = controller.show(
+      PrismToast(
+        'Incoming',
+        actionLabel: 'Undo',
+        onAction: () => controller.show(_persistent),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 115));
+    final surface = tester.element(_glass('Incoming'));
+    await tester.tap(find.text('Undo'));
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pumpAndSettle();
+    expect(await original.closed, PrismToastClosedReason.action);
+    expect(original.isActive, isFalse);
+    original.update(const PrismToast('Late update'));
+    await tester.pump();
+    expect(tester.element(_glass('Saved')), same(surface));
+  });
+
+  for (final layout in [PrismToastLayout.list, PrismToastLayout.stack]) {
+    testWidgets('Undo stays between its neighbors in ${layout.name}', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(style: PrismToastStyle(layout: layout)));
+      final controller = _toasts(tester)
+        ..show(const PrismToast('First', duration: null), id: 'first');
+      final original = controller.show(
+        PrismToast(
+          'Archived',
+          duration: null,
+          actionLabel: 'Undo',
+          onAction: () => controller.show(_persistent, id: 'restored'),
+        ),
+        id: 'archive',
+      );
+      controller.show(const PrismToast('Last', duration: null), id: 'last');
+      await tester.pumpAndSettle();
+      if (layout == PrismToastLayout.stack) {
+        await tester.tapAt(
+          tester.getRect(_glass('Last')).topCenter.translate(0, -4),
+        );
+        await tester.pumpAndSettle();
+      }
+      final surface = tester.element(_glass('Archived'));
+      final before = [
+        for (final text in ['First', 'Archived', 'Last'])
+          tester.getCenter(_glass(text)),
+      ];
+      await tester.tap(find.text('Undo'));
+      await tester.pump();
+      expect(controller.activeIds, ['first', 'restored', 'last']);
+      expect(await original.closed, PrismToastClosedReason.action);
+      for (final ms in [0, 90, 250]) {
+        await tester.pump(Duration(milliseconds: ms));
+        expect(tester.element(_glass('Saved')), same(surface));
+        expect([
+          for (final text in ['First', 'Saved', 'Last'])
+            tester.getCenter(_glass(text)),
+        ], before);
+      }
+    });
+  }
+
+  testWidgets('a follow-up consumes its slot once and respects placement', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(style: _top));
+    final controller = _toasts(tester);
+    controller.show(
+      PrismToast(
+        'Archived',
+        actionLabel: 'Undo',
+        onAction: () => controller
+          ..show(
+            const PrismToast('Restored', style: _top, duration: null),
+            id: 'restored',
+          )
+          ..show(_persistent, id: 'extra'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final surface = tester.element(_glass('Archived'));
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(tester.element(_glass('Restored')), same(surface));
+    expect(controller.activeIds, ['restored', 'extra']);
   });
 
   testWidgets('a follow-up waits its turn behind queued messages', (
@@ -983,7 +1202,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(haptics, 2);
-      await tester.pump(const Duration(seconds: 10));
+      await tester.pump(const Duration(seconds: 29));
+      expect(find.text('Archived'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       expect(find.text('Archived'), findsNothing);
       expect(await handle.closed, PrismToastClosedReason.timeout);

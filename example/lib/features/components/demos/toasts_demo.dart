@@ -68,7 +68,7 @@ class _ToastsDemoState extends State<ToastsDemo> {
       PrismToast(
         'Restored to Library',
         kind: PrismToastKind.success,
-        duration: _duration,
+        duration: _duration == null ? null : const Duration(milliseconds: 1500),
       ),
     );
   }
@@ -106,7 +106,7 @@ class _ToastsDemoState extends State<ToastsDemo> {
       ),
       PrismToast(
         'Photo archived',
-        kind: PrismToastKind.success,
+        leading: const Icon(CupertinoIcons.archivebox_fill),
         actionLabel: 'Undo',
         onAction: _undo,
         duration: _duration,
@@ -117,6 +117,45 @@ class _ToastsDemoState extends State<ToastsDemo> {
       _toasts.show(toast);
       await Future<void>.delayed(const Duration(milliseconds: 350));
     }
+  }
+
+  void _invite() {
+    _toasts.show(
+      PrismToast.custom(
+        'Join the Lake Trip album?',
+        style: const PrismToastStyle(
+          shape: PrismShape.rect(cornerRadius: 24),
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        ),
+        builder: (context, handle) => Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6,
+          children: [
+            const ExcludeSemantics(
+              child: IgnorePointer(child: Text('Join Lake Trip?')),
+            ),
+            PrismButton(
+              label: 'Later',
+              variant: PrismButtonVariant.plain,
+              onPressed: handle.dismiss,
+            ),
+            PrismButton(
+              label: 'Join',
+              variant: PrismButtonVariant.prominent,
+              onPressed: () => handle.update(
+                PrismToast(
+                  'Joined Lake Trip',
+                  kind: PrismToastKind.success,
+                  duration: _duration,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      id: 'invitation',
+    );
   }
 
   Future<void> _sync({bool fail = false}) async {
@@ -155,13 +194,12 @@ class _ToastsDemoState extends State<ToastsDemo> {
   }
 
   Future<void> _upload() async {
-    final generation = _generation;
     final handle = _toasts.show(
       const PrismToast('Preparing photos', kind: PrismToastKind.loading),
     );
     for (var i = 1; i <= 5; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
-      if (!mounted || generation != _generation) return;
+      if (!handle.isActive) return;
       handle.update(PrismToast('Uploading photo $i of 5', progress: i / 5));
     }
     await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -546,6 +584,11 @@ class _ToastsDemoState extends State<ToastsDemo> {
       PrismFormSection(
         header: const Text('Examples'),
         children: [
+          PrismFormRow(
+            leading: const Icon(CupertinoIcons.photo_on_rectangle),
+            label: const Text('Album invitation with two actions'),
+            onTap: _invite,
+          ),
           PrismFormRow(
             leading: const Icon(CupertinoIcons.cloud_upload),
             label: const Text('Upload with progress'),

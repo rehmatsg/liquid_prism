@@ -17,6 +17,7 @@ import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
+part 'toast_content.dart';
 part 'toast_layer.dart';
 part 'toast_view.dart';
 
@@ -59,7 +60,8 @@ final class PrismToast with Diagnosticable {
     this.tapToDismiss = false,
     this.onTap,
     this.style,
-  }) : dismissible =
+  }) : builder = null,
+       dismissible =
            dismissible ?? (kind != PrismToastKind.loading && progress == null),
        assert(
          (actionLabel == null) == (onAction == null),
@@ -70,8 +72,28 @@ final class PrismToast with Diagnosticable {
          'Progress must be between 0 and 1.',
        );
 
-  /// The message shown and announced to assistive technology.
+  /// Shows custom controls and announces [message]. Persists by default.
+  const new custom(
+    this.message, {
+    required Widget Function(BuildContext, PrismToastHandle) this.builder,
+    this.duration,
+    this.dismissible = true,
+    this.style,
+  }) : title = null,
+       richMessage = null,
+       kind = PrismToastKind.plain,
+       leading = null,
+       progress = null,
+       actionLabel = null,
+       onAction = null,
+       tapToDismiss = false,
+       onTap = null;
+
+  /// The announcement and, for standard toasts, the displayed message.
   final String message;
+
+  /// Replaces the standard row and receives the handle for this toast only.
+  final Widget Function(BuildContext context, PrismToastHandle handle)? builder;
 
   /// Optional headline above the message.
   final String? title;
@@ -117,6 +139,12 @@ final class PrismToast with Diagnosticable {
     super.debugFillProperties(properties);
     properties
       ..add(StringProperty('message', message))
+      ..add(
+        ObjectFlagProperty<Widget Function(BuildContext, PrismToastHandle)>.has(
+          'builder',
+          builder,
+        ),
+      )
       ..add(StringProperty('title', title, defaultValue: null))
       ..add(
         DiagnosticsProperty<Widget>(
@@ -174,6 +202,7 @@ final class PrismToast with Diagnosticable {
       identical(this, other) ||
       other is PrismToast &&
           other.message == message &&
+          other.builder == builder &&
           other.title == title &&
           other.richMessage == richMessage &&
           other.kind == kind &&
@@ -190,6 +219,7 @@ final class PrismToast with Diagnosticable {
   @override
   int get hashCode => Object.hash(
     message,
+    builder,
     title,
     richMessage,
     kind,
@@ -229,15 +259,12 @@ enum PrismToastClosedReason {
 /// A live reference to one visible or queued toast.
 final class PrismToastHandle with Diagnosticable {
   new _(this._owner, this._toast, this._id, {PrismToastHandle? replacing})
-    : _slot = replacing?._slot ?? UniqueKey(),
-      _layout = ValueNotifier(
-        replacing?._layout.value ?? (progress: 0.0, offset: 0.0),
-      );
+    : _layout =
+          replacing?._layout ?? ValueNotifier((progress: 0.0, offset: 0.0));
 
   _ToastLayerState? _owner;
   PrismToast? _toast;
   final Object? _id;
-  final Key _slot;
   final ValueNotifier<({double progress, double offset})> _layout;
   final _closed = Completer<PrismToastClosedReason>();
   PrismToastClosedReason? _reason;
@@ -246,9 +273,12 @@ final class PrismToastHandle with Diagnosticable {
   /// Completes once, including when the host goes away.
   Future<PrismToastClosedReason> get closed => _closed.future;
 
+  /// Whether this message can still be updated, including while queued.
+  bool get isActive => _owner != null && _reason == null;
+
   /// Replaces the content in place and restarts its timeout if visible.
   void update(PrismToast toast) {
-    if (_owner == null || _reason != null) return;
+    if (!isActive) return;
     _toast = toast;
     _revision++;
     _owner!._changed(this);
@@ -258,7 +288,7 @@ final class PrismToastHandle with Diagnosticable {
   void dismiss() => _close(PrismToastClosedReason.removed);
 
   bool _close(PrismToastClosedReason reason) {
-    if (_owner == null || _reason != null) return false;
+    if (!isActive) return false;
     _reason = reason;
     _owner!._changed(this);
     return true;
@@ -269,9 +299,6 @@ final class PrismToastHandle with Diagnosticable {
     super.debugFillProperties(properties);
     properties
       ..add(DiagnosticsProperty<Object>('id', _id, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<Key>('slot', _slot, level: DiagnosticLevel.fine),
-      )
       ..add(
         DiagnosticsProperty(
           'layout',
@@ -289,10 +316,10 @@ final class PrismToastHandle with Diagnosticable {
       );
   }
 
-  void _finish() {
+  void _finish({bool keepLayout = false}) {
     _owner = null;
     _toast = null;
-    _layout.dispose();
+    if (!keepLayout) _layout.dispose();
     _closed.complete(_reason ?? PrismToastClosedReason.detached);
   }
 }
@@ -361,10 +388,7 @@ final class PrismToastController with Diagnosticable {
       id: id,
     );
     final revision = handle._revision;
-    bool current() =>
-        handle._owner != null &&
-        handle._reason == null &&
-        handle._revision == revision;
+    bool current() => handle.isActive && handle._revision == revision;
     final T value;
     try {
       value = await task();
