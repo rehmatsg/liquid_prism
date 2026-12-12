@@ -483,6 +483,13 @@ rebuild on unchanged values).
   repaints all slivers each scroll frame, and the pinned bar would otherwise be
   re-recorded with them. Glass uniforms are read at composition, so a reused
   bar layer still follows the scroll.
+- `RenderPrismSurface.paint` reads only the shape, stretch, `hdrShadow`, the
+  recipe's kind, role, shadow and presence, and whether a blur or fill pass
+  exists. `shader`, `style`, `isolatedFace`, `sizedLens`, `press`,
+  `pixelRatio`, `union`, `group` and the rest of the recipe and frost are read
+  at composition by layers that always re-add themselves, so setting them does
+  not mark paint: the surface is not a repaint boundary, and press glow and
+  lens lift change them every frame.
 - A resting control thumb has no glass. `ControlLens` at lift 0 paints only
   its fill, clipped to the contour: every optic is scaled by lift and the
   opaque fill covers the lens, so the backdrop pass (a full-screen store and

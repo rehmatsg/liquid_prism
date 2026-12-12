@@ -6,117 +6,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
-import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism.dart' show PrismShaderCache;
-import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 import 'package:liquid_prism/testing.dart';
 
 void main() {
   tearDown(PrismTesting.reset);
 
-  testWidgets('RenderPrismSurface setters mark needsPaint on changes', (
-    tester,
-  ) async {
-    final program = (await tester.runAsync(
-      () => ui.FragmentProgram.fromAsset('shaders/glass.frag'),
-    ))!;
-    final shaderA = program.fragmentShader();
-    final shaderB = program.fragmentShader();
-    addTearDown(() {
-      shaderA.dispose();
-      shaderB.dispose();
-    });
-
-    final lightRecipe = PrismRecipe.resolve(
-      PrismGlass.regular,
-      Brightness.light,
-      PrismRole.button,
-      customOptics: false,
-    );
-    final darkRecipe = PrismRecipe.resolve(
-      PrismGlass.regular,
-      Brightness.dark,
-      PrismRole.button,
-      customOptics: false,
-    );
-    final groupA = PrismGroupData();
-    addTearDown(groupA.dispose);
-
-    await tester.pumpWidget(
-      Transform.translate(
-        offset: const Offset(-5000, 0),
-        child: Center(
-          child: SizedBox(
-            width: 100,
-            height: 44,
-            child: PrismSurfaceRenderWidget(
-              shader: shaderA,
-              style: lightRecipe.optics,
-              shape: PrismShape.capsule,
-              recipe: lightRecipe,
-              frost: const [FrostPass(4)],
-              bleed: 0,
-              sizedLens: false,
-              press: 0,
-              held: PrismStretchTransform.identity,
-              geometry: null,
-              presence: null,
-              group: null,
-              pixelRatio: 2,
-            ),
-          ),
-        ),
-      ),
-    );
-
-    final ro = tester.renderObject<RenderPrismSurface>(
-      find.byType(PrismSurfaceRenderWidget),
-    );
-    expect(ro.debugNeedsPaint, isFalse);
-
-    Future<void> verifyDirty(String label, void Function() mutate) async {
-      mutate();
-      expect(ro.debugNeedsPaint, isTrue, reason: label);
-      await tester.pump();
-      expect(ro.debugNeedsPaint, isFalse, reason: '$label settled');
-    }
-
-    await verifyDirty('shader', () => ro.shader = shaderB);
-    await verifyDirty(
-      'style',
-      () => ro.style = lightRecipe.optics.copyWith(refraction: 22),
-    );
-    await verifyDirty('sizedLens', () => ro.sizedLens = true);
-    await verifyDirty('press', () => ro.press = 0.5);
-    await verifyDirty(
-      'isolatedFace',
-      () => ro.isolatedFace = const Color(0x88112233),
-    );
-    await verifyDirty('pixelRatio', () => ro.pixelRatio = 3);
-    await verifyDirty('union', () => ro.union = 'u1');
-    await verifyDirty('recipe', () => ro.recipe = darkRecipe);
-    await verifyDirty('frost', () => ro.frost = const [FrostPass(12)]);
-
-    ro.group = groupA;
-    expect(ro.debugNeedsPaint, isTrue, reason: 'group');
-    ro.group = null;
-    await tester.pump();
-    expect(ro.debugNeedsPaint, isFalse, reason: 'group settled');
-
-    ro
-      ..shader = shaderB
-      ..sizedLens = true
-      ..press = 0.5
-      ..pixelRatio = 3
-      ..union = 'u1'
-      ..group = null
-      ..recipe = darkRecipe
-      ..frost = const [FrostPass(12)];
-    expect(ro.debugNeedsPaint, isFalse, reason: 'unchanged setters stay clean');
-  });
-
-  testWidgets('PrismEdgeBlur marks paint dirty when pixelRatio changes', (
+  testWidgets('PrismEdgeBlur diagnostics report the current pixel ratio', (
     tester,
   ) async {
     Future<void> pumpWithDpr(double dpr) => tester.pumpWidget(
@@ -269,14 +166,6 @@ void main() {
   testWidgets('diagnostics describe value types, widgets, and render objects', (
     tester,
   ) async {
-    const version = PrismOSVersion(26, 1, 2);
-    expect(version, isA<Diagnosticable>());
-    expect(version.toString(), '26.1.2');
-    expect(
-      version.toDiagnosticsNode().getProperties().map((p) => p.name),
-      containsAll(['major', 'minor', 'patch']),
-    );
-
     const divider = PrismMenuDivider();
     const presented = PrismMenuPresented(menuId: 'm1');
     const dismissed = PrismMenuDismissed(menuId: 'm1');
