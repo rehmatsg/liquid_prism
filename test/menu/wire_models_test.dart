@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/menu/menu_engine.dart';
+import 'package:liquid_prism/src/menu/menu_method_channel.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
 import 'package:liquid_prism/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -104,6 +107,56 @@ void main() {
         (items[2]['menu']! as Map<String, Object?>).containsKey('image'),
         isFalse,
       );
+    });
+
+    testWidgets('bitmap icons send pixelRatio and compare by value', (t) async {
+      await mount(t);
+      final bytes = Uint8List.fromList([1, 2, 3, 4]);
+      final a = PrismMenuImage(bytes, templated: true, pixelRatio: 2);
+      final b = PrismMenuImage(
+        Uint8List.fromList([1, 2, 3, 4]),
+        templated: true,
+        pixelRatio: 2,
+      );
+      final c = PrismMenuImage(bytes, templated: true, pixelRatio: 3);
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(a, isNot(c));
+      for (final ratio in [0.5, 0.0, double.nan, double.infinity]) {
+        expect(
+          () => PrismMenuImage(bytes, pixelRatio: ratio),
+          throwsAssertionError,
+        );
+      }
+
+      unawaited(
+        show(
+          PrismMenu(
+            children: [
+              PrismMenuAction<Object?>(
+                title: 'Default',
+                icon: PrismMenuImage(bytes),
+              ),
+              PrismMenuAction<Object?>(title: 'Retina', icon: a),
+            ],
+          ),
+        ),
+      );
+      await t.pump();
+      final items = (platform.shows.single.menu['items']! as List<Object?>)
+          .cast<Map<String, Object?>>();
+      expect(items[0]['icon'], {
+        'kind': 'image',
+        'bytes': bytes,
+        'templated': false,
+        'pixelRatio': 1.0,
+      });
+      expect(items[1]['icon'], {
+        'kind': 'image',
+        'bytes': bytes,
+        'templated': true,
+        'pixelRatio': 2.0,
+      });
     });
 
     testWidgets('explicit action id is preserved on the wire', (t) async {
@@ -570,6 +623,87 @@ void main() {
         await t.pump();
         expect(platform.handshakeCalls, 2);
         expect(platform.shows, hasLength(1));
+      },
+    );
+
+    testWidgets(
+      'dismiss skips platform channel when native menus are unsupported',
+      (t) async {
+        platform.nativeMenu = false;
+        await PrismMenuEngine.instance.dismiss();
+        expect(platform.dismissCalls, 0);
+      },
+    );
+
+    testWidgets(
+      'MethodChannelPrismMenu binds lazily, cleans up on swap, and guards args',
+      (t) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        const codec = StandardMethodCodec();
+        final messenger = t.binding.defaultBinaryMessenger;
+
+        final channels = MethodChannelPrismMenu();
+        final beforeHandshake = await messenger.handlePlatformMessage(
+          channels.methodChannel.name,
+          codec.encodeMethodCall(
+            const MethodCall('resolveDeferred', {'menuId': 'm', 'id': 'd'}),
+          ),
+          (data) {},
+        );
+        expect(beforeHandshake, isNull);
+
+        messenger.setMockMethodCallHandler(
+          channels.methodChannel,
+          (call) async => <String, Object?>{
+            'capabilities': {'nativeMenu': true},
+          },
+        );
+        addTearDown(
+          () =>
+              messenger.setMockMethodCallHandler(channels.methodChannel, null),
+        );
+
+        PrismMenuPlatform.instance = channels;
+        final resolved = <(String, String)>[];
+        channels.deferredResolver = (menuId, id) async {
+          resolved.add((menuId, id));
+          return const <Object?>[];
+        };
+
+        await channels.handshake('session-1');
+
+        ByteData? invalidReply;
+        await messenger.handlePlatformMessage(
+          channels.methodChannel.name,
+          codec.encodeMethodCall(const MethodCall('resolveDeferred', 'bad')),
+          (data) => invalidReply = data,
+        );
+        expect(codec.decodeEnvelope(invalidReply!), isEmpty);
+        expect(resolved, isEmpty);
+
+        ByteData? validReply;
+        await messenger.handlePlatformMessage(
+          channels.methodChannel.name,
+          codec.encodeMethodCall(
+            const MethodCall('resolveDeferred', {'menuId': 'm1', 'id': 'd1'}),
+          ),
+          (data) => validReply = data,
+        );
+        expect(codec.decodeEnvelope(validReply!), isEmpty);
+        expect(resolved, [('m1', 'd1')]);
+
+        PrismMenuPlatform.instance = FakeMenuBridge();
+        ByteData? afterSwap;
+        await messenger.handlePlatformMessage(
+          channels.methodChannel.name,
+          codec.encodeMethodCall(
+            const MethodCall('resolveDeferred', {'menuId': 'm2', 'id': 'd2'}),
+          ),
+          (data) => afterSwap = data,
+        );
+        expect(afterSwap, isNull);
+        expect(resolved, [('m1', 'd1')]);
       },
     );
   });

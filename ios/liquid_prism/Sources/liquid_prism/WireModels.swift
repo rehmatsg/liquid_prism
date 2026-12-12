@@ -38,8 +38,8 @@ extension MenuIcon {
       )
     case "image":
       guard let bytes = (map["bytes"] as? FlutterStandardTypedData)?.data,
-            let image = UIImage(data: bytes) else { return nil }
-      self = .image(image, templated: map.bool("templated", default: false))
+            let icon = MenuIcon(imageBytes: bytes, wire: map) else { return nil }
+      self = icon
     default:
       return nil
     }

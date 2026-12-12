@@ -1,9 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
-    show SystemChromeListener, systemChromeFromWire;
+    show MethodChannelSystemChrome, SystemChromeListener, systemChromeFromWire;
 
 void main() {
   test('OS versions parse, compare and have value equality', () {
@@ -52,11 +51,11 @@ void main() {
     late MockStreamHandlerEventSink sink;
     final messenger = tester.binding.defaultBinaryMessenger
       ..setMockMethodCallHandler(
-        const MethodChannel('liquid_prism/menus'),
+        MethodChannelSystemChrome.methodChannel,
         (call) async => 'iOS 27.1.2',
       )
       ..setMockStreamHandler(
-        SystemChromeListener.channel,
+        MethodChannelSystemChrome.eventChannel,
         MockStreamHandler.inline(
           onListen: (_, events) {
             sink = events;
@@ -66,10 +65,10 @@ void main() {
     addTearDown(() async {
       messenger
         ..setMockMethodCallHandler(
-          const MethodChannel('liquid_prism/menus'),
+          MethodChannelSystemChrome.methodChannel,
           null,
         )
-        ..setMockStreamHandler(SystemChromeListener.channel, null);
+        ..setMockStreamHandler(MethodChannelSystemChrome.eventChannel, null);
       await SystemChromeListener.instance.reset();
     });
     await SystemChromeListener.instance.reset();

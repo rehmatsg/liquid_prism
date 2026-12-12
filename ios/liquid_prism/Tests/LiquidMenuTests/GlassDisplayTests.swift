@@ -91,4 +91,23 @@ final class GlassDisplayTests: XCTestCase {
     observer.detach()
     XCTAssertTrue(layer.wantsExtendedDynamicRangeContent)
   }
+
+  func testDeinitRestoresEDRAndRemovesNotificationObservers() throws {
+    guard #available(iOS 16.0, *) else { throw XCTSkip("EDR requires iOS 16") }
+    let view = MetalView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+    let layer = view.layer as! CAMetalLayer
+    layer.pixelFormat = .bgra10_xr
+    layer.colorspace = CGColorSpace(name: CGColorSpace.extendedSRGB)
+    XCTAssertFalse(layer.wantsExtendedDynamicRangeContent)
+
+    do {
+      let observer = GlassDisplayObserver()
+      observer.attach(to: view, enabled: true)
+      XCTAssertTrue(layer.wantsExtendedDynamicRangeContent)
+    }
+
+    XCTAssertFalse(layer.wantsExtendedDynamicRangeContent)
+    NotificationCenter.default.post(name: UIScreen.brightnessDidChangeNotification, object: nil)
+    XCTAssertFalse(layer.wantsExtendedDynamicRangeContent)
+  }
 }

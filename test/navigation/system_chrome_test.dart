@@ -6,7 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart'
-    show SystemChromeListener, systemChromeFromWire;
+    show
+        MethodChannelSystemChrome,
+        PrismSystemChromePlatform,
+        SystemChromeListener,
+        systemChromeFromWire;
 
 import '../support/view.dart';
 
@@ -72,18 +76,15 @@ void main() {
       Map<String, Object?> chrome,
     ) async {
       final messenger = tester.binding.defaultBinaryMessenger
-        ..setMockMethodCallHandler(
-          const MethodChannel('liquid_prism/menus'),
-          (call) async => 'iOS 27.1',
-        )
-        ..setMockMethodCallHandler(const MethodChannel('liquid_prism/system'), (
+        ..setMockMethodCallHandler(MethodChannelSystemChrome.methodChannel, (
           call,
         ) async {
+          if (call.method == 'getPlatformVersion') return 'iOS 27.1';
           calls.add(call);
           return true;
         })
         ..setMockStreamHandler(
-          SystemChromeListener.channel,
+          MethodChannelSystemChrome.eventChannel,
           MockStreamHandler.inline(
             onListen: (_, sink) => sink.success({'supported': true, ...chrome}),
           ),
@@ -92,13 +93,10 @@ void main() {
         unawaited(SystemChromeListener.instance.reset());
         messenger
           ..setMockMethodCallHandler(
-            const MethodChannel('liquid_prism/menus'),
+            MethodChannelSystemChrome.methodChannel,
             null,
           )
-          ..setMockMethodCallHandler(
-            const MethodChannel('liquid_prism/system'),
-            null,
-          );
+          ..setMockStreamHandler(MethodChannelSystemChrome.eventChannel, null);
       });
       unawaited(SystemChromeListener.instance.reset());
     }
@@ -192,6 +190,90 @@ void main() {
     expect(applied, isFalse);
     unawaited(SystemChromeListener.instance.reset());
   }, variant: iOS);
+
+  testWidgets(
+    'PlatformException from system chrome channels is handled cleanly',
+    (tester) async {
+      final messenger = tester.binding.defaultBinaryMessenger
+        ..setMockMethodCallHandler(
+          MethodChannelSystemChrome.methodChannel,
+          (_) async => throw PlatformException(code: 'unavailable'),
+        );
+      addTearDown(() async {
+        messenger.setMockMethodCallHandler(
+          MethodChannelSystemChrome.methodChannel,
+          null,
+        );
+        await SystemChromeListener.instance.reset();
+      });
+      await SystemChromeListener.instance.reset();
+
+      expect(
+        await PrismSystemChrome.setVerticalBarBehavior(
+          PrismVerticalBarBehavior.disabled,
+        ),
+        isFalse,
+      );
+      SystemChromeListener.instance.start();
+      await tester.pump();
+      expect(PrismPlatform.iosVersion.value, isNull);
+      expect(tester.takeException(), isNull);
+    },
+    variant: iOS,
+  );
+
+  testWidgets('system chrome uses PrismSystemChromePlatform.instance', (
+    tester,
+  ) async {
+    final controller = StreamController<Object?>.broadcast();
+    final fake = _FakeSystemChromePlatform(controller.stream);
+    final previous = PrismSystemChromePlatform.instance;
+    PrismSystemChromePlatform.instance = fake;
+    addTearDown(() async {
+      PrismSystemChromePlatform.instance = previous;
+      await SystemChromeListener.instance.reset();
+      await controller.close();
+    });
+    await SystemChromeListener.instance.reset();
+
+    SystemChromeListener.instance.start();
+    await tester.pump();
+    await tester.pump();
+    expect(PrismPlatform.iosVersion.value, const PrismOSVersion(27, 2));
+
+    controller.add({'supported': true, 'verticalBarEdge': 'left'});
+    await tester.pump();
+    expect(
+      PrismSystemChrome.listenable.value?.verticalBarEdge,
+      AxisDirection.left,
+    );
+    expect(
+      await PrismSystemChrome.setVerticalBarBehavior(
+        PrismVerticalBarBehavior.disabled,
+      ),
+      isTrue,
+    );
+    expect(fake.behaviors, [PrismVerticalBarBehavior.disabled]);
+  }, variant: iOS);
+}
+
+final class _FakeSystemChromePlatform extends PrismSystemChromePlatform {
+  new(this._events);
+
+  final Stream<Object?> _events;
+  final List<PrismVerticalBarBehavior> behaviors = [];
+
+  @override
+  Future<String?> getPlatformVersion() async => 'iOS 27.2';
+
+  @override
+  Future<bool> setVerticalBarBehavior(PrismVerticalBarBehavior behavior) async {
+    behaviors.add(behavior);
+    return true;
+  }
+
+  @override
+  Stream<Object?> get chromeEvents => _events;
 }
 
 const ValueKey<String> _body = ValueKey('body');

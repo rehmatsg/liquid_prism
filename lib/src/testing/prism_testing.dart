@@ -40,6 +40,12 @@ abstract final class PrismTesting {
     if (ColorPickerPlatform.instance is! MethodChannelColorPicker) {
       ColorPickerPlatform.instance = MethodChannelColorPicker();
     }
+    if (PrismSystemChromePlatform.instance is! MethodChannelSystemChrome) {
+      PrismSystemChromePlatform.instance = MethodChannelSystemChrome();
+    }
+    if (PrismDisplayPlatform.instance is! MethodChannelPrismDisplay) {
+      PrismDisplayPlatform.instance = MethodChannelPrismDisplay();
+    }
     unawaited(SystemChromeListener.instance.reset());
     unawaited(PrismDisplay.reset());
     resetPrismPlatform();

@@ -15,19 +15,21 @@ final Uint8List _pixelPng = base64Decode(
 void main() {
   setUp(PrismTesting.reset);
 
-  test('PrismMenuImage encodes wire payload with bytes and templated flag', () {
+  test('PrismMenuImage encodes its bytes, templated flag and pixel ratio', () {
     final plain = PrismMenuImage(_pixelPng);
     expect(menuIconToWire(plain), {
       'kind': 'image',
       'bytes': _pixelPng,
       'templated': false,
+      'pixelRatio': 1.0,
     });
 
-    final templated = PrismMenuImage(_pixelPng, templated: true);
+    final templated = PrismMenuImage(_pixelPng, templated: true, pixelRatio: 2);
     expect(menuIconToWire(templated), {
       'kind': 'image',
       'bytes': _pixelPng,
       'templated': true,
+      'pixelRatio': 2.0,
     });
   });
 
