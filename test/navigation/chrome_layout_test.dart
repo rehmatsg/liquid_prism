@@ -1407,7 +1407,7 @@ void main() {
       expect(toolbar.height, 48);
       expect(tester.getRect(find.byType(PrismTabBar)).bottom, 951 - 21);
       final padding = MediaQuery.paddingOf(tester.element(find.byKey(_body)));
-      expect(padding.top, 24 + 44 + 16);
+      expect(padding.top, 24 + 48 + 16);
     }, variant: iOS);
 
     testWidgets('a sliver bar keeps its toolbar clear of a corner status bar', (
