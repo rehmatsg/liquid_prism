@@ -57,6 +57,50 @@ abstract final class PrismToolbarFlightOwner {
   }
 }
 
+Widget _flightPlaceholder(
+  PrismToolbarFlightSlot slot,
+  Size size,
+  Widget child,
+) {
+  final hidden = Visibility(
+    visible: false,
+    maintainState: true,
+    maintainAnimation: true,
+    maintainSize: true,
+    child: child,
+  );
+  return switch (slot) {
+    PrismToolbarFlightSlot.trailing ||
+    PrismToolbarFlightSlot.leading => SizedBox.fromSize(
+      size: size,
+      child: OverflowBox(
+        alignment: slot == PrismToolbarFlightSlot.trailing
+            ? AlignmentDirectional.centerEnd
+            : AlignmentDirectional.centerStart,
+        minWidth: 0,
+        minHeight: 0,
+        maxWidth: double.infinity,
+        maxHeight: size.height > 0 ? size.height : double.infinity,
+        child: hidden,
+      ),
+    ),
+    PrismToolbarFlightSlot.rail => LayoutBuilder(
+      builder: (context, constraints) => SizedBox.fromSize(
+        size: size,
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          minWidth: 0,
+          minHeight: 0,
+          maxWidth: size.width > 0 ? size.width : constraints.maxWidth,
+          maxHeight: constraints.maxHeight,
+          child: hidden,
+        ),
+      ),
+    ),
+    PrismToolbarFlightSlot.bottom => hidden,
+  };
+}
+
 @internal
 Widget prismToolbarRouteFlight({
   required PrismToolbarFlightSlot slot,
@@ -66,13 +110,8 @@ Widget prismToolbarRouteFlight({
   tag: slot,
   transitionOnUserGestures: true,
   curve: Curves.linear,
-  placeholderBuilder: (context, size, child) => Visibility(
-    visible: false,
-    maintainState: true,
-    maintainAnimation: true,
-    maintainSize: true,
-    child: child,
-  ),
+  placeholderBuilder: (context, size, child) =>
+      _flightPlaceholder(slot, size, child),
   flightShuttleBuilder: (context, animation, direction, from, to) {
     final pushing = direction == HeroFlightDirection.push;
     final route = ModalRoute.of(pushing ? to : from)!;
@@ -80,6 +119,7 @@ Widget prismToolbarRouteFlight({
       slot: slot,
       from: _captureToolbar(from),
       to: _captureToolbar(to),
+      toContext: to,
       progress: pushing ? animation : ReverseAnimation(animation),
       controller: _controllerOf(route.animation),
       gesture: route.navigator!.userGestureInProgressNotifier,
@@ -249,6 +289,31 @@ List<_Pair<T>> _pair<T>(
 
 bool _sameGlass(_Capsule a, _Capsule b) => a.surface.glass == b.surface.glass;
 
+bool _sameToolbar(_Toolbar a, _Toolbar b) {
+  if (a.origin != b.origin ||
+      a.size != b.size ||
+      a.capsules.length != b.capsules.length) {
+    return false;
+  }
+  for (var i = 0; i < a.capsules.length; i++) {
+    final left = a.capsules[i];
+    final right = b.capsules[i];
+    if (left.rect != right.rect ||
+        left.surface.glass != right.surface.glass ||
+        left.glyphs.length != right.glyphs.length) {
+      return false;
+    }
+    for (var j = 0; j < left.glyphs.length; j++) {
+      if (left.glyphs[j].key != right.glyphs[j].key ||
+          left.glyphs[j].symbol != right.glyphs[j].symbol ||
+          left.glyphs[j].rect != right.glyphs[j].rect) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 int _nearestAnchor(
   _Capsule moving,
   List<_Pair<_Capsule>> pairs, {
@@ -308,6 +373,7 @@ class _ToolbarFlight extends StatefulWidget {
     required this.slot,
     required this.from,
     required this.to,
+    required this.toContext,
     required this.progress,
     required this.controller,
     required this.gesture,
@@ -321,6 +387,7 @@ class _ToolbarFlight extends StatefulWidget {
   final PrismToolbarFlightSlot slot;
   final _Toolbar from;
   final _Toolbar to;
+  final BuildContext toContext;
   final Animation<double> progress;
   final AnimationController? controller;
   final ValueListenable<bool> gesture;
@@ -335,11 +402,12 @@ class _ToolbarFlight extends StatefulWidget {
 }
 
 class _FlightPlan {
-  new(this.flight) {
+  new(this.flight) : to = flight.to {
     _plan();
   }
 
   final _ToolbarFlight flight;
+  _Toolbar to;
   late List<_Pair<_Capsule>> _pairs;
   late List<int> _anchors;
   late Set<int> _pulsing;
@@ -349,10 +417,17 @@ class _FlightPlan {
   ({double at, double frame})? _release;
   bool _cancelled = false;
 
+  bool updateTarget(_Toolbar next) {
+    if (_sameToolbar(to, next)) return false;
+    to = next;
+    _plan();
+    return true;
+  }
+
   void _plan() {
     _pairs = _pair(
       flight.from.capsules,
-      flight.to.capsules,
+      to.capsules,
       (a, b) =>
           _sameGlass(a, b) &&
           a.glyphs.any((old) => b.glyphs.any((next) => old.key == next.key)),
@@ -367,7 +442,7 @@ class _FlightPlan {
     ];
     _pulsing = _anchors.where((index) => index >= 0).toSet();
     final rects = [
-      for (final capsule in [...flight.from.capsules, ...flight.to.capsules])
+      for (final capsule in [...flight.from.capsules, ...to.capsules])
         capsule.rect,
     ];
     _swell = [
@@ -728,11 +803,26 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
   late _FlightPlan _flight = _FlightPlan(widget);
   OverlayState? _overlay;
   bool _handedOff = false;
+  bool _syncScheduled = false;
 
   @override
   void initState() {
     super.initState();
     widget.progress.addStatusListener(_status);
+  }
+
+  void _scheduleTargetSync() {
+    if (_syncScheduled || _handedOff || !widget.toContext.mounted) return;
+    _syncScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _syncScheduled = false;
+      if (!mounted || _handedOff || !widget.toContext.mounted) return;
+      final box = widget.toContext.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) return;
+      if (_flight.updateTarget(_captureToolbar(widget.toContext))) {
+        setState(() {});
+      }
+    });
   }
 
   @override
@@ -793,9 +883,11 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
       ? const SizedBox.shrink()
       : _flightChrome(
           widget,
+          _flight.to,
           AnimatedBuilder(
             animation: widget.progress,
             builder: (context, _) {
+              _scheduleTargetSync();
               final fraction = widget.progress.value.clamp(0.0, 1.0);
               _flight.follow(fraction);
               final origin = Offset.lerp(
@@ -814,9 +906,8 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
         );
 }
 
-Widget _flightChrome(_ToolbarFlight flight, Widget child) {
-  final materializing =
-      flight.from.capsules.isEmpty || flight.to.capsules.isEmpty;
+Widget _flightChrome(_ToolbarFlight flight, _Toolbar to, Widget child) {
+  final materializing = flight.from.capsules.isEmpty || to.capsules.isEmpty;
   return ExcludeSemantics(
     child: PrismTheme(
       data: flight.theme,
@@ -865,6 +956,13 @@ class _FlightTailState extends State<_FlightTail>
       widget.onDone();
       return;
     }
+    final toContext = widget.flight.flight.toContext;
+    if (toContext.mounted) {
+      final box = toContext.findRenderObject();
+      if (box is RenderBox && box.attached && box.hasSize) {
+        widget.flight.updateTarget(_captureToolbar(toContext));
+      }
+    }
     setState(() {});
   }
 
@@ -877,12 +975,13 @@ class _FlightTailState extends State<_FlightTail>
   @override
   Widget build(BuildContext context) {
     final flight = widget.flight.flight;
-    final to = flight.to;
+    final to = widget.flight.to;
     return Positioned.fromRect(
       rect: to.origin & to.size,
       child: IgnorePointer(
         child: _flightChrome(
           flight,
+          to,
           SizedBox.expand(
             child: Stack(
               clipBehavior: Clip.none,

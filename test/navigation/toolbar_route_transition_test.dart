@@ -281,4 +281,71 @@ void main() {
     expect(overshoot.dy, greaterThan(resting.dy));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'a destination toolbar growing mid-flight stays trailing-aligned',
+    (tester) async {
+      phone(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      final loaded = ValueNotifier<bool>(false);
+      addTearDown(loaded.dispose);
+
+      await tester.pumpWidget(
+        CupertinoApp(
+          navigatorKey: navigator,
+          home: _page([
+            PrismToolbarItem(
+              label: 'More',
+              icon: const Icon(CupertinoIcons.ellipsis),
+              onPressed: () {},
+            ),
+          ]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final anchorX = tester.getCenter(find.byIcon(CupertinoIcons.ellipsis)).dx;
+
+      navigator.currentState!.push<void>(
+        CupertinoPageRoute(
+          builder: (_) => ValueListenableBuilder<bool>(
+            valueListenable: loaded,
+            builder: (context, ready, _) => _page([
+              if (ready)
+                PrismToolbarItem(
+                  label: 'Bookmark',
+                  icon: const Icon(CupertinoIcons.bookmark),
+                  onPressed: () {},
+                ),
+              PrismToolbarItem(
+                label: 'More',
+                icon: const Icon(CupertinoIcons.ellipsis),
+                onPressed: () {},
+              ),
+            ]),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      loaded.value = true;
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 25));
+        final flying = _flightIcon(CupertinoIcons.ellipsis);
+        if (flying.evaluate().isNotEmpty) {
+          expect(tester.getCenter(flying.last).dx, closeTo(anchorX, 6));
+        }
+      }
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(CupertinoIcons.bookmark), findsOneWidget);
+      expect(
+        tester.getCenter(find.byIcon(CupertinoIcons.ellipsis)).dx,
+        closeTo(anchorX, 6),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
