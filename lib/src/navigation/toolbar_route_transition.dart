@@ -40,7 +40,7 @@ class PrismToolbarFlightSymbol extends StatelessWidget {
 }
 
 @internal
-enum PrismToolbarFlightSlot { rail, leading, trailing, bottom }
+enum PrismToolbarFlightSlot { rail, railBottom, leading, trailing, bottom }
 
 /// Grants a route's toolbar flight to one owner, as Hero tags are per route.
 @internal
