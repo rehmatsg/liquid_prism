@@ -345,8 +345,12 @@ class PrismScaffold extends StatefulWidget {
   /// scroll view that applies the padding itself removes it from its children.
   /// Positions are measured in the viewport, so a pinned sliver that already
   /// keeps content below the bars, as `slivers` pages have, is not counted
-  /// twice. A scroll view whose axis does not run downward reveals exactly as
-  /// [Scrollable.ensureVisible] does.
+  /// twice.
+  ///
+  /// Only the nearest scrollable moves; unlike [Scrollable.ensureVisible],
+  /// enclosing scroll views are left where they are. A scroll view whose axis
+  /// does not run downward reveals exactly as [Scrollable.ensureVisible] does,
+  /// including scrolling its ancestors.
   ///
   /// Animates over [duration] with [curve], or jumps when [duration] is zero.
   /// The returned future completes when the scroll ends, or at once when
