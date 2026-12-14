@@ -9,7 +9,7 @@ environment:
 
 dependencies:
   cupertino_icons: ^2.0.0
-  cupertino_ui: ^1.1.6
+  cupertino_ui: ^1.1.8
   flutter:
     sdk: flutter
   liquid_prism:
