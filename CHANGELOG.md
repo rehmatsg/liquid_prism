@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 2.2.0
+
+- Page transitions clip the moving page to the device's display corners, with a soft card shadow and no shadow during the iOS edge back-swipe. Use `PrismPageTransitions.defaultTheme` or `PrismPageTransitions.theme(...)` in a Material app or router, `PrismPageRoute` and `PrismPage` in place of `CupertinoPageRoute` and `CupertinoPage`, and `PrismPageCornerClip` or `PrismRouteTransitionMixin` (in `primitives.dart`) for custom routes. `PrismPageCornerRadiusScope` sets the radius for nested navigators, and `PrismThemeData.pageTransition` takes a `PrismPageTransitionStyle`.
+
+- Read the device's display corner radius from `PrismPlatform.displayCornerRadius`, or from `PrismSystemChrome.displayCornerRadius` and `PrismSystemChrome.displayCornerRadiusOf(context)` in `primitives.dart`. iOS 26 and later use public UIKit API; earlier versions use a private lookup that `LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS` turns off, falling back to `PrismPageTransitionStyle.fallbackCornerRadius`.
+
+- Add `PrismTransitionSnapshot`, a `SnapshotWidget` for animating a whole page as a still image while the glass in it keeps sampling the right backdrop.
+
+- Add fold-aware layout: `PrismTwoPane` splits two panes across a vertical (book) or horizontal (tabletop) fold, and on an unfolded screen shows one or both panes by `panePriority` and `paneProportion`. `PrismFoldInfo`, `PrismFoldBuilder` and `PrismHingeAngleBuilder` report the fold, posture and hinge angle from both Android display features and iOS, and `PrismClearOfFold` moves a small control off a vertical fold without changing layout.
+
+- Fix an isolated `PrismSystemChromeScope` keeping the host's `MediaQuery.displayFeatures` instead of replacing them.
+
 ## 2.1.0
 
 - Keep glass blur steady when a nearby surface scales in or out.
