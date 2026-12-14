@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.3.0
+
 - Held tab and segmented pills keep their face clear instead of darkening the content under them by up to 6%, as native's held pill does. The held slider knob keeps its light-appearance face.
 
 - Held tab and segmented pills and the switch thumb cast a faint drop shadow (6%) under their ring while lifted, so the held pill stands off a white page.
