@@ -25,11 +25,12 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   });
 
-  tearDown(() {
+  tearDown(() async {
+    PrismTesting.reset();
+    await Future<void>.delayed(Duration.zero);
     messenger
       ..setMockMethodCallHandler(methodChannel, null)
       ..setMockMessageHandler(eventsChannel, null);
-    PrismTesting.reset();
   });
 
   void mockEventChannel() {
