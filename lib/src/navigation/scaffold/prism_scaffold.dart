@@ -57,6 +57,7 @@ import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 part 'chrome_layout_delegate.dart';
+part 'prism_scroll_source.dart';
 part 'sliver_page.dart';
 
 /// Adaptive navigation chrome, scroll insets, and refresh for a page.
@@ -167,6 +168,9 @@ class PrismScaffold extends StatefulWidget {
   final Widget? bottomBar;
 
   /// Scroll notification depth observed by this scaffold.
+  ///
+  /// Inside a [PrismScrollSource] the depth counts from the source instead
+  /// of from the body.
   final int scrollDepth;
 
   /// Compact navigation title.
@@ -796,11 +800,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
   @override
   void didUpdateWidget(PrismScaffold old) {
     super.didUpdateWidget(old);
-    if (old.scrollController != widget.scrollController) {
-      SchedulerBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _resyncScroll();
-      });
-    }
+    if (old.scrollController != widget.scrollController) _scheduleResync();
     if (old.scrollEdge == widget.scrollEdge) return;
     if (prismReducedMotionOf(context)) {
       _edgePresence.value = widget.scrollEdge ? 1 : 0;
@@ -811,20 +811,47 @@ class _PrismScaffoldState extends State<PrismScaffold>
     }
   }
 
-  void _resyncScroll() {
+  final _sources = <_PrismScrollSourceState>{};
+  final _sourceClaims = Expando<bool>('PrismScrollSource');
+  bool _resyncScheduled = false;
+
+  bool _drives(Notification notification, int depth) =>
+      _sourceClaims[notification] ?? depth == widget.scrollDepth;
+
+  void _sourceActivated(_PrismScrollSourceState source) => _scheduleResync();
+
+  void _scheduleResync() {
+    if (_resyncScheduled) return;
+    _resyncScheduled = true;
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) {
+        _resyncScheduled = false;
+        if (mounted) _resyncScroll();
+      })
+      ..ensureVisualUpdate();
+  }
+
+  ScrollMetrics? _drivingMetrics() {
+    for (final source in _sources) {
+      if (source._active) return source._drivingMetrics;
+    }
     final position = switch (widget.scrollController?.positions) {
       final positions? when positions.length == 1 => positions.single,
       _ => null,
     };
-    final metrics =
-        position != null &&
+    return position != null &&
             position.axis == Axis.vertical &&
             position.hasContentDimensions &&
             position.hasPixels &&
             position.hasViewportDimension
         ? position
         : null;
+  }
+
+  void _resyncScroll() {
+    final metrics = _drivingMetrics();
     _minimization.reset(metrics);
+    if (metrics != null) _tabBarMinimization.restoreAtEdge(metrics);
     final beyondTop = metrics?.beyondTop ?? 0;
     _scrollOffset.value = math.max<double>(0, beyondTop);
     _overscroll.value = math.max<double>(0, -beyondTop);
@@ -1872,26 +1899,30 @@ class _PrismScaffoldState extends State<PrismScaffold>
                   features: features,
                   child: NotificationListener<ScrollMetricsNotification>(
                     onNotification: (n) {
-                      if (n.depth != widget.scrollDepth) return false;
+                      if (!_drives(n, n.depth)) return false;
                       _tabBarMinimization.restoreAtEdge(n.metrics);
                       return _onScroll(n.metrics, dimensionsChanged: true);
                     },
                     child: NotificationListener<ScrollNotification>(
                       onNotification: (n) {
-                        if (n.depth != widget.scrollDepth) return false;
+                        if (!_drives(n, n.depth)) return false;
                         _tabBarMinimization.handle(n);
                         _refreshKey.currentState?.handleScroll(n);
                         _snapLargeTitle(n);
                         return _onScroll(n.metrics);
                       },
-                      child: ValueListenableBuilder<double>(
-                        valueListenable: _refreshDisplacement,
-                        builder: (context, displacement, child) =>
-                            Transform.translate(
-                              offset: Offset(0, displacement),
-                              child: child,
-                            ),
-                        child: _content(),
+                      child: _ScrollSourceHost(
+                        scaffold: this,
+                        depth: widget.scrollDepth,
+                        child: ValueListenableBuilder<double>(
+                          valueListenable: _refreshDisplacement,
+                          builder: (context, displacement, child) =>
+                              Transform.translate(
+                                offset: Offset(0, displacement),
+                                child: child,
+                              ),
+                          child: _content(),
+                        ),
                       ),
                     ),
                   ),

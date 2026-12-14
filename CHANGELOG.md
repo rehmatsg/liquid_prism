@@ -2,11 +2,13 @@
 
 ## Unreleased
 
+- Add `PrismScrollSource` to choose which scroll view drives a `PrismScaffold`'s bar. Wrap each kept-alive page of an in-page tab view in a source and mark the showing one `active`: its scroll views drive the scroll edges, large title, hide on scroll, tab bar minimization and pull to refresh, counting `scrollDepth` from the source; inactive sources never move the bar; and a source that becomes active hands the bar its position without waiting for a scroll.
+
 - Toolbar actions with a badge take part in route flights instead of keeping their whole toolbar sliding with the page. The badge rides with its item; a badge on one page only, or a different badge, fades out or in with the glyph swap.
 
 - Fix `PrismScaffold` remounting its toolbars when they start or stop being able to fly, as when one scaffold hosts every tab and switches to a tab whose actions differ, so arriving and leaving items animate inside the bar instead of popping.
 
-- Fix `PrismScaffold` keeping the previous scroll view's edge effects, hidden bar and collapsed large title after its `scrollController` changes until the new view scrolled. It takes the new view's position, or starts from the top with the bar shown when the new tab has no scroll view.
+- Fix `PrismScaffold` keeping the previous scroll view's edge effects, hidden bar and collapsed large title after its `scrollController` changes until the new view scrolled. It takes the new view's position, or starts from the top with the bar shown when the new tab has no scroll view, and a minimized tab bar expands when the new view is at its top edge.
 
 - Fix a refresh started before a tab switch carrying over to the new tab in a `PrismScaffold` that hosts every tab and gives each tab its own `PrismRefreshController`. When `refreshController` changes, the drop returns to rest at once and the page below the header stops being held down; the earlier refresh finishes without its success or failure haptic or any effect on the new tab, and the old controller reports `isRefreshing` false. A change of `scrollController` or `onRefresh` alone keeps a running refresh.
 
