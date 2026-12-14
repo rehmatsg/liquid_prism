@@ -1,4 +1,4 @@
-![Liquid Prism glass wordmark](https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.2.0/assets/liquid-prism-4k.png)
+![Liquid Prism glass wordmark](https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.3.0/assets/liquid-prism-4k.png)
 
 # Liquid Prism
 
@@ -27,7 +27,7 @@ dependencies:
   liquid_prism:
     git:
       url: https://github.com/rehmatsg/liquid_prism.git
-      ref: v2.2.0
+      ref: v2.3.0
 ```
 
 Then run `flutter pub get`. Upgrading from `1.x`? See the [2.0 migration guide](doc/migration-2.0.md). From `0.x`, start with the [1.0 migration guide](doc/migration-1.0.md). The [changelog](CHANGELOG.md) has every change.
@@ -150,7 +150,7 @@ PrismSurface(
 iOS lets people choose how clear or tinted Liquid Glass is. Prism reads that setting and matches it, so your app looks like the rest of their phone. No code needed.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.2.0/assets/readme/iphone-glass-setting.png" alt="The same screen with the iOS Liquid Glass setting at clear and at tinted: the glass search bar is see-through on the left and frosted on the right" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.3.0/assets/readme/iphone-glass-setting.png" alt="The same screen with the iOS Liquid Glass setting at clear and at tinted: the glass search bar is see-through on the left and frosted on the right" />
 </p>
 
 Want one look everywhere? Pin it:
@@ -167,7 +167,7 @@ PrismTheme(
 Put surfaces in a `PrismGroup` and they flow into one shape as they get close.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.2.0/assets/readme/hero-morph.jpg" alt="Pairs of glass icon buttons merging into one shape as they move together" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.3.0/assets/readme/hero-morph.jpg" alt="Pairs of glass icon buttons merging into one shape as they move together" />
 </p>
 
 ```dart
@@ -249,7 +249,7 @@ PrismTabBar(
 A title capsule with an avatar, like Messages.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.2.0/assets/readme/iphone-chat-title.png" width="440" alt="A chat on iPhone with a glass title capsule under a contact avatar" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.3.0/assets/readme/iphone-chat-title.png" width="440" alt="A chat on iPhone with a glass title capsule under a contact avatar" />
 </p>
 
 ```dart
@@ -268,7 +268,7 @@ PrismScaffold(
 Content softens and fades as it passes under a bar. You get it for free.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.2.0/assets/readme/iphone-edge-blur.png" width="340" alt="Chat messages blurring and fading as they scroll under the glass title" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.3.0/assets/readme/iphone-edge-blur.png" width="340" alt="Chat messages blurring and fading as they scroll under the glass title" />
 </p>
 
 ```dart
@@ -284,7 +284,7 @@ PrismScaffold(
 Add `onRefresh` and the indicator drops out of the Dynamic Island.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.2.0/assets/readme/iphone-island-refresh.png" width="440" alt="A pull to refresh drop coming out of the Dynamic Island" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.3.0/assets/readme/iphone-island-refresh.png" width="440" alt="A pull to refresh drop coming out of the Dynamic Island" />
 </p>
 
 ```dart
@@ -329,7 +329,7 @@ Choose a list, expandable stack or queue. Use `showTask` for async work and `Pri
 The same scaffold moves its controls into a side rail on a folded iPhone Duo and into a sidebar on wide windows. No extra code.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.2.0/assets/readme/duo-chat.png" width="440" alt="The same chat on a folded iPhone Duo, with its controls in the side rail" />
+  <img src="https://raw.githubusercontent.com/rehmatsg/liquid_prism/v2.3.0/assets/readme/duo-chat.png" width="440" alt="The same chat on a folded iPhone Duo, with its controls in the side rail" />
 </p>
 
 ### Native iOS menus
