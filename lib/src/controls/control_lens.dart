@@ -163,6 +163,9 @@ class ControlLens extends StatelessWidget {
 
 const _tabLensHeight = 70.0;
 const _sliderLensHeight = 37.2;
+const _innerShadowShift = 3.2;
+const _innerShadowBlur = 1.6;
+const _innerShadowOpacity = .028;
 
 const _sharedShadow = PrismLensStyle(
   heldContactShadow: false,
@@ -252,8 +255,8 @@ class _LensShadow extends CustomPainter {
     final strokeWidth = style.ringWidth! * scale;
     if (ringOpacity > 0 && strokeWidth > 0) {
       if (style.shadowOpacity! == 0) {
-        final innerShift = 3.2 * scale;
-        final innerBlur = 1.6 * scale;
+        final innerShift = _innerShadowShift * scale;
+        final innerBlur = _innerShadowBlur * scale;
         final pad = innerShift + 3 * innerBlur + 8;
         canvas
           ..save()
@@ -265,7 +268,7 @@ class _LensShadow extends CustomPainter {
               ..addPath(outline, Offset(0, innerShift)),
             Paint()
               ..color = const Color(0xFF000000)
-                  .withValues(alpha: .028 * progress)
+                  .withValues(alpha: _innerShadowOpacity * progress)
               ..maskFilter = MaskFilter.blur(BlurStyle.normal, innerBlur),
           )
           ..restore();

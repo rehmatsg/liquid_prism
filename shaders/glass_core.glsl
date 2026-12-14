@@ -220,17 +220,18 @@ bool rimmedLens() {
     return selectionLens() || (sliderLens() && u_material.y < .5);
 }
 
+float faceShade() {
+    return (sliderLens() ? .025 : .06)*clamp(u_finish.y/.6,0.,1.);
+}
+
 vec4 exteriorRim(float d, vec2 normal, float aa, float coverage, vec2 local) {
     if (u_material.x > 1.5 && u_material.x < 3.5 &&
         u_finish.y > 0. && d > -0.5*aa) {
         float facing = clamp((abs(normal.x)-0.258819)/0.741181,0.,1.);
         float side = facing/(1.+0.5*(1.-facing));
-        if (rimmedLens()) side = max(side, sliderLens() ? .45 : .58);
-        float rimW = selectionLens() ? 0.666667 : 0.533333;
-        float outerCoverage = clamp(0.5-(d-rimW)/aa,0.,1.);
-        float strength = u_material.x > 2.5
-            ? (rimmedLens() && sliderLens() ? .23 : (selectionLens() ? .42 : .46))
-            : .3;
+        if (rimmedLens()) side = max(side,.45);
+        float outerCoverage = clamp(0.5-(d-0.533333)/aa,0.,1.);
+        float strength = u_material.x > 2.5 ? (rimmedLens() && sliderLens() ? .23 : .46) : .3;
         return vec4(0.,0.,0.,clamp(side*u_finish.y*strength,0.,1.)
                              *max(outerCoverage-coverage,0.));
     }
@@ -355,31 +356,14 @@ vec3 lightGlass(vec3 color, vec2 normal, float depth, float aa, float lensRim) {
     }
     if (lensFace) {
         float faceScale = min(u_extent.x,u_extent.y)/70.;
-        if (selectionLens() && u_material.y < .5 &&
-            u_optics.w > 0.001 && u_finish.y > 0.001) {
-            float z = depth / max(faceScale, .5);
-            if (z < 7.) {
-                float disp = clamp(u_optics.w, 0., 1.5)
-                           * clamp(u_finish.y / .6, 0., 1.);
-                float cap = smoothstep(.65, 1., abs(normal.x));
-                vec3 radial = vec3(
-                    exp(-pow((z - .55)/.45, 2.)) * .045,
-                    exp(-pow((z - .90)/.55, 2.)) * .095,
-                    exp(-pow((z - 1.75)/.60, 2.)) * .115
-                ) * cap;
-                float br = max(normal.x, 0.) * max(normal.y, 0.) * 2.;
-                float bl = max(-normal.x, 0.) * max(normal.y, 0.) * 2.;
-                float tl = max(-normal.x, 0.) * max(-normal.y, 0.) * 2.;
-                float tr = max(normal.x, 0.) * max(-normal.y, 0.) * 2.;
-                float gNear = exp(-pow((z - 1.6)/1.05, 2.));
-                float gFar = exp(-pow((z - 2.9)/1.35, 2.));
-                vec3 corners =
-                    vec3(.072*gFar, .038*gNear, .004*gNear) * br +
-                    vec3(.004*gNear, .042*gNear, .080*gFar) * bl +
-                    vec3(.032*gFar, .012*gNear, .012*gNear) * tl +
-                    vec3(.018*gNear, .014*gNear, .002*gFar) * tr;
-                color *= 1. - disp * (radial + corners);
-            }
+        if (rimmedLens()) {
+            color *= 1.-faceShade()*smoothstep(.5*faceScale,10.*faceScale,depth);
+        } else {
+            float shadeDepth = 16.*faceScale;
+            float top = max(-normal.y,0.);
+            float inner = smoothstep(1.*faceScale,5.*faceScale,depth)
+                * (1.-smoothstep(5.*faceScale,shadeDepth,depth));
+            color *= 1.-.12*u_finish.y*top*inner;
         }
         float rimScale = max(faceScale,.7);
         if (lensRim > 0. && depth < 6.*rimScale + aa) {
@@ -472,6 +456,7 @@ void shadeGlass() {
         vec3 face = fillGlass(readScene(scenePoint(local)),local,vec2(0.),normal,d,aa);
         face = gradeFace(gradeInput(face));
         if (u_face.y > 0.) face = shadeInnerRing(face,d,normal,depth);
+        if (rimmedLens()) face *= 1.-faceShade();
         face = bleedGlass(face,local,d,aa);
         face = gradePressed(face);
         frag_color = completeFill(

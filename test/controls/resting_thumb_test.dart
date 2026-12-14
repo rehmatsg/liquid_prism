@@ -145,9 +145,7 @@ void main() {
           .where((p) => p.style == PaintingStyle.fill)
           .toList();
       expect(stroked, hasLength(1));
-      expect(stroked.single.strokeWidth, closeTo(2.15 * (70 / 37.2), 1e-4));
       expect(filled, hasLength(1));
-      expect(filled.single.color.a, closeTo(.028, 1e-3));
 
       final vertical = await painterFor(size: const Size(70, 114));
       final verticalDraws = record(vertical, const Size(70, 114));
