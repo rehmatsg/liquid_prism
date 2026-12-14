@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show BorderRadius;
+import 'package:liquid_prism/src/navigation/prism_keyboard_inset.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 
 /// An operating system version with ordered components.
@@ -108,4 +109,13 @@ abstract final class PrismPlatform {
   /// Live window display corner radius in logical pixels, or null when unknown.
   static ValueListenable<BorderRadius?> get displayCornerRadius =>
       PrismSystemChrome.displayCornerRadius;
+
+  /// Live on-screen keyboard height and whether it has stopped moving.
+  ///
+  /// The same listenable as `PrismSystemChrome.keyboard`: it reads the window,
+  /// so it reports the keyboard even below a `PrismScaffold` that zeroes
+  /// `MediaQuery.viewInsets`, and marks [PrismKeyboardInset.settled] once the
+  /// keyboard stops moving.
+  static ValueListenable<PrismKeyboardInset> get keyboard =>
+      PrismSystemChrome.keyboard;
 }

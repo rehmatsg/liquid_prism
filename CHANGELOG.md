@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Read the on-screen keyboard from `PrismPlatform.keyboard` (also `PrismSystemChrome.keyboard`): a `PrismKeyboardInset` with the height in logical pixels, updated on every frame of the keyboard animation, and `settled` once it stops moving. It reads the window, so it reports the keyboard below a `PrismScaffold` that zeroes `MediaQuery.viewInsets`.
+
 ## 2.2.0
 
 - Page transitions clip the moving page to the device's display corners, with a soft card shadow and no shadow during the iOS edge back-swipe. Use `PrismPageTransitions.defaultTheme` or `PrismPageTransitions.theme(...)` in a Material app or router, `PrismPageRoute` and `PrismPage` in place of `CupertinoPageRoute` and `CupertinoPage`, and `PrismPageCornerClip` or `PrismRouteTransitionMixin` (in `primitives.dart`) for custom routes. `PrismPageCornerRadiusScope` sets the radius for nested navigators, and `PrismThemeData.pageTransition` takes a `PrismPageTransitionStyle`.

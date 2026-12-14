@@ -131,6 +131,40 @@ The scaffold hides a bottom tab bar while the keyboard is up and adds the
 keyboard height to the body's bottom padding. Native popup menus close when the
 window resizes, as UIKit menus do.
 
+Because the body's padding absorbs the keyboard, `MediaQuery.viewInsets` reads
+zero below the scaffold. `PrismPlatform.keyboard` (also
+`PrismSystemChrome.keyboard`) reads the window instead, so it reports the
+keyboard anywhere in the app. Its `PrismKeyboardInset` carries the `height` in
+logical pixels, updated on every frame of the keyboard animation, and
+`settled`, which turns true once the height has held for
+`PrismKeyboardInset.settleDelay`. Rebuild from it with a
+`ValueListenableBuilder`, or listen to act once the keyboard stops moving:
+
+```dart
+@override
+void initState() {
+  super.initState();
+  PrismPlatform.keyboard.addListener(_onKeyboard);
+}
+
+void _onKeyboard() {
+  if (_focusNode.hasFocus && PrismPlatform.keyboard.value.settled) {
+    _revealField();
+  }
+}
+
+@override
+void dispose() {
+  PrismPlatform.keyboard.removeListener(_onKeyboard);
+  super.dispose();
+}
+```
+
+One window observer serves every listener, and it goes away with the last
+one. Reading `value` with no listener returns the current height as settled.
+To keep layout clear of the keyboard and bars together, read
+`PrismScaffold.chromeInsetsOf(context)` instead.
+
 Pass the `PrismTabBar` itself as `tabBar`: the sidebar, `tabBarSearch` and
 `tabBarAccessory` read its tabs. To put your own widget around the bar, for
 example to animate or measure it, use `tabBarBuilder`:
