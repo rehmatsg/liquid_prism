@@ -364,7 +364,15 @@ the edge, so it lights the top and bottom of the contour and vanishes on the
 sides, as native's held rail pill does. Its core lifts colour .14 of the way to
 white, flat to .5 points in and then e-folding every .45 points, plus a .04 tail
 e-folding every 2 points; with the rim light on the upper edge that totals about
-+56 levels over black at the top, native's measured peak.
++56 levels over black at the top, native's measured peak. On an HDR display
+(`hdrLensRim`) the same glint shape also adds linear radiance above page white,
+`lensHdrGlint` at its peak, scaled by `lensRim` and the display's headroom, so
+the rim shows over a white page where the SDR glint has nothing to brighten.
+
+A lens keeps what it samples above page white: the part of each sample above 1,
+such as the HDR rim of the bar under a held tab pill, is set aside before
+`gradeInput` clamps the sample and added back after `gradePressed`, in the lens
+pass and the flat-centre exit.
 
 Selection pills (`tabLens` and `segmentLens`, told apart by `u_material.z`) also
 draw the dark outer line all the way round, at least .45 of its side strength

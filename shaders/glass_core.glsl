@@ -335,6 +335,17 @@ vec3 mirrorSurroundings(vec3 color, vec2 local, vec2 normal, float depth) {
     outside = gradeFaceAt(gradeInput(outside),u_material.y > .5 ? .6 : 1.);
     return mix(color,outside,0.6*(1.-depth)*min(len,1.)*u_finish.y);
 }
+float lensRimScale() { return max(min(u_extent.x,u_extent.y)/70.,.7); }
+
+// The held lens's glint at full rim strength, as a share of the way to white:
+// a core and a tail, lighting the top and bottom of the contour.
+float lensGlint(vec2 normal, float depth) {
+    float rimScale = lensRimScale();
+    float core = .14*exp(-max(depth-.5*rimScale,0.)/(.45*rimScale));
+    float tail = .04*exp(-depth/(2.*rimScale));
+    return (core+tail)*normal.y*normal.y;
+}
+
 vec3 lightGlass(vec3 color, vec2 normal, float depth, float aa, float lensRim) {
     bool lensFace = u_material.x > 2.5 && u_material.x < 3.5;
     if (depth < (u_material.x > .5 ? 8. : 1.) + aa) {
@@ -365,14 +376,34 @@ vec3 lightGlass(vec3 color, vec2 normal, float depth, float aa, float lensRim) {
                 * (1.-smoothstep(5.*faceScale,shadeDepth,depth));
             color *= 1.-.12*u_finish.y*top*inner;
         }
-        float rimScale = max(faceScale,.7);
-        if (lensRim > 0. && depth < 6.*rimScale + aa) {
-            float core = .14*exp(-max(depth-.5*rimScale,0.)/(.45*rimScale));
-            float tail = .04*exp(-depth/(2.*rimScale));
-            color += (1.-color)*((core+tail)*normal.y*normal.y*lensRim);
+        if (lensRim > 0. && depth < 6.*lensRimScale() + aa) {
+            color += (1.-color)*(lensGlint(normal,depth)*lensRim);
         }
     }
     return color;
+}
+
+vec3 extendedToLinear(vec3 color) {
+    return mix(color/12.92, pow((color+.055)/1.055,vec3(2.4)),
+               step(vec3(.04045),color));
+}
+
+vec3 linearToExtended(vec3 linear) {
+    return mix(12.92*linear,1.055*pow(linear,vec3(1./2.4))-.055,
+               step(vec3(.0031308),linear));
+}
+
+// Linear radiance above page white at the peak of a held lens's glint.
+const float lensHdrGlint = .5;
+
+vec3 hdrLensRim(vec3 color, vec2 normal, float depth, float lensRim) {
+    if (u_headroom <= 1. || lensRim <= 0. || depth >= 6.*lensRimScale())
+        return color;
+    float radiance = lensHdrGlint*lensGlint(normal,depth)/.18
+        *lensRim*hdrAmount();
+    if (radiance <= 0.) return color;
+    vec3 linear = min(extendedToLinear(color)+radiance,vec3(u_headroom));
+    return linearToExtended(linear);
 }
 
 vec3 hdrRim(vec3 color, vec2 normal, float depth) {
@@ -395,11 +426,8 @@ vec3 hdrRim(vec3 color, vec2 normal, float depth) {
         radiance = (.01+.09*n2+.12*n32)*band;
     }
     radiance *= hdrAmount()*clamp(u_finish.y,0.,1.);
-    vec3 linear = mix(color/12.92, pow((color+.055)/1.055,vec3(2.4)),
-                      step(vec3(.04045),color));
-    linear = min(linear+radiance,vec3(u_headroom));
-    return mix(12.92*linear,1.055*pow(linear,vec3(1./2.4))-.055,
-               step(vec3(.0031308),linear));
+    vec3 linear = min(extendedToLinear(color)+radiance,vec3(u_headroom));
+    return linearToExtended(linear);
 }
 
 void shadeGlass() {
@@ -452,13 +480,15 @@ void shadeGlass() {
         if (underlay) interiorEnd = max(interiorEnd, 36.);
         interiorEnd = max(interiorEnd, 16.*min(u_extent.x,u_extent.y)/70.);
     }
+    bool lens = u_material.x > 2.5 && u_material.x < 3.5;
     if (depth > interiorEnd + aa) {
         vec3 face = fillGlass(readScene(scenePoint(local)),local,vec2(0.),normal,d,aa);
+        vec3 aboveWhite = lens ? max(face-1.,vec3(0.)) : vec3(0.);
         face = gradeFace(gradeInput(face));
         if (u_face.y > 0.) face = shadeInnerRing(face,d,normal,depth);
         if (rimmedLens()) face *= 1.-faceShade();
         face = bleedGlass(face,local,d,aa);
-        face = gradePressed(face);
+        face = gradePressed(face) + aboveWhite;
         frag_color = completeFill(
             vec4(face, 1.) * clamp(1.-u_state.z,0.,1.), screen);
         return;
@@ -471,10 +501,12 @@ void shadeGlass() {
         if (d < 2.*aa) frag_color = completeFill(frag_color, screen);
         return;
     }
-    bool lens = u_material.x > 2.5 && u_material.x < 3.5;
     float lensRim = lens ? u_state.w : 0.;
     vec3 color = sampleGlass(samplePoint,dx,dy,direction,profile);
     color = fillGlass(color,local,underlayOffset-offset,normal,d,aa);
+    // A lens keeps what it sees above page white, such as the HDR rim of the
+    // bar beneath it, which the grading below clamps away.
+    vec3 aboveWhite = lens ? max(color-1.,vec3(0.)) : vec3(0.);
     color = gradeInput(color);
     color = reflectGlass(color,local,normal,d,depth);
     color = gradeFace(color);
@@ -482,8 +514,9 @@ void shadeGlass() {
     color = mirrorSurroundings(color,local,normal,depth);
     color = lightGlass(color,normal,depth,aa,lensRim);
     color = bleedGlass(color,local,d,aa);
-    color = gradePressed(color);
+    color = gradePressed(color) + aboveWhite;
     color = hdrRim(color,normal,depth);
+    color = hdrLensRim(color,normal,depth,lensRim);
     frag_color = completeFill(
         vec4(color*coverage+rim.rgb,coverage+rim.a)*presence, screen);
 }
