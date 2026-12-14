@@ -26,3 +26,5 @@ export 'src/rendering/edge_blur.dart' show PrismEdgeBlur, PrismEdgeBlurStrip;
 export 'src/rendering/edge_fade.dart'
     show PrismEdge, PrismEdgeFade, PrismFadeCurve;
 export 'src/rendering/prism_transition.dart' show PrismPresence;
+export 'src/rendering/prism_transition_snapshot.dart'
+    show PrismTransitionSnapshot;

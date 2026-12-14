@@ -181,6 +181,8 @@ export 'src/rendering/glass_group.dart' show PrismGroup, PrismUnion;
 export 'src/rendering/prism.dart' show Prism, PrismRenderMode;
 export 'src/rendering/prism_transition.dart'
     show PrismTransition, PrismTransitionStyle, PrismVisibility;
+export 'src/rendering/prism_transition_snapshot.dart'
+    show PrismTransitionSnapshot;
 export 'src/rendering/surface.dart' show PrismSurface;
 export 'src/theme/prism_theme.dart'
     show PrismAnimatedTheme, PrismTheme, PrismThemeData;
