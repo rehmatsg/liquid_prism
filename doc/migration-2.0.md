@@ -244,6 +244,24 @@ Each change lists how to keep the 1.3.0 behaviour where there is a way.
   `PrismScaffoldStyle(setsSystemOverlayStyle: false)`, or pass the style it
   wants as `systemOverlayStyle`.
 
+### Scaffold insets and viewPadding
+
+- `PrismScaffold(slivers:)` removes the insets it applies (top and bottom bars,
+  the side rail, and a consumed keyboard) from its slivers' `MediaQuery`, as
+  `SliverSafeArea` does, so nested scroll views inside slivers no longer pad
+  themselves twice. A `PrismSliverEdgeToEdge` sliver still sees the side insets
+  it does not apply. Code inside `slivers:` that read `MediaQuery.paddingOf` to
+  clear the bars or rail now reads zero; stop adding those insets again, or
+  read `PrismScaffold.chromeInsetsOf(context)` if a sliver needs the applied
+  insets (bars, rail, safe area, and consumed keyboard).
+- A `PrismScaffold` body's `MediaQuery.viewPadding` now includes the bars the
+  scaffold covers, not only `padding`, so `viewPadding` is never smaller than
+  `padding` and `SafeArea(maintainBottomViewPadding: true)` clears a tab bar.
+  Code that checked `padding.bottom > viewPadding.bottom` to detect a bottom
+  bar now always sees `false`; compare with
+  `PrismScaffold.contentInsetsOf(context)`, which still reports the physical
+  safe insets (and the side rail).
+
 ### Toolbar and button label colours
 
 - Regular glass `PrismButton` labels and icons default to the label colour

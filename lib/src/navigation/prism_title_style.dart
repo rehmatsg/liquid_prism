@@ -45,7 +45,12 @@ final class PrismTitleStyle with Diagnosticable {
   /// Vertical overlap between the avatar and capsule top.
   final double? avatarOverlap;
 
-  /// Side length of the square inline leading slot.
+  /// Side length of the square inline leading slot, and the docked size of an
+  /// avatar moved into `leading`.
+  ///
+  /// Setting this in `PrismNavigationBarStyle.titleCapsule` affects both inline
+  /// logos and docked avatars; override it on individual `PrismTitle`s when
+  /// they should use different sizes.
   final double? leadingSize;
 
   /// Corner radius of the inline leading shape.

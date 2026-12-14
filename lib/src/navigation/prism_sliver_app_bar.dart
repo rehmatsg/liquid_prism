@@ -234,7 +234,7 @@ class PrismSliverAppBar extends StatelessWidget {
     final rowSubtitleStyle = largeInRow ? largeSubtitleStyle : subtitleStyle;
     final rowHeight =
         navigation.controlRowHeight ??
-        (nativeDuoRow ? 48.0 : PrismScaffold.topBarHeight);
+        (rail || horizontalDuo ? 48.0 : PrismScaffold.topBarHeight);
     final titleLine =
         scaler.scale(rowTitleStyle.fontSize!) * (rowTitleStyle.height ?? 1.2);
     final subtitleLine = subtitle == null

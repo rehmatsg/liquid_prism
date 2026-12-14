@@ -158,7 +158,7 @@ it last painted with until it repaints.
 `refraction`, `glassTint`, `reduceTransparency`, `renderMode`, `shadow`,
 `shape`, `motion` and `haptics`) and component styles (`button`,
 `switchStyle`, `slider`, `segmentedControl`, `tabBar`, `toolbar`, `search`,
-`textField`, `form`, `tooltip`, `colorWell`, `navigationBar`, `scaffold`,
+`textField`, `form`, `toast`, `tooltip`, `colorWell`, `navigationBar`, `scaffold`,
 `scrollEdge`, `transition`, the shared `lens` and `controlMotion`). The
 [component guide](components.md#appearance-at-three-levels) maps each
 component style to its class and the widgets it styles.

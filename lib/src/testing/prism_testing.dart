@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show Color, Rect;
 
+import 'package:flutter/foundation.dart' show BindingBase, kDebugMode;
 import 'package:liquid_prism/src/controls/color_picker_bridge.dart';
 import 'package:liquid_prism/src/core/prism_platform.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
@@ -26,12 +27,18 @@ abstract final class PrismTesting {
 
   /// Restores the plugin bridges and closes every menu and color picker.
   ///
-  /// Also clears system chrome and the iOS version reported through
-  /// [setSystemChrome] and [setIOSVersion]. Call it in `setUp` or `tearDown`.
+  /// Under a widget-test binding, installs a Flutter-fallback fake menu
+  /// platform so menus stay usable on iOS targets without extra setup; on a
+  /// real or integration binding, restores the native menu channel. Also clears
+  /// system chrome and the iOS version reported through [setSystemChrome] and
+  /// [setIOSVersion]. Call it in `setUp` or `tearDown`.
   static void reset() {
     ensureInitialized();
     PrismMenuEngine.instance.reset();
-    if (PrismMenuPlatform.instance is! MethodChannelPrismMenu) {
+    if (_inWidgetTest()) {
+      PrismMenuPlatform.instance = PrismFakeMenuPlatform(nativeMenus: false)
+          ._bridge;
+    } else if (PrismMenuPlatform.instance is! MethodChannelPrismMenu) {
       PrismMenuPlatform.instance = MethodChannelPrismMenu();
     }
     ColorPickerEngine.instance.reset();
@@ -46,6 +53,13 @@ abstract final class PrismTesting {
     }
     unawaited(SystemChromeListener.instance.reset());
     unawaited(PrismDisplay.reset());
+  }
+
+  static bool _inWidgetTest() {
+    if (!kDebugMode) return false;
+    final binding = BindingBase.debugBindingType();
+    return binding == null ||
+        '$binding' == 'AutomatedTestWidgetsFlutterBinding';
   }
 
   /// Opens menus through [menus] until the next [reset], on any host platform.

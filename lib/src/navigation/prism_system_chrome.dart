@@ -386,7 +386,9 @@ class PrismSystemChromeScope extends StatelessWidget {
     context,
     chrome: data,
     isolated: true,
-    child: PrismChrome.window(child: child),
+    child: PrismChrome.window(
+      child: PrismChromeInsetsScope(insets: EdgeInsets.zero, child: child),
+    ),
   );
 
   @override

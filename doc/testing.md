@@ -26,7 +26,10 @@ FutureOr<void> testExecutable(FutureOr<void> Function() testMain) {
 
 Call `PrismTesting.reset()` in `setUp` or `tearDown`. It closes open menus and
 color pickers, restores the plugin bridges, and clears anything reported with
-`setSystemChrome` or `setIOSVersion`.
+`setSystemChrome` or `setIOSVersion`. Under `flutter test`, `reset()` installs
+`PrismFakeMenuPlatform(nativeMenus: false)` so menus still open in the Flutter
+fallback on `TargetPlatform.iOS` without extra setup; on a real or integration
+test binding it restores the native menu channel.
 
 ## Menus
 

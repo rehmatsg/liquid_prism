@@ -2,17 +2,31 @@
 
 ## Unreleased
 
+- Keep glass blur steady when a nearby surface scales in or out.
+
+- Expose `scrollPadding` (default `EdgeInsets.all(20)`) on `PrismTextField`, `PrismTextFormField`, and `PrismSearchField`, and automatically add the enclosing vertical scroll view's applied bottom inset (bottom bar and consumed keyboard in a `PrismScaffold`) so the caret stays visible while typing in growing multi-line fields.
+- Add `PrismScaffold.chromeInsetsOf(context)`, a dependency-registering reader for the total insets (bars, side rail or docked sidebar, safe area, and consumed keyboard) an enclosing `PrismScaffold` applies around its `slivers` or `body`.
+- Export `PrismTabReselection` from `package:liquid_prism/liquid_prism.dart` as well as `primitives.dart`.
+
+- Add `glyphId` to `PrismToolbarItem`, `PrismToolbarItem.menu`, and `PrismBackButton` so a stateful custom glyph can declare its route-flight identity without changing its widget key and remounting on in-place toggles.
+
 - Add `lerp` to `PrismThemeData`, every `Prism*Style`, `PrismOptics`, `PrismGlass`, `PrismShape`, `PrismSpring`, `PrismMotion` and `PrismControlMotion`. A field set on only one side switches at the midpoint instead of starting from zero or transparent, durations stay between their endpoints, and insets and sizes stay non-negative under overshooting curves.
+
+- [Glass toasts](doc/components/toasts.md) in `PrismScaffold` and `PrismToastHost`, with lists, expandable stacks, queues, swipe dismissal, async tasks, progress, in-place action results, reusable `PrismToastPreset` values, custom controls through `PrismToast.custom` and a themeable `PrismToastStyle`.
 
 - `PrismThemeData` is a Material `ThemeExtension`: put it in `ThemeData.extensions` and Prism widgets read it underneath any `PrismTheme`, wherever the two sit in the tree. A `MaterialApp` switching between light and dark animates it. `PrismTheme(inherit: false)` still ignores only ancestor `PrismTheme`s.
 
 - Add `PrismTheme.maybeOf`, which returns null when neither a `PrismTheme` nor a `ThemeData` extension provides theme data.
+
+- **Behaviour change:** `PrismTesting.reset()` now installs `PrismFakeMenuPlatform(nativeMenus: false)` under a widget-test binding, so menus open in the Flutter fallback on `TargetPlatform.iOS` after `reset()` alone instead of stalling on the missing native channel. Integration tests on a real binding still restore the native channel.
 
 - Add `PrismAnimatedTheme`, which animates a change of its `data` like Material's `AnimatedTheme`.
 
 - Export `PrismOptics`, `PrismLensStyle` and `PrismVerticalBarBehavior` from `package:liquid_prism/liquid_prism.dart` as well as `primitives.dart`, so setting `optics:` or `lens:` needs only the main import. A file that imports `primitives.dart` only for these types may now see an `unnecessary_import` lint; remove that import.
 
 - `PrismScaffold.onRefresh` is a `Future<dynamic> Function()?`, so a block-bodied `async` callback can `return false;` to end the refresh as failed. Callbacks that return nothing, including `() async {}`, compile as before.
+
+- Fix `PrismScaffold.bottomBar` dipping below its resting floor while the software keyboard animates through its first/last frames (short `viewInsets.bottom`); it now stays at its resting floor until the keyboard reaches it.
 
 - In debug builds, `PrismSurface` asserts that `blur` is between 0 and 12, and `PrismTooltip` asserts that its resolved `waitDuration` and `showDuration`, from its `style` or the theme, are not negative.
 

@@ -33,7 +33,12 @@ the inline title rises in. On the iPhone Duo rail the large title shares the
 control row and returns on scroll reversal. Use `PrismTitleDisplayMode.inline`
 with a single title to request compact type. The accessory sits
 below the title rows. Keyboard height enters body padding once; the body's
-bottom viewInset is consumed. Set `resizeToAvoidBottomInset: false` to delegate
+bottom viewInset is consumed. `PrismTextField`, `PrismTextFormField`, and
+`PrismSearchField` add the scaffold's applied bottom inset to their
+`scrollPadding` automatically so the caret stays above the bottom bar and
+keyboard; app-built `TextField` or `CupertinoTextField` widgets inside the
+scaffold should add `PrismScaffold.chromeInsetsOf(context).bottom` to their
+`scrollPadding.bottom`. Set `resizeToAvoidBottomInset: false` to delegate
 keyboard avoidance to descendants.
 
 See [feature contracts and adoption](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/package_features_spec.md) for per-item

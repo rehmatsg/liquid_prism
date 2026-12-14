@@ -497,6 +497,7 @@ class PrismTextFormField extends FormField<String> {
     Brightness? keyboardAppearance,
     EditableTextContextMenuBuilder? contextMenuBuilder =
         prismTextFieldContextMenu,
+    EdgeInsets scrollPadding = const EdgeInsets.all(20),
     PrismTextFieldStyle? style,
     PrismFormStyle? formStyle,
   }) : assert(
@@ -546,6 +547,7 @@ class PrismTextFormField extends FormField<String> {
              groupId: groupId,
              keyboardAppearance: keyboardAppearance,
              contextMenuBuilder: contextMenuBuilder,
+             scrollPadding: scrollPadding,
              style: style,
            );
            if (inForm) {

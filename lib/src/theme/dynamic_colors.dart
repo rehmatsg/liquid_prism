@@ -19,6 +19,7 @@ import 'package:liquid_prism/src/core/prism_optics.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
+import 'package:liquid_prism/src/navigation/prism_toast_style.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/rendering/edge_blur.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
@@ -177,6 +178,16 @@ extension PrismTextFieldStyleColors on PrismTextFieldStyle {
     placeholderStyle: colors.text(placeholderStyle),
     cursorColor: colors.maybe(cursorColor),
     clearColor: colors.maybe(clearColor),
+  );
+}
+
+@internal
+extension PrismToastStyleColors on PrismToastStyle {
+  PrismToastStyle resolve(PrismColorResolver colors) => copyWith(
+    backgroundColor: colors.maybe(backgroundColor),
+    accentColor: colors.maybe(accentColor),
+    titleStyle: colors.text(titleStyle),
+    textStyle: colors.text(textStyle),
   );
 }
 

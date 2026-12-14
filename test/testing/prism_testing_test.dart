@@ -10,6 +10,47 @@ void main() {
   setUp(PrismTesting.reset);
   tearDown(PrismTesting.reset);
 
+  testWidgets('menus open in the fallback after reset() alone on iOS', (
+    tester,
+  ) async {
+    Object? chosen;
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Center(
+          child: PrismButton.menu(
+            label: 'Options',
+            menu: const PrismMenu(
+              children: [
+                PrismMenuAction<String>(title: 'Archive', value: 'archive'),
+              ],
+            ),
+            onSelected: (value) => chosen = value,
+            child: const Text('Options'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Options'));
+    await tester.pumpAndSettle();
+    expect(find.text('Archive'), findsOneWidget);
+    expect(prismMenus.isPresented, isTrue);
+
+    await tester.tap(find.text('Archive'));
+    await tester.pumpAndSettle();
+    expect(chosen, 'archive');
+    expect(prismMenus.isPresented, isFalse);
+
+    PrismTesting.setMenuPlatform(PrismFakeMenuPlatform());
+    PrismTesting.reset();
+    await tester.tap(find.text('Options'));
+    await tester.pumpAndSettle();
+    expect(find.text('Archive'), findsOneWidget);
+    expect(prismMenus.isPresented, isTrue);
+
+    await prismMenus.dismiss();
+    await tester.pumpAndSettle();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   group('menus', () {
     late PrismFakeMenuPlatform menus;
     setUp(() => PrismTesting.setMenuPlatform(menus = PrismFakeMenuPlatform()));

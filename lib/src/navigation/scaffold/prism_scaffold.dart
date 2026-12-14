@@ -37,6 +37,7 @@ import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_reselection.dart';
 import 'package:liquid_prism/src/navigation/prism_title.dart';
 import 'package:liquid_prism/src/navigation/prism_title_style.dart';
+import 'package:liquid_prism/src/navigation/prism_toast.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
@@ -82,6 +83,7 @@ class PrismScaffold extends StatefulWidget {
     this.scrollController,
     this.onRefresh,
     this.refreshController,
+    this.toastController,
     this.refreshingAnnouncement,
     this.bottomBar,
     this.scrollDepth = 0,
@@ -155,6 +157,9 @@ class PrismScaffold extends StatefulWidget {
   /// Borrowed controller for programmatic refresh.
   final PrismRefreshController? refreshController;
 
+  /// Optional controller for showing toasts from outside this page.
+  final PrismToastController? toastController;
+
   /// Announced while refreshing; null uses [PrismLocalizations].
   final String? refreshingAnnouncement;
 
@@ -202,6 +207,14 @@ class PrismScaffold extends StatefulWidget {
   final PrismScaffoldStyle? style;
 
   /// Whether body layout consumes the keyboard inset.
+  ///
+  /// When true, the keyboard height is folded into the body's bottom padding
+  /// rather than shrinking the viewport. `PrismTextField`,
+  /// `PrismTextFormField`, and `PrismSearchField` add [chromeInsetsOf]`.bottom`
+  /// to their `scrollPadding` automatically; app-built `TextField` or
+  /// `CupertinoTextField` widgets inside the scaffold should add
+  /// `PrismScaffold.chromeInsetsOf(context).bottom` to their `scrollPadding`
+  /// so the caret stays above the bottom bar and keyboard.
   final bool resizeToAvoidBottomInset;
 
   /// Leading navigation control or inline title content.
@@ -283,7 +296,12 @@ class PrismScaffold extends StatefulWidget {
   static PrismChromePlacement? placementOf(BuildContext context) =>
       PrismChrome.maybeOf(context)?.placement;
 
-  /// Returns the safe-area clearance for the resolved chrome placement.
+  /// Returns the physical safe-area clearance and minimum side-rail width.
+  ///
+  /// Excludes top and bottom bars and the keyboard; use this for overlays
+  /// outside the body (such as a sheet's drag handle) or to detect bars
+  /// against `MediaQuery.viewPadding`. Inside `slivers` or nested scroll
+  /// views, use [chromeInsetsOf] to read the insets the scaffold applies.
   static EdgeInsets contentInsetsOf(
     BuildContext context, {
     PrismChromePlacement? placement,
@@ -296,6 +314,17 @@ class PrismScaffold extends StatefulWidget {
           prismSystemChromePlacement(padding, PrismSystemChrome.of(context)),
     );
   }
+
+  /// Returns the insets the enclosing scaffold applies around its content.
+  ///
+  /// Includes top and bottom bars, a side rail or docked sidebar, safe-area
+  /// insets, and a consumed keyboard, and registers a dependency so slivers
+  /// and descendants rebuild when any of them change. Use this inside
+  /// `slivers` or nested scroll views where `MediaQuery.padding` has been
+  /// removed; use [contentInsetsOf] for physical safe insets without bars or
+  /// the keyboard. Returns [EdgeInsets.zero] outside a [PrismScaffold].
+  static EdgeInsets chromeInsetsOf(BuildContext context) =>
+      PrismChromeInsetsScope.of(context);
 
   /// Default navigation control row height.
   static const double topBarHeight = 44;
@@ -327,6 +356,13 @@ class PrismScaffold extends StatefulWidget {
         DiagnosticsProperty<PrismRefreshController>(
           'refreshController',
           refreshController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismToastController>(
+          'toastController',
+          toastController,
           defaultValue: null,
         ),
       )
@@ -470,6 +506,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   double _headerExtent = 0;
 
+  late final _toasts = PrismToastController();
   final _reselection = PrismTabReselection();
   late final _minimization = NavigationBarMinimization(vsync: this);
   final _tabBarMinimization = TabBarMinimization();
@@ -1264,8 +1301,26 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final animateRail =
         rail &&
         animateActions &&
-        widget.leading == null &&
+        ScaffoldToolbars.canFlyLeading(leadingWidget) &&
         ScaffoldToolbars.canFlyToolbar(leadingContent);
+    final railBottomFlies =
+        rail &&
+        routeToolbarMotion &&
+        ScaffoldToolbars.canFlyToolbar(railBottomContent);
+    final railBottomToolbar = railBottomContent.isEmpty
+        ? null
+        : PrismToolbar(
+            content: railBottomContent,
+            style: prismToolbarStyleFor(context, PrismToolbarSize.bottom),
+            axis: Axis.vertical,
+          );
+    final routeRailBottom = railBottomFlies
+        ? prismToolbarRouteFlight(
+            slot: PrismToolbarFlightSlot.railBottom,
+            spacing: prismToolbarMergeSpacing,
+            child: railBottomToolbar ?? const SizedBox.shrink(),
+          )
+        : railBottomToolbar;
     final bottomFlies =
         routeToolbarMotion &&
         ScaffoldToolbars.canFlyToolbar([
@@ -1326,12 +1381,17 @@ class _PrismScaffoldState extends State<PrismScaffold>
           ],
         ),
       ),
+      (true, false, true) => prismToolbarRouteFlight(
+        slot: PrismToolbarFlightSlot.rail,
+        spacing: prismToolbarMergeSpacing,
+        child: actions,
+      ),
       (false, _, true) => prismToolbarRouteFlight(
         slot: PrismToolbarFlightSlot.trailing,
         spacing: prismToolbarMergeSpacing,
         child: PrismToolbarAnchor(trailing: true, child: actions),
       ),
-      _ => content.isEmpty ? null : actions,
+      _ => actions,
     };
     final features = addFeatures
         ? system?.displayFeatures ?? const []
@@ -1427,7 +1487,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         scaler.scale(rowTitleStyle.fontSize!) * (rowTitleStyle.height ?? 1.2);
     final barHeight =
         navigation.controlRowHeight ??
-        (rail || nativeDuoRow ? 48.0 : PrismScaffold.topBarHeight);
+        (rail || horizontalDuo ? 48.0 : PrismScaffold.topBarHeight);
     final subtitleLine = hasSubtitle
         ? scaler.scale(rowSubtitleStyle.fontSize!) *
               (rowSubtitleStyle.height ?? 1.2)
@@ -1652,6 +1712,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       foldedRail: rail && !regular,
       sheet: widget.sheet,
     );
+    final toasts = widget.toastController ?? _toasts;
     final layout = CustomMultiChildLayout(
       delegate: _ChromeLayout(
         refreshBoundary: _refreshBoundary,
@@ -1972,11 +2033,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 id: _Slot.leading,
                 child: PrismGroupMembers(child: routeLeading),
               ),
-            if (routeActions != null)
-              LayoutId(
-                id: _Slot.actions,
-                child: PrismGroupMembers(child: routeActions),
-              ),
+            LayoutId(
+              id: _Slot.actions,
+              child: PrismGroupMembers(child: routeActions),
+            ),
             if (prismToolbarHasContent(barLeading))
               LayoutId(
                 id: _Slot.barLeading,
@@ -2005,19 +2065,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
                   ),
                 ),
               ),
-            if (railBottomContent.isNotEmpty)
+            if (routeRailBottom != null)
               LayoutId(
                 id: _Slot.railBottom,
-                child: PrismGroupMembers(
-                  child: PrismToolbar(
-                    content: railBottomContent,
-                    style: prismToolbarStyleFor(
-                      context,
-                      PrismToolbarSize.bottom,
-                    ),
-                    axis: Axis.vertical,
-                  ),
-                ),
+                child: PrismGroupMembers(child: routeRailBottom),
               ),
             if (widget.trailing case final trailing?)
               LayoutId(
@@ -2105,6 +2156,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                   ),
                 ),
               ),
+            LayoutId(id: _Slot.toasts, child: ToastLayer(toasts)),
             if (overlaySidebar && sidebar)
               LayoutId(
                 id: _Slot.sidebarScrim,
@@ -2238,7 +2290,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         reselection: widget.tabBar == null
             ? PrismTabReselection.maybeOf(context) ?? _reselection
             : _reselection,
-        child: hosted,
+        child: ToastScope(controller: toasts, child: hosted),
       ),
     );
     if (!outermost || scaffoldStyle.setsSystemOverlayStyle == false) {
@@ -2320,6 +2372,7 @@ enum _Slot {
   tabBarAccessory,
   tabBar,
   tabBarSearch,
+  toasts,
 }
 
 /// Native navigation bar frame's extent below its control row.

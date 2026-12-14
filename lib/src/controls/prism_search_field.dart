@@ -143,6 +143,7 @@ class PrismSearchField extends StatefulWidget {
     this.scopes,
     this.onTokenRemoved,
     this.minimized = false,
+    this.scrollPadding = const EdgeInsets.all(20),
     this.style,
   });
 
@@ -178,6 +179,13 @@ class PrismSearchField extends StatefulWidget {
 
   /// Visual overrides merged over the search theme.
   final PrismSearchStyle? style;
+
+  /// Margin around the caret kept visible when scrolled into view.
+  ///
+  /// Inside a vertical scrollable in a `PrismScaffold`, the scaffold's applied
+  /// bottom inset is added automatically so the caret stays above the bottom
+  /// bar and keyboard.
+  final EdgeInsets scrollPadding;
 
   /// Keyboard layout requested by the editor.
   final TextInputType keyboardType;
@@ -366,7 +374,14 @@ class PrismSearchField extends StatefulWidget {
           onTokenRemoved,
         ),
       )
-      ..add(FlagProperty('minimized', value: minimized, ifTrue: 'minimized'));
+      ..add(FlagProperty('minimized', value: minimized, ifTrue: 'minimized'))
+      ..add(
+        DiagnosticsProperty<EdgeInsets>(
+          'scrollPadding',
+          scrollPadding,
+          defaultValue: const EdgeInsets.all(20),
+        ),
+      );
   }
 }
 
@@ -871,6 +886,10 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                     onEditingComplete: widget.onEditingComplete,
                     onTapOutside: widget.onTapOutside,
                     groupId: widget.groupId,
+                    scrollPadding: prismScrollPadding(
+                      context,
+                      widget.scrollPadding,
+                    ),
                     placeholder: tokens.isNotEmpty
                         ? null
                         : widget.placeholder ??

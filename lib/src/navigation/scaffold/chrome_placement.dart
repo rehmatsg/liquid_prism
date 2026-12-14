@@ -126,6 +126,24 @@ class PrismChrome extends InheritedWidget {
 
 @internal
 @immutable
+class PrismChromeInsetsScope extends InheritedWidget {
+  const new({super.key, required this.insets, required super.child});
+
+  final EdgeInsets insets;
+
+  static EdgeInsets of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<PrismChromeInsetsScope>()
+          ?.insets ??
+      EdgeInsets.zero;
+
+  @override
+  bool updateShouldNotify(PrismChromeInsetsScope oldWidget) =>
+      insets != oldWidget.insets;
+}
+
+@internal
+@immutable
 final class TabBarSearchChrome {
   const new({
     required this.search,
