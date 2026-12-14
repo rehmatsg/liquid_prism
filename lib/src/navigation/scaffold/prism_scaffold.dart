@@ -335,8 +335,11 @@ class PrismScaffold extends StatefulWidget {
   /// holds the bars, the accessory, the bottom bar or tab bar and a consumed
   /// keyboard, so an [alignment] of 0 puts the widget's top edge just below
   /// the top bars, 1 puts its bottom edge just above the bottom bar or
-  /// keyboard, and 0.5 centres it between them. Where the scrollable has no
-  /// padding, the result matches [Scrollable.ensureVisible].
+  /// keyboard, and 0.5 centres it between them. The top edge follows the bars
+  /// as they are shown: below a collapsed large title or minimized bars the
+  /// widget lands below the compact bar, not where the expanded bars would
+  /// end. Where the scrollable has no padding, the result matches
+  /// [Scrollable.ensureVisible].
   ///
   /// The padding is read at the scrollable rather than at [context], because a
   /// scroll view that applies the padding itself removes it from its children.
@@ -370,13 +373,17 @@ class PrismScaffold extends StatefulWidget {
     final viewport = RenderAbstractViewport.maybeOf(target);
     if (viewport == null) return;
     final padding = MediaQuery.paddingOf(scrollable.context);
+    final top = math.min(
+      padding.top,
+      _ShownTopScope.of(scrollable.context) ?? padding.top,
+    );
     final revealed = viewport.getOffsetToReveal(target, 0);
     final travel =
         position.viewportDimension -
         revealed.rect.height -
-        padding.top -
+        top -
         padding.bottom;
-    final landing = padding.top + travel * alignment;
+    final landing = top + travel * alignment;
     final offset = (revealed.offset + revealed.rect.top - landing).clamp(
       position.minScrollExtent,
       position.maxScrollExtent,
@@ -802,6 +809,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
   final _refreshKey = GlobalKey<PrismRefreshLayerState>();
   final GlobalKey _railLeadingKey = GlobalKey();
   final _refreshBoundary = ValueNotifier<Rect>(Rect.zero);
+  final _shownTop = _ShownTop();
   final _refreshDisplacement = ValueNotifier<double>(0);
 
   late final _edgePresence =
@@ -1779,6 +1787,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final layout = CustomMultiChildLayout(
       delegate: _ChromeLayout(
         refreshBoundary: _refreshBoundary,
+        shownTop: _shownTop,
         bottomBarExtent: _bottomBarExtent,
         placement: resolved,
         minimization: _minimization.progress,
@@ -1863,6 +1872,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 child: _InsetBody(
                   consumeKeyboard: widget.resizeToAvoidBottomInset,
                   ownsScrollView: widget.slivers != null,
+                  shownTop: _shownTop,
                   features: features,
                   child: NotificationListener<ScrollMetricsNotification>(
                     onNotification: (n) {

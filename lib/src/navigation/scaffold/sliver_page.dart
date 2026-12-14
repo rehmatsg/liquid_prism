@@ -16,16 +16,33 @@ class _BodyConstraints extends BoxConstraints {
   int get hashCode => Object.hash(super.hashCode, covered, scrollTop);
 }
 
+final class _ShownTop {
+  double value = 0;
+}
+
+class _ShownTopScope extends InheritedWidget {
+  const new({required this.top, required super.child});
+  final _ShownTop top;
+
+  static double? of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_ShownTopScope>()?.top.value;
+
+  @override
+  bool updateShouldNotify(_ShownTopScope old) => false;
+}
+
 class _InsetBody extends StatelessWidget {
   const new({
     required this.features,
     required this.child,
     required this.consumeKeyboard,
     required this.ownsScrollView,
+    required this.shownTop,
   });
   final bool consumeKeyboard;
   final bool ownsScrollView;
   final List<DisplayFeature> features;
+  final _ShownTop shownTop;
   final Widget child;
 
   @override
@@ -60,9 +77,12 @@ class _InsetBody extends StatelessWidget {
         ),
         child: PrismChromeInsetsScope(
           insets: padding,
-          child: ownsScrollView
-              ? _ScaffoldScrollInset(extent: scrollTop, child: child)
-              : child,
+          child: _ShownTopScope(
+            top: shownTop,
+            child: ownsScrollView
+                ? _ScaffoldScrollInset(extent: scrollTop, child: child)
+                : child,
+          ),
         ),
       );
     },

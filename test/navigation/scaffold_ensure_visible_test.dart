@@ -66,4 +66,38 @@ void main() {
       expect(position.pixels, pixels);
     });
   }
+
+  testWidgets('reveals below the compact bar once a large title collapses', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.pumpWidget(MaterialApp(home: pages['body']));
+    await tester.pumpAndSettle();
+    final compactTop = MediaQuery.paddingOf(
+      tester.element(find.byType(Scrollable)),
+    ).top;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PrismScaffold(
+          title: const Text('Form'),
+          largeTitle: const Text('Form'),
+          body: ListView(children: rows),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
+    expect(
+      MediaQuery.paddingOf(scrollable.context).top,
+      greaterThan(compactTop),
+    );
+    scrollable.position.jumpTo(800);
+    await tester.pumpAndSettle();
+
+    final row = find.byKey(const ValueKey(12));
+    await PrismScaffold.ensureVisible(tester.element(row));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(row).top, moreOrLessEquals(compactTop));
+  });
 }
