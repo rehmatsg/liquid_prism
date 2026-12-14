@@ -913,16 +913,22 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   bool _prepareTabs() {
     final pages = widget.tabs;
+    for (final index in [
+      ..._tabs.keys.where((i) => pages == null || i >= pages.length),
+    ]) {
+      final removed = _tabs.remove(index)!;
+      SchedulerBinding.instance.addPostFrameCallback((_) => removed.dispose());
+    }
     if (pages == null) {
       _tabPage = null;
+      _lastTabPage = null;
+      _barRestore = null;
+      _shownTab = null;
+      _barReady = true;
       return false;
     }
     final selected = (widget.tabBar! as PrismTabBar).selectedIndex;
     assert(selected < pages.length, 'The selected tab needs a page in tabs.');
-    for (final index in [..._tabs.keys.where((i) => i >= pages.length)]) {
-      final removed = _tabs.remove(index)!;
-      SchedulerBinding.instance.addPostFrameCallback((_) => removed.dispose());
-    }
     final tab = _tabs.putIfAbsent(selected, () => _openTab(selected));
     final switched = _shownTab != null && _shownTab != selected;
     if (_shownTab != selected) {

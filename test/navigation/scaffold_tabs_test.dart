@@ -204,6 +204,30 @@ void main() {
     expect(hidden(), 1);
   }, variant: iOS);
 
+  testWidgets('a scaffold that stops hosting tabs refreshes its own body', (
+    tester,
+  ) async {
+    phone(tester);
+    var refreshed = 0;
+    Widget host({required bool tabs}) => CupertinoApp(
+      home: PrismScaffold(
+        title: const Text('Feed'),
+        onRefresh: () async => refreshed++,
+        tabBar: PrismTabBar(selectedIndex: 0, onSelected: (_) {}, tabs: _tabs),
+        tabs: tabs ? const [_Page('Inbox'), _Page('Archive')] : null,
+        body: tabs ? null : const _Page('Inbox'),
+      ),
+    );
+    await tester.pumpWidget(host(tabs: true));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(host(tabs: false));
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.text('Inbox 2'), const Offset(0, 300));
+    await tester.pumpAndSettle();
+    expect(refreshed, 1);
+  }, variant: iOS);
+
   testWidgets('a refresh stays with its tab and plays its haptic only while '
       'that tab shows', (tester) async {
     final haptics = <PrismHapticKind>[];
