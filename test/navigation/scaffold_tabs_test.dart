@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 
@@ -169,6 +170,38 @@ void main() {
     await tester.pump();
     expect(edge(tester), greaterThan(0));
     expect(tabBarMinimized(tester), isTrue);
+  }, variant: iOS);
+
+  testWidgets('a hidden bar comes back hidden after a tab whose bar never '
+      'hides', (tester) async {
+    final list = ScrollController();
+    addTearDown(list.dispose);
+    final selected = await pumpHost(
+      tester,
+      pages: [
+        _Page(
+          'Inbox',
+          controller: list,
+          minimization: PrismMinimizationBehavior.onScrollDown,
+        ),
+        const _Page('Archive', minimization: PrismMinimizationBehavior.never),
+      ],
+    );
+    double hidden() => tester
+        .widget<NavigationBarPresence>(find.byType(NavigationBarPresence).first)
+        .progress
+        .value;
+    list.jumpTo(900);
+    await tester.pumpAndSettle();
+    expect(hidden(), 1);
+
+    selected.value = 1;
+    await tester.pumpAndSettle();
+    expect(hidden(), 0);
+
+    selected.value = 0;
+    await tester.pumpAndSettle();
+    expect(hidden(), 1);
   }, variant: iOS);
 
   testWidgets('a refresh stays with its tab and plays its haptic only while '
@@ -374,6 +407,7 @@ class _Page extends StatefulWidget {
     this.refreshController,
     this.onRefresh,
     this.action,
+    this.minimization,
   });
 
   final String name;
@@ -383,6 +417,7 @@ class _Page extends StatefulWidget {
   final PrismRefreshController? refreshController;
   final Future<bool> Function()? onRefresh;
   final IconData? action;
+  final PrismMinimizationBehavior? minimization;
 
   @override
   State<_Page> createState() => _PageState();
@@ -418,6 +453,9 @@ class _PageState extends State<_Page> {
   Widget build(BuildContext context) => PrismScaffold(
     title: Text(widget.name),
     largeTitle: Text(widget.name),
+    navigationBarStyle: PrismNavigationBarStyle(
+      minimizationBehavior: widget.minimization,
+    ),
     scrollController: widget.controller,
     refreshController: widget.refreshController,
     onRefresh: widget.onRefresh,

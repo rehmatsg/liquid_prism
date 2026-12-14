@@ -579,6 +579,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
   PrismScaffold? _tabPage;
   PrismScaffold? _lastTabPage;
   bool _restoreTitle = false;
+  ({ScrollMetrics? metrics, double hidden, bool revealed})? _barRestore;
   bool _tabRebuildScheduled = false;
   bool _framed = false;
 
@@ -935,8 +936,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
       _shownTab = selected;
       final metrics = tab.source.currentState?._drivingMetrics;
       _headerExtent = tab.headerExtent;
-      _minimization.restore(
-        metrics,
+      _barRestore = (
+        metrics: metrics,
         hidden: tab.barHidden,
         revealed: tab.barRevealed,
       );
@@ -2063,6 +2064,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
       navigation,
       collapseExtent: expandedTitle == null ? 0 : extent + barFrameClearance,
     );
+    if (_barRestore case (:final metrics, :final hidden, :final revealed)) {
+      _barRestore = null;
+      _minimization.restore(metrics, hidden: hidden, revealed: revealed);
+    }
 
     final titleAlignment = prismDefaultTitleAlignment(
       requested: largeInRow && _page.largeTitle != null
