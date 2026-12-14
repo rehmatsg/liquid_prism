@@ -8,7 +8,7 @@
 
 - Held tab and segmented pills and the switch thumb cast a faint drop shadow (6%) under their ring while lifted, so the held pill stands off a white page.
 
-- On HDR displays a held lens's top and bottom rim glows above page white, so it shows over white content, and a held lens keeps the HDR highlights it sees through itself, such as the tab bar's own rim, instead of clamping them to white.
+- On HDR displays a held lens's top and bottom rim glows above page white where the content under it is near white, so it shows over white content while dark bars and content keep the regular rim, and a held lens keeps the HDR highlights it sees through itself, such as the tab bar's own rim, instead of clamping them to white.
 
 - Read the on-screen keyboard from `PrismPlatform.keyboard` (also `PrismSystemChrome.keyboard`): a `PrismKeyboardInset` with the height in logical pixels, updated on every frame of the keyboard animation, and `settled` once it stops moving. It reads the window, so it reports the keyboard below a `PrismScaffold` that zeroes `MediaQuery.viewInsets`.
 

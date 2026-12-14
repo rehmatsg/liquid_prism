@@ -395,12 +395,16 @@ vec3 linearToExtended(vec3 linear) {
 
 // Linear radiance above page white at the peak of a held lens's glint.
 const float lensHdrGlint = .5;
+// Luma from which the HDR glint fades in: below it the SDR glint already
+// shows against the face, so the glint adds nothing above white.
+const float lensHdrGlintFrom = .75;
 
 vec3 hdrLensRim(vec3 color, vec2 normal, float depth, float lensRim) {
     if (u_headroom <= 1. || lensRim <= 0. || depth >= 6.*lensRimScale())
         return color;
+    float luma = dot(min(color,vec3(1.)),vec3(.2126,.7152,.0722));
     float radiance = lensHdrGlint*lensGlint(normal,depth)/.18
-        *lensRim*hdrAmount();
+        *lensRim*hdrAmount()*smoothstep(lensHdrGlintFrom,1.,luma);
     if (radiance <= 0.) return color;
     vec3 linear = min(extendedToLinear(color)+radiance,vec3(u_headroom));
     return linearToExtended(linear);
