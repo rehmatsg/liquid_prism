@@ -372,7 +372,12 @@ class PrismScaffold extends StatefulWidget {
     }
     final viewport = RenderAbstractViewport.maybeOf(target);
     if (viewport == null) return;
-    final padding = MediaQuery.paddingOf(scrollable.context);
+    final padding =
+        scrollable.context
+            .getInheritedWidgetOfExactType<MediaQuery>()
+            ?.data
+            .padding ??
+        EdgeInsets.zero;
     final top = math.min(
       padding.top,
       _ShownTopScope.of(scrollable.context) ?? padding.top,
