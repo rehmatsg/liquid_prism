@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Read the on-screen keyboard from `PrismPlatform.keyboard` (also `PrismSystemChrome.keyboard`): a `PrismKeyboardInset` with the height in logical pixels, updated on every frame of the keyboard animation, and `settled` once it stops moving. It reads the window, so it reports the keyboard below a `PrismScaffold` that zeroes `MediaQuery.viewInsets`.
+- Add `PrismScaffold.ensureVisible`, which scrolls a widget into view like `Scrollable.ensureVisible` but aligns it between the scaffold's top bars and its bottom bar, tab bar or keyboard instead of under them.
 
 ## 2.2.0
 

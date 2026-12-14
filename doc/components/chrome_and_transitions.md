@@ -149,7 +149,11 @@ void initState() {
 
 void _onKeyboard() {
   if (_focusNode.hasFocus && PrismPlatform.keyboard.value.settled) {
-    _revealField();
+    PrismScaffold.ensureVisible(
+      context,
+      alignment: 0.05,
+      duration: const Duration(milliseconds: 300),
+    );
   }
 }
 
@@ -237,6 +241,16 @@ insets on all four sides, and a `SliverPadding` adds to them instead of
 replacing them. Use `body` when the scroll view must be your own, such as a
 reversed list. The showcase's Conversation page combines a reversed list, a
 growing composer and a row of colour that passes under both bars.
+
+`Scrollable.ensureVisible` aligns a widget with the viewport's edges, which in
+a scaffold lie under the bars. `PrismScaffold.ensureVisible(context,
+alignment:, duration:, curve:)` scrolls the nearest scroll view the same way
+but measures `alignment` between the scroll view's top and bottom padding: 0
+puts the widget's top just below the top bars and accessory, 1 puts its bottom
+just above the bottom bar, tab bar or keyboard, and 0.5 centres it in the
+space between. It returns when the scroll ends, does nothing when the widget
+is already in place, and matches `Scrollable.ensureVisible` in a scroll view
+with no padding or one that does not scroll downward.
 
 ### Your own sheets, dialogs and bars
 

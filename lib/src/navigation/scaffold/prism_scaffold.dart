@@ -326,6 +326,69 @@ class PrismScaffold extends StatefulWidget {
   static EdgeInsets chromeInsetsOf(BuildContext context) =>
       PrismChromeInsetsScope.of(context);
 
+  /// Scrolls the nearest [Scrollable] so [context]'s widget is visible
+  /// between the chrome that covers the scroll view.
+  ///
+  /// Works like [Scrollable.ensureVisible], but measures [alignment] within
+  /// the part of the viewport left clear by the scrollable's top and bottom
+  /// `MediaQuery.padding`. In a scaffold `body` or `slivers` that padding
+  /// holds the bars, the accessory, the bottom bar or tab bar and a consumed
+  /// keyboard, so an [alignment] of 0 puts the widget's top edge just below
+  /// the top bars, 1 puts its bottom edge just above the bottom bar or
+  /// keyboard, and 0.5 centres it between them. Where the scrollable has no
+  /// padding, the result matches [Scrollable.ensureVisible].
+  ///
+  /// The padding is read at the scrollable rather than at [context], because a
+  /// scroll view that applies the padding itself removes it from its children.
+  /// Positions are measured in the viewport, so a pinned sliver that already
+  /// keeps content below the bars, as `slivers` pages have, is not counted
+  /// twice. A scroll view whose axis does not run downward reveals exactly as
+  /// [Scrollable.ensureVisible] does.
+  ///
+  /// Animates over [duration] with [curve], or jumps when [duration] is zero.
+  /// The returned future completes when the scroll ends, or at once when
+  /// [context] has no scrollable or the widget is already in place.
+  static Future<void> ensureVisible(
+    BuildContext context, {
+    double alignment = 0,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+  }) async {
+    final scrollable = Scrollable.maybeOf(context);
+    final target = context.findRenderObject();
+    if (scrollable == null || target == null || !target.attached) return;
+    final position = scrollable.position;
+    if (position.axisDirection != AxisDirection.down) {
+      await Scrollable.ensureVisible(
+        context,
+        alignment: alignment,
+        duration: duration,
+        curve: curve,
+      );
+      return;
+    }
+    final viewport = RenderAbstractViewport.maybeOf(target);
+    if (viewport == null) return;
+    final padding = MediaQuery.paddingOf(scrollable.context);
+    final revealed = viewport.getOffsetToReveal(target, 0);
+    final travel =
+        position.viewportDimension -
+        revealed.rect.height -
+        padding.top -
+        padding.bottom;
+    final landing = padding.top + travel * alignment;
+    final offset = (revealed.offset + revealed.rect.top - landing).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if ((offset - position.pixels).abs() < precisionErrorTolerance) return;
+    if (duration == Duration.zero) {
+      position.jumpTo(offset);
+      return;
+    }
+    await position.animateTo(offset, duration: duration, curve: curve);
+  }
+
   /// Default navigation control row height.
   static const double topBarHeight = 44;
 
