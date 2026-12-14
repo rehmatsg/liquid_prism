@@ -46,6 +46,34 @@ final class SystemChromeTests: XCTestCase {
     XCTAssertNil(SystemChrome(view: UIView()).layoutMargins)
   }
 
+  func testEncodesDisplayCornerRadiusAndDefaultsToNull() {
+    var chrome = SystemChrome(
+      supported: false, verticalBarEdge: nil, occlusions: [], divisions: [])
+    XCTAssertTrue(chrome.map["displayCornerRadius"] is NSNull)
+    chrome.displayCornerRadius = SystemChrome.CornerRadii(
+      topLeft: 55, topRight: 55, bottomLeft: 55, bottomRight: 55)
+    XCTAssertEqual(chrome.map["displayCornerRadius"] as? [Double], [55, 55, 55, 55])
+  }
+
+  @MainActor
+  func testDetachedViewReportsNoDisplayCornerRadius() {
+    XCTAssertNil(SystemChrome.cornerRadii(in: UIView()))
+  }
+
+  @MainActor
+  func testObserverReportsCornerRadiiWithoutSpuriousInitialZero() throws {
+    let (window, host) = try makeWindowHost()
+    defer { window.isHidden = true }
+    let observer = SystemChromeObserver()
+    var reports: [SystemChrome.CornerRadii?] = []
+    observer.onChange = { reports.append($0.displayCornerRadius) }
+    observer.attach(to: host)
+    window.layoutIfNeeded()
+    XCTAssertFalse(reports.isEmpty)
+    XCTAssertEqual(reports.first, reports.last)
+    observer.detach()
+  }
+
   func testEncodesHingeStateAndDefaultsToNone() {
     var chrome = SystemChrome(
       supported: true, verticalBarEdge: .right, occlusions: [], divisions: [])
@@ -116,6 +144,7 @@ final class SystemChromeTests: XCTestCase {
     XCTAssertNil(SystemChrome.unsupported.glassTintAmount)
     XCTAssertTrue(SystemChrome.unsupported.map["glassTintAmount"] is NSNull)
     XCTAssertNil(SensorHousing.exclusionRect(of: UIScreen.main))
+    XCTAssertNil(SystemChrome.screenCornerRadius(of: UIScreen.main))
     let observer = SystemChromeObserver()
     observer.attach(to: UIView(frame: CGRect(x: 0, y: 0, width: 393, height: 852)))
     XCTAssertNil(observer.current?.glassTintAmount)

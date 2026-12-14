@@ -756,6 +756,7 @@ class _PrismTwoPaneState extends State<PrismTwoPane> {
             posture: chrome.posture,
             layoutMargins: chrome.layoutMargins,
           ),
+          displayCornerRadius: chromeScope?.displayCornerRadius,
           isolated: chromeScope?.isolated ?? false,
           child: result,
         );

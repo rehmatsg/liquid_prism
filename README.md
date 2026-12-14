@@ -403,12 +403,13 @@ Your app's font is picked up automatically, and `PrismColors.of(context)` gives 
 
 ## Private iOS API
 
-On iOS the plugin reads two values that UIKit does not make public, looking them up by name at run time:
+On iOS the plugin reads up to three values that UIKit does not make public, looking them up by name at run time:
 
 - the device's Liquid Glass setting, so glass follows the user's choice;
-- the Dynamic Island or notch rectangle, so pull to refresh can drop out of it.
+- the Dynamic Island or notch rectangle, so pull to refresh can drop out of it;
+- the display corner radius on iOS versions before iOS 26 (iOS 26 and later use public `UIView.effectiveRadius(corner:)`).
 
-When a lookup finds nothing, glass uses your theme's `glassTint` (or the system default, 0.5) and the refresh indicator works from the public safe-area insets. Setting `glassTint` stops glass from depending on the device setting, but the plugin still performs both lookups. To build the plugin without them, set `LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS` as described in [turning them off](doc/platform_integration.md#turning-them-off). App Store review is the responsibility of the app that ships the plugin. [Platform integration](doc/platform_integration.md) has the details.
+When a lookup finds nothing, glass uses your theme's `glassTint` (or the system default, 0.5), the refresh indicator works from the public safe-area insets, and page transitions use `PrismPageTransitionStyle.fallbackCornerRadius` (or square corners). Setting `glassTint` stops glass from depending on the device setting, but the plugin still performs the lookups. To build the plugin without them, set `LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS` as described in [turning them off](doc/platform_integration.md#turning-them-off). App Store review is the responsibility of the app that ships the plugin. [Platform integration](doc/platform_integration.md) has the details.
 
 ---
 

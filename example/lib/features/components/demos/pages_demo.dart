@@ -26,8 +26,7 @@ class _PagesDemoState extends State<PagesDemo> {
   static const _window = Size(360, 460);
 
   void _open(Widget page) =>
-      Navigator.of(context)
-          .push<void>(CupertinoPageRoute(builder: (_) => page));
+      Navigator.of(context).push<void>(PrismPageRoute(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {

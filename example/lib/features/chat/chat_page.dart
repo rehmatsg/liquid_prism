@@ -56,7 +56,7 @@ class _ChatPageState extends State<ChatPage> {
   void _newChat() {
     final chats = AppScope.of(context).chats;
     Navigator.of(context).pushReplacement(
-      CupertinoPageRoute<void>(
+      PrismPageRoute<void>(
         builder: (_) => ChatPage(conversation: chats.newAssistantChat()),
       ),
     );
@@ -66,7 +66,7 @@ class _ChatPageState extends State<ChatPage> {
     _focus.unfocus();
     final navigator = Navigator.of(context);
     final deleted = await navigator.push<bool>(
-      CupertinoPageRoute(
+      PrismPageRoute(
         builder: (context) => PrismScaffold(
           backgroundColor: PrismColors.of(context).systemGroupedBackground,
           title: const Text('Conversation Info'),

@@ -130,6 +130,16 @@ export 'src/navigation/prism_navigation_bar_style.dart'
         PrismNavigationBarStyle,
         PrismTitleAlignment,
         PrismTitleDisplayMode;
+export 'src/navigation/prism_page_transition_style.dart'
+    show PrismPageTransitionStyle;
+export 'src/navigation/prism_page_transitions.dart'
+    show
+        PrismCupertinoPageTransitionsBuilder,
+        PrismPage,
+        PrismPageCornerRadiusScope,
+        PrismPageRoute,
+        PrismPageTransitions,
+        PrismPageTransitionsBuilder;
 export 'src/navigation/prism_refresh.dart' show PrismRefreshController;
 export 'src/navigation/prism_scaffold_style.dart' show PrismScaffoldStyle;
 export 'src/navigation/prism_scroll_edge.dart' show PrismScrollEdge;

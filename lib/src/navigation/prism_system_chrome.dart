@@ -318,11 +318,29 @@ class PrismSystemChrome extends StatelessWidget {
   static ValueListenable<bool> get reduceTransparency =>
       SystemChromeListener.instance.reduceTransparency;
 
+  /// Live listenable of the window's physical display corner radius.
+  static ValueListenable<BorderRadius?> get displayCornerRadius =>
+      SystemChromeListener.instance.displayCornerRadius;
+
   /// Returns the nearest scoped [PrismSystemChromeData], or the latest report.
   static PrismSystemChromeData? of(BuildContext context) =>
       switch (scopeOf(context)) {
         final scope? => scope.chrome,
         null => listenable.value,
+      };
+
+  /// Returns the nearest scoped or live physical display corner radius.
+  ///
+  /// Subscribes [context] to the nearest [PrismSystemChrome] or
+  /// [PrismSystemChromeScope] when present. When neither scope is mounted
+  /// above [context], returns the latest snapshot from [displayCornerRadius]
+  /// without registering a rebuild dependency; listen to [displayCornerRadius]
+  /// directly or mount [PrismSystemChrome] to rebuild on display changes.
+  /// Returns null when the platform reports no display corner radius.
+  static BorderRadius? displayCornerRadiusOf(BuildContext context) =>
+      switch (scopeOf(context)) {
+        final scope? => scope.displayCornerRadius,
+        null => displayCornerRadius.value,
       };
 
   /// Returns active fold and hinge bounds in view coordinates for [context].
@@ -414,12 +432,15 @@ class PrismSystemChrome extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      ValueListenableBuilder<PrismSystemChromeData?>(
-        valueListenable: listenable,
-        builder: (context, chrome, _) =>
-            SystemChromeScope.publish(context, chrome: chrome, child: child),
-      );
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([listenable, displayCornerRadius]),
+    builder: (context, _) => SystemChromeScope.publish(
+      context,
+      chrome: listenable.value,
+      displayCornerRadius: displayCornerRadius.value,
+      child: child,
+    ),
+  );
 }
 
 /// Starts a fresh system chrome scope, so a subtree lays out as its own window.
@@ -427,10 +448,18 @@ class PrismSystemChrome extends StatelessWidget {
 /// {@category Navigation & Chrome}
 class PrismSystemChromeScope extends StatelessWidget {
   /// Creates a scope that reports [data] to [child] instead of the device's.
-  const new({super.key, required this.child, this.data});
+  const new({
+    super.key,
+    required this.child,
+    this.data,
+    this.displayCornerRadius,
+  });
 
   /// System chrome inside the scope; null leaves layout to [MediaQuery].
   final PrismSystemChromeData? data;
+
+  /// Display corner radius inside the scope; null reports none.
+  final BorderRadius? displayCornerRadius;
 
   /// Subtree that lays out as its own window.
   final Widget child;
@@ -439,6 +468,7 @@ class PrismSystemChromeScope extends StatelessWidget {
   Widget build(BuildContext context) => SystemChromeScope.publish(
     context,
     chrome: data,
+    displayCornerRadius: displayCornerRadius,
     isolated: true,
     child: PrismChrome.window(
       child: PrismChromeInsetsScope(insets: EdgeInsets.zero, child: child),
@@ -448,13 +478,21 @@ class PrismSystemChromeScope extends StatelessWidget {
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
-    properties.add(
-      DiagnosticsProperty<PrismSystemChromeData>(
-        'data',
-        data,
-        defaultValue: null,
-      ),
-    );
+    properties
+      ..add(
+        DiagnosticsProperty<PrismSystemChromeData>(
+          'data',
+          data,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<BorderRadius>(
+          'displayCornerRadius',
+          displayCornerRadius,
+          defaultValue: null,
+        ),
+      );
   }
 }
 
@@ -464,6 +502,7 @@ class SystemChromeScope extends InheritedWidget {
     super.key,
     required this.chrome,
     required super.child,
+    this.displayCornerRadius,
     this.isolated = false,
   });
 
@@ -471,6 +510,7 @@ class SystemChromeScope extends InheritedWidget {
     BuildContext context, {
     required PrismSystemChromeData? chrome,
     required Widget child,
+    BorderRadius? displayCornerRadius,
     bool isolated = false,
   }) {
     final features = chrome?.displayFeatures ?? const <DisplayFeature>[];
@@ -480,6 +520,7 @@ class SystemChromeScope extends InheritedWidget {
         (features.isNotEmpty || (isolated && media.displayFeatures.isNotEmpty));
     return SystemChromeScope(
       chrome: chrome,
+      displayCornerRadius: displayCornerRadius,
       isolated: isolated,
       child: !shouldOverrideMedia
           ? child
@@ -496,11 +537,15 @@ class SystemChromeScope extends InheritedWidget {
 
   final PrismSystemChromeData? chrome;
 
+  final BorderRadius? displayCornerRadius;
+
   final bool isolated;
 
   @override
   bool updateShouldNotify(SystemChromeScope oldWidget) =>
-      chrome != oldWidget.chrome || isolated != oldWidget.isolated;
+      chrome != oldWidget.chrome ||
+      displayCornerRadius != oldWidget.displayCornerRadius ||
+      isolated != oldWidget.isolated;
 }
 
 @internal
@@ -566,6 +611,8 @@ class SystemChromeListener {
   final ValueNotifier<bool> _reduceTransparency = ValueNotifier<bool>(false);
   final ValueNotifier<Rect?> _island = ValueNotifier<Rect?>(null);
   final ValueNotifier<Rect?> _notch = ValueNotifier<Rect?>(null);
+  final ValueNotifier<BorderRadius?> _displayCornerRadius =
+      ValueNotifier<BorderRadius?>(null);
   final ValueNotifier<double?> _hingeAngle = ValueNotifier<double?>(null);
   final ValueNotifier<String?> _platformVersion = ValueNotifier<String?>(null);
   StreamSubscription<Object?>? _subscription;
@@ -581,6 +628,9 @@ class SystemChromeListener {
   ValueListenable<Rect?> get island => _live(_island);
 
   ValueListenable<Rect?> get notch => _live(_notch);
+
+  ValueListenable<BorderRadius?> get displayCornerRadius =>
+      _live(_displayCornerRadius);
 
   ValueListenable<double?> get hingeAngle => _live(_hingeAngle);
 
@@ -610,6 +660,18 @@ class SystemChromeListener {
     _ => null,
   };
 
+  static BorderRadius? _borderRadius(Object? value) => switch (value) {
+    [final num tl, final num tr, final num bl, final num br]
+        when tl.isFinite && tr.isFinite && bl.isFinite && br.isFinite =>
+      BorderRadius.only(
+        topLeft: Radius.circular(tl < 0 ? 0 : tl.toDouble()),
+        topRight: Radius.circular(tr < 0 ? 0 : tr.toDouble()),
+        bottomLeft: Radius.circular(bl < 0 ? 0 : bl.toDouble()),
+        bottomRight: Radius.circular(br < 0 ? 0 : br.toDouble()),
+      ),
+    _ => null,
+  };
+
   Future<void> _listen() async {
     final epoch = _epoch;
     try {
@@ -636,6 +698,7 @@ class SystemChromeListener {
       _reduceTransparency.value = event['reduceTransparency'] == true;
       _island.value = _rect(event['island']);
       _notch.value = _rect(event['notch']);
+      _displayCornerRadius.value = _borderRadius(event['displayCornerRadius']);
     }, onError: (Object _) {});
   }
 
@@ -646,12 +709,15 @@ class SystemChromeListener {
     required double? glassTintAmount,
     required Rect? island,
     required double? hingeAngle,
+    BorderRadius? displayCornerRadius,
   }) {
     _detach();
     _value.value = data;
     _reduceTransparency.value = reduceTransparency;
     _glassTintAmount.value = glassTintAmount;
     _island.value = island;
+    _notch.value = null;
+    _displayCornerRadius.value = displayCornerRadius;
     _hingeAngle.value = hingeAngle;
   }
 
@@ -679,6 +745,7 @@ class SystemChromeListener {
     _reduceTransparency.value = false;
     _island.value = null;
     _notch.value = null;
+    _displayCornerRadius.value = null;
     _hingeAngle.value = null;
     _platformVersion.value = null;
     await cancellation;

@@ -12,7 +12,7 @@ import 'package:liquid_prism_example/features/chats/chats_store.dart';
 void openConversation(BuildContext context, Conversation conversation) {
   FocusManager.instance.primaryFocus?.unfocus();
   Navigator.of(context).push<void>(
-    CupertinoPageRoute(builder: (_) => ChatPage(conversation: conversation)),
+    PrismPageRoute(builder: (_) => ChatPage(conversation: conversation)),
   );
 }
 

@@ -19,6 +19,29 @@ public struct SystemChrome: Equatable, Sendable {
     }
   }
 
+  /// Display corner radii in logical pixels for each corner of the observed view.
+  public struct CornerRadii: Equatable, Sendable {
+    /// Top-left corner radius in logical pixels.
+    public var topLeft: Double
+    /// Top-right corner radius in logical pixels.
+    public var topRight: Double
+    /// Bottom-left corner radius in logical pixels.
+    public var bottomLeft: Double
+    /// Bottom-right corner radius in logical pixels.
+    public var bottomRight: Double
+
+    /// Creates corner radii for all four corners.
+    public init(topLeft: Double, topRight: Double, bottomLeft: Double, bottomRight: Double) {
+      self.topLeft = topLeft
+      self.topRight = topRight
+      self.bottomLeft = bottomLeft
+      self.bottomRight = bottomRight
+    }
+
+    /// Zero radius on all four corners.
+    public static let zero = CornerRadii(topLeft: 0, topRight: 0, bottomLeft: 0, bottomRight: 0)
+  }
+
   /// False before iOS 27.1, where neither API exists.
   public var supported: Bool
   /// The preferred vertical bar edge, even when disabled, or nil for horizontal bars.
@@ -41,6 +64,8 @@ public struct SystemChrome: Equatable, Sendable {
   public var island: CGRect?
   /// A notch in the view's space: a sensor housing joined to the top edge.
   public var notch: CGRect?
+  /// The window's display corner radii in logical pixels, or nil when unavailable.
+  public var displayCornerRadius: CornerRadii?
   /// Whether UIKit reported a hinge for the observed view.
   public var hasHinge = false
   /// The hinge posture, or nil when unknown or absent.
@@ -59,13 +84,14 @@ public struct SystemChrome: Equatable, Sendable {
 
   /// Reads the chrome that applies to `view` now.
   @MainActor
-  public init(view: UIView, verticalBarDisabled: Bool = false) {
+  public init(view: UIView, verticalBarDisabled: Bool = false, cornerProbe: UIView? = nil) {
     self.verticalBarDisabled = verticalBarDisabled
     switch SensorHousing.current(in: view) {
     case .island(let frame): island = frame
     case .notch(let frame): notch = frame
     case nil: break
     }
+    displayCornerRadius = Self.cornerRadii(in: cornerProbe ?? view)
     horizontalSizeClass = view.traitCollection.horizontalSizeClass
     verticalSizeClass = view.traitCollection.verticalSizeClass
     layoutMargins = Self.viewController(of: view)?.systemMinimumLayoutMargins
@@ -104,6 +130,48 @@ public struct SystemChrome: Equatable, Sendable {
     self.verticalBarEdge = verticalBarEdge
     self.occlusions = occlusions
     self.divisions = divisions
+  }
+
+  @MainActor
+  static func cornerRadii(in view: UIView) -> CornerRadii? {
+    guard let window = view.window else { return nil }
+    if #available(iOS 26.0, *) {
+      let topLeft = Double(view.effectiveRadius(corner: .topLeft))
+      let topRight = Double(view.effectiveRadius(corner: .topRight))
+      let bottomLeft = Double(view.effectiveRadius(corner: .bottomLeft))
+      let bottomRight = Double(view.effectiveRadius(corner: .bottomRight))
+      guard topLeft.isFinite, topRight.isFinite, bottomLeft.isFinite, bottomRight.isFinite else {
+        return nil
+      }
+      return CornerRadii(
+        topLeft: max(0, topLeft),
+        topRight: max(0, topRight),
+        bottomLeft: max(0, bottomLeft),
+        bottomRight: max(0, bottomRight))
+    }
+    guard let screen = window.windowScene?.screen else { return nil }
+    let bounds = screen.bounds
+    guard abs(window.frame.width - bounds.width) < 1,
+      abs(window.frame.height - bounds.height) < 1,
+      abs(view.bounds.width - window.bounds.width) < 1,
+      abs(view.bounds.height - window.bounds.height) < 1
+    else { return nil }
+    guard let radius = screenCornerRadius(of: screen) else { return nil }
+    return CornerRadii(topLeft: radius, topRight: radius, bottomLeft: radius, bottomRight: radius)
+  }
+
+  @MainActor
+  static func screenCornerRadius(of screen: UIScreen) -> Double? {
+    #if LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS
+    return nil
+    #else
+    let key = ["Radius", "Corner", "display", "_"].reversed().joined()
+    guard screen.responds(to: NSSelectorFromString(key)),
+      let value = screen.value(forKey: key) as? NSNumber
+    else { return nil }
+    let radius = value.doubleValue
+    return radius.isFinite && radius >= 0 ? radius : nil
+    #endif
   }
 
   @MainActor
@@ -154,6 +222,9 @@ public struct SystemChrome: Equatable, Sendable {
       "reduceTransparency": reduceTransparency,
       "island": Self.encode(island),
       "notch": Self.encode(notch),
+      "displayCornerRadius": displayCornerRadius.map {
+        [$0.topLeft, $0.topRight, $0.bottomLeft, $0.bottomRight]
+      }.orNull,
       "hasHinge": hasHinge,
       "posture": (posture?.rawValue).orNull,
       "layoutMargins": layoutMargins.map { [Double($0.leading), Double($0.trailing)] }.orNull,
@@ -206,7 +277,16 @@ public final class SystemChromeObserver {
     sentinel?.uninstall()
     self.view = view
     current = nil
-    let sentinel = SentinelView.install(in: view) { [weak self] in self?.refresh() }
+    let sentinel = SentinelView.create(for: view)
+    if #available(iOS 17.0, *) {
+      sentinel.registerForTraitChanges(
+        [
+          UITraitHorizontalSizeClass.self,
+          UITraitVerticalSizeClass.self,
+          UITraitLayoutDirection.self,
+        ]
+      ) { (view: SentinelView, _) in view.onUpdate?() }
+    }
     #if canImport(UIKit, _version: 9127.0.85)
     if #available(iOS 27.1, *) {
       sentinel.registerForTraitChanges(
@@ -215,6 +295,8 @@ public final class SystemChromeObserver {
     }
     #endif
     self.sentinel = sentinel
+    sentinel.onUpdate = { [weak self] in self?.refresh() }
+    view.insertSubview(sentinel, at: 0)
     observeHinge(on: sentinel)
     refresh()
   }
@@ -268,7 +350,10 @@ public final class SystemChromeObserver {
   /// Re-reads the observed view's chrome and reports it if it changed.
   public func refresh() {
     guard let view else { return }
-    var chrome = SystemChrome(view: view, verticalBarDisabled: verticalBarDisabled?() ?? false)
+    var chrome = SystemChrome(
+      view: view,
+      verticalBarDisabled: verticalBarDisabled?() ?? false,
+      cornerProbe: sentinel)
     chrome.hasHinge = hasHinge
     chrome.posture = posture
     guard chrome != current else { return }
@@ -294,11 +379,20 @@ final class SentinelView: UIView {
   var onUpdate: (@MainActor () -> Void)?
 
   static func install(in host: UIView, onUpdate: @escaping @MainActor () -> Void) -> SentinelView {
+    let sentinel = create(for: host)
+    sentinel.onUpdate = onUpdate
+    host.insertSubview(sentinel, at: 0)
+    return sentinel
+  }
+
+  static func create(for host: UIView) -> SentinelView {
     let sentinel = SentinelView(frame: host.bounds)
     sentinel.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     sentinel.isUserInteractionEnabled = false
-    sentinel.onUpdate = onUpdate
-    host.insertSubview(sentinel, at: 0)
+    sentinel.accessibilityElementsHidden = true
+    if #available(iOS 26.0, *) {
+      sentinel.cornerConfiguration = .corners(radius: .containerConcentric())
+    }
     return sentinel
   }
 

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show Color, Rect;
 
 import 'package:flutter/foundation.dart' show BindingBase, kDebugMode;
+import 'package:flutter/painting.dart' show BorderRadius;
 import 'package:liquid_prism/src/controls/color_picker_bridge.dart';
 import 'package:liquid_prism/src/core/prism_platform.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
@@ -86,12 +87,14 @@ abstract final class PrismTesting {
     double? glassTintAmount,
     Rect? dynamicIsland,
     double? hingeAngle,
+    BorderRadius? displayCornerRadius,
   }) => SystemChromeListener.instance.report(
     data,
     reduceTransparency: reduceTransparency,
     glassTintAmount: glassTintAmount,
     island: dynamicIsland,
     hingeAngle: hingeAngle,
+    displayCornerRadius: displayCornerRadius,
   );
 
   /// Reports [version] as `PrismPlatform.iosVersion` until the next [reset].
