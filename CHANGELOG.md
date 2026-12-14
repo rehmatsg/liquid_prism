@@ -2,7 +2,17 @@
 
 ## Unreleased
 
+## 2.1.0
+
 - Keep glass blur steady when a nearby surface scales in or out.
+
+- Lifted selection pills, segmented selections and switch thumbs cast the ring shadow native glass does: no filled drop shadow, a tighter ring that overlaps the edge and a faint inner shadow along the top. A tall pill in the vertical rail gets the same shadow as a wide pill in the bar.
+
+- Fix bar buttons sitting 2 pt apart vertically on iPhone Duo when a screen has no title or a `PrismTitle`; the top control row is 48 pt for every title variant there, so content under the bar starts 4 pt lower on those screens.
+
+- Fix toolbar route flights on a folded iPhone Duo: rail actions morph across routes that set an explicit `PrismBackButton` or a custom `leading`, and rail actions placed at the bottom morph instead of disappearing.
+
+- Fix a toolbar route flight drifting off its edge when the destination toolbar gains or loses an item during the transition.
 
 - Expose `scrollPadding` (default `EdgeInsets.all(20)`) on `PrismTextField`, `PrismTextFormField`, and `PrismSearchField`, and automatically add the enclosing vertical scroll view's applied bottom inset (bottom bar and consumed keyboard in a `PrismScaffold`) so the caret stays visible while typing in growing multi-line fields.
 - Add `PrismScaffold.chromeInsetsOf(context)`, a dependency-registering reader for the total insets (bars, side rail or docked sidebar, safe area, and consumed keyboard) an enclosing `PrismScaffold` applies around its `slivers` or `body`.
