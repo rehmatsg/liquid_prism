@@ -61,6 +61,14 @@ final class TabBarMinimization {
 
   void expand() => _set(false);
 
+  bool get isMinimized => _pending ?? minimized.value;
+
+  void restore(bool value) {
+    _anchor = null;
+    _pending = null;
+    minimized.value = value;
+  }
+
   void _set(bool value) {
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {

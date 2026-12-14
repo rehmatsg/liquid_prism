@@ -74,9 +74,12 @@ class PrismRefreshLayer extends StatefulWidget {
     this.belowHeader = false,
     this.headerBoundary,
     this.contentDisplacement,
+    this.showing = true,
   });
 
   final Future<dynamic> Function()? onRefresh;
+
+  final bool showing;
   final PrismRefreshController? controller;
   final String? announcement;
 
@@ -326,7 +329,7 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
   }
 
   void _haptic(PrismHapticKind kind) {
-    if (kIsWeb) return;
+    if (kIsWeb || !widget.showing) return;
     if (defaultTargetPlatform != TargetPlatform.iOS &&
         defaultTargetPlatform != TargetPlatform.android) {
       return;
@@ -453,6 +456,10 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
 
   void _finish(bool succeeded) {
     setState(() => _phase = _Phase.done);
+    if (!widget.showing) {
+      _reset();
+      return;
+    }
     if (!succeeded) {
       _haptic(PrismHapticKind.refreshFailed);
       _return();

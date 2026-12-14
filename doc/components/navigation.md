@@ -302,6 +302,100 @@ The child reads `PrismTabBarAccessoryPlacement.of(context)` to switch layouts
 
 Scaffolds without `tabBarAccessory` lay out exactly as before.
 
+### Hosting tabs
+
+Pass the tabs' pages as `tabs:` and one scaffold hosts them all, keeping
+each alive. The scaffold shows the page at the tab bar's `selectedIndex`, so
+the selection stays with the app or its router; each page declares its own bar
+with a `PrismScaffold` at its root:
+
+```dart
+PrismScaffold(
+  tabBar: PrismTabBar(
+    selectedIndex: selected,
+    onSelected: (index) => setState(() => selected = index),
+    tabs: const [
+      PrismTab(label: 'Inbox', icon: Icon(CupertinoIcons.tray)),
+      PrismTab(label: 'Settings', icon: Icon(CupertinoIcons.gear)),
+    ],
+  ),
+  tabs: const [InboxPage(), SettingsPage()],
+)
+
+class InboxPage extends StatelessWidget {
+  const InboxPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => PrismScaffold(
+    title: const Text('Inbox'),
+    largeTitle: const Text('Inbox'),
+    toolbar: [PrismToolbarGroup(items: [compose])],
+    onRefresh: inbox.reload,
+    slivers: [inboxList],
+  );
+}
+```
+
+- **Lazy, then kept alive.** A page is built the first time its tab is
+  selected, never before, so a page that records what it showed on load
+  records nothing until it is opened. After that it stays mounted. Hidden
+  pages are offstage with their tickers and focus off, and their scroll views
+  never move the bar.
+- **One bar, declared by the page.** The page's scaffold draws no frame of its
+  own inside the host. It hands the host its title, subtitle, large title or
+  header, title menu, toolbar and overflow menu, leading and trailing content,
+  accessory, bottom bar, navigation bar style, background, scroll edges, pull
+  to refresh and `historyTitle`, and the host follows its `scrollController`
+  and `scrollDepth`. The same page outside a host is an ordinary scaffold, so
+  a test can pump one tab alone.
+- **The host keeps the shared chrome:** the tab bar and `tabBarBuilder`,
+  `placement`, `tabBarPlacement` and the sidebar, `tabBarSearch`,
+  `tabBarAccessory`, `tabBarMinimizeBehavior`, toasts, `style`, `sheet`,
+  `resizeToAvoidBottomInset` and `automaticallyImplyLeading`. A page whose
+  root is not a scaffold takes the host's own page fields.
+- **Switching changes the bar in place.** Toolbar items morph between the
+  tabs' actions, titles fade in and out, and the tab bar stays put with its
+  selection lens. Opening a page from a tab still carries the tab's toolbar
+  into the new page's bar.
+- **Each tab keeps its state.** The scroll edge, title collapse, hidden bar
+  and minimized tab bar return with the tab, on the frame it shows. A refresh
+  stays with the tab that started it: it keeps running while the tab is
+  hidden, its spinner is back when the tab returns, and its haptic plays only
+  if the tab shows when it ends. A tab's `refreshController` refreshes that
+  tab, shown or not.
+- **Reselection is per tab.** Tapping the selected tab notifies
+  `PrismTabReselection.maybeOf(context)` inside that tab only.
+- **Timing.** Switching to a tab that has been built shows its bar on the
+  same frame. A page passed to `tabs` as a `PrismScaffold` itself is always
+  known on time. A page that builds its scaffold further down, such as behind
+  a router's navigator, reaches the host one frame after its first build and
+  after each change to its bar while it shows. At launch the host waits for
+  that first page before drawing the bar's controls, so they appear without
+  animating in.
+
+With go_router, a `StatefulShellRoute` hands its branch navigators to
+`navigatorContainerBuilder`; pass them as `tabs` and select from the shell:
+
+```dart
+StatefulShellRoute(
+  builder: (context, state, shell) => shell,
+  navigatorContainerBuilder: (context, shell, children) => PrismScaffold(
+    tabBar: PrismTabBar(
+      selectedIndex: shell.currentIndex,
+      onSelected: (index) =>
+          shell.goBranch(index, initialLocation: index == shell.currentIndex),
+      tabs: destinations,
+    ),
+    tabs: children,
+  ),
+  branches: branches,
+)
+```
+
+The first page of a branch navigator declares the tab's bar. A page pushed on
+the branch's own navigator draws its own bar above the tab while the host keeps
+the tab bar; pages pushed on the root navigator cover the whole host.
+
 ## Scrolling pages
 
 Pass `slivers:` instead of `body:` and the scaffold builds the scroll view:
@@ -346,8 +440,10 @@ down, pass `scrollDepth: 1`; for a tab view whose pages stay alive, use
 [`PrismScrollSource`](#which-scroll-view-drives-the-bar). A reversed body, such as a
 chat's `ListView(reverse: true)`, is read as it appears on screen: the edge
 effects, large title, hide on scroll, pull to refresh and the status-bar tap
-follow the screen's top and bottom, not the list's start and end. One scaffold
-can host several tabs by swapping its `body` and `scrollController` per tab:
+follow the screen's top and bottom, not the list's start and end. To keep
+several tabs alive in one scaffold, use [`tabs`](#hosting-tabs). A scaffold
+can also host several tabs by swapping its `body` and `scrollController` per
+tab, rebuilding each tab when it shows:
 when the controller changes, the edge effects, large title and hide on scroll
 take the new scroll view's position without waiting for a scroll, start from
 the top when the new tab has no scroll view, and show the bar in full.
@@ -458,7 +554,10 @@ final isRefreshing = refresh.isRefreshing;
 `refresh()` joins a refresh already running. The controller notifies listeners
 when `isRefreshing` changes; dispose it when its owner is disposed.
 
-**Hosting tabs.** A scaffold that hosts several tabs should give each tab its
+**Hosting tabs.** With [`tabs`](#hosting-tabs) each tab keeps its own
+refresh: it runs on while the tab is hidden, shows its spinner again when the
+tab returns, and plays its haptic only if the tab is showing when it ends.
+A scaffold that swaps its `body` per tab instead should give each tab its
 own `PrismRefreshController`. A change of `refreshController` is what tells the
 scaffold the tab changed: a refresh still running is dropped, the drop returns
 to rest at once, the page is no longer held below the header, and the earlier

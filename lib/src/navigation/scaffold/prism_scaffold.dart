@@ -58,6 +58,7 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 part 'chrome_layout_delegate.dart';
 part 'prism_scroll_source.dart';
+part 'scaffold_tabs.dart';
 part 'sliver_page.dart';
 
 /// Adaptive navigation chrome, scroll insets, and refresh for a page.
@@ -76,11 +77,12 @@ part 'sliver_page.dart';
 ///
 /// {@category Navigation & Chrome}
 class PrismScaffold extends StatefulWidget {
-  /// Creates a page from either a body or scaffold-owned slivers.
+  /// Creates a page from a body, scaffold-owned slivers, or tab pages.
   const new({
     super.key,
     this.body,
     this.slivers,
+    this.tabs,
     this.scrollController,
     this.onRefresh,
     this.refreshController,
@@ -120,8 +122,15 @@ class PrismScaffold extends StatefulWidget {
     this.scrollEdgeStyle,
     this.hiddenScrollEdges = const {},
   }) : assert(
-         (body == null) != (slivers == null),
-         'Pass either body or slivers.',
+         (body == null ? 0 : 1) +
+                 (slivers == null ? 0 : 1) +
+                 (tabs == null ? 0 : 1) ==
+             1,
+         'Pass one of body, slivers or tabs.',
+       ),
+       assert(
+         tabs == null || tabBar is PrismTabBar,
+         'tabs follow the selection of a PrismTabBar passed as tabBar.',
        ),
        assert(
          header == null || slivers != null,
@@ -142,8 +151,60 @@ class PrismScaffold extends StatefulWidget {
   /// Page body; supply either this or [slivers].
   final Widget? body;
 
-  /// Page slivers; supply either these or [body].
+  /// Page slivers; supply these, [body] or [tabs].
   final List<Widget>? slivers;
+
+  /// The pages of the [tabBar]'s tabs, by index; supply these, [body] or
+  /// [slivers].
+  ///
+  /// The scaffold shows the page at the tab bar's `selectedIndex`, so the
+  /// app, or its router, keeps the selection. A page is built the first
+  /// time its tab is selected and then kept alive: hidden pages stay
+  /// mounted offstage, their tickers and focus off, and their scroll views
+  /// never move the bar.
+  ///
+  /// A [PrismScaffold] at the root of a page declares that tab's bar: the
+  /// host draws its title, subtitle, large title or header, title menu,
+  /// toolbar and overflow menu, leading and trailing content, accessory,
+  /// bottom bar, navigation bar style, background, scroll edges and pull to
+  /// refresh, names the route with its [historyTitle], and follows its
+  /// scroll controller and scroll depth, instead of the page drawing a
+  /// second frame. The page's scaffold may sit below a [Navigator], as the
+  /// first route of a router's branch; a page pushed above it in that
+  /// navigator draws its own bar while the host keeps the tab bar. The same
+  /// scaffold outside a host is an ordinary page. The host keeps the tab
+  /// bar, [tabBarBuilder], [placement], [tabBarPlacement] and the sidebar,
+  /// [tabBarSearch], [tabBarAccessory], [tabBarMinimizeBehavior], toasts,
+  /// [style], [sheet], [resizeToAvoidBottomInset] and
+  /// [automaticallyImplyLeading] for every tab. A page whose root is not a
+  /// scaffold takes the host's own page fields.
+  ///
+  /// Switching tabs changes the bar in place: toolbar items morph, titles
+  /// fade, and each tab keeps its own scroll edge, title collapse, bar and
+  /// tab bar minimization and refresh. A refresh stays with its tab: it
+  /// keeps running while the tab is hidden, shows its spinner again on
+  /// return, and plays its haptic only if the tab shows when it ends.
+  /// Reselecting the selected tab notifies [PrismTabReselection] inside
+  /// that tab only.
+  ///
+  /// ```dart
+  /// PrismScaffold(
+  ///   tabBar: PrismTabBar(
+  ///     selectedIndex: selected,
+  ///     onSelected: (index) => setState(() => selected = index),
+  ///     tabs: const [
+  ///       PrismTab(label: 'Inbox', icon: Icon(CupertinoIcons.tray)),
+  ///       PrismTab(label: 'Settings', icon: Icon(CupertinoIcons.gear)),
+  ///     ],
+  ///   ),
+  ///   tabs: const [InboxPage(), SettingsPage()],
+  /// )
+  /// ```
+  ///
+  /// A page's bar shows on the frame its tab is selected once the page has
+  /// been built. A page's first build, and a change to its bar while it
+  /// shows, reach the host on the following frame.
+  final List<Widget>? tabs;
 
   /// Borrowed controller for the scaffold-owned scroll view.
   final ScrollController? scrollController;
@@ -510,6 +571,26 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   double _headerExtent = 0;
 
+  final _tabs = <int, _HostedTab>{};
+  int? _shownTab;
+  PrismScaffold? _tabPage;
+  PrismScaffold? _lastTabPage;
+  bool _restoreTitle = false;
+  bool _tabRebuildScheduled = false;
+  bool _framed = false;
+
+  PrismScaffold get _page => _tabPage ?? widget;
+
+  static const _blankPage = PrismScaffold(body: SizedBox.shrink());
+
+  static const Set<_Slot> _barSlots = {
+    _Slot.leading,
+    _Slot.actions,
+    _Slot.railBottom,
+    _Slot.bottomBar,
+    _Slot.bottomFlight,
+  };
+
   late final _toasts = PrismToastController();
   final _reselection = PrismTabReselection();
   late final _minimization = NavigationBarMinimization(vsync: this);
@@ -736,7 +817,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
   }
 
   late final _statusBarTap = ScaffoldStatusBarTap(
-    () => widget.scrollController ?? PrimaryScrollController.maybeOf(context),
+    () => _page.scrollController ?? PrimaryScrollController.maybeOf(context),
     () => View.of(context).viewId,
     onScrollToTop: _tabBarMinimization.expand,
   );
@@ -745,11 +826,14 @@ class _PrismScaffoldState extends State<PrismScaffold>
   final _refreshBoundary = ValueNotifier<Rect>(Rect.zero);
   final _refreshDisplacement = ValueNotifier<double>(0);
 
+  bool? _edgeOn;
+  ScrollController? _shownController;
+
   late final _edgePresence =
       AnimationController(
         vsync: this,
         duration: PrismScaffold.scrollEdgeFadeDuration,
-        value: widget.scrollEdge ? 1 : 0,
+        value: _page.scrollEdge ? 1 : 0,
       )..addStatusListener((status) {
         if (status.isDismissed && mounted) setState(() {});
       });
@@ -763,7 +847,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
     super.initState();
     WidgetsBinding.instance.addObserver(_statusBarTap);
     SystemChromeListener.instance.island.addListener(_islandChanged);
+    _reselection.addListener(_reselectTab);
   }
+
+  void _reselectTab() => _tabs[_shownTab]?.reselection.reselect();
 
   void _islandChanged() {
     if (mounted) setState(() {});
@@ -783,32 +870,167 @@ class _PrismScaffoldState extends State<PrismScaffold>
         ? island.bottom + math.max(0.0, island.top)
         : viewPadding.top;
     final extension = math.min(
-      PrismScrollEdgeStyle.resolve(context, widget.scrollEdgeStyle).extension ??
+      PrismScrollEdgeStyle.resolve(context, _page.scrollEdgeStyle).extension ??
           PrismScrollEdgeStyle.defaultExtension,
       target,
     );
     return (
       target: target,
       height: target - extension,
-      style: (widget.scrollEdgeStyle ?? const PrismScrollEdgeStyle()).copyWith(
+      style: (_page.scrollEdgeStyle ?? const PrismScrollEdgeStyle()).copyWith(
         variant: PrismScrollEdgeVariant.soft,
         extension: extension,
       ),
     );
   }
 
-  @override
-  void didUpdateWidget(PrismScaffold old) {
-    super.didUpdateWidget(old);
-    if (old.scrollController != widget.scrollController) _scheduleResync();
-    if (old.scrollEdge == widget.scrollEdge) return;
-    if (prismReducedMotionOf(context)) {
-      _edgePresence.value = widget.scrollEdge ? 1 : 0;
-    } else if (widget.scrollEdge) {
+  void _trackPage({required bool switched}) {
+    final page = _page;
+    final controller = page.scrollController;
+    final edge = page.scrollEdge;
+    final wasEdge = _edgeOn;
+    final changedController = controller != _shownController;
+    _shownController = controller;
+    _edgeOn = edge;
+    if (wasEdge == null) return;
+    if (changedController && !switched) _scheduleResync();
+    if (wasEdge == edge) return;
+    if (switched || prismReducedMotionOf(context)) {
+      _edgePresence.value = edge ? 1 : 0;
+    } else if (edge) {
       _edgePresence.forward();
     } else {
       _edgePresence.reverse();
     }
+  }
+
+  bool _prepareTabs() {
+    final pages = widget.tabs;
+    if (pages == null) {
+      _tabPage = null;
+      return false;
+    }
+    final selected = (widget.tabBar! as PrismTabBar).selectedIndex;
+    assert(selected < pages.length, 'The selected tab needs a page in tabs.');
+    for (final index in [..._tabs.keys.where((i) => i >= pages.length)]) {
+      final removed = _tabs.remove(index)!;
+      SchedulerBinding.instance.addPostFrameCallback((_) => removed.dispose());
+    }
+    final tab = _tabs.putIfAbsent(selected, () => _openTab(selected));
+    final switched = _shownTab != null && _shownTab != selected;
+    if (_shownTab != selected) {
+      if (_tabs[_shownTab] case final previous?) {
+        previous
+          ..headerExtent = _headerExtent
+          ..barHidden = _minimization.hiddenFraction
+          ..barRevealed = _minimization.isRevealed
+          ..tabBarMinimized = _tabBarMinimization.isMinimized;
+      }
+      _shownTab = selected;
+      final metrics = tab.source.currentState?._drivingMetrics;
+      _headerExtent = tab.headerExtent;
+      _minimization.restore(
+        metrics,
+        hidden: tab.barHidden,
+        revealed: tab.barRevealed,
+      );
+      _tabBarMinimization.restore(tab.tabBarMinimized);
+      _applyScroll(metrics);
+      _restoreTitle = true;
+    }
+    final page =
+        _declaredPage(selected) ?? (tab.settled ? widget : _lastTabPage);
+    _barReady = page != null;
+    _tabPage = page ?? _blankPage;
+    if (page != null) _lastTabPage = page;
+    return switched;
+  }
+
+  bool _barReady = true;
+
+  PrismScaffold? _declaredPage(int index) => switch (widget.tabs?[index]) {
+    final PrismScaffold page when page.tabs == null && page.tabBar == null =>
+      page,
+    _ => _tabs[index]?.page,
+  };
+
+  _HostedTab _openTab(int index) {
+    final tab = _HostedTab();
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      tab.settled = true;
+      if (tab.page == null && _shownTab == index) _scheduleTabRebuild();
+    });
+    return tab;
+  }
+
+  void _scheduleTabRebuild() {
+    if (_tabRebuildScheduled || !mounted) return;
+    _tabRebuildScheduled = true;
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) {
+        _tabRebuildScheduled = false;
+        if (mounted) setState(() {});
+      })
+      ..ensureVisualUpdate();
+  }
+
+  void _report(int index, PrismScaffold? page) {
+    final tab = _tabs[index];
+    if (tab == null || identical(tab.page, page)) return;
+    tab.page = page;
+    if (index == _shownTab && !identical(page, _tabPage)) {
+      _scheduleTabRebuild();
+    }
+  }
+
+  void _unreport(int index, PrismScaffold page) {
+    if (_tabs[index] case final tab? when identical(tab.page, page)) {
+      _report(index, null);
+    }
+  }
+
+  void _tabHeaderExtent(int index, double extent) {
+    final tab = _tabs[index];
+    if (tab == null || !mounted) return;
+    tab.headerExtent = extent;
+    if (index != _shownTab || extent == _headerExtent) return;
+    setState(() => _headerExtent = extent);
+    _syncTitle();
+  }
+
+  ({_PrismScaffoldState host, int index, PrismScaffold page})? _hosting;
+
+  _TabSlot? _hostingSlot(BuildContext context) {
+    final slot = context.dependOnInheritedWidgetOfExactType<_TabSlot>();
+    if (slot == null ||
+        widget.tabs != null ||
+        widget.tabBar != null ||
+        context.findAncestorStateOfType<_PrismScaffoldState>() != slot.host) {
+      return null;
+    }
+    final route = ModalRoute.of(context);
+    return route == null || route == slot.route || route.isFirst ? slot : null;
+  }
+
+  Widget _hostedBuild(_TabSlot slot) {
+    final route = ModalRoute.of(context);
+    final covered = route != null && route != slot.route && !route.isCurrent;
+    final page = covered ? _blankPage : widget;
+    final previous = _hosting;
+    if (previous != null &&
+        (previous.host != slot.host || previous.index != slot.index)) {
+      _leaveHost();
+    }
+    _hosting = (host: slot.host, index: slot.index, page: page);
+    slot.host._report(slot.index, page);
+    return _content();
+  }
+
+  void _leaveHost() {
+    if (_hosting case (:final host, :final index, :final page)) {
+      host._unreport(index, page);
+    }
+    _hosting = null;
   }
 
   final _sources = <_PrismScrollSourceState>{};
@@ -816,9 +1038,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
   bool _resyncScheduled = false;
 
   bool _drives(Notification notification, int depth) =>
-      _sourceClaims[notification] ?? depth == widget.scrollDepth;
+      _sourceClaims[notification] ?? depth == _page.scrollDepth;
 
-  void _sourceActivated(_PrismScrollSourceState source) => _scheduleResync();
+  void _sourceActivated(_PrismScrollSourceState source) {
+    if (_tabs.values.any((tab) => tab.source.currentState == source)) return;
+    _scheduleResync();
+  }
 
   void _scheduleResync() {
     if (_resyncScheduled) return;
@@ -835,7 +1060,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     for (final source in _sources) {
       if (source._active) return source._drivingMetrics;
     }
-    final position = switch (widget.scrollController?.positions) {
+    final position = switch (_page.scrollController?.positions) {
       final positions? when positions.length == 1 => positions.single,
       _ => null,
     };
@@ -852,12 +1077,16 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final metrics = _drivingMetrics();
     _minimization.reset(metrics);
     if (metrics != null) _tabBarMinimization.restoreAtEdge(metrics);
+    _applyScroll(metrics);
+    _syncTitle();
+  }
+
+  void _applyScroll(ScrollMetrics? metrics) {
     final beyondTop = metrics?.beyondTop ?? 0;
     _scrollOffset.value = math.max<double>(0, beyondTop);
     _overscroll.value = math.max<double>(0, -beyondTop);
     _layoutOffset.value = math.min(_scrollOffset.value, _layoutCap);
     _scrollRemaining.value = math.max<double>(0, metrics?.beyondBottom ?? 0);
-    _syncTitle();
   }
 
   final _scrollOffset = ValueNotifier<double>(0);
@@ -922,7 +1151,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   void _settleLargeTitle(ScrollPosition position) {
     if (!mounted ||
-        widget.header != null ||
+        _page.header != null ||
         !_collapseAt.isFinite ||
         position.isScrollingNotifier.value ||
         prismReducedMotionOf(context)) {
@@ -945,7 +1174,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final navigation =
         (PrismTheme.of(context).navigationBar ??
                 const PrismNavigationBarStyle())
-            .merge(widget.navigationBarStyle);
+            .merge(_page.navigationBarStyle);
     animateNavigationTitle(
       large: _largeFade,
       inline: _inlineFade,
@@ -975,36 +1204,47 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   @override
   void dispose() {
+    _leaveHost();
     PrismToolbarFlightOwner.release(_flightRoute, this);
     SystemChromeListener.instance.island.removeListener(_islandChanged);
     _refreshDisplacement.dispose();
     _refreshBoundary.dispose();
-    _titleHeight.dispose();
-    _edgeStrength.dispose();
-    _edgePresence.dispose();
-    _reveal.dispose();
-    _largeFade.dispose();
-    _titlePresence.dispose();
-    _inlineFade.dispose();
+    if (_framed) {
+      _titleHeight.dispose();
+      _edgeStrength.dispose();
+      _edgePresence.dispose();
+      _reveal.dispose();
+      _largeFade.dispose();
+      _titlePresence.dispose();
+      _inlineFade.dispose();
+      _minimization.dispose();
+      _accessory.dispose();
+      _searchProgress.dispose();
+      _searchCurve.dispose();
+    }
     _scrollOffset.dispose();
     _overscroll.dispose();
     _layoutOffset.dispose();
-    _minimization.dispose();
     _tabBarMinimization.dispose();
-    _accessory.dispose();
-    _searchProgress.dispose();
-    _searchCurve.dispose();
     _ownedSearchFocus.dispose();
     _scrollRemaining.dispose();
     _bottomBarExtent.dispose();
     WidgetsBinding.instance.removeObserver(_statusBarTap);
     _reselection.dispose();
+    for (final tab in _tabs.values) {
+      tab.dispose();
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    PrismNavigationHistory.declare(context, widget.historyTitle);
+    if (_hostingSlot(context) case final slot?) return _hostedBuild(slot);
+    _leaveHost();
+    final switched = _prepareTabs();
+    _framed = true;
+    _trackPage(switched: switched);
+    PrismNavigationHistory.declare(context, _page.historyTitle);
     if (PrismSystemChrome.scopeOf(context) case final scope?) {
       return _fitted(context, scope.chrome, addFeatures: false);
     }
@@ -1221,30 +1461,30 @@ class _PrismScaffoldState extends State<PrismScaffold>
           );
 
     final leadingSplit = ScaffoldToolbars.byAxis(
-      prismToolbarAt(widget.toolbar, PrismToolbarPlacement.topLeading),
+      prismToolbarAt(_page.toolbar, PrismToolbarPlacement.topLeading),
       rail: rail,
     );
     final leadingContent = leadingSplit.vertical;
     final barLeading = leadingSplit.horizontal;
     List<PrismToolbarContent> trailingFolding(Set<PrismToolbarItem> fold) =>
         prismToolbarOverflow(
-          widget._trailingContent,
+          _page._trailingContent,
           label:
-              widget.overflowLabel ??
+              _page.overflowLabel ??
               PrismLocalizations.of(context).moreButtonLabel,
           icon: PrismTheme.of(context).toolbar?.overflowIcon,
           fold: fold,
-          menu: widget.overflowMenu,
+          menu: _page.overflowMenu,
         );
     final trailing = trailingFolding(const {});
     final trailingSplit = ScaffoldToolbars.byAxis(trailing, rail: rail);
     final barActions = trailingSplit.horizontal;
     final principal = prismToolbarAt(
-      widget.toolbar,
+      _page.toolbar,
       PrismToolbarPlacement.principal,
     );
     final leadingWidget =
-        widget.leading ??
+        _page.leading ??
         (widget.automaticallyImplyLeading ? _impliedLeading(context) : null);
     final leading = leadingContent.isEmpty
         ? leadingWidget
@@ -1282,30 +1522,30 @@ class _PrismScaffoldState extends State<PrismScaffold>
             ],
           );
     final suppliedTitle = principal.isEmpty
-        ? widget.title
+        ? _page.title
         : PrismToolbar(
             content: principal,
             style: prismToolbarStyleFor(context, PrismToolbarSize.navigation),
           );
-    final fadesTitle = widget.largeTitle == null && widget.header == null;
+    final fadesTitle = _page.largeTitle == null && _page.header == null;
     final titleShown = suppliedTitle != null;
     final titleChanged = _titleShown != titleShown;
     final titleSnaps =
         _titleShown == null || !fadesTitle || prismReducedMotionOf(context);
     if (titleShown) {
-      _lastTitle = (title: suppliedTitle, subtitle: widget.subtitle);
+      _lastTitle = (title: suppliedTitle, subtitle: _page.subtitle);
     } else if (!fadesTitle || (titleChanged && titleSnaps)) {
       _lastTitle = null;
     }
     final leavingTitle = titleShown ? null : _lastTitle;
     final shownTitle = suppliedTitle ?? leavingTitle?.title;
-    final subtitle = titleShown ? widget.subtitle : leavingTitle?.subtitle;
-    if (titleChanged) {
+    final subtitle = titleShown ? _page.subtitle : leavingTitle?.subtitle;
+    if (titleChanged && _barReady) {
       _titleShown = titleShown;
       final style =
           (PrismTheme.of(context).navigationBar ??
                   const PrismNavigationBarStyle())
-              .merge(widget.navigationBarStyle);
+              .merge(_page.navigationBarStyle);
       springPrism(
         _titlePresence,
         titleShown ? 1 : 0,
@@ -1325,11 +1565,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
               PrismToolbarPlacement.bottom,
               PrismToolbarPlacement.bottomTrailing,
             ])
-              ...prismToolbarAt(widget.toolbar, placement),
+              ...prismToolbarAt(_page.toolbar, placement),
           ], rail: true).vertical
         : const <PrismToolbarContent>[];
     List<PrismToolbarContent> bottomAt(PrismToolbarPlacement placement) => [
-      for (final entry in prismToolbarAt(widget.toolbar, placement))
+      for (final entry in prismToolbarAt(_page.toolbar, placement))
         if (!railBottomContent.contains(entry)) entry,
     ];
     final bottomLeading = bottomAt(PrismToolbarPlacement.bottomLeading);
@@ -1337,7 +1577,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final bottomTrailing = bottomAt(PrismToolbarPlacement.bottomTrailing);
     final bottomBar =
         bottomLeading.isEmpty && bottomCenter.isEmpty && bottomTrailing.isEmpty
-        ? widget.bottomBar
+        ? _page.bottomBar
         : Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1346,9 +1586,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 center: bottomCenter,
                 trailing: bottomTrailing,
               ),
-              if (widget.bottomBar != null) ...[
+              if (_page.bottomBar != null) ...[
                 const SizedBox(height: 8),
-                widget.bottomBar!,
+                _page.bottomBar!,
               ],
             ],
           );
@@ -1426,7 +1666,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
             ...bottomCenter,
             ...bottomTrailing,
           ]) &&
-          ScaffoldToolbars.canFlyBottomBar(widget.bottomBar),
+          ScaffoldToolbars.canFlyBottomBar(_page.bottomBar),
       child: bottomBar ?? const SizedBox.shrink(),
     );
     final railHead = rail && leadingFlies ? leading : null;
@@ -1485,7 +1725,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final merged =
         (PrismTheme.of(context).navigationBar ??
                 const PrismNavigationBarStyle())
-            .merge(widget.navigationBarStyle)
+            .merge(_page.navigationBarStyle)
             .resolve(PrismColorResolver.of(context));
     final horizontalDuo =
         !rail &&
@@ -1494,16 +1734,16 @@ class _PrismScaffoldState extends State<PrismScaffold>
             prismSystemChromePlacement(viewPadding, system).isRail);
     final titles = PrismNavigationTitles(
       title: shownTitle,
-      largeTitle: rail && principal.isNotEmpty ? null : widget.largeTitle,
+      largeTitle: rail && principal.isNotEmpty ? null : _page.largeTitle,
       style: merged,
       rail: rail,
       horizontalDuo: horizontalDuo,
       sheet: widget.sheet,
-      menu: widget.titleMenu,
+      menu: _page.titleMenu,
       customTitle:
           shownTitle is PrismTitle ||
           principal.isNotEmpty ||
-          widget.header != null,
+          _page.header != null,
     );
     final inlineTitle = titles.inRow;
     final expandedTitle = titles.expanded;
@@ -1512,7 +1752,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       merged,
       rail: rail,
       hasTitle:
-          widget.header == null &&
+          _page.header == null &&
           (inlineTitle != null || expandedTitle != null),
     );
     final contentPadding = (navigation.contentPadding ?? EdgeInsets.zero)
@@ -1526,7 +1766,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final colors = PrismColors.of(context);
     final resolver = PrismColorResolver.of(context);
     final background = resolver(
-      widget.backgroundColor ??
+      _page.backgroundColor ??
           scaffoldStyle.backgroundColor ??
           (resolver.dark && resolver.elevated
               ? _elevatedDarkSystemBackground
@@ -1633,11 +1873,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
     _layoutOffset.value = math.min(_scrollOffset.value, _layoutCap);
     final edgeStyle = PrismScrollEdgeStyle.resolve(
       context,
-      widget.scrollEdgeStyle,
+      _page.scrollEdgeStyle,
     );
     final revealExtent =
         edgeStyle.revealExtent ?? PrismScrollEdgeStyle.defaultRevealExtent;
-    final swaps = expandedTitle != null || widget.header != null;
+    final swaps = expandedTitle != null || _page.header != null;
     final hidesOnScrollDown =
         navigation.minimizationBehavior ==
         PrismMinimizationBehavior.onScrollDown;
@@ -1650,12 +1890,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
       PrismMinimizationBehavior.onScrollUp => true,
       _ => false,
     };
-    final edges = widget.scrollEdge || !_edgePresence.isDismissed;
+    final edges = _page.scrollEdge || !_edgePresence.isDismissed;
 
     final fullEdge =
-        widget.accessory != null ||
-        inlineTitle != null ||
-        expandedTitle != null;
+        _page.accessory != null || inlineTitle != null || expandedTitle != null;
     final compactEdge = _compactEdge(
       context,
       viewPadding,
@@ -1666,14 +1904,14 @@ class _PrismScaffoldState extends State<PrismScaffold>
     );
 
     final compactWhenHidden =
-        hidesOnScrollDown && widget.accessory == null && compactEdge.target > 0;
+        hidesOnScrollDown && _page.accessory == null && compactEdge.target > 0;
     double edgePresence() =>
-        widget.accessory == null && fullEdge && !compactWhenHidden
+        _page.accessory == null && fullEdge && !compactWhenHidden
         ? 1 - _minimization.progress.value
         : 1;
     double edgeScrollOffset(bool revealed) {
       if (hidesOnScrollDown &&
-          widget.accessory == null &&
+          _page.accessory == null &&
           fullEdge &&
           !compactWhenHidden &&
           !revealed) {
@@ -1682,12 +1920,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
       return _scrollOffset.value;
     }
 
-    final collapseAt = widget.header != null
+    final collapseAt = _page.header != null
         ? (_headerExtent > 0 ? _headerExtent : double.infinity)
         : expandedTitle == null
         ? double.infinity
         : extent;
-    if (_collapseAt != collapseAt) {
+    if (_collapseAt != collapseAt || _restoreTitle) {
+      _restoreTitle = false;
       _collapseAt = collapseAt;
       _collapsed =
           _scrollOffset.value > 0 && _scrollOffset.value >= _collapseAt;
@@ -1710,7 +1949,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         child,
         style,
         menu: large ? null : titles.menu,
-        onMenuSelected: widget.onTitleMenuSelected,
+        onMenuSelected: _page.onTitleMenuSelected,
       );
       if (!swaps && !minimizes && !fadesTitle) return text;
       return AnimatedBuilder(
@@ -1778,7 +2017,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         inlineTitle != null ||
         expandedTitle != null ||
         (!rail && leading != null) ||
-        widget.trailing != null ||
+        _page.trailing != null ||
         sidebarTabs != null ||
         (!rail && prismToolbarHasContent(content)) ||
         prismToolbarHasContent(barLeading) ||
@@ -1788,8 +2027,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
         inlineTitle != null ||
         expandedTitle != null ||
         leading != null ||
-        widget.trailing != null ||
-        widget.accessory != null ||
+        _page.trailing != null ||
+        _page.accessory != null ||
         prismToolbarHasContent(content) ||
         prismToolbarHasContent(barLeading) ||
         prismToolbarHasContent(barActions);
@@ -1799,12 +2038,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
     );
 
     final titleAlignment = prismDefaultTitleAlignment(
-      requested: largeInRow && widget.largeTitle != null
+      requested: largeInRow && _page.largeTitle != null
           ? navigation.largeTitleAlignment ?? navigation.titleAlignment
           : navigation.titleAlignment,
       glassTitle: inlineTitle is PrismTitle,
       actions:
-          prismToolbarItemCount(trailing) + (widget.trailing != null ? 1 : 0),
+          prismToolbarItemCount(trailing) + (_page.trailing != null ? 1 : 0),
       foldedRail: rail && !regular,
       sheet: widget.sheet,
     );
@@ -1837,12 +2076,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
         textDirection: Directionality.of(context),
         iOS: PrismPlatform.isIOS,
         topBar: topBar,
-        accessoryHeight: widget.accessory?.preferredSize.height ?? 0,
+        accessoryHeight: _page.accessory?.preferredSize.height ?? 0,
         titleRowHeight: titleRowHeight,
         controlRowHeight: controlRowHeight,
         contentSpacing:
             navigation.contentSpacing ??
-            (nativeDuoRow && widget.accessory == null
+            (nativeDuoRow && _page.accessory == null
                 ? barFrameClearance
                 : rail || sidebarTabs != null || corner != null
                 ? 16
@@ -1870,13 +2109,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
         compactWhenHidden: compactWhenHidden,
         revealed: _minimization.revealed,
         edgeFrame:
-            widget.accessory == null &&
+            _page.accessory == null &&
                 edgeStyle.variant == PrismScrollEdgeVariant.hard
             ? barFrameClearance
             : 0,
         edgeInset: topEdgeInset(
           inlineTitle,
-          bareRows: widget.accessory != null || expandedTitle != null,
+          bareRows: _page.accessory != null || expandedTitle != null,
           style: edgeStyle,
         ),
         corner: corner,
@@ -1895,7 +2134,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 viewPadding: viewPadding,
                 child: _InsetBody(
                   consumeKeyboard: widget.resizeToAvoidBottomInset,
-                  ownsScrollView: widget.slivers != null,
+                  ownsScrollView: _page.slivers != null,
                   features: features,
                   child: NotificationListener<ScrollMetricsNotification>(
                     onNotification: (n) {
@@ -1907,22 +2146,15 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       onNotification: (n) {
                         if (!_drives(n, n.depth)) return false;
                         _tabBarMinimization.handle(n);
-                        _refreshKey.currentState?.handleScroll(n);
+                        (_tabs[_shownTab]?.refresh ?? _refreshKey).currentState
+                            ?.handleScroll(n);
                         _snapLargeTitle(n);
                         return _onScroll(n.metrics);
                       },
                       child: _ScrollSourceHost(
                         scaffold: this,
-                        depth: widget.scrollDepth,
-                        child: ValueListenableBuilder<double>(
-                          valueListenable: _refreshDisplacement,
-                          builder: (context, displacement, child) =>
-                              Transform.translate(
-                                offset: Offset(0, displacement),
-                                child: child,
-                              ),
-                          child: _content(),
-                        ),
+                        depth: _page.scrollDepth,
+                        child: _content(),
                       ),
                     ),
                   ),
@@ -1930,7 +2162,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               ),
             ),
             if (edges &&
-                !widget.hiddenScrollEdges.contains(PrismEdge.top) &&
+                !_page.hiddenScrollEdges.contains(PrismEdge.top) &&
                 (fullEdge || (compactEdge.target > 0 && hasChrome)))
               LayoutId(
                 id: _Slot.scrollEdge,
@@ -1967,7 +2199,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               ),
             if (edges &&
                 bottomBar != null &&
-                !widget.hiddenScrollEdges.contains(PrismEdge.bottom))
+                !_page.hiddenScrollEdges.contains(PrismEdge.bottom))
               LayoutId(
                 id: _Slot.bottomScrollEdge,
                 child: PrismGroupMembers(
@@ -1993,7 +2225,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                         progress: progress,
                         color: fill,
                         style:
-                            (widget.scrollEdgeStyle ??
+                            (_page.scrollEdgeStyle ??
                                     const PrismScrollEdgeStyle())
                                 .copyWith(variant: PrismScrollEdgeVariant.soft),
                       ),
@@ -2096,7 +2328,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                   large: true,
                 ),
               ),
-            if (widget.accessory case final accessory?)
+            if (_page.accessory case final accessory?)
               LayoutId(
                 id: _Slot.accessory,
                 child: PrismGroupMembers(child: accessory),
@@ -2170,7 +2402,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 id: _Slot.railBottom,
                 child: PrismGroupMembers(child: routeRailBottom),
               ),
-            if (widget.trailing case final trailing?)
+            if (_page.trailing case final trailing?)
               LayoutId(
                 id: _Slot.trailing,
                 child: PrismGroupMembers(child: trailing),
@@ -2299,7 +2531,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
                   ),
                 ),
               ),
-          ].map((child) {
+          ].where((child) => _barReady || !_barSlots.contains(child.id)).map((
+            child,
+          ) {
             final moves = switch (child.id) {
               _Slot.title ||
               _Slot.largeTitle ||
@@ -2359,29 +2593,50 @@ class _PrismScaffoldState extends State<PrismScaffold>
       ),
     );
 
+    Widget refreshLayer(
+      GlobalKey<PrismRefreshLayerState> key,
+      PrismScaffold source,
+      ValueNotifier<double> displacement, {
+      required bool showing,
+    }) => PrismRefreshLayer(
+      key: key,
+      onRefresh: source.onRefresh,
+      controller: source.refreshController,
+      announcement: source.refreshingAnnouncement,
+      showing: showing,
+      belowHeader: !swaps && (inlineTitle != null || _page.accessory != null),
+      headerBoundary: _refreshBoundary,
+      contentDisplacement: displacement,
+      sideInsets: EdgeInsets.only(left: padding.left, right: padding.right),
+      barCenter: rail || corner != null ? null : top + controlRowHeight / 2,
+      sensorHousing: !widget.sheet && !isolated,
+    );
+
     hosted = Stack(
       children: [
         Positioned.fill(child: hosted),
-        Positioned.fill(
-          child: PrismRefreshLayer(
-            key: _refreshKey,
-            onRefresh: widget.onRefresh,
-            controller: widget.refreshController,
-            announcement: widget.refreshingAnnouncement,
-            belowHeader:
-                !swaps && (inlineTitle != null || widget.accessory != null),
-            headerBoundary: _refreshBoundary,
-            contentDisplacement: _refreshDisplacement,
-            sideInsets: EdgeInsets.only(
-              left: padding.left,
-              right: padding.right,
+        if (widget.tabs == null)
+          Positioned.fill(
+            child: refreshLayer(
+              _refreshKey,
+              widget,
+              _refreshDisplacement,
+              showing: true,
             ),
-            barCenter: rail || corner != null
-                ? null
-                : top + controlRowHeight / 2,
-            sensorHousing: !widget.sheet && !isolated,
-          ),
-        ),
+          )
+        else
+          for (final MapEntry(key: index, value: tab) in _tabs.entries)
+            Positioned.fill(
+              child: _hiddenUnlessShown(
+                shown: index == _shownTab,
+                child: refreshLayer(
+                  tab.refresh,
+                  _declaredPage(index) ?? widget,
+                  tab.displacement,
+                  showing: index == _shownTab,
+                ),
+              ),
+            ),
       ],
     );
     final page = CustomPaint(
@@ -2422,19 +2677,95 @@ class _PrismScaffoldState extends State<PrismScaffold>
   }
 
   Widget _content() {
-    final body = widget.body;
-    if (body != null) return body;
-    return _SliverPage(
-      slivers: widget.slivers!,
-      header: widget.header,
-      controller: widget.scrollController,
-      onHeaderExtent: (extent) {
-        if (extent == _headerExtent || !mounted) return;
-        setState(() => _headerExtent = extent);
-        _syncTitle();
-      },
+    if (widget.tabs case final pages?) return _tabStack(pages);
+    final content =
+        widget.body ??
+        _SliverPage(
+          slivers: widget.slivers!,
+          header: widget.header,
+          controller: widget.scrollController,
+          onHeaderExtent: (extent) {
+            if (!mounted) return;
+            if (_hosting case (:final host, :final index, page: _)) {
+              host._tabHeaderExtent(index, extent);
+            } else if (extent != _headerExtent) {
+              setState(() => _headerExtent = extent);
+              _syncTitle();
+            }
+          },
+        );
+    return _hosting == null
+        ? _displaced(_refreshDisplacement, content)
+        : content;
+  }
+
+  static Widget _displaced(ValueNotifier<double> displacement, Widget child) =>
+      ValueListenableBuilder<double>(
+        valueListenable: displacement,
+        builder: (context, offset, child) =>
+            Transform.translate(offset: Offset(0, offset), child: child),
+        child: child,
+      );
+
+  Widget _tabStack(List<Widget> pages) {
+    final route = ModalRoute.of(context);
+    final primary = PrimaryScrollController.maybeOf(context);
+    final built = _tabs.keys.toList()..sort();
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (final index in built)
+          if (_tabs[index] case final tab?)
+            KeyedSubtree(
+              key: ValueKey(index),
+              child: _hiddenUnlessShown(
+                shown: index == _shownTab,
+                child: _ScrollSourceHost(
+                  scaffold: this,
+                  depth: (_declaredPage(index) ?? widget).scrollDepth,
+                  child: PrismScrollSource(
+                    key: tab.source,
+                    active: index == _shownTab,
+                    child: _TabSlot(
+                      host: this,
+                      index: index,
+                      route: route,
+                      child: PrismTabReselection.scope(
+                        reselection: tab.reselection,
+                        child: index == _shownTab && primary != null
+                            ? PrimaryScrollController(
+                                controller: primary,
+                                child: _displaced(
+                                  tab.displacement,
+                                  pages[index],
+                                ),
+                              )
+                            : PrimaryScrollController.none(
+                                child: _displaced(
+                                  tab.displacement,
+                                  pages[index],
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+      ],
     );
   }
+
+  static Widget _hiddenUnlessShown({
+    required bool shown,
+    required Widget child,
+  }) => Offstage(
+    offstage: !shown,
+    child: TickerMode(
+      enabled: shown,
+      child: ExcludeFocus(excluding: !shown, child: child),
+    ),
+  );
 
   ModalRoute<Object?>? _flightRoute;
 }
