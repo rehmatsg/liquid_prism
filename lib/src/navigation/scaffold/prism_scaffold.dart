@@ -820,7 +820,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
   }
 
   late final _statusBarTap = ScaffoldStatusBarTap(
-    () => _page.scrollController ?? PrimaryScrollController.maybeOf(context),
+    () =>
+        _page.scrollController ??
+        _tabs[_shownTab]?.statusBarTarget ??
+        PrimaryScrollController.maybeOf(context),
     () => View.of(context).viewId,
     onScrollToTop: _tabBarMinimization.expand,
   );
@@ -988,6 +991,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   void _unreport(int index, PrismScaffold page) {
     if (_tabs[index] case final tab? when identical(tab.page, page)) {
+      tab.pagePrimary = null;
       _report(index, null);
     }
   }
@@ -1028,6 +1032,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
       _leaveHost();
     }
     _hosting = (host: slot.host, index: slot.index, page: widget);
+    slot.host._tabs[slot.index]?.pagePrimary = PrimaryScrollController.maybeOf(
+      context,
+    );
     slot.host._report(slot.index, widget);
     return _content();
   }
@@ -2729,7 +2736,6 @@ class _PrismScaffoldState extends State<PrismScaffold>
 
   Widget _tabStack(List<Widget> pages) {
     final route = ModalRoute.of(context);
-    final primary = PrimaryScrollController.maybeOf(context);
     final built = _tabs.keys.toList()..sort();
     return Stack(
       fit: StackFit.expand,
@@ -2752,20 +2758,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       route: route,
                       child: PrismTabReselection.scope(
                         reselection: tab.reselection,
-                        child: index == _shownTab && primary != null
-                            ? PrimaryScrollController(
-                                controller: primary,
-                                child: _displaced(
-                                  tab.displacement,
-                                  pages[index],
-                                ),
-                              )
-                            : PrimaryScrollController.none(
-                                child: _displaced(
-                                  tab.displacement,
-                                  pages[index],
-                                ),
-                              ),
+                        child: PrimaryScrollController(
+                          controller: tab.primary,
+                          child: _displaced(tab.displacement, pages[index]),
+                        ),
                       ),
                     ),
                   ),

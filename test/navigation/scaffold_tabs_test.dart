@@ -277,6 +277,42 @@ void main() {
     expect(printed.where((m) => m.contains('root navigator')), hasLength(1));
   });
 
+  testWidgets('a status bar tap scrolls only the shown tab, through its own '
+      'primary scroll controller', (tester) async {
+    final selected = await pumpHost(
+      tester,
+      pages: [
+        Navigator(
+          onGenerateRoute: (_) =>
+              CupertinoPageRoute<void>(builder: (_) => const _Page('Inbox')),
+        ),
+        const _Page('Archive'),
+      ],
+    );
+    selected.value = 1;
+    await tester.pumpAndSettle();
+    selected.value = 0;
+    await tester.pumpAndSettle();
+    ScrollableState list(String name) => tester.state<ScrollableState>(
+      find
+          .ancestor(
+            of: find.text('$name 0', skipOffstage: false),
+            matching: find.byType(Scrollable, skipOffstage: false),
+          )
+          .first,
+    );
+    final (inbox, archive) = (list('Inbox'), list('Archive'));
+    for (final scrollable in [inbox, archive]) {
+      scrollable.position.jumpTo(500);
+    }
+    await tester.pumpAndSettle();
+
+    tester.simulateStatusBarTap();
+    await tester.pumpAndSettle();
+    expect(inbox.position.pixels, 0);
+    expect(archive.position.pixels, 500);
+  }, variant: iOS);
+
   testWidgets('switching tabs morphs the toolbar in place and a pushed page '
       'still takes it in flight', (tester) async {
     final navigator = GlobalKey<NavigatorState>();

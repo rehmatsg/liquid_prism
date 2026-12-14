@@ -11,10 +11,15 @@ final class _HostedTab {
   final refresh = GlobalKey<PrismRefreshLayerState>();
   final source = GlobalKey<_PrismScrollSourceState>();
   final displacement = ValueNotifier<double>(0);
+  final primary = ScrollController();
+  ScrollController? pagePrimary;
+
+  ScrollController get statusBarTarget => pagePrimary ?? primary;
 
   void dispose() {
     reselection.dispose();
     displacement.dispose();
+    primary.dispose();
   }
 }
 
