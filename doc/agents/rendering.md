@@ -367,7 +367,9 @@ e-folding every 2 points; with the rim light on the upper edge that totals about
 +56 levels over black at the top, native's measured peak. On an HDR display
 (`hdrLensRim`) the same glint shape also adds linear radiance above page white,
 `lensHdrGlint` at its peak, scaled by `lensRim` and the display's headroom, so
-the rim shows over a white page where the SDR glint has nothing to brighten.
+the rim shows over a white page where the SDR glint has nothing to brighten. It
+fades in with the face's luma from `lensHdrGlintFrom` to white, so over a dark
+bar or dark content, where the SDR glint already shows, it adds nothing.
 
 A lens keeps what it samples above page white: the part of each sample above 1,
 such as the HDR rim of the bar under a held tab pill, is set aside before

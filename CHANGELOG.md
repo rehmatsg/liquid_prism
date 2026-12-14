@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix the held lens's HDR rim glowing near white over dark bars and dark content in dark appearance. The HDR glint now only lifts a rim that is already near white, where the regular glint has nothing left to brighten.
+
 ## 2.3.0
 
 - Held tab and segmented pills keep their face clear instead of darkening the content under them by up to 6%, as native's held pill does. The held slider knob keeps its light-appearance face.
