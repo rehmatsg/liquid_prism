@@ -69,36 +69,34 @@ Widget _flightPlaceholder(
     maintainSize: true,
     child: child,
   );
-  return switch (slot) {
-    PrismToolbarFlightSlot.trailing ||
-    PrismToolbarFlightSlot.leading => SizedBox.fromSize(
+  final alignment = switch (slot) {
+    PrismToolbarFlightSlot.trailing => AlignmentDirectional.centerEnd,
+    PrismToolbarFlightSlot.leading => AlignmentDirectional.centerStart,
+    PrismToolbarFlightSlot.rail => Alignment.topCenter,
+    PrismToolbarFlightSlot.railBottom => Alignment.bottomCenter,
+    PrismToolbarFlightSlot.bottom => null,
+  };
+  if (alignment == null) return hidden;
+  final vertical =
+      slot == PrismToolbarFlightSlot.rail ||
+      slot == PrismToolbarFlightSlot.railBottom;
+  return LayoutBuilder(
+    builder: (context, constraints) => SizedBox.fromSize(
       size: size,
       child: OverflowBox(
-        alignment: slot == PrismToolbarFlightSlot.trailing
-            ? AlignmentDirectional.centerEnd
-            : AlignmentDirectional.centerStart,
+        alignment: alignment,
         minWidth: 0,
         minHeight: 0,
-        maxWidth: double.infinity,
-        maxHeight: size.height > 0 ? size.height : double.infinity,
+        maxWidth: vertical && size.width > 0
+            ? size.width
+            : constraints.maxWidth,
+        maxHeight: !vertical && size.height > 0
+            ? size.height
+            : constraints.maxHeight,
         child: hidden,
       ),
     ),
-    PrismToolbarFlightSlot.rail => LayoutBuilder(
-      builder: (context, constraints) => SizedBox.fromSize(
-        size: size,
-        child: OverflowBox(
-          alignment: Alignment.topCenter,
-          minWidth: 0,
-          minHeight: 0,
-          maxWidth: size.width > 0 ? size.width : constraints.maxWidth,
-          maxHeight: constraints.maxHeight,
-          child: hidden,
-        ),
-      ),
-    ),
-    PrismToolbarFlightSlot.bottom => hidden,
-  };
+  );
 }
 
 @internal
