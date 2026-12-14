@@ -169,7 +169,7 @@ const _innerShadowOpacity = .028;
 
 const _sharedShadow = PrismLensStyle(
   heldContactShadow: false,
-  shadowOpacity: 0,
+  shadowOpacity: .06,
   shadowBlur: 5,
   shadowOffset: Offset(0, 6),
   ringOpacity: .11,

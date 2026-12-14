@@ -380,12 +380,14 @@ lengths scale with the lens's thinner side over 70, so a pill in the vertical
 rail scales like one in the bar; the glint never scales below .7, so it stays
 visible on small lenses.
 
-Lifted lenses other than the slider's cast no filled drop shadow (`shadowOpacity`
-0, matching `glassBackground`'s `inputRingShadowMask: 0`). They draw an
-unclipped, inset hollow-ring shadow and, while the drop shadow is off, a faint
-inner shadow along the top clipped to the lens (matching
-`ClearGlassView.innerShadowView`). `_LensShadow` scales both by the lens's
-shortest side, so a pill in the vertical rail matches one in the bar.
+Lifted lenses other than the slider's (tab and segmented pills, the switch
+thumb) cast a faint filled drop shadow (`shadowOpacity` .06, blur 5, 6 points
+down) under an unclipped, inset hollow-ring shadow (`ringOpacity` .11), so the
+held pill stands off a white page more than native's ring alone does. A lens
+whose drop shadow is off instead draws a faint inner shadow along the top
+clipped to the lens (matching `ClearGlassView.innerShadowView`). `_LensShadow`
+scales both by the lens's shortest side, so a pill in the vertical rail matches
+one in the bar.
 
 Reserved `u_shapeD.w` (float 61) carries the lifted lens's underlay
 displacement in points, limited like the rim to 0.55 of the lens's thinner side;
