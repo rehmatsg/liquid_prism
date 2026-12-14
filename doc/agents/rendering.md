@@ -364,29 +364,38 @@ the edge, so it lights the top and bottom of the contour and vanishes on the
 sides, as native's held rail pill does. Its core lifts colour .14 of the way to
 white, flat to .5 points in and then e-folding every .45 points, plus a .04 tail
 e-folding every 2 points; with the rim light on the upper edge that totals about
-+56 levels over black at the top, native's measured peak.
++56 levels over black at the top, native's measured peak. On an HDR display
+(`hdrLensRim`) the same glint shape also adds linear radiance above page white,
+`lensHdrGlint` at its peak, scaled by `lensRim` and the display's headroom, so
+the rim shows over a white page where the SDR glint has nothing to brighten.
+
+A lens keeps what it samples above page white: the part of each sample above 1,
+such as the HDR rim of the bar under a held tab pill, is set aside before
+`gradeInput` clamps the sample and added back after `gradePressed`, in the lens
+pass and the flat-centre exit.
 
 Selection pills (`tabLens` and `segmentLens`, told apart by `u_material.z`) also
 draw the dark outer line all the way round, at least .45 of its side strength
-(about 12% darkening on white, as native's end edge measures), and darken the
-whole face evenly by 6% at full lift, ramping in from .5 to 10 points inside the
-rim. The slider's held lens (`sliderLens`) takes the same outline, face and
-glint in light appearance only (`ControlLens` gives it `lensRim` 1 × lift there),
-where a white rim needs the darker face to show, at half the outline strength
-and a 2.5% face to match SwiftUI's light slider; dark appearance keeps its own
-look. The flat-centre exit applies the same darkening. Native's
-face sits about 6% below a white page, so its white rim reads as a line between
-the outline and the face. Other lenses keep the top-only inner shade. All lens
+(about 12% darkening on white, as native's end edge measures), and keep the face
+clear, as native's held pill does. The slider's held lens (`sliderLens`) takes
+the same outline and glint in light appearance only (`ControlLens` gives it
+`lensRim` 1 × lift there), at half the outline strength, and darkens its face
+evenly by 2.5% at full lift, ramping in from .5 to 10 points inside the rim, so
+its white rim shows against a white page as on SwiftUI's light slider; dark
+appearance keeps its own look. The flat-centre exit applies the same face. Other
+lenses keep the top-only inner shade. All lens
 lengths scale with the lens's thinner side over 70, so a pill in the vertical
 rail scales like one in the bar; the glint never scales below .7, so it stays
 visible on small lenses.
 
-Lifted lenses other than the slider's cast no filled drop shadow (`shadowOpacity`
-0, matching `glassBackground`'s `inputRingShadowMask: 0`). They draw an
-unclipped, inset hollow-ring shadow and, while the drop shadow is off, a faint
-inner shadow along the top clipped to the lens (matching
-`ClearGlassView.innerShadowView`). `_LensShadow` scales both by the lens's
-shortest side, so a pill in the vertical rail matches one in the bar.
+Lifted lenses other than the slider's (tab and segmented pills, the switch
+thumb) cast a faint filled drop shadow (`shadowOpacity` .06, blur 5, 6 points
+down) under an unclipped, inset hollow-ring shadow (`ringOpacity` .11), so the
+held pill stands off a white page more than native's ring alone does. A lens
+whose drop shadow is off instead draws a faint inner shadow along the top
+clipped to the lens (matching `ClearGlassView.innerShadowView`). `_LensShadow`
+scales both by the lens's shortest side, so a pill in the vertical rail matches
+one in the bar.
 
 Reserved `u_shapeD.w` (float 61) carries the lifted lens's underlay
 displacement in points, limited like the rim to 0.55 of the lens's thinner side;
