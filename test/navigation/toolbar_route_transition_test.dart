@@ -331,21 +331,171 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       loaded.value = true;
+      var checked = 0;
+      var drift = 0.0;
       for (var i = 0; i < 12; i++) {
         await tester.pump(const Duration(milliseconds: 25));
         final flying = _flightIcon(CupertinoIcons.ellipsis);
-        if (flying.evaluate().isNotEmpty) {
-          expect(tester.getCenter(flying.last).dx, closeTo(anchorX, 6));
-        }
+        if (flying.evaluate().isEmpty) continue;
+        checked++;
+        final dx = (tester.getCenter(flying.last).dx - anchorX).abs();
+        if (dx > drift) drift = dx;
       }
+      expect(checked, greaterThan(0));
+      expect(drift, lessThan(3));
       await tester.pumpAndSettle();
 
       expect(find.byIcon(CupertinoIcons.bookmark), findsOneWidget);
       expect(
         tester.getCenter(find.byIcon(CupertinoIcons.ellipsis)).dx,
-        closeTo(anchorX, 6),
+        closeTo(anchorX, 1),
       );
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('explicit PrismBackButton keeps rail flight on folded Duo', (
+    tester,
+  ) async {
+    phone(tester);
+    window(tester, duo);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      CupertinoApp(
+        navigatorKey: navigator,
+        home: PrismScaffold(
+          title: const Text('Root'),
+          toolbar: [_action('More', CupertinoIcons.ellipsis)],
+          body: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    navigator.currentState!.push<void>(
+      CupertinoPageRoute(
+        builder: (_) => PrismScaffold(
+          leading: PrismBackButton(onPressed: () {}),
+          title: const Text('Detail'),
+          toolbar: [
+            _action('Add', CupertinoIcons.plus),
+            _action('More', CupertinoIcons.ellipsis),
+          ],
+          body: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(
+      find.byKey(const ValueKey(PrismToolbarFlightSlot.rail)),
+      findsOneWidget,
+    );
+    expect(_flightIcon(CupertinoIcons.plus), findsOneWidget);
+    expect(_flightIcon(CupertinoIcons.ellipsis), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('custom leading on folded Duo still flies rail actions', (
+    tester,
+  ) async {
+    phone(tester);
+    window(tester, duo);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      CupertinoApp(
+        navigatorKey: navigator,
+        home: PrismScaffold(
+          leading: const SizedBox(width: 40, height: 40),
+          title: const Text('Root'),
+          toolbar: [_action('More', CupertinoIcons.ellipsis)],
+          body: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    navigator.currentState!.push<void>(
+      CupertinoPageRoute(
+        builder: (_) => PrismScaffold(
+          leading: const SizedBox(width: 40, height: 40),
+          title: const Text('Detail'),
+          toolbar: [_action('Add', CupertinoIcons.plus)],
+          body: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(
+      find.byKey(const ValueKey(PrismToolbarFlightSlot.rail)),
+      findsOneWidget,
+    );
+    expect(_flightIcon(CupertinoIcons.plus), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('bottom-placed rail actions fly on folded Duo', (tester) async {
+    phone(tester);
+    window(tester, duo);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      CupertinoApp(
+        navigatorKey: navigator,
+        home: PrismScaffold(
+          title: const Text('Root'),
+          toolbar: [
+            PrismToolbarItem(
+              label: 'Filter',
+              icon: const Icon(CupertinoIcons.slider_horizontal_3),
+              placement: PrismToolbarPlacement.bottom,
+              onPressed: () {},
+            ),
+          ],
+          body: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    navigator.currentState!.push<void>(
+      CupertinoPageRoute(
+        builder: (_) => PrismScaffold(
+          title: const Text('Detail'),
+          toolbar: [
+            PrismToolbarItem(
+              label: 'Compose',
+              icon: const Icon(CupertinoIcons.square_pencil),
+              placement: PrismToolbarPlacement.bottom,
+              onPressed: () {},
+            ),
+          ],
+          body: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final bottomFlight = find.byKey(
+      const ValueKey(PrismToolbarFlightSlot.railBottom),
+    );
+    expect(bottomFlight, findsOneWidget);
+    expect(
+      find.descendant(
+        of: bottomFlight,
+        matching: find.byIcon(CupertinoIcons.square_pencil),
+      ),
+      findsOneWidget,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }

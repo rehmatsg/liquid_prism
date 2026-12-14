@@ -1301,8 +1301,26 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final animateRail =
         rail &&
         animateActions &&
-        widget.leading == null &&
+        ScaffoldToolbars.canFlyLeading(leadingWidget) &&
         ScaffoldToolbars.canFlyToolbar(leadingContent);
+    final railBottomFlies =
+        rail &&
+        routeToolbarMotion &&
+        ScaffoldToolbars.canFlyToolbar(railBottomContent);
+    final railBottomToolbar = railBottomContent.isEmpty
+        ? null
+        : PrismToolbar(
+            content: railBottomContent,
+            style: prismToolbarStyleFor(context, PrismToolbarSize.bottom),
+            axis: Axis.vertical,
+          );
+    final routeRailBottom = railBottomFlies
+        ? prismToolbarRouteFlight(
+            slot: PrismToolbarFlightSlot.railBottom,
+            spacing: prismToolbarMergeSpacing,
+            child: railBottomToolbar ?? const SizedBox.shrink(),
+          )
+        : railBottomToolbar;
     final bottomFlies =
         routeToolbarMotion &&
         ScaffoldToolbars.canFlyToolbar([
@@ -1363,12 +1381,17 @@ class _PrismScaffoldState extends State<PrismScaffold>
           ],
         ),
       ),
+      (true, false, true) => prismToolbarRouteFlight(
+        slot: PrismToolbarFlightSlot.rail,
+        spacing: prismToolbarMergeSpacing,
+        child: actions,
+      ),
       (false, _, true) => prismToolbarRouteFlight(
         slot: PrismToolbarFlightSlot.trailing,
         spacing: prismToolbarMergeSpacing,
         child: PrismToolbarAnchor(trailing: true, child: actions),
       ),
-      _ => content.isEmpty ? null : actions,
+      _ => actions,
     };
     final features = addFeatures
         ? system?.displayFeatures ?? const []
@@ -1464,7 +1487,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         scaler.scale(rowTitleStyle.fontSize!) * (rowTitleStyle.height ?? 1.2);
     final barHeight =
         navigation.controlRowHeight ??
-        (rail || nativeDuoRow ? 48.0 : PrismScaffold.topBarHeight);
+        (rail || horizontalDuo ? 48.0 : PrismScaffold.topBarHeight);
     final subtitleLine = hasSubtitle
         ? scaler.scale(rowSubtitleStyle.fontSize!) *
               (rowSubtitleStyle.height ?? 1.2)
@@ -2010,11 +2033,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 id: _Slot.leading,
                 child: PrismGroupMembers(child: routeLeading),
               ),
-            if (routeActions != null)
-              LayoutId(
-                id: _Slot.actions,
-                child: PrismGroupMembers(child: routeActions),
-              ),
+            LayoutId(
+              id: _Slot.actions,
+              child: PrismGroupMembers(child: routeActions),
+            ),
             if (prismToolbarHasContent(barLeading))
               LayoutId(
                 id: _Slot.barLeading,
@@ -2043,19 +2065,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
                   ),
                 ),
               ),
-            if (railBottomContent.isNotEmpty)
+            if (routeRailBottom != null)
               LayoutId(
                 id: _Slot.railBottom,
-                child: PrismGroupMembers(
-                  child: PrismToolbar(
-                    content: railBottomContent,
-                    style: prismToolbarStyleFor(
-                      context,
-                      PrismToolbarSize.bottom,
-                    ),
-                    axis: Axis.vertical,
-                  ),
-                ),
+                child: PrismGroupMembers(child: routeRailBottom),
               ),
             if (widget.trailing case final trailing?)
               LayoutId(
