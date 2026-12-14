@@ -28,7 +28,9 @@ class PrismKeyboardInset with Diagnosticable {
 
   /// Whether [height] has stayed unchanged for [settleDelay].
   ///
-  /// False from the first frame of a keyboard move until it ends.
+  /// False from the first frame of a keyboard move until it ends. The signal
+  /// is time-based, so a person who pauses an interactive keyboard dismissal
+  /// for longer than [settleDelay] reports it settled mid-drag.
   final bool settled;
 
   @override
