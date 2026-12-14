@@ -99,9 +99,8 @@ class _SearchDemoState extends State<SearchDemo> {
             key: const ValueKey('open-search-page'),
             label: 'Search Page',
             subtitle: 'A pinned field with an always-visible close',
-            onTap: () => Navigator.of(context).push<void>(
-              CupertinoPageRoute(builder: (_) => const SearchPage()),
-            ),
+            onTap: () => Navigator.of(context)
+                .push<void>(PrismPageRoute(builder: (_) => const SearchPage())),
           ),
         ],
       ),

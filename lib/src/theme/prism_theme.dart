@@ -20,6 +20,7 @@ import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
+import 'package:liquid_prism/src/navigation/prism_page_transition_style.dart';
 import 'package:liquid_prism/src/navigation/prism_scaffold_style.dart';
 import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
@@ -82,6 +83,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     this.controlMotion,
     this.transition,
     this.scrollEdge,
+    this.pageTransition,
   }) : assert(
          blur == null || (blur >= 0 && blur <= prismMaxBlur),
          'blur must be between 0 and $prismMaxBlur.',
@@ -197,6 +199,9 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
   /// Default scroll edge styling.
   final PrismScrollEdgeStyle? scrollEdge;
 
+  /// Default page transition corner radius, shadow, and gesture styling.
+  final PrismPageTransitionStyle? pageTransition;
+
   /// Returns a copy with specified fields replaced.
   @override
   PrismThemeData copyWith({
@@ -234,6 +239,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     PrismControlMotion? controlMotion,
     PrismTransitionStyle? transition,
     PrismScrollEdgeStyle? scrollEdge,
+    PrismPageTransitionStyle? pageTransition,
   }) => PrismThemeData(
     haptics: haptics ?? this.haptics,
     brightness: brightness ?? this.brightness,
@@ -269,6 +275,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     controlMotion: controlMotion ?? this.controlMotion,
     transition: transition ?? this.transition,
     scrollEdge: scrollEdge ?? this.scrollEdge,
+    pageTransition: pageTransition ?? this.pageTransition,
   );
 
   /// Merges non-null fields from [other] over this theme data.
@@ -314,6 +321,9 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
               controlMotion?.merge(other.controlMotion) ?? other.controlMotion,
           transition: transition?.merge(other.transition) ?? other.transition,
           scrollEdge: scrollEdge?.merge(other.scrollEdge) ?? other.scrollEdge,
+          pageTransition:
+              pageTransition?.merge(other.pageTransition) ??
+              other.pageTransition,
         );
 
   /// Linearly interpolates between this theme data and [other].
@@ -387,6 +397,11 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
       ),
       transition: PrismTransitionStyle.lerp(transition, other.transition, t),
       scrollEdge: PrismScrollEdgeStyle.lerp(scrollEdge, other.scrollEdge, t),
+      pageTransition: PrismPageTransitionStyle.lerp(
+        pageTransition,
+        other.pageTransition,
+        t,
+      ),
     );
   }
 
@@ -573,6 +588,13 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
           scrollEdge,
           defaultValue: null,
         ),
+      )
+      ..add(
+        DiagnosticsProperty<PrismPageTransitionStyle>(
+          'pageTransition',
+          pageTransition,
+          defaultValue: null,
+        ),
       );
   }
 
@@ -613,7 +635,8 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
           other.colorWell == colorWell &&
           other.controlMotion == controlMotion &&
           other.transition == transition &&
-          other.scrollEdge == scrollEdge;
+          other.scrollEdge == scrollEdge &&
+          other.pageTransition == pageTransition;
 
   @override
   int get hashCode => Object.hashAll([
@@ -651,6 +674,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     controlMotion,
     transition,
     scrollEdge,
+    pageTransition,
   ]);
 }
 

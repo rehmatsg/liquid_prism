@@ -42,10 +42,10 @@ shows there may not be fixed.
 
 ## Private UIKit values on iOS
 
-The iOS plugin reads two values that UIKit does not expose as public API. The
-maintainers chose to do this so the package can match the system where no
-public API exists. The names are assembled at run time, and each lookup checks
-that the value exists before using it.
+The iOS plugin reads up to three values that UIKit does not expose as public
+API. The maintainers chose to do this so the package can match the system where
+no public API exists. The names are assembled at run time, and each lookup
+checks that the value exists before using it.
 
 ### The device's Liquid Glass setting
 
@@ -85,14 +85,31 @@ as a Dynamic Island, from 44 to 50 points as a notch. When neither applies, as
 on iPad, in landscape or in a split window, there is no housing and the refresh
 indicator drops from the top edge of the screen instead.
 
+### The display corner radius (before iOS 26)
+
+What: the hardware display corner radius on `UIScreen`, read only on iOS
+versions prior to iOS 26 when the observed view fills a full-screen window. On
+iOS 26 and later, the plugin uses UIKit's public `UIView.cornerConfiguration`
+(`.containerConcentric()`) and `UIView.effectiveRadius(corner:)` APIs instead
+and never invokes this lookup.
+
+Why: so `PrismPageRoute`, `PrismPageTransitions`, and
+`PrismSystemChrome.displayCornerRadius` can round transitioning pages to the
+device's physical corners on older iOS versions without a separate device
+lookup table.
+
+If the lookup fails: the value is null and page transitions fall back to
+`PrismPageTransitionStyle.fallbackCornerRadius` (or square corners when none is
+configured).
+
 ### When the lookups run
 
-Both run in the plugin's system chrome observer. It starts the first time Dart
-asks for system chrome on iOS, which happens as soon as a glass surface or a
-`PrismScaffold` is built. From then on the observer reads both values again on
-every layout and safe-area change, when the app becomes active, when
-Reduce Transparency changes and when the Liquid Glass notification fires. No
-other private API is used.
+All of these run in the plugin's system chrome observer. It starts the first
+time Dart asks for system chrome on iOS, which happens as soon as a glass
+surface, a `PrismScaffold`, or a display-corner page transition is built. From
+then on the observer reads them again on every layout, trait, and safe-area
+change, when the app becomes active, when Reduce Transparency changes and when
+the Liquid Glass notification fires. No other private API is used.
 
 ### App Store review
 

@@ -79,7 +79,7 @@ class BarTransitionsPage extends StatelessWidget {
                 label: 'Push',
                 variant: PrismButtonVariant.prominent,
                 onPressed: () => Navigator.of(context).push<void>(
-                  CupertinoPageRoute(
+                  PrismPageRoute(
                     builder: (_) => BarTransitionsPage(depth: depth + 1),
                   ),
                 ),

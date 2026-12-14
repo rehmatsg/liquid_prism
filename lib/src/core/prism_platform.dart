@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show BorderRadius;
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 
 /// An operating system version with ordered components.
@@ -103,4 +104,8 @@ abstract final class PrismPlatform {
   /// Live hinge angle in degrees, 0 closed and 180 flat; null without a hinge.
   static ValueListenable<double?> get hingeAngle =>
       PrismSystemChrome.hingeAngle;
+
+  /// Live window display corner radius in logical pixels, or null when unknown.
+  static ValueListenable<BorderRadius?> get displayCornerRadius =>
+      PrismSystemChrome.displayCornerRadius;
 }

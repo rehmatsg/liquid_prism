@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:liquid_prism/primitives.dart' show PrismSystemChrome;
 
 /// A sheet route that animates the page covered by another sheet.
 class ShowcaseSheetRoute extends CupertinoSheetRoute<void> {
@@ -121,13 +122,20 @@ class _CoveredPageState extends State<_CoveredPage> {
       final progress = Navigator.of(context).userGestureInProgress
           ? widget.animation.value
           : _curve.value;
-      final deviceRadius = MediaQuery.viewPaddingOf(context).top * .9;
+      final displayRadius = PrismSystemChrome.displayCornerRadiusOf(context);
+      final fallbackTop = MediaQuery.viewPaddingOf(context).top * .9;
+      final startRadius = displayRadius != null
+          ? BorderRadius.only(
+              topLeft: displayRadius.topLeft,
+              topRight: displayRadius.topRight,
+            )
+          : BorderRadius.vertical(
+              top: Radius.circular(fallbackTop > 20 ? fallbackTop : 0),
+            );
       final radius = widget.sheet
           ? const BorderRadius.vertical(top: Radius.circular(12))
           : BorderRadius.lerp(
-              BorderRadius.vertical(
-                top: Radius.circular(deviceRadius > 20 ? deviceRadius : 0),
-              ),
+              startRadius,
               BorderRadius.circular(12),
               progress,
             )!;

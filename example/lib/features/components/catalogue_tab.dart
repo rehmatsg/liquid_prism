@@ -21,7 +21,7 @@ TabPage catalogueTab(BuildContext context, ScrollController controller) =>
 void openEntry(BuildContext context, ComponentEntry entry) {
   FocusManager.instance.primaryFocus?.unfocus();
   Navigator.of(context).push<void>(
-    CupertinoPageRoute(
+    PrismPageRoute(
       settings: RouteSettings(name: '/components/${entry.id}'),
       builder: entry.builder,
     ),

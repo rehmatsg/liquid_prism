@@ -255,6 +255,85 @@ void main() {
     );
     expect(fake.behaviors, [PrismVerticalBarBehavior.disabled]);
   }, variant: iOS);
+
+  testWidgets(
+    'display corner radius updates even when vertical bars are unsupported',
+    (tester) async {
+      final controller = StreamController<Object?>.broadcast();
+      final fake = _FakeSystemChromePlatform(controller.stream);
+      final previous = PrismSystemChromePlatform.instance;
+      PrismSystemChromePlatform.instance = fake;
+      addTearDown(() async {
+        PrismSystemChromePlatform.instance = previous;
+        await SystemChromeListener.instance.reset();
+        await controller.close();
+      });
+      await SystemChromeListener.instance.reset();
+
+      BorderRadius? observed;
+      await tester.pumpWidget(
+        CupertinoApp(
+          builder: (context, child) => PrismSystemChrome(child: child!),
+          home: Builder(
+            builder: (context) {
+              observed = PrismSystemChrome.displayCornerRadiusOf(context);
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(observed, isNull);
+
+      controller.add({
+        'supported': false,
+        'displayCornerRadius': [55.0, 55.0, 48.0, 48.0],
+      });
+      await tester.pump();
+      await tester.pump();
+      expect(
+        observed,
+        const BorderRadius.only(
+          topLeft: Radius.circular(55),
+          topRight: Radius.circular(55),
+          bottomLeft: Radius.circular(48),
+          bottomRight: Radius.circular(48),
+        ),
+      );
+      expect(PrismPlatform.displayCornerRadius.value, observed);
+
+      controller.add({
+        'supported': false,
+        'displayCornerRadius': [double.nan, 0, 0, 0],
+      });
+      await tester.pump();
+      await tester.pump();
+      expect(observed, isNull);
+    },
+    variant: iOS,
+  );
+
+  testWidgets('PrismSystemChromeScope overrides displayCornerRadius', (
+    tester,
+  ) async {
+    const scopedRadius = BorderRadius.all(Radius.circular(24));
+    BorderRadius? observed;
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: PrismSystemChromeScope(
+          displayCornerRadius: scopedRadius,
+          child: Builder(
+            builder: (context) {
+              observed = PrismSystemChrome.displayCornerRadiusOf(context);
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+      ),
+    );
+    expect(observed, scopedRadius);
+  });
 }
 
 final class _FakeSystemChromePlatform extends PrismSystemChromePlatform {

@@ -92,7 +92,7 @@ class SettingsPage extends StatelessWidget {
                   label: 'Liquid Glass',
                   subtitle: 'The iOS setting, from clear to tinted',
                   onTap: () => Navigator.of(context).push<void>(
-                    CupertinoPageRoute(builder: (_) => const LiquidGlassPage()),
+                    PrismPageRoute(builder: (_) => const LiquidGlassPage()),
                   ),
                 ),
               ],
@@ -186,7 +186,7 @@ class SettingsPage extends StatelessWidget {
                   ),
                   label: 'Image Credits',
                   onTap: () => Navigator.of(context).push<void>(
-                    CupertinoPageRoute(builder: (_) => const CreditsPage()),
+                    PrismPageRoute(builder: (_) => const CreditsPage()),
                   ),
                 ),
                 PrismFormRow(

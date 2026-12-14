@@ -2,6 +2,8 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoRouteTransitionMixin;
 import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/navigation/prism_page_transitions.dart'
+    show PrismRouteTransitionMixin;
 
 /// Each navigator's pages in the order they were first shown, with titles.
 @internal
@@ -67,6 +69,7 @@ final class _Page {
     final title =
         this.title ??
         switch (route) {
+          PrismRouteTransitionMixin(:final title) => title,
           CupertinoRouteTransitionMixin(:final title) => title,
           _ => null,
         };

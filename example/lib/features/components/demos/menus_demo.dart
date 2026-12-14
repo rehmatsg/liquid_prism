@@ -228,9 +228,8 @@ class _HistoryPage extends StatelessWidget {
 
   final int depth;
 
-  static void open(BuildContext context, int depth) => Navigator.of(
-    context,
-  ).push<void>(CupertinoPageRoute(builder: (_) => _HistoryPage(depth: depth)));
+  static void open(BuildContext context, int depth) => Navigator.of(context)
+      .push<void>(PrismPageRoute(builder: (_) => _HistoryPage(depth: depth)));
 
   @override
   Widget build(BuildContext context) => PrismScaffold(

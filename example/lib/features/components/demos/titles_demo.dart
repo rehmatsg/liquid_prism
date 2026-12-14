@@ -127,16 +127,14 @@ class _TitlesDemoState extends State<TitlesDemo> {
               label: 'Conversation',
               subtitle: 'A glass title with an avatar and a text button',
               onTap: () => Navigator.of(context).push<void>(
-                CupertinoPageRoute(
-                  builder: (_) => const ConversationTitlePage(),
-                ),
+                PrismPageRoute(builder: (_) => const ConversationTitlePage()),
               ),
             ),
             LinkRow(
               label: 'Large Titles and Display Modes',
               subtitle: 'Every title mode, alignment and minimization',
               onTap: () => Navigator.of(context).push<void>(
-                CupertinoPageRoute(builder: (_) => const ScaffoldLabPage()),
+                PrismPageRoute(builder: (_) => const ScaffoldLabPage()),
               ),
             ),
           ],

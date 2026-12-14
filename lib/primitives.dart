@@ -14,6 +14,13 @@ export 'src/core/prism_lens_style.dart' show PrismLensStyle;
 export 'src/core/prism_optics.dart' show PrismOptics;
 export 'src/navigation/prism_clear_of_fold.dart' show PrismClearOfFold;
 export 'src/navigation/prism_foldable.dart' show PrismFoldInfo;
+export 'src/navigation/prism_page_transition_style.dart'
+    show PrismPageTransitionStyle;
+export 'src/navigation/prism_page_transitions.dart'
+    show
+        PrismPageCornerClip,
+        PrismPageCornerRadiusScope,
+        PrismRouteTransitionMixin;
 export 'src/navigation/prism_system_chrome.dart'
     show
         PrismFoldPosture,
