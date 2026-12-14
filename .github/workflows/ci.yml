@@ -234,13 +234,26 @@ jobs:
         working-directory: example
 
   ios-swift:
-    name: iOS Swift
+    name: iOS Swift · ${{ matrix.mode }}
     needs: changes
     if: needs.changes.outputs.ios_swift == 'true' || github.event_name == 'push'
     runs-on: macos-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [default, no-private-apis]
     steps:
-      - name: Pre-boot iOS Simulator in background
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: build/swift-${{ matrix.mode }}
+          key: swift-${{ runner.os }}-${{ matrix.mode }}-${{ hashFiles('Package.swift', 'ios/**') }}
+          restore-keys: |
+            swift-${{ runner.os }}-${{ matrix.mode }}-
+      - name: Run Swift unit tests (${{ matrix.mode }})
+        env:
+          LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS: ${{ matrix.mode == 'no-private-apis' && '1' || '' }}
         run: |
           SIM=$(xcrun simctl list devices available iPhone --json | python3 -c "
           import json, sys
@@ -254,32 +267,18 @@ jobs:
                       sys.exit(0)
           sys.exit(1)
           ")
-          echo "IOS_SIM_UDID=$SIM" >> "$GITHUB_ENV"
-          nohup xcrun simctl boot "$SIM" </dev/null >/dev/null 2>&1 &
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: build/swift-ci
-          key: swift-${{ runner.os }}-${{ hashFiles('Package.swift', 'ios/**') }}
-          restore-keys: |
-            swift-${{ runner.os }}-
-      - name: Run Swift unit tests (default)
-        run: >-
-          xcodebuild test -scheme liquid_prism-Package
-          -destination "platform=iOS Simulator,id=$IOS_SIM_UDID"
-          -derivedDataPath build/swift-ci/default
-      - name: Verify private-API opt-out build and test
+          EXTRA_ARGS=()
+          if [ "${{ matrix.mode }}" = "no-private-apis" ]; then
+            EXTRA_ARGS+=(-only-testing:LiquidMenuTests/SystemChromeTests/testPrivateLookupsAreCompiledOutWhenOptedOut)
+          fi
+          xcodebuild test -scheme liquid_prism-Package \
+            -destination "platform=iOS Simulator,id=$SIM" \
+            -derivedDataPath "build/swift-${{ matrix.mode }}" \
+            "${EXTRA_ARGS[@]}"
+      - name: Validate CocoaPods podspec (${{ matrix.mode }})
         env:
-          LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS: '1'
-        run: >-
-          xcodebuild test -scheme liquid_prism-Package
-          -destination "platform=iOS Simulator,id=$IOS_SIM_UDID"
-          -derivedDataPath build/swift-ci/no-private-apis
-          -only-testing:LiquidMenuTests/SystemChromeTests/testPrivateLookupsAreCompiledOutWhenOptedOut
-      - name: Validate CocoaPods podspec (both modes)
-        run: |
-          pod ipc spec ios/liquid_prism.podspec > /dev/null
-          LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS=1 pod ipc spec ios/liquid_prism.podspec > /dev/null
+          LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS: ${{ matrix.mode == 'no-private-apis' && '1' || '' }}
+        run: pod ipc spec ios/liquid_prism.podspec > /dev/null
 
   ios-build:
     name: iOS Build · ${{ matrix.target }}
@@ -362,18 +361,15 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - name: Locate Android NDK directory
-        run: echo "ANDROID_NDK_DIR=${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk" >> "$GITHUB_ENV"
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: |
             ${{ env.FLUTTER_ROOT }}/bin/cache/artifacts/engine/android-*
             ${{ env.FLUTTER_ROOT }}/bin/cache/android-sdk.stamp
             ${{ env.FLUTTER_ROOT }}/bin/cache/android-internal-build-artifacts.stamp
-            ${{ env.ANDROID_NDK_DIR }}
-          key: flutter-android-engine-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ matrix.mode }}
+          key: flutter-android-engine-v2-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ matrix.mode }}
           restore-keys: |
-            flutter-android-engine-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
+            flutter-android-engine-v2-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: |
