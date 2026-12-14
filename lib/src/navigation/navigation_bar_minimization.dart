@@ -119,6 +119,15 @@ class NavigationBarMinimization {
     _publish();
   }
 
+  void reset(ScrollMetrics? metrics) {
+    _pixels = metrics == null || metrics.axis != Axis.vertical
+        ? 0
+        : metrics.beyondTopInRange;
+    _hidden = 0;
+    _revealed = false;
+    _publish();
+  }
+
   double _pastThreshold(double pixels) =>
       math.max(0, pixels - _collapseExtent - _threshold);
 

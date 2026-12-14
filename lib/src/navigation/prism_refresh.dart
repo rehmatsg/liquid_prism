@@ -163,6 +163,8 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
   _Anchor _anchor = const _Anchor.edge();
   bool _belowHeader = false;
   Timer? _doneTimer;
+  int _generation = 0;
+  bool _displacementScheduled = false;
 
   @override
   void initState() {
@@ -194,8 +196,25 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
   void didUpdateWidget(PrismRefreshLayer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller == widget.controller) return;
+    _abandon();
     oldWidget.controller?._detach(this);
     widget.controller?._attach(this);
+  }
+
+  void _abandon() {
+    _generation++;
+    _doneTimer?.cancel();
+    _ticker.stop();
+    _phase = _Phase.idle;
+    _dragging = _tracking = _emerged = _armed = false;
+    _clampPull = 0;
+    _pull.value = 0;
+    _hold.value = 0;
+    _detach.value = 0;
+    _swell.value = 0;
+    _run.value = 0;
+    _done.value = 0;
+    widget.controller?._syncAfterFrame();
   }
 
   @override
@@ -220,6 +239,16 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
   );
 
   void _updateDisplacement() {
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      if (_displacementScheduled) return;
+      _displacementScheduled = true;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        _displacementScheduled = false;
+        if (mounted) _updateDisplacement();
+      });
+      return;
+    }
     widget.contentDisplacement?.value = _belowHeader
         ? math.max<double>(
             0,
@@ -395,6 +424,7 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
 
   Future<void> _refresh(double from) async {
     final running = _running = Completer<void>();
+    final generation = _generation;
     widget.controller?._setRefreshing(true);
     setState(() => _phase = _Phase.refreshing);
     _hold.value = from;
@@ -413,7 +443,7 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
       succeeded = await widget.onRefresh?.call() != false;
     } finally {
       await minimum;
-      if (mounted) {
+      if (mounted && generation == _generation) {
         widget.controller?._setRefreshing(false);
         _finish(succeeded);
       }

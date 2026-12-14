@@ -412,9 +412,18 @@ leading item on the page below, the Back button materializes in place on push
 and dematerializes on pop instead of sliding with its page. The effect applies
 to standard icon and text actions and to a `PrismBackButton`, back or close,
 on full opaque pages; dialogs, sheets, fullscreen dialogs and routes
-without a transition never take part. Under Reduce Motion the items still stay
+without a transition never take part. An action's badge rides with its item:
+the same badge on both pages moves with the glyph, and a badge on one page
+only, or a different badge, fades out or in with the glyph swap. A
+`PrismToolbarItem.custom` or an item off the shared background
+(`sharedBackground: false`) keeps its whole toolbar sliding with its page.
+Under Reduce Motion the items still stay
 in place and cross-fade at a fixed size, with no scale or bulge; a capsule
 that changes width springs to it at its own height.
+
+A scaffold that changes its toolbar in place, such as one scaffold hosting
+every tab, keeps the same toolbar whether or not its new items can fly, so
+items that arrive or leave animate inside the bar as they do on any update.
 
 A glyph may be any widget, including an app's own icon widget that reads
 `IconTheme`; the flight draws a second copy of it under the same inherited
@@ -585,6 +594,9 @@ The global showcase settings continue to control appearance and glass quality.
 Large navigation titles scroll with the content and fade out over 200 ms with
 ease-in-out when replaced. They do not receive the compact title’s blur or
 15-point translation. The compact title uses its separate reveal/hide motion.
+On a bar with no large title or header, a `title` and `subtitle` that appear
+or go away use that same reveal and hide motion in place; under Reduce Motion
+they appear and leave at once.
 A custom `header` is ordinary scrolling content and has no added exit animation;
 its disappearance triggers the compact title. See
 [the navigation bar spec](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/navigation_bar_spec.json)

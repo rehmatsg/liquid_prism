@@ -708,6 +708,63 @@ void main() {
     expect(spec.fadeColor, isNull);
     expect(spec.sigma, PrismScrollEdgeStyle.defaultSigma);
   }, variant: iOS);
+
+  testWidgets('a new scroll controller resets the scroll state without a '
+      'scroll and picks up its view once one attaches', (tester) async {
+    phone(tester);
+    final scrolled = ScrollController();
+    final empty = ScrollController();
+    final resumed = ScrollController(initialScrollOffset: 200);
+    final tab = ValueNotifier(0);
+    addTearDown(scrolled.dispose);
+    addTearDown(empty.dispose);
+    addTearDown(resumed.dispose);
+    addTearDown(tab.dispose);
+    final controllers = [scrolled, empty, resumed];
+    double edge() => tester
+        .widget<PrismScrollEdge>(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is PrismScrollEdge && widget.edge == PrismEdge.top,
+          ),
+        )
+        .progress;
+    Widget rows(ScrollController controller) => ListView.builder(
+      controller: controller,
+      itemCount: 60,
+      itemBuilder: (context, index) =>
+          SizedBox(height: 44, child: Text('Row $index')),
+    );
+
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: ValueListenableBuilder<int>(
+          valueListenable: tab,
+          builder: (context, index, _) => PrismScaffold(
+            title: const Text('Page'),
+            scrollController: controllers[index],
+            body: KeyedSubtree(
+              key: ValueKey(index),
+              child: index == 1
+                  ? const SizedBox.expand()
+                  : rows(controllers[index]),
+            ),
+          ),
+        ),
+      ),
+    );
+    scrolled.jumpTo(300);
+    await tester.pumpAndSettle();
+    expect(edge(), greaterThan(0));
+
+    tab.value = 1;
+    await tester.pumpAndSettle();
+    expect(edge(), 0);
+
+    tab.value = 2;
+    await tester.pumpAndSettle();
+    expect(edge(), greaterThan(0));
+  }, variant: iOS);
 }
 
 void accessoryTests() {

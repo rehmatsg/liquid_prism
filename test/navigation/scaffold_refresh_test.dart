@@ -388,12 +388,121 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(states, [true, false]);
     expect(first.isRefreshing, isFalse);
-    expect(second.isRefreshing, isTrue);
+    expect(second.isRefreshing, isFalse);
 
     pending.complete();
     await finishRefresh(tester);
     expect(second.isRefreshing, isFalse);
   });
+
+  testWidgets('a tab switch to another refresh controller drops the running '
+      'refresh at once and its late result stays silent', (tester) async {
+    phone(tester);
+    final events = <PrismHapticKind>[];
+    final pending = [Completer<bool>(), Completer<bool>()];
+    final controllers = [PrismRefreshController(), PrismRefreshController()];
+    final tab = ValueNotifier(0);
+    for (final disposable in [...controllers, tab]) {
+      addTearDown(disposable.dispose);
+    }
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: PrismTheme(
+          data: PrismThemeData(
+            haptics: PrismHaptics((_, event) => events.add(event.kind)),
+          ),
+          child: ValueListenableBuilder<int>(
+            valueListenable: tab,
+            builder: (context, index, _) => PrismScaffold(
+              title: Text('Tab $index'),
+              refreshController: controllers[index],
+              onRefresh: () => pending[index].future,
+              slivers: rows(),
+            ),
+          ),
+        ),
+      ),
+    );
+    final rest = tester.getTopLeft(find.text('Row 0')).dy;
+    unawaited(controllers[0].refresh());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.getTopLeft(find.text('Row 0')).dy, greaterThan(rest));
+    expect(find.bySemanticsLabel('Refreshing'), findsOneWidget);
+
+    tab.value = 1;
+    await tester.pump();
+    await tester.pump();
+    expect(tester.getTopLeft(find.text('Row 0')).dy, rest);
+    expect(find.bySemanticsLabel('Refreshing'), findsNothing);
+    expect(controllers.any((c) => c.isRefreshing), isFalse);
+
+    events.clear();
+    pending[0].complete(true);
+    await finishRefresh(tester);
+    expect(events, isEmpty);
+    expect(tester.getTopLeft(find.text('Row 0')).dy, rest);
+
+    unawaited(controllers[1].refresh());
+    pending[1].complete(true);
+    await finishRefresh(tester);
+    expect(events, [
+      PrismHapticKind.refreshArmed,
+      PrismHapticKind.refreshSucceeded,
+    ]);
+    expect(tester.takeException(), isNull);
+  }, variant: iOS);
+
+  testWidgets('a new scroll controller mid-refresh keeps the refresh', (
+    tester,
+  ) async {
+    phone(tester);
+    final events = <PrismHapticKind>[];
+    final pending = Completer<bool>();
+    final scrolls = [ScrollController(), ScrollController()];
+    final controller = PrismRefreshController();
+    final revision = ValueNotifier(0);
+    for (final disposable in [...scrolls, controller, revision]) {
+      addTearDown(disposable.dispose);
+    }
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: PrismTheme(
+          data: PrismThemeData(
+            haptics: PrismHaptics((_, event) => events.add(event.kind)),
+          ),
+          child: ValueListenableBuilder<int>(
+            valueListenable: revision,
+            builder: (context, index, _) => PrismScaffold(
+              title: const Text('Feed'),
+              scrollController: scrolls[index],
+              refreshController: controller,
+              onRefresh: () => pending.future,
+              slivers: rows(),
+            ),
+          ),
+        ),
+      ),
+    );
+    unawaited(controller.refresh());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    revision.value = 1;
+    await tester.pump();
+    await tester.pump();
+    expect(find.bySemanticsLabel('Refreshing'), findsOneWidget);
+    expect(controller.isRefreshing, isTrue);
+
+    pending.complete(true);
+    await finishRefresh(tester);
+    expect(events, [
+      PrismHapticKind.refreshArmed,
+      PrismHapticKind.refreshSucceeded,
+    ]);
+    expect(controller.isRefreshing, isFalse);
+    expect(tester.takeException(), isNull);
+  }, variant: iOS);
 
   testWidgets('removing the scaffold reports the refresh ended', (
     tester,
