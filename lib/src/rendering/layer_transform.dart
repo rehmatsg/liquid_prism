@@ -1,6 +1,19 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
+double? _capturePixelRatio;
+
+@internal
+T prismWithCapturePixelRatio<T>(double? pixelRatio, T Function() body) {
+  final previous = _capturePixelRatio;
+  _capturePixelRatio = pixelRatio;
+  try {
+    return body();
+  } finally {
+    _capturePixelRatio = previous;
+  }
+}
+
 @internal
 Matrix4 compositedTransform(Layer layer) {
   final path = <Layer>[layer];
@@ -8,7 +21,10 @@ Matrix4 compositedTransform(Layer layer) {
     path.add(ancestor);
     ancestor = ancestor.parent;
   }
-  final transform = Matrix4.identity();
+  final captureScale = _capturePixelRatio;
+  final transform = captureScale != null && path.last is! TransformLayer
+      ? Matrix4.diagonal3Values(captureScale, captureScale, 1)
+      : Matrix4.identity();
   for (var index = path.length - 1; index > 0; index--) {
     (path[index] as ContainerLayer).applyTransform(path[index - 1], transform);
   }

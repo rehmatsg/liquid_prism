@@ -467,13 +467,15 @@ toolbars move with its page. A nested navigator, such as one per tab, has no
 `HeroController` unless the app gives it one: pass `HeroController()` in its
 `observers` or wrap it in `HeroControllerScope` to fly its toolbars too.
 
-An app that animates whole pages as still images (a `SnapshotWidget` or a
-`toImage` capture taken when the transition starts) sees the toolbar doubled
-or missing during that transition, because the flight hides the page's own
-toolbar while it draws the travelling one. Wrap those pages in
-`HeroMode(enabled: false)`: every flight slot (leading, trailing, rail and
-bottom) is then off for the subtree, and its toolbars slide with the page as
-before.
+An app that animates whole pages as still images should use
+`PrismTransitionSnapshot` rather than a bare `SnapshotWidget` so Liquid Glass
+surfaces sample their backdrop in the capture's coordinate space rather than
+the displaced screen coordinates. When snapshotting a page across a push/pop
+transition, the toolbar can still appear doubled or missing because the Hero
+flight hides the page's own toolbar while it draws the travelling one. Wrap
+those pages in `HeroMode(enabled: false)`: every flight slot (leading,
+trailing, rail and bottom) is then off for the subtree, and its toolbars slide
+with the page as before.
 
 Several capsules in one bar are one `PrismToolbar`, with typed content
 laid out with style `groupSpacing` (default 12) between them. An empty group can
