@@ -892,6 +892,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
   }
 
   void _trackPage({required bool switched}) {
+    if (!_barReady) return;
     final page = _page;
     final controller = page.scrollController;
     final edge = page.scrollEdge;
