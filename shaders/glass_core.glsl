@@ -221,7 +221,7 @@ bool rimmedLens() {
 }
 
 float faceShade() {
-    return (sliderLens() ? .025 : .06)*clamp(u_finish.y/.6,0.,1.);
+    return sliderLens() ? .025*clamp(u_finish.y/.6,0.,1.) : 0.;
 }
 
 vec4 exteriorRim(float d, vec2 normal, float aa, float coverage, vec2 local) {

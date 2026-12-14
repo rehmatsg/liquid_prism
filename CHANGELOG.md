@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Held tab and segmented pills keep their face clear instead of darkening the content under them by up to 6%, as native's held pill does. The held slider knob keeps its light-appearance face.
+
 - Read the on-screen keyboard from `PrismPlatform.keyboard` (also `PrismSystemChrome.keyboard`): a `PrismKeyboardInset` with the height in logical pixels, updated on every frame of the keyboard animation, and `settled` once it stops moving. It reads the window, so it reports the keyboard below a `PrismScaffold` that zeroes `MediaQuery.viewInsets`.
 
 - Add `PrismScaffold.ensureVisible`, which scrolls a widget into view like `Scrollable.ensureVisible` but aligns it between the scaffold's top bars and its bottom bar, tab bar or keyboard instead of under them.
