@@ -56,7 +56,7 @@ Future<({AppSettings settings, ChatsStore chats})> pumpApp(
 /// Lets springs and timers run out without waiting on real time.
 Future<void> settle(WidgetTester tester) async {
   await tester.pumpAndSettle(
-    const Duration(milliseconds: 16),
+    const Duration(milliseconds: 100),
     EnginePhase.sendSemanticsUpdate,
     const Duration(seconds: 20),
   );

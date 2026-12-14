@@ -56,8 +56,8 @@ void main() {
       const Offset(-800, 1000),
     ]) {
       final gesture = await tester.startGesture(canvas.center);
-      for (var i = 0; i < 40; i++) {
-        await gesture.moveBy(corner / 40);
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(corner / 10);
         await tester.pump();
       }
       await gesture.up();

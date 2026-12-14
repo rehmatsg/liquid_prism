@@ -389,6 +389,7 @@ void main() {
 
   testWidgets('HeroMode turns every slot off and the toolbars slide with '
       'their pages', (tester) async {
+    addTearDown(tester.view.reset);
     Future<void> check({required bool rail}) async {
       if (rail) {
         window(tester, duo);
@@ -398,7 +399,10 @@ void main() {
         child: _page(leading: true, trailing: trailing, bottom: true),
       );
       final navigator = await _app(tester, page(CupertinoIcons.heart));
-      if (rail) tester.view.physicalSize = const Size(466, 678);
+      if (rail) {
+        tester.view.physicalSize = const Size(466, 678);
+        await tester.pump();
+      }
       final star = tester.getCenter(find.byIcon(CupertinoIcons.star));
       navigator.currentState!.push<void>(
         CupertinoPageRoute(builder: (_) => page(CupertinoIcons.bell)),
@@ -432,7 +436,6 @@ void main() {
 
     await check(rail: false);
     await check(rail: true);
-    tester.view.reset();
     expect(tester.takeException(), isNull);
   });
 

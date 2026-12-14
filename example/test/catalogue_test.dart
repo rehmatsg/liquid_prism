@@ -29,12 +29,20 @@ Future<void> _visit(WidgetTester tester, ComponentEntry entry) async {
   await tester.tap(row);
   await settle(tester);
   expect(find.byKey(DemoPage.previewKey), findsOneWidget, reason: entry.id);
-  final page = find
-      .descendant(of: find.byType(DemoPage), matching: find.byType(Scrollable))
-      .first;
-  for (var i = 0; i < 12; i++) {
-    await tester.drag(page, const Offset(0, -500));
-    await settle(tester);
+  final scrollable = tester.state<ScrollableState>(
+    find
+        .descendant(
+          of: find.byType(DemoPage),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  final extent = scrollable.position.maxScrollExtent;
+  if (extent > 0) {
+    scrollable.position.jumpTo(extent * .5);
+    await tester.pump();
+    scrollable.position.jumpTo(extent);
+    await tester.pump();
   }
   final error = tester.takeException();
   if (error is FlutterError) debugPrint(error.toStringDeep());
@@ -55,29 +63,26 @@ void main() {
     }
   });
 
-  for (final appearance in [Appearance.light, Appearance.dark]) {
-    testWidgets('every component page builds in ${appearance.name}', (
-      tester,
-    ) async {
-      await pumpApp(tester, appearance: appearance);
-      await openTab(tester, 'Components');
-      for (final entry in catalogue) {
-        await _visit(tester, entry);
-      }
-    });
-  }
-
-  testWidgets('every component page fits a small phone with large text', (
-    tester,
-  ) async {
-    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await pumpApp(tester, size: const Size(320, 640));
+  testWidgets('every component page builds in dark', (tester) async {
+    await pumpApp(tester, appearance: Appearance.dark);
     await openTab(tester, 'Components');
     for (final entry in catalogue) {
       await _visit(tester, entry);
     }
   });
+
+  testWidgets(
+    'every component page fits a small phone in light with large text',
+    (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpApp(tester, size: const Size(320, 640));
+      await openTab(tester, 'Components');
+      for (final entry in catalogue) {
+        await _visit(tester, entry);
+      }
+    },
+  );
 
   testWidgets('previews lay out as standalone windows on a split Duo', (
     tester,

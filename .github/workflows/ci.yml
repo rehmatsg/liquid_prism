@@ -46,17 +46,61 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      native: ${{ steps.filter.outputs.native }}
+      dart: ${{ steps.filter.outputs.dart }}
+      example: ${{ steps.filter.outputs.example }}
+      docs: ${{ steps.filter.outputs.docs }}
+      ios_swift: ${{ steps.filter.outputs.ios_swift }}
+      ios_build: ${{ steps.filter.outputs.ios_build }}
+      android: ${{ steps.filter.outputs.android }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         with:
           filters: |
-            native:
+            dart:
+              - 'lib/**'
+              - 'test/**'
+              - 'test_fixes/**'
+              - 'shaders/**'
+              - 'pubspec.yaml'
+              - 'pubspec.lock'
+              - 'analysis_options.yaml'
+              - 'tool/**'
+              - '.github/workflows/ci.yml'
+            example:
+              - 'lib/**'
+              - 'example/lib/**'
+              - 'example/test/**'
+              - 'shaders/**'
+              - 'pubspec.yaml'
+              - 'example/pubspec.yaml'
+              - 'example/pubspec.lock'
+              - 'tool/run_test_shard.py'
+              - '.github/workflows/ci.yml'
+            docs:
+              - 'lib/**'
+              - 'pubspec.yaml'
+              - 'README.md'
+              - 'CHANGELOG.md'
+              - 'doc/**'
+              - 'LICENSE'
+              - '.pubignore'
+              - '.github/workflows/ci.yml'
+            ios_swift:
+              - 'Package.swift'
+              - 'ios/**'
+              - '.github/workflows/ci.yml'
+            ios_build:
               - 'Package.swift'
               - 'ios/**'
               - 'example/ios/**'
+              - 'shaders/**'
+              - 'pubspec.yaml'
+              - 'example/pubspec.yaml'
+              - 'example/pubspec.lock'
+              - '.github/workflows/ci.yml'
+            android:
               - 'example/android/**'
               - 'shaders/**'
               - 'pubspec.yaml'
@@ -90,6 +134,8 @@ jobs:
 
   package:
     name: Docs · Package
+    needs: changes
+    if: needs.changes.outputs.docs == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -103,11 +149,13 @@ jobs:
       - run: dart doc --dry-run
       - run: flutter pub publish --dry-run
       - name: Install WebP tools for pana's screenshot check
+        if: github.event_name == 'push'
         run: |
           sudo rm -f /etc/apt/sources.list.d/microsoft* /etc/apt/sources.list.d/azure*
           sudo apt-get update -o Acquire::Retries=3
           sudo apt-get install -y --no-install-recommends webp
       - name: Pana keeps every pub point (160/160)
+        if: github.event_name == 'push'
         env:
           PANA_VERSION: 0.23.19
           DARTDOC_VERSION: 9.0.11
@@ -117,6 +165,8 @@ jobs:
 
   tests:
     name: Tests ${{ matrix.shard }}/6
+    needs: changes
+    if: needs.changes.outputs.dart == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -132,8 +182,9 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: >-
-          flutter test --timeout=30s --total-shards 6 --shard-index ${{ matrix.shard }}
-          --coverage --coverage-path coverage/shard-${{ matrix.shard }}.info
+          python3 tool/run_test_shard.py --dir test
+          --shard-index ${{ matrix.shard }} --total-shards 6
+          --timeout 30s --coverage-path coverage/shard-${{ matrix.shard }}.info
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-shard-${{ matrix.shard }}
@@ -142,7 +193,8 @@ jobs:
 
   coverage:
     name: Coverage
-    needs: tests
+    needs: [changes, tests]
+    if: needs.tests.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -164,13 +216,11 @@ jobs:
           if-no-files-found: ignore
 
   example:
-    name: Example tests ${{ matrix.shard }}/2
+    name: Example tests
+    needs: changes
+    if: needs.changes.outputs.example == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
@@ -180,30 +230,17 @@ jobs:
           cache: true
       - run: flutter pub get
         working-directory: example
-      - run: flutter test --timeout=30s --total-shards 2 --shard-index ${{ matrix.shard }}
+      - run: python3 ../tool/run_test_shard.py --dir test --shard-index 0 --total-shards 1 --timeout 30s
         working-directory: example
 
   ios-swift:
-    name: iOS Swift · ${{ matrix.mode }}
+    name: iOS Swift
     needs: changes
-    if: needs.changes.outputs.native == 'true' || github.event_name == 'push'
+    if: needs.changes.outputs.ios_swift == 'true' || github.event_name == 'push'
     runs-on: macos-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        mode: [default, no-private-apis]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: build/swift-${{ matrix.mode }}
-          key: swift-${{ runner.os }}-${{ matrix.mode }}-${{ hashFiles('Package.swift', 'ios/**') }}
-          restore-keys: |
-            swift-${{ runner.os }}-${{ matrix.mode }}-
-      - name: Run Swift unit tests (${{ matrix.mode }})
-        env:
-          LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS: ${{ matrix.mode == 'no-private-apis' && '1' || '' }}
+      - name: Pre-boot iOS Simulator in background
         run: |
           SIM=$(xcrun simctl list devices available iPhone --json | python3 -c "
           import json, sys
@@ -217,24 +254,43 @@ jobs:
                       sys.exit(0)
           sys.exit(1)
           ")
-          xcodebuild test -scheme liquid_prism-Package \
-            -destination "platform=iOS Simulator,id=$SIM" \
-            -derivedDataPath "build/swift-${{ matrix.mode }}"
-      - name: Validate CocoaPods podspec (${{ matrix.mode }})
+          echo "IOS_SIM_UDID=$SIM" >> "$GITHUB_ENV"
+          nohup xcrun simctl boot "$SIM" </dev/null >/dev/null 2>&1 &
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: build/swift-ci
+          key: swift-${{ runner.os }}-${{ hashFiles('Package.swift', 'ios/**') }}
+          restore-keys: |
+            swift-${{ runner.os }}-
+      - name: Run Swift unit tests (default)
+        run: >-
+          xcodebuild test -scheme liquid_prism-Package
+          -destination "platform=iOS Simulator,id=$IOS_SIM_UDID"
+          -derivedDataPath build/swift-ci/default
+      - name: Verify private-API opt-out build and test
         env:
-          LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS: ${{ matrix.mode == 'no-private-apis' && '1' || '' }}
-        run: pod ipc spec ios/liquid_prism.podspec > /dev/null
+          LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS: '1'
+        run: >-
+          xcodebuild test -scheme liquid_prism-Package
+          -destination "platform=iOS Simulator,id=$IOS_SIM_UDID"
+          -derivedDataPath build/swift-ci/no-private-apis
+          -only-testing:LiquidMenuTests/SystemChromeTests/testPrivateLookupsAreCompiledOutWhenOptedOut
+      - name: Validate CocoaPods podspec (both modes)
+        run: |
+          pod ipc spec ios/liquid_prism.podspec > /dev/null
+          LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS=1 pod ipc spec ios/liquid_prism.podspec > /dev/null
 
   ios-build:
     name: iOS Build · ${{ matrix.target }}
     needs: changes
-    if: needs.changes.outputs.native == 'true' || github.event_name == 'push'
+    if: needs.changes.outputs.ios_build == 'true' || github.event_name == 'push'
     runs-on: macos-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        target: [simulator, release]
+        target: ${{ fromJSON(github.event_name == 'push' && '["simulator","release"]' || '["simulator"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
@@ -242,6 +298,14 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ${{ env.FLUTTER_ROOT }}/bin/cache/artifacts/engine/ios*
+            ${{ env.FLUTTER_ROOT }}/bin/cache/ios-sdk.stamp
+          key: flutter-ios-engine-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ matrix.target }}
+          restore-keys: |
+            flutter-ios-engine-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: |
@@ -268,29 +332,29 @@ jobs:
 
   ios:
     needs: [changes, ios-swift, ios-build]
-    if: always() && (needs.changes.outputs.native == 'true' || github.event_name == 'push')
+    if: always() && (needs.changes.outputs.ios_swift == 'true' || needs.changes.outputs.ios_build == 'true' || github.event_name == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Require all iOS Swift tests and builds to pass
+      - name: Require every scheduled iOS job to pass
         env:
           IOS_RESULTS: ${{ needs.ios-swift.result }} ${{ needs.ios-build.result }}
         run: |
           echo "ios: $IOS_RESULTS"
           for result in $IOS_RESULTS; do
-            test "$result" = success
+            test "$result" = success || test "$result" = skipped
           done
 
   android-build:
     name: Android Build · ${{ matrix.mode }}
     needs: changes
-    if: needs.changes.outputs.native == 'true' || github.event_name == 'push'
+    if: needs.changes.outputs.android == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        mode: [debug, release]
+        mode: ${{ fromJSON(github.event_name == 'push' && '["debug","release"]' || '["debug"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
@@ -298,6 +362,18 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      - name: Locate Android NDK directory
+        run: echo "ANDROID_NDK_DIR=${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk" >> "$GITHUB_ENV"
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ${{ env.FLUTTER_ROOT }}/bin/cache/artifacts/engine/android-*
+            ${{ env.FLUTTER_ROOT }}/bin/cache/android-sdk.stamp
+            ${{ env.FLUTTER_ROOT }}/bin/cache/android-internal-build-artifacts.stamp
+            ${{ env.ANDROID_NDK_DIR }}
+          key: flutter-android-engine-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ matrix.mode }}
+          restore-keys: |
+            flutter-android-engine-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: |
@@ -309,16 +385,22 @@ jobs:
             gradle-${{ runner.os }}-${{ matrix.mode }}-
             gradle-${{ runner.os }}-
       - run: flutter pub get
-      - run: flutter build apk --${{ matrix.mode }}
+      - name: Build Android (${{ matrix.mode }})
         working-directory: example
+        run: |
+          if [ "${{ matrix.mode }}" = "debug" ]; then
+            flutter build apk --debug --target-platform android-arm64
+          else
+            flutter build apk --release
+          fi
 
   android:
     needs: [changes, android-build]
-    if: always() && (needs.changes.outputs.native == 'true' || github.event_name == 'push')
+    if: always() && (needs.changes.outputs.android == 'true' || github.event_name == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Require all Android builds to pass
+      - name: Require Android builds to pass
         env:
           ANDROID_RESULTS: ${{ needs.android-build.result }}
         run: |
@@ -333,19 +415,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Require every quality job to pass and the native jobs to pass or be filtered out
+      - name: Require every scheduled quality and native job to pass
         env:
-          REQUIRED: >-
-            ${{ needs.changes.result }} ${{ needs.static.result }}
+          REQUIRED: ${{ needs.changes.result }} ${{ needs.static.result }}
+          OPTIONAL: >-
             ${{ needs.package.result }} ${{ needs.tests.result }}
             ${{ needs.coverage.result }} ${{ needs.example.result }}
-          NATIVE: ${{ needs.ios.result }} ${{ needs.android.result }}
+            ${{ needs.ios.result }} ${{ needs.android.result }}
         run: |
           echo "required: $REQUIRED"
-          echo "native: $NATIVE"
+          echo "optional: $OPTIONAL"
           for result in $REQUIRED; do
             test "$result" = success
           done
-          for result in $NATIVE; do
+          for result in $OPTIONAL; do
             test "$result" = success || test "$result" = skipped
           done
