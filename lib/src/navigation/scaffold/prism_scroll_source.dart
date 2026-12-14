@@ -100,9 +100,12 @@ class _PrismScrollSourceState extends State<PrismScrollSource> {
     super.didChangeDependencies();
     final host = context
         .dependOnInheritedWidgetOfExactType<_ScrollSourceHost>();
-    final parent = context
+    final enclosing = context
         .dependOnInheritedWidgetOfExactType<_ScrollSourceParent>()
         ?.source;
+    final parent = enclosing?._host?.scaffold == host?.scaffold
+        ? enclosing
+        : null;
     final registry = parent?._children ?? host?.scaffold._sources;
     final previous = _parent?._children ?? _host?.scaffold._sources;
     if (!identical(registry, previous)) {

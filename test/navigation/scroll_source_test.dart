@@ -22,35 +22,39 @@ void main() {
   );
 
   Future<({List<ScrollController> lists, ValueNotifier<int> active})> pumpPager(
-    WidgetTester tester,
-  ) async {
+    WidgetTester tester, {
+    bool insideAnotherSource = false,
+  }) async {
     final lists = [ScrollController(), ScrollController()];
     final active = ValueNotifier(0);
     final pages = PageController();
     for (final disposable in [...lists, active, pages]) {
       addTearDown(disposable.dispose);
     }
+    final page = PrismScaffold(
+      title: const Text('Library'),
+      body: ValueListenableBuilder<int>(
+        valueListenable: active,
+        builder: (context, selected, _) => PageView(
+          controller: pages,
+          allowImplicitScrolling: true,
+          children: [
+            for (final (index, name) in ['Songs', 'Albums'].indexed)
+              _KeepAlive(
+                child: PrismScrollSource(
+                  active: index == selected,
+                  child: list(lists[index], name),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
     await tester.pumpWidget(
       CupertinoApp(
-        home: PrismScaffold(
-          title: const Text('Library'),
-          body: ValueListenableBuilder<int>(
-            valueListenable: active,
-            builder: (context, selected, _) => PageView(
-              controller: pages,
-              allowImplicitScrolling: true,
-              children: [
-                for (final (index, name) in ['Songs', 'Albums'].indexed)
-                  _KeepAlive(
-                    child: PrismScrollSource(
-                      active: index == selected,
-                      child: list(lists[index], name),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
+        home: insideAnotherSource
+            ? PrismScaffold(body: PrismScrollSource(active: true, child: page))
+            : page,
       ),
     );
     return (lists: lists, active: active);
@@ -70,24 +74,30 @@ void main() {
     expect(edge(tester), greaterThan(0));
   }, variant: iOS);
 
-  testWidgets('activating a source takes its position without a scroll', (
-    tester,
-  ) async {
-    phone(tester);
-    final (:lists, :active) = await pumpPager(tester);
+  for (final nested in [false, true]) {
+    testWidgets('activating a source takes its position without a scroll'
+        '${nested ? ', in a scaffold inside another source' : ''}', (
+      tester,
+    ) async {
+      phone(tester);
+      final (:lists, :active) = await pumpPager(
+        tester,
+        insideAnotherSource: nested,
+      );
 
-    lists[1].jumpTo(400);
-    await tester.pumpAndSettle();
-    expect(edge(tester), 0);
+      lists[1].jumpTo(400);
+      await tester.pumpAndSettle();
+      expect(edge(tester), 0);
 
-    active.value = 1;
-    await tester.pumpAndSettle();
-    expect(edge(tester), greaterThan(0));
+      active.value = 1;
+      await tester.pumpAndSettle();
+      expect(edge(tester), greaterThan(0));
 
-    active.value = 0;
-    await tester.pumpAndSettle();
-    expect(edge(tester), 0);
-  }, variant: iOS);
+      active.value = 0;
+      await tester.pumpAndSettle();
+      expect(edge(tester), 0);
+    }, variant: iOS);
+  }
 
   testWidgets('only the active source pulls to refresh', (tester) async {
     phone(tester);
