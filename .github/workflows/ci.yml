@@ -309,7 +309,7 @@ jobs:
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ~/Library/Developer/Xcode/DerivedData
-          key: xcode-dd-${{ runner.os }}-${{ matrix.target }}-${{ hashFiles('ios/**', 'example/ios/**', 'pubspec.lock', 'example/pubspec.lock') }}
+          key: xcode-dd-${{ runner.os }}-${{ matrix.target }}-${{ hashFiles('ios/**', 'example/ios/**', 'pubspec.yaml', 'example/pubspec.yaml') }}
           restore-keys: |
             xcode-dd-${{ runner.os }}-${{ matrix.target }}-
       - run: flutter pub get
@@ -358,18 +358,20 @@ jobs:
         with:
           path: |
             ${{ env.FLUTTER_ROOT }}/bin/cache/artifacts/engine/android-*
+            ${{ env.FLUTTER_ROOT }}/bin/cache/artifacts/gradle_wrapper
             ${{ env.FLUTTER_ROOT }}/bin/cache/android-sdk.stamp
             ${{ env.FLUTTER_ROOT }}/bin/cache/android-internal-build-artifacts.stamp
-          key: flutter-android-engine-v2-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ matrix.mode }}
+            ${{ env.FLUTTER_ROOT }}/bin/cache/gradle_wrapper.stamp
+          key: flutter-android-engine-v3-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ matrix.mode }}
           restore-keys: |
-            flutter-android-engine-v2-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
+            flutter-android-engine-v3-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
             example/android/.gradle
-          key: gradle-${{ runner.os }}-${{ matrix.mode }}-${{ hashFiles('example/android/**/*.gradle*', 'pubspec.lock', 'example/pubspec.lock') }}
+          key: gradle-${{ runner.os }}-${{ matrix.mode }}-${{ hashFiles('example/android/**/*.gradle*', 'pubspec.yaml', 'example/pubspec.yaml') }}
           restore-keys: |
             gradle-${{ runner.os }}-${{ matrix.mode }}-
             gradle-${{ runner.os }}-

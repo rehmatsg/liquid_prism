@@ -6,7 +6,6 @@ plugins {
 android {
     namespace = "dev.rehmatsg.liquid_prism_example"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
