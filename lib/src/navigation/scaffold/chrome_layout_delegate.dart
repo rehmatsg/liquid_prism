@@ -43,6 +43,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.minimization,
     required this.onMinimizationExtent,
     required this.refreshBoundary,
+    required this.shownTop,
     required this.bottomBarExtent,
     required this.adjustsMinimizationInsets,
     required this.slidesOff,
@@ -102,6 +103,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   final Animation<double> minimization;
   final ValueChanged<double> onMinimizationExtent;
   final ValueNotifier<Rect> refreshBoundary;
+  final _ShownTop shownTop;
 
   final ValueNotifier<double> bottomBarExtent;
   final bool adjustsMinimizationInsets;
@@ -361,6 +363,20 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     top -= moved;
 
     final scrollTop = covered.top;
+    final collapsed = topBar || accessoryHeight > 0
+        ? math.max<double>(
+            0,
+            expanded -
+                largeHeight -
+                (expandedHeight > 0 && accessoryHeight == 0
+                    ? contentSpacing
+                    : 0),
+          )
+        : 0.0;
+    shownTop.value = math.max(
+      naturalTop,
+      scrollTop - math.min(moved, minimizedExtent) - collapsed,
+    );
     if (adjustsMinimizationInsets) {
       covered = covered.copyWith(
         top: math.max(

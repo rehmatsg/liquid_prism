@@ -122,6 +122,7 @@ export 'src/navigation/prism_foldable.dart'
         PrismTwoPane,
         PrismTwoPaneAllowedBounds,
         PrismTwoPanePriority;
+export 'src/navigation/prism_keyboard_inset.dart' show PrismKeyboardInset;
 export 'src/navigation/prism_navigation_bar_style.dart'
     show
         PrismMinimizationBehavior,

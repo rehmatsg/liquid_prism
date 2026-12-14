@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/core/prism_platform.dart';
+import 'package:liquid_prism/src/navigation/prism_keyboard_inset.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -321,6 +322,28 @@ class PrismSystemChrome extends StatelessWidget {
   /// Live listenable of the window's physical display corner radius.
   static ValueListenable<BorderRadius?> get displayCornerRadius =>
       SystemChromeListener.instance.displayCornerRadius;
+
+  /// Live on-screen keyboard height and whether it has stopped moving.
+  ///
+  /// Reads the window's bottom view inset, so it reports the keyboard inside
+  /// and outside a `PrismScaffold`, including below one whose
+  /// `resizeToAvoidBottomInset` zeroes `MediaQuery.viewInsets`. Listeners are
+  /// notified on every frame of the keyboard animation with
+  /// [PrismKeyboardInset.settled] false, then once more with it true after the
+  /// height has held for [PrismKeyboardInset.settleDelay]. Rebuild from it with
+  /// a `ValueListenableBuilder`, or listen to act once the keyboard settles:
+  ///
+  /// ```dart
+  /// void _onKeyboard() {
+  ///   if (PrismSystemChrome.keyboard.value.settled) reveal();
+  /// }
+  /// ```
+  ///
+  /// One window observer serves every listener and is removed with the last
+  /// one; reading [ValueListenable.value] with no listener returns the current
+  /// height as settled.
+  static ValueListenable<PrismKeyboardInset> get keyboard =>
+      KeyboardInsetListener.instance;
 
   /// Returns the nearest scoped [PrismSystemChromeData], or the latest report.
   static PrismSystemChromeData? of(BuildContext context) =>

@@ -131,6 +131,44 @@ The scaffold hides a bottom tab bar while the keyboard is up and adds the
 keyboard height to the body's bottom padding. Native popup menus close when the
 window resizes, as UIKit menus do.
 
+Because the body's padding absorbs the keyboard, `MediaQuery.viewInsets` reads
+zero below the scaffold. `PrismPlatform.keyboard` (also
+`PrismSystemChrome.keyboard`) reads the window instead, so it reports the
+keyboard anywhere in the app. Its `PrismKeyboardInset` carries the `height` in
+logical pixels, updated on every frame of the keyboard animation, and
+`settled`, which turns true once the height has held for
+`PrismKeyboardInset.settleDelay`. Rebuild from it with a
+`ValueListenableBuilder`, or listen to act once the keyboard stops moving:
+
+```dart
+@override
+void initState() {
+  super.initState();
+  PrismPlatform.keyboard.addListener(_onKeyboard);
+}
+
+void _onKeyboard() {
+  if (_focusNode.hasFocus && PrismPlatform.keyboard.value.settled) {
+    PrismScaffold.ensureVisible(
+      context,
+      alignment: 0.05,
+      duration: const Duration(milliseconds: 300),
+    );
+  }
+}
+
+@override
+void dispose() {
+  PrismPlatform.keyboard.removeListener(_onKeyboard);
+  super.dispose();
+}
+```
+
+One window observer serves every listener, and it goes away with the last
+one. Reading `value` with no listener returns the current height as settled.
+To keep layout clear of the keyboard and bars together, read
+`PrismScaffold.chromeInsetsOf(context)` instead.
+
 Pass the `PrismTabBar` itself as `tabBar`: the sidebar, `tabBarSearch` and
 `tabBarAccessory` read its tabs. To put your own widget around the bar, for
 example to animate or measure it, use `tabBarBuilder`:
@@ -203,6 +241,16 @@ insets on all four sides, and a `SliverPadding` adds to them instead of
 replacing them. Use `body` when the scroll view must be your own, such as a
 reversed list. The showcase's Conversation page combines a reversed list, a
 growing composer and a row of colour that passes under both bars.
+
+`Scrollable.ensureVisible` aligns a widget with the viewport's edges, which in
+a scaffold lie under the bars. `PrismScaffold.ensureVisible(context,
+alignment:, duration:, curve:)` scrolls the nearest scroll view the same way
+but measures `alignment` between the scroll view's top and bottom padding: 0
+puts the widget's top just below the top bars and accessory, 1 puts its bottom
+just above the bottom bar, tab bar or keyboard, and 0.5 centres it in the
+space between. It returns when the scroll ends, does nothing when the widget
+is already in place, and matches `Scrollable.ensureVisible` in a scroll view
+with no padding or one that does not scroll downward.
 
 ### Your own sheets, dialogs and bars
 
