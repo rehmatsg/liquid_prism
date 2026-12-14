@@ -325,6 +325,60 @@ class PrismSystemChrome extends StatelessWidget {
         null => listenable.value,
       };
 
+  /// Returns active fold and hinge bounds in view coordinates for [context].
+  ///
+  /// Combines active fold/hinge entries from `MediaQuery.displayFeaturesOf`
+  /// (covering Android foldables and iOS folds published by
+  /// [PrismSystemChrome]) with active `divisions` from [of], deduplicating
+  /// folds whose edges match within half a logical pixel.
+  static List<Rect> activeFoldsOf(BuildContext context) {
+    final folds = <Rect>[];
+    void addUnique(Rect rect) {
+      for (final existing in folds) {
+        if ((existing.left - rect.left).abs() < 0.5 &&
+            (existing.top - rect.top).abs() < 0.5 &&
+            (existing.right - rect.right).abs() < 0.5 &&
+            (existing.bottom - rect.bottom).abs() < 0.5) {
+          return;
+        }
+      }
+      folds.add(rect);
+    }
+
+    final features = MediaQuery.maybeDisplayFeaturesOf(context);
+    if (features != null) {
+      for (final feature in features) {
+        final active = switch (feature.type) {
+          DisplayFeatureType.hinge => true,
+          DisplayFeatureType.fold =>
+            feature.state == DisplayFeatureState.postureHalfOpened,
+          DisplayFeatureType.cutout || DisplayFeatureType.unknown => false,
+        };
+        if (active) addUnique(feature.bounds);
+      }
+    }
+    final chrome = of(context);
+    if (chrome != null) {
+      for (final division in chrome.divisions) {
+        if (division.active) addUnique(division.frame);
+      }
+    }
+    return folds;
+  }
+
+  /// Returns vertical folds in [folds] (taller than wide) that cross [area].
+  ///
+  /// Both [folds] and [area] must be in the same logical coordinate space.
+  static List<Rect> verticalFoldsAcross(List<Rect> folds, Rect area) => [
+    for (final fold in folds)
+      if (fold.height > fold.width &&
+          fold.right > area.left &&
+          fold.left < area.right &&
+          fold.bottom > area.top &&
+          fold.top < area.bottom)
+        fold,
+  ];
+
   /// Returns the nearest scope containing system chrome metrics.
   @internal
   static SystemChromeScope? scopeOf(BuildContext context) =>
@@ -421,14 +475,19 @@ class SystemChromeScope extends InheritedWidget {
   }) {
     final features = chrome?.displayFeatures ?? const <DisplayFeature>[];
     final media = MediaQuery.maybeOf(context);
+    final shouldOverrideMedia =
+        media != null &&
+        (features.isNotEmpty || (isolated && media.displayFeatures.isNotEmpty));
     return SystemChromeScope(
       chrome: chrome,
       isolated: isolated,
-      child: media == null || features.isEmpty
+      child: !shouldOverrideMedia
           ? child
           : MediaQuery(
               data: media.copyWith(
-                displayFeatures: [...media.displayFeatures, ...features],
+                displayFeatures: isolated
+                    ? features
+                    : [...media.displayFeatures, ...features],
               ),
               child: child,
             ),

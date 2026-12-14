@@ -12,6 +12,8 @@ export 'src/controls/prism_pressable.dart' show PrismPressable;
 export 'src/controls/prism_selection.dart' show PrismSelection;
 export 'src/core/prism_lens_style.dart' show PrismLensStyle;
 export 'src/core/prism_optics.dart' show PrismOptics;
+export 'src/navigation/prism_clear_of_fold.dart' show PrismClearOfFold;
+export 'src/navigation/prism_foldable.dart' show PrismFoldInfo;
 export 'src/navigation/prism_system_chrome.dart'
     show
         PrismFoldPosture,

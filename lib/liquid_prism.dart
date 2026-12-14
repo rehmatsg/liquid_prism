@@ -113,6 +113,15 @@ export 'src/menu/menu_icon.dart'
 export 'src/menu/menu_region.dart'
     show PrismMenuAnchorMode, PrismMenuRegion, PrismMenuTrigger;
 export 'src/menu/menus.dart' show PrismMenus, prismMenus;
+export 'src/navigation/prism_clear_of_fold.dart' show PrismClearOfFold;
+export 'src/navigation/prism_foldable.dart'
+    show
+        PrismFoldBuilder,
+        PrismFoldInfo,
+        PrismHingeAngleBuilder,
+        PrismTwoPane,
+        PrismTwoPaneAllowedBounds,
+        PrismTwoPanePriority;
 export 'src/navigation/prism_navigation_bar_style.dart'
     show
         PrismMinimizationBehavior,
