@@ -103,7 +103,10 @@ jobs:
       - run: dart doc --dry-run
       - run: flutter pub publish --dry-run
       - name: Install WebP tools for pana's screenshot check
-        run: sudo apt-get update && sudo apt-get install -y webp
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft* /etc/apt/sources.list.d/azure*
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y --no-install-recommends webp
       - name: Pana keeps every pub point (160/160)
         env:
           PANA_VERSION: 0.23.19
@@ -113,13 +116,13 @@ jobs:
           dart pub global run pana --exit-code-threshold 0 --dartdoc-version "$DARTDOC_VERSION" .
 
   tests:
-    name: Tests ${{ matrix.shard }}/3
+    name: Tests ${{ matrix.shard }}/6
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2]
+        shard: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
@@ -129,7 +132,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: >-
-          flutter test --timeout=30s --total-shards 3 --shard-index ${{ matrix.shard }}
+          flutter test --timeout=30s --total-shards 6 --shard-index ${{ matrix.shard }}
           --coverage --coverage-path coverage/shard-${{ matrix.shard }}.info
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -161,9 +164,13 @@ jobs:
           if-no-files-found: ignore
 
   example:
-    name: Example tests
+    name: Example tests ${{ matrix.shard }}/2
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
@@ -173,8 +180,152 @@ jobs:
           cache: true
       - run: flutter pub get
         working-directory: example
-      - run: flutter test --timeout=30s
+      - run: flutter test --timeout=30s --total-shards 2 --shard-index ${{ matrix.shard }}
         working-directory: example
+
+  ios-swift:
+    name: iOS Swift · ${{ matrix.mode }}
+    needs: changes
+    if: needs.changes.outputs.native == 'true' || github.event_name == 'push'
+    runs-on: macos-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [default, no-private-apis]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: build/swift-${{ matrix.mode }}
+          key: swift-${{ runner.os }}-${{ matrix.mode }}-${{ hashFiles('Package.swift', 'ios/**') }}
+          restore-keys: |
+            swift-${{ runner.os }}-${{ matrix.mode }}-
+      - name: Run Swift unit tests (${{ matrix.mode }})
+        env:
+          LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS: ${{ matrix.mode == 'no-private-apis' && '1' || '' }}
+        run: |
+          SIM=$(xcrun simctl list devices available iPhone --json | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)['devices']
+          for runtime in sorted(data.keys(), reverse=True):
+              if 'iOS' not in runtime:
+                  continue
+              for dev in data[runtime]:
+                  if dev.get('isAvailable'):
+                      print(dev['udid'])
+                      sys.exit(0)
+          sys.exit(1)
+          ")
+          xcodebuild test -scheme liquid_prism-Package \
+            -destination "platform=iOS Simulator,id=$SIM" \
+            -derivedDataPath "build/swift-${{ matrix.mode }}"
+      - name: Validate CocoaPods podspec (${{ matrix.mode }})
+        env:
+          LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS: ${{ matrix.mode == 'no-private-apis' && '1' || '' }}
+        run: pod ipc spec ios/liquid_prism.podspec > /dev/null
+
+  ios-build:
+    name: iOS Build · ${{ matrix.target }}
+    needs: changes
+    if: needs.changes.outputs.native == 'true' || github.event_name == 'push'
+    runs-on: macos-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [simulator, release]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            example/ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: cocoapods-${{ runner.os }}-${{ hashFiles('example/ios/Podfile.lock', 'ios/liquid_prism.podspec') }}
+          restore-keys: |
+            cocoapods-${{ runner.os }}-
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData
+          key: xcode-dd-${{ runner.os }}-${{ matrix.target }}-${{ hashFiles('ios/**', 'example/ios/**', 'pubspec.lock', 'example/pubspec.lock') }}
+          restore-keys: |
+            xcode-dd-${{ runner.os }}-${{ matrix.target }}-
+      - run: flutter pub get
+      - name: Build iOS (${{ matrix.target }})
+        working-directory: example
+        run: |
+          if [ "${{ matrix.target }}" = "simulator" ]; then
+            flutter build ios --simulator --debug
+          else
+            flutter build ios --release --no-codesign
+          fi
+
+  ios:
+    needs: [changes, ios-swift, ios-build]
+    if: always() && (needs.changes.outputs.native == 'true' || github.event_name == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require all iOS Swift tests and builds to pass
+        env:
+          IOS_RESULTS: ${{ needs.ios-swift.result }} ${{ needs.ios-build.result }}
+        run: |
+          echo "ios: $IOS_RESULTS"
+          for result in $IOS_RESULTS; do
+            test "$result" = success
+          done
+
+  android-build:
+    name: Android Build · ${{ matrix.mode }}
+    needs: changes
+    if: needs.changes.outputs.native == 'true' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [debug, release]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            example/android/.gradle
+          key: gradle-${{ runner.os }}-${{ matrix.mode }}-${{ hashFiles('example/android/**/*.gradle*', 'pubspec.lock', 'example/pubspec.lock') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-${{ matrix.mode }}-
+            gradle-${{ runner.os }}-
+      - run: flutter pub get
+      - run: flutter build apk --${{ matrix.mode }}
+        working-directory: example
+
+  android:
+    needs: [changes, android-build]
+    if: always() && (needs.changes.outputs.native == 'true' || github.event_name == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require all Android builds to pass
+        env:
+          ANDROID_RESULTS: ${{ needs.android-build.result }}
+        run: |
+          echo "android: $ANDROID_RESULTS"
+          for result in $ANDROID_RESULTS; do
+            test "$result" = success
+          done
 
   checks:
     needs: [changes, static, package, tests, coverage, example, ios, android]
@@ -198,60 +349,3 @@ jobs:
           for result in $NATIVE; do
             test "$result" = success || test "$result" = skipped
           done
-
-  ios:
-    needs: changes
-    if: needs.changes.outputs.native == 'true' || github.event_name == 'push'
-    runs-on: macos-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      - name: Run Swift unit tests
-        run: |
-          SIM=$(xcrun simctl list devices available iPhone --json | python3 -c "
-          import json, sys
-          data = json.load(sys.stdin)['devices']
-          for runtime in sorted(data.keys(), reverse=True):
-              if 'iOS' not in runtime:
-                  continue
-              for dev in data[runtime]:
-                  if dev.get('isAvailable'):
-                      print(dev['udid'])
-                      sys.exit(0)
-          sys.exit(1)
-          ")
-          xcodebuild test -scheme liquid_prism-Package -destination "platform=iOS Simulator,id=$SIM"
-          LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS=1 xcodebuild test -scheme liquid_prism-Package \
-            -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build/swift-no-private-apis
-      - name: Validate CocoaPods podspec
-        run: |
-          pod ipc spec ios/liquid_prism.podspec > /dev/null
-          LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS=1 pod ipc spec ios/liquid_prism.podspec > /dev/null
-      - run: flutter pub get
-      - run: flutter build ios --simulator --debug
-        working-directory: example
-      - run: flutter build ios --release --no-codesign
-        working-directory: example
-
-  android:
-    needs: changes
-    if: needs.changes.outputs.native == 'true' || github.event_name == 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - run: flutter build apk --debug
-        working-directory: example
-      - run: flutter build apk --release
-        working-directory: example
