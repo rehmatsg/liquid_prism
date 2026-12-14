@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `PrismScaffold.tabs` for one scaffold that hosts kept-alive tabs. The scaffold shows the page at the tab bar's `selectedIndex`, so the app or its router keeps the selection, and takes a router's branch navigators as they are. A page is built the first time its tab is selected and then kept offstage with its tickers and focus off. A `PrismScaffold` at a page's root hands its bar (title, toolbar, accessory, background, refresh, scroll controller and the rest of the page fields) to the host instead of drawing a second frame, and is an ordinary page outside a host. Switching tabs morphs the bar in place, restores each tab's scroll edge, title collapse, hidden bar and minimized tab bar on the frame it shows, keeps each refresh with its own tab (spinner back on return, haptic only while the tab shows), and sends tab reselection to the selected tab only.
+
 - Add `PrismScrollSource` to choose which scroll view drives a `PrismScaffold`'s bar. Wrap each kept-alive page of an in-page tab view in a source and mark the showing one `active`: its scroll views drive the scroll edges, large title, hide on scroll, tab bar minimization and pull to refresh, counting `scrollDepth` from the source; inactive sources never move the bar; and a source that becomes active hands the bar its position without waiting for a scroll.
 
 - Toolbar actions with a badge take part in route flights instead of keeping their whole toolbar sliding with the page. The badge rides with its item; a badge on one page only, or a different badge, fades out or in with the glyph swap.

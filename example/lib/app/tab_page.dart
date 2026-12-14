@@ -1,7 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
-/// What a top-level tab hands the shell's scaffold.
+/// What a top-level tab hands the shell, which turns it into the tab's
+/// `PrismScaffold`.
 @immutable
 class TabPage {
   /// Describes a tab's bar and body.

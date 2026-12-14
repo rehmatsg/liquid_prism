@@ -19,8 +19,9 @@ background and status bar, `PrismSliverAppBar`.
 | A fixed row under the title (filters, segmented tabs, search) | `accessory: PreferredSize(...)` |
 | Content that scrolls away before the compact title shows | `header:` (slivers only; not with `largeTitle`) |
 | Floating glass controls without a page | `PrismToolbar`, `PrismToolbar.group`, `PrismTabBar` |
+| An app's top-level tabs, each kept alive with its own bar | One host `PrismScaffold(tabBar: ..., tabs: [...])`; each page's root `PrismScaffold` declares that tab's bar |
 
-Pass exactly one of `body` and `slivers`.
+Pass exactly one of `body`, `slivers` and `tabs`.
 
 ```dart
 PrismScaffold(
@@ -224,6 +225,17 @@ bottom tab bar while the keyboard is up.
   `automatic` follows the system.
 - `PrismScaffoldStyle` sets `tabBarMargin`, `tabBarAlignment`,
   `tabBarMaxWidth` and the same for `bottomBar`.
+- For top-level tabs, use one host scaffold with `tabs:` (the pages, by tab
+  index) and keep the selection in `PrismTabBar.selectedIndex`. Give each
+  page a `PrismScaffold` at its root with that tab's title, toolbar,
+  refresh and scroll controller; inside the host it draws no second frame.
+  Pages build on first selection and stay alive, each tab keeps its scroll
+  state and refresh, and the bar morphs between tabs. With go_router, build
+  the host in `StatefulShellRoute.navigatorContainerBuilder` and pass its
+  `children` as `tabs`, and open every page past a tab's first screen on
+  the root navigator (`parentNavigatorKey: rootNavigatorKey`). Do not keep tabs alive in an `IndexedStack` in the
+  scaffold's `body`, filter hidden tabs' scroll notifications, or report a
+  tab's bar to the shell by hand.
 - `PrismTab(role: PrismTabRole.prominent)` draws one tab as a separate glass
   circle after the bar (below the rail on the iPhone Duo), icon only. It keeps
   its index and selects through `onSelected` like any tab; an action such as

@@ -60,9 +60,7 @@ class _InsetBody extends StatelessWidget {
         ),
         child: PrismChromeInsetsScope(
           insets: padding,
-          child: ownsScrollView
-              ? _ScaffoldScrollInset(extent: scrollTop, child: child)
-              : child,
+          child: _ScaffoldScrollInset(extent: scrollTop, child: child),
         ),
       );
     },

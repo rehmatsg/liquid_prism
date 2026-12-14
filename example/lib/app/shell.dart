@@ -2,7 +2,6 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/app/app_scope.dart';
-import 'package:liquid_prism_example/app/tab_page.dart';
 import 'package:liquid_prism_example/features/chats/chats_tab.dart';
 import 'package:liquid_prism_example/features/components/catalogue_tab.dart';
 import 'package:liquid_prism_example/features/settings/settings_tab.dart';
@@ -50,8 +49,12 @@ enum AppTab {
 
 /// The tab bar and the page behind it.
 ///
-/// One scaffold hosts every tab, so the tab bar keeps its state and motion
-/// while the bar's title, actions and body follow the selected tab.
+/// One scaffold hosts every tab through `tabs`, so the tab bar keeps its
+/// state and motion while the bar follows the selected tab. Each tab is a
+/// `PrismScaffold` that declares its own title, actions, refresh and scroll
+/// view; a tab is built the first time it is selected and then kept alive,
+/// with its scroll position, title, hidden bar and any running refresh
+/// waiting for it when it shows again.
 class Shell extends StatefulWidget {
   /// Creates the shell.
   const new({super.key});
@@ -98,21 +101,57 @@ class _ShellState extends State<Shell> {
     setState(() => _tab = tab);
   }
 
-  TabPage _page(BuildContext context, {required bool barSearch}) {
-    final controller = _scroll[_tab]!;
-    return switch (_tab) {
+  PrismScaffold _page(
+    BuildContext context,
+    AppTab tab, {
+    required bool barSearch,
+  }) {
+    final controller = _scroll[tab]!;
+    final page = switch (tab) {
       AppTab.chats => chatsTab(context, controller),
       AppTab.components => catalogueTab(context, controller),
       AppTab.studio => studioTab(context),
       AppTab.settings => settingsTab(context, controller),
       AppTab.search => searchTab(controller, _query, showsField: !barSearch),
     };
+    final colors = PrismColors.of(context);
+    final studio = tab == AppTab.studio;
+    final layout = PageLayout.of(context, MediaQuery.sizeOf(context));
+    return PrismScaffold(
+      backgroundColor: tab == AppTab.chats
+          ? colors.systemBackground
+          : colors.systemGroupedBackground,
+      title: page.title,
+      historyTitle: tab.label,
+      largeTitle: page.largeTitle ? page.title : null,
+      navigationBarStyle: studio
+          ? PrismNavigationBarStyle(
+              titleDisplayMode: PrismTitleDisplayMode.inline,
+              titleAlignment: PrismTitleAlignment.center,
+              minimizationBehavior: PrismMinimizationBehavior.never,
+              contentPadding: layout.verticalHinge == null
+                  ? null
+                  : EdgeInsets.only(
+                      left: layout.pane.left - layout.bounds.left,
+                      right: layout.bounds.right - layout.pane.right,
+                    ),
+            )
+          : const PrismNavigationBarStyle(
+              titleAlignment: PrismTitleAlignment.leading,
+              largeTitleAlignment: PrismTitleAlignment.leading,
+              gutter: Space.page,
+            ),
+      toolbar: page.toolbar,
+      onRefresh: page.onRefresh,
+      scrollEdge: page.scrollEdge,
+      scrollController: studio ? null : controller,
+      body: page.body,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
-    final colors = PrismColors.of(context);
     return ListenableBuilder(
       listenable: Listenable.merge([
         scope.settings,
@@ -122,37 +161,8 @@ class _ShellState extends State<Shell> {
       ]),
       builder: (context, _) {
         final barSearch = !scope.settings.sidebar;
-        final page = _page(context, barSearch: barSearch);
         final studio = _tab == AppTab.studio;
-        final layout = PageLayout.of(context, MediaQuery.sizeOf(context));
         return PrismScaffold(
-          backgroundColor: _tab == AppTab.chats
-              ? colors.systemBackground
-              : colors.systemGroupedBackground,
-          title: page.title,
-          historyTitle: _tab.label,
-          largeTitle: page.largeTitle ? page.title : null,
-          navigationBarStyle: studio
-              ? PrismNavigationBarStyle(
-                  titleDisplayMode: PrismTitleDisplayMode.inline,
-                  titleAlignment: PrismTitleAlignment.center,
-                  minimizationBehavior: PrismMinimizationBehavior.never,
-                  contentPadding: layout.verticalHinge == null
-                      ? null
-                      : EdgeInsets.only(
-                          left: layout.pane.left - layout.bounds.left,
-                          right: layout.bounds.right - layout.pane.right,
-                        ),
-                )
-              : const PrismNavigationBarStyle(
-                  titleAlignment: PrismTitleAlignment.leading,
-                  largeTitleAlignment: PrismTitleAlignment.leading,
-                  gutter: Space.page,
-                ),
-          toolbar: page.toolbar,
-          onRefresh: page.onRefresh,
-          scrollEdge: page.scrollEdge,
-          scrollController: studio ? null : _scroll[_tab],
           tabBarPlacement: scope.settings.sidebar
               ? PrismTabBarPlacement.sidebar
               : PrismTabBarPlacement.automatic,
@@ -183,7 +193,10 @@ class _ShellState extends State<Shell> {
                 ),
             ],
           ),
-          body: KeyedSubtree(key: ValueKey(_tab), child: page.body),
+          tabs: [
+            for (final tab in AppTab.values)
+              _page(context, tab, barSearch: barSearch),
+          ],
         );
       },
     );
