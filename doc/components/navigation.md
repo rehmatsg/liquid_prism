@@ -342,7 +342,8 @@ fills its constraints would cover the page, so wrap one in
 `Column(mainAxisSize: MainAxisSize.min)`. A `body` still works for content that builds its own scrollable:
 the insets arrive as `MediaQuery.padding` ([Content under
 glass](chrome_and_transitions.md#content-under-glass) covers explicit padding). When that body's lists sit one level
-down, as in a tab view, pass `scrollDepth: 1`. A reversed body, such as a
+down, pass `scrollDepth: 1`; for a tab view whose pages stay alive, use
+[`PrismScrollSource`](#which-scroll-view-drives-the-bar). A reversed body, such as a
 chat's `ListView(reverse: true)`, is read as it appears on screen: the edge
 effects, large title, hide on scroll, pull to refresh and the status-bar tap
 follow the screen's top and bottom, not the list's start and end. One scaffold
@@ -350,6 +351,42 @@ can host several tabs by swapping its `body` and `scrollController` per tab:
 when the controller changes, the edge effects, large title and hide on scroll
 take the new scroll view's position without waiting for a scroll, start from
 the top when the new tab has no scroll view, and show the bar in full.
+
+### Which scroll view drives the bar
+
+The scroll edges, large title, hide on scroll, tab bar minimization and pull
+to refresh all follow one scroll view. By default it is the one at
+`scrollDepth`. When the body keeps several scroll views alive and only one
+shows at a time, such as a `TabBarView` whose pages are kept alive, wrap each
+page in a `PrismScrollSource` and mark the showing one `active`:
+
+```dart
+PrismScaffold(
+  title: const Text('Library'),
+  accessory: tabStrip,
+  onRefresh: library.reload,
+  body: TabBarView(
+    controller: tabs,
+    children: [
+      for (final (index, page) in pages.indexed)
+        PrismScrollSource(active: index == selected, child: page),
+    ],
+  ),
+)
+```
+
+- Inside a source, `scrollDepth` counts from the source, so lists directly in
+  the pages drive the bar with the default depth of 0; there is no need for
+  `scrollDepth: 1`.
+- An inactive source's scroll views never move the bar, hide it, collapse the
+  title, minimize the tab bar or start a refresh, even while they lay out or
+  scroll off screen. Their notifications still reach your own listeners.
+- When a source becomes active, the bar takes the position of its scroll view
+  without waiting for a scroll: the edge effects, large title and tab bar
+  follow it, and a hidden bar returns.
+- Sources nest. A source counts only while every source above it is active,
+  and the innermost active source's scroll view drives the bar.
+- A scaffold without sources follows `scrollDepth` as before.
 
 ### Pull to refresh
 

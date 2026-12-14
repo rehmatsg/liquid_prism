@@ -191,7 +191,8 @@ export 'src/navigation/prism_toolbar_style.dart'
     show PrismToolbarSize, PrismToolbarStyle;
 export 'src/navigation/scaffold/chrome_placement.dart'
     show PrismChromePlacement;
-export 'src/navigation/scaffold/prism_scaffold.dart' show PrismScaffold;
+export 'src/navigation/scaffold/prism_scaffold.dart'
+    show PrismScaffold, PrismScrollSource;
 export 'src/navigation/scaffold/tab_bar_accessory.dart'
     show PrismTabBarAccessoryPlacement;
 export 'src/navigation/toolbar_back_button.dart' show PrismBackButton;

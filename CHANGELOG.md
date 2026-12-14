@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `PrismScrollSource` to choose which scroll view drives a `PrismScaffold`'s bar. Wrap each kept-alive page of an in-page tab view in a source and mark the showing one `active`: its scroll views drive the scroll edges, large title, hide on scroll, tab bar minimization and pull to refresh, counting `scrollDepth` from the source; inactive sources never move the bar; and a source that becomes active hands the bar its position without waiting for a scroll.
+
 - Toolbar actions with a badge take part in route flights instead of keeping their whole toolbar sliding with the page. The badge rides with its item; a badge on one page only, or a different badge, fades out or in with the glyph swap.
 
 - Fix `PrismScaffold` remounting its toolbars when they start or stop being able to fly, as when one scaffold hosts every tab and switches to a tab whose actions differ, so arriving and leaving items animate inside the bar instead of popping.

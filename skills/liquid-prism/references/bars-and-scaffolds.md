@@ -78,9 +78,15 @@ PrismScaffold(
   without `padding`, explicit padding plus `MediaQuery.paddingOf`, or a
   `SafeArea`. Prefer scroll padding over `SafeArea`: content should scroll
   under the glass, not stop at it.
-- When the body's scroll view is nested, as in a tab view, pass
-  `scrollDepth: 1` so titles, edges and refresh follow the right scrollable.
-  Count the actual nesting rather than raising it until things animate.
+- When the body's scroll view is nested, pass `scrollDepth: 1` so titles,
+  edges and refresh follow the right scrollable. Count the actual nesting
+  rather than raising it until things animate.
+- When several scroll views stay alive and one shows at a time, as in a
+  `TabBarView` with kept-alive pages, wrap each page in
+  `PrismScrollSource(active: index == selected, child: page)` and keep
+  `scrollDepth` at 0: depth counts from the source, hidden pages never move
+  the bar, and the bar takes the shown page's position when it switches. Do
+  not filter scroll notifications or re-dispatch metrics by hand.
 - `PrismScaffold.contentInsetsOf(context)` returns safe-area and rail insets
   (not bar heights) for overlays outside the body, such as a sheet's handle.
   `PrismScaffold.placementOf(context)` returns `bottom`, `leftRail` or
