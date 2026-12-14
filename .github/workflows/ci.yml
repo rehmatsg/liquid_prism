@@ -234,26 +234,20 @@ jobs:
         working-directory: example
 
   ios-swift:
-    name: iOS Swift · ${{ matrix.mode }}
+    name: iOS Swift
     needs: changes
     if: needs.changes.outputs.ios_swift == 'true' || github.event_name == 'push'
     runs-on: macos-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        mode: [default, no-private-apis]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
-          path: build/swift-${{ matrix.mode }}
-          key: swift-${{ runner.os }}-${{ matrix.mode }}-${{ hashFiles('Package.swift', 'ios/**') }}
+          path: build/swift-ci
+          key: swift-v2-${{ runner.os }}-${{ hashFiles('Package.swift', 'ios/**') }}
           restore-keys: |
-            swift-${{ runner.os }}-${{ matrix.mode }}-
-      - name: Run Swift unit tests (${{ matrix.mode }})
-        env:
-          LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS: ${{ matrix.mode == 'no-private-apis' && '1' || '' }}
+            swift-v2-${{ runner.os }}-
+      - name: Run Swift unit tests (default + no-private-apis)
         run: |
           SIM=$(xcrun simctl list devices available iPhone --json | python3 -c "
           import json, sys
@@ -267,18 +261,18 @@ jobs:
                       sys.exit(0)
           sys.exit(1)
           ")
-          EXTRA_ARGS=()
-          if [ "${{ matrix.mode }}" = "no-private-apis" ]; then
-            EXTRA_ARGS+=(-only-testing:LiquidMenuTests/SystemChromeTests/testPrivateLookupsAreCompiledOutWhenOptedOut)
-          fi
           xcodebuild test -scheme liquid_prism-Package \
             -destination "platform=iOS Simulator,id=$SIM" \
-            -derivedDataPath "build/swift-${{ matrix.mode }}" \
-            "${EXTRA_ARGS[@]}"
-      - name: Validate CocoaPods podspec (${{ matrix.mode }})
-        env:
-          LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS: ${{ matrix.mode == 'no-private-apis' && '1' || '' }}
-        run: pod ipc spec ios/liquid_prism.podspec > /dev/null
+            -derivedDataPath build/swift-ci/default
+          LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS=1 xcodebuild test \
+            -scheme liquid_prism-Package \
+            -destination "platform=iOS Simulator,id=$SIM" \
+            -derivedDataPath build/swift-ci/no-private-apis \
+            -only-testing:LiquidMenuTests/SystemChromeTests/testPrivateLookupsAreCompiledOutWhenOptedOut
+      - name: Validate CocoaPods podspec (both modes)
+        run: |
+          pod ipc spec ios/liquid_prism.podspec > /dev/null
+          LIQUID_PRISM_DISABLE_PRIVATE_IOS_APIS=1 pod ipc spec ios/liquid_prism.podspec > /dev/null
 
   ios-build:
     name: iOS Build · ${{ matrix.target }}
@@ -301,18 +295,17 @@ jobs:
         with:
           path: |
             ${{ env.FLUTTER_ROOT }}/bin/cache/artifacts/engine/ios*
-            ${{ env.FLUTTER_ROOT }}/bin/cache/ios-sdk.stamp
-          key: flutter-ios-engine-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ matrix.target }}
+            ${{ env.FLUTTER_ROOT }}/bin/cache/artifacts/ios-deploy
+            ${{ env.FLUTTER_ROOT }}/bin/cache/artifacts/libimobiledevice*
+            ${{ env.FLUTTER_ROOT }}/bin/cache/artifacts/libplist
+            ${{ env.FLUTTER_ROOT }}/bin/cache/artifacts/openssl
+            ${{ env.FLUTTER_ROOT }}/bin/cache/artifacts/usbmuxd
+            ${{ env.FLUTTER_ROOT }}/bin/cache/ios-*.stamp
+            ${{ env.FLUTTER_ROOT }}/bin/cache/lib*.stamp
+            ${{ env.FLUTTER_ROOT }}/bin/cache/openssl.stamp
+          key: flutter-ios-engine-v2-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ matrix.target }}
           restore-keys: |
-            flutter-ios-engine-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: |
-            example/ios/Pods
-            ~/Library/Caches/CocoaPods
-          key: cocoapods-${{ runner.os }}-${{ hashFiles('example/ios/Podfile.lock', 'ios/liquid_prism.podspec') }}
-          restore-keys: |
-            cocoapods-${{ runner.os }}-
+            flutter-ios-engine-v2-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ~/Library/Developer/Xcode/DerivedData
