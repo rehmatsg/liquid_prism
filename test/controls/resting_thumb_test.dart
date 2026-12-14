@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
@@ -89,4 +91,114 @@ void main() {
     await tester.pumpAndSettle();
     expect(lens, findsNothing);
   });
+
+  testWidgets(
+    'held selection lens paints an unclipped inset ring scaled by shortestSide',
+    (tester) async {
+      Future<CustomPainter> painterFor({
+        required Size size,
+        PrismLensStyle? style,
+      }) async {
+        await tester.pumpWidget(
+          glassHarness(
+            imageKey: GlobalKey(),
+            child: Center(
+              child: SizedBox.fromSize(
+                size: size,
+                child: ControlLens(
+                  lift: 1,
+                  role: PrismRole.tabLens,
+                  rim: 1,
+                  style: style,
+                ),
+              ),
+            ),
+          ),
+        );
+        final paint = tester.widget<CustomPaint>(
+          find.descendant(
+            of: find.byType(ControlLens),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is CustomPaint && widget.foregroundPainter != null,
+            ),
+          ),
+        );
+        return paint.foregroundPainter!;
+      }
+
+      List<Paint> record(CustomPainter painter, Size size) {
+        final draws = <Paint>[];
+        final recorder = ui.PictureRecorder();
+        final canvas = _RecordingCanvas(Canvas(recorder), draws);
+        painter.paint(canvas, size);
+        recorder.endRecording().dispose();
+        return draws;
+      }
+
+      final horizontal = await painterFor(size: const Size(114, 70));
+      final horizontalDraws = record(horizontal, const Size(114, 70));
+      final stroked = horizontalDraws
+          .where((p) => p.style == PaintingStyle.stroke)
+          .toList();
+      final filled = horizontalDraws
+          .where((p) => p.style == PaintingStyle.fill)
+          .toList();
+      expect(stroked, hasLength(1));
+      expect(filled, hasLength(1));
+
+      final vertical = await painterFor(size: const Size(70, 114));
+      final verticalDraws = record(vertical, const Size(70, 114));
+      final verticalStroke = verticalDraws.singleWhere(
+        (p) => p.style == PaintingStyle.stroke,
+      );
+      expect(
+        verticalStroke.strokeWidth,
+        closeTo(stroked.single.strokeWidth, 1e-6),
+      );
+
+      final disabled = await painterFor(
+        size: const Size(114, 70),
+        style: const PrismLensStyle(shadow: false),
+      );
+      expect(record(disabled, const Size(114, 70)), isEmpty);
+
+      final ambient = await painterFor(
+        size: const Size(114, 70),
+        style: const PrismLensStyle(shadowOpacity: .12),
+      );
+      final ambientFilled = record(
+        ambient,
+        const Size(114, 70),
+      ).where((p) => p.style == PaintingStyle.fill).toList();
+      expect(ambientFilled, hasLength(1));
+      expect(ambientFilled.single.color.a, closeTo(.12, 1e-3));
+    },
+  );
+}
+
+class _RecordingCanvas implements Canvas {
+  new(this._inner, this.draws);
+  final Canvas _inner;
+  final List<Paint> draws;
+
+  @override
+  void drawPath(Path path, Paint paint) {
+    draws.add(paint);
+    _inner.drawPath(path, paint);
+  }
+
+  @override
+  void noSuchMethod(Invocation invocation) =>
+      Function.apply(_inner.noSuchMethod, [invocation]);
+
+  @override
+  void save() => _inner.save();
+
+  @override
+  void restore() => _inner.restore();
+
+  @override
+  void clipPath(Path path, {bool doAntiAlias = true}) =>
+      _inner.clipPath(path, doAntiAlias: doAntiAlias);
 }

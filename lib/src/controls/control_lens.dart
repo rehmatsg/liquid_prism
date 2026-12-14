@@ -163,16 +163,19 @@ class ControlLens extends StatelessWidget {
 
 const _tabLensHeight = 70.0;
 const _sliderLensHeight = 37.2;
+const _innerShadowShift = 3.2;
+const _innerShadowBlur = 1.6;
+const _innerShadowOpacity = .028;
 
 const _sharedShadow = PrismLensStyle(
   heldContactShadow: false,
-  shadowOpacity: .1,
+  shadowOpacity: 0,
   shadowBlur: 5,
   shadowOffset: Offset(0, 6),
-  ringOpacity: .055,
-  ringBlur: 4,
-  ringWidth: 2,
-  ringOffset: Offset(0, 4),
+  ringOpacity: .11,
+  ringBlur: 1.95,
+  ringWidth: 2.15,
+  ringOffset: Offset(0, 4.25),
 );
 
 const _sliderShadow = PrismLensStyle(
@@ -211,56 +214,84 @@ class _LensShadow extends CustomPainter {
     final outline = shape.path(size);
     final scale = style.scaleShadows == false
         ? 1.0
-        : size.height / _sliderLensHeight;
-    final ambientReach = style.shadowOffset!.distance + 3 * style.shadowBlur!;
-    final ringReach =
-        style.ringOffset!.distance + 3 * style.ringBlur! + style.ringWidth!;
-    final extent = math.max(40, math.max(ambientReach, ringReach)) * scale;
-    canvas
-      ..save()
-      ..clipPath(
-        Path()
-          ..fillType = PathFillType.evenOdd
-          ..addRect((Offset.zero & size).inflate(extent))
-          ..addPath(outline, Offset.zero),
-      );
+        : size.shortestSide / _sliderLensHeight;
     final contact =
         (restingShadow ? 1 - progress : 0.0) +
         (style.heldContactShadow! ? progress : 0.0);
-    if (contact > 0) {
-      canvas.drawPath(
-        outline.shift(const Offset(0, 1)),
-        Paint()
-          ..color = const Color(0xFF000000).withValues(alpha: .14 * contact)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10 / 3),
-      );
-    }
-    if (progress > 0) {
+    final ambientOpacity = progress * style.shadowOpacity!;
+    if (contact > 0 || ambientOpacity > 0) {
+      final ambientReach = style.shadowOffset!.distance + 3 * style.shadowBlur!;
+      final extent = math.max(40, ambientReach) * scale;
       canvas
-        ..drawPath(
+        ..save()
+        ..clipPath(
+          Path()
+            ..fillType = PathFillType.evenOdd
+            ..addRect((Offset.zero & size).inflate(extent))
+            ..addPath(outline, Offset.zero),
+        );
+      if (contact > 0) {
+        canvas.drawPath(
+          outline.shift(const Offset(0, 1)),
+          Paint()
+            ..color = const Color(0xFF000000).withValues(alpha: .14 * contact)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10 / 3),
+        );
+      }
+      if (ambientOpacity > 0) {
+        canvas.drawPath(
           outline.shift(style.shadowOffset! * scale),
           Paint()
-            ..color = const Color(0xFF000000)
-                .withValues(alpha: style.shadowOpacity! * progress)
+            ..color = const Color(0xFF000000).withValues(alpha: ambientOpacity)
             ..maskFilter = MaskFilter.blur(
               BlurStyle.normal,
               style.shadowBlur! * scale,
             ),
-        )
-        ..drawPath(
-          outline.shift(style.ringOffset! * scale),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = style.ringWidth! * scale
-            ..color = const Color(0xFF000000)
-                .withValues(alpha: style.ringOpacity! * progress)
-            ..maskFilter = MaskFilter.blur(
-              BlurStyle.normal,
-              style.ringBlur! * scale,
-            ),
         );
+      }
+      canvas.restore();
     }
-    canvas.restore();
+    final ringOpacity = progress * style.ringOpacity!;
+    final strokeWidth = style.ringWidth! * scale;
+    if (ringOpacity > 0 && strokeWidth > 0) {
+      if (style.shadowOpacity! == 0) {
+        final innerShift = _innerShadowShift * scale;
+        final innerBlur = _innerShadowBlur * scale;
+        final pad = innerShift + 3 * innerBlur + 8;
+        canvas
+          ..save()
+          ..clipPath(outline)
+          ..drawPath(
+            Path()
+              ..fillType = PathFillType.evenOdd
+              ..addRect((Offset.zero & size).inflate(pad))
+              ..addPath(outline, Offset(0, innerShift)),
+            Paint()
+              ..color = const Color(0xFF000000)
+                  .withValues(alpha: _innerShadowOpacity * progress)
+              ..maskFilter = MaskFilter.blur(BlurStyle.normal, innerBlur),
+          )
+          ..restore();
+      }
+      final inset = strokeWidth / 2;
+      final ringSize = Size(
+        math.max(0, size.width - strokeWidth),
+        math.max(0, size.height - strokeWidth),
+      );
+      canvas.drawPath(
+        shape
+            .path(ringSize)
+            .shift(Offset(inset, inset) + style.ringOffset! * scale),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..color = const Color(0xFF000000).withValues(alpha: ringOpacity)
+          ..maskFilter = MaskFilter.blur(
+            BlurStyle.normal,
+            style.ringBlur! * scale,
+          ),
+      );
+    }
   }
 
   @override
