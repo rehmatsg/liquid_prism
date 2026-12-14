@@ -180,7 +180,12 @@ class PrismScaffold extends StatefulWidget {
   /// [tabBarSearch], [tabBarAccessory], [tabBarMinimizeBehavior], toasts,
   /// [style], [sheet], [resizeToAvoidBottomInset] and
   /// [automaticallyImplyLeading] for every tab. A page whose root is not a
-  /// scaffold takes the host's own page fields.
+  /// scaffold takes the host's own page fields, so all such pages share the
+  /// host's [refreshController]. Only one scaffold at a page's root is
+  /// hosted; scaffolds side by side there do not each add a bar.
+  ///
+  /// Tabs are identified by index: adding or removing a page anywhere but
+  /// the end moves each later tab's kept state to the page now at its index.
   ///
   /// Switching tabs changes the bar in place: toolbar items morph, titles
   /// fade, and each tab keeps its own scroll edge, title collapse, bar and

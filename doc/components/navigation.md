@@ -372,6 +372,11 @@ class InboxPage extends StatelessWidget {
   after each change to its bar while it shows. At launch the host waits for
   that first page before drawing the bar's controls, so they appear without
   animating in.
+- **Limits.** Tabs are identified by index, so adding or removing a page
+  anywhere but the end hands each later tab's kept state to the page now at
+  its index. Pages whose root is not a scaffold share the host's
+  `refreshController`. Only one scaffold at a page's root is hosted; two side
+  by side do not each add a bar.
 
 With go_router, a `StatefulShellRoute` hands its branch navigators to
 `navigatorContainerBuilder`; pass them as `tabs` and select from the shell:
