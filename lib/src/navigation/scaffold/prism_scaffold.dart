@@ -170,9 +170,12 @@ class PrismScaffold extends StatefulWidget {
   /// refresh, names the route with its [historyTitle], and follows its
   /// scroll controller and scroll depth, instead of the page drawing a
   /// second frame. The page's scaffold may sit below a [Navigator], as the
-  /// first route of a router's branch; a page pushed above it in that
-  /// navigator draws its own bar while the host keeps the tab bar. The same
-  /// scaffold outside a host is an ordinary page. The host keeps the tab
+  /// first route of a router's branch. The host hosts each tab's first
+  /// screen only: push pages opened from a tab on the root navigator, above
+  /// the whole tab layout (with go_router, `parentNavigatorKey:
+  /// rootNavigatorKey` on those routes). A debug build prints a warning when
+  /// a page is pushed on a tab's own navigator. The same scaffold outside a
+  /// host is an ordinary page. The host keeps the tab
   /// bar, [tabBarBuilder], [placement], [tabBarPlacement] and the sidebar,
   /// [tabBarSearch], [tabBarAccessory], [tabBarMinimizeBehavior], toasts,
   /// [style], [sheet], [resizeToAvoidBottomInset] and
@@ -1013,17 +1016,34 @@ class _PrismScaffoldState extends State<PrismScaffold>
   }
 
   Widget _hostedBuild(_TabSlot slot) {
-    final route = ModalRoute.of(context);
-    final covered = route != null && route != slot.route && !route.isCurrent;
-    final page = covered ? _blankPage : widget;
+    if (kDebugMode) {
+      final route = ModalRoute.of(context);
+      if (route != null && route != slot.route && !route.isCurrent) {
+        slot.host._debugWarnCoveredTab();
+      }
+    }
     final previous = _hosting;
     if (previous != null &&
         (previous.host != slot.host || previous.index != slot.index)) {
       _leaveHost();
     }
-    _hosting = (host: slot.host, index: slot.index, page: page);
-    slot.host._report(slot.index, page);
+    _hosting = (host: slot.host, index: slot.index, page: widget);
+    slot.host._report(slot.index, widget);
     return _content();
+  }
+
+  bool _debugWarnedCoveredTab = false;
+
+  void _debugWarnCoveredTab() {
+    if (_debugWarnedCoveredTab) return;
+    _debugWarnedCoveredTab = true;
+    debugPrint(
+      'PrismScaffold: a page was pushed on the navigator inside a tab of a '
+      "PrismScaffold with tabs. The host draws the bar of each tab's first "
+      'screen only, so that bar stays over the pushed page. Push pages opened '
+      'from a tab on the root navigator, above the whole tab layout; with '
+      'go_router, give those routes parentNavigatorKey: rootNavigatorKey.',
+    );
   }
 
   void _leaveHost() {

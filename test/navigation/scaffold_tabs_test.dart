@@ -244,8 +244,8 @@ void main() {
     expect(reselections, {'Inbox': 1});
   });
 
-  testWidgets("a tab navigator's first page declares the bar and a page "
-      'pushed above it draws its own', (tester) async {
+  testWidgets("a tab navigator's first page declares the bar, and a page "
+      'pushed on that navigator draws a warning once', (tester) async {
     final branch = GlobalKey<NavigatorState>();
     await pumpHost(
       tester,
@@ -258,28 +258,23 @@ void main() {
         const _Page('Archive'),
       ],
     );
-    final frames = find.byKey(const ValueKey('top-actions'));
     expect(find.text('Inbox'), findsWidgets);
-    expect(frames, findsOneWidget);
+    expect(find.byKey(const ValueKey('top-actions')), findsOneWidget);
 
-    branch.currentState!.push<void>(
-      CupertinoPageRoute(
-        builder: (_) => const PrismScaffold(
-          title: Text('Message'),
-          body: SizedBox.expand(),
+    final printed = <String>[];
+    final print = debugPrint;
+    debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
+    addTearDown(() => debugPrint = print);
+    for (final title in ['Message', 'Reply']) {
+      branch.currentState!.push<void>(
+        CupertinoPageRoute(
+          builder: (_) =>
+              PrismScaffold(title: Text(title), body: const SizedBox.expand()),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final drawnBy = find
-        .ancestor(
-          of: find.text('Message'),
-          matching: find.byType(PrismScaffold),
-        )
-        .first;
-    expect(tester.widget<PrismScaffold>(drawnBy).body, isA<SizedBox>());
-    expect(find.text('Inbox'), findsNothing);
-    expect(find.byType(PrismTabBar), findsOneWidget);
+      );
+      await tester.pumpAndSettle();
+    }
+    expect(printed.where((m) => m.contains('root navigator')), hasLength(1));
   });
 
   testWidgets('switching tabs morphs the toolbar in place and a pushed page '

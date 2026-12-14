@@ -392,9 +392,27 @@ StatefulShellRoute(
 )
 ```
 
-The first page of a branch navigator declares the tab's bar. A page pushed on
-the branch's own navigator draws its own bar above the tab while the host keeps
-the tab bar; pages pushed on the root navigator cover the whole host.
+The first page of a branch navigator declares the tab's bar. The host hosts
+each tab's first screen only, so open every other page on the root navigator,
+above the whole tab layout. With go_router, give the sub-routes of a branch
+`parentNavigatorKey: rootNavigatorKey`:
+
+```dart
+GoRoute(
+  path: '/inbox',
+  builder: (context, state) => const InboxPage(),
+  routes: [
+    GoRoute(
+      path: 'message/:id',
+      parentNavigatorKey: rootNavigatorKey,
+      builder: (context, state) => MessagePage(id: state.pathParameters['id']!),
+    ),
+  ],
+)
+```
+
+A debug build prints a warning the first time a page is pushed on a tab's own
+navigator, because the tab's bar would stay drawn over it.
 
 ## Scrolling pages
 

@@ -232,7 +232,8 @@ bottom tab bar while the keyboard is up.
   Pages build on first selection and stay alive, each tab keeps its scroll
   state and refresh, and the bar morphs between tabs. With go_router, build
   the host in `StatefulShellRoute.navigatorContainerBuilder` and pass its
-  `children` as `tabs`. Do not keep tabs alive in an `IndexedStack` in the
+  `children` as `tabs`, and open every page past a tab's first screen on
+  the root navigator (`parentNavigatorKey: rootNavigatorKey`). Do not keep tabs alive in an `IndexedStack` in the
   scaffold's `body`, filter hidden tabs' scroll notifications, or report a
   tab's bar to the shell by hand.
 - `PrismTab(role: PrismTabRole.prominent)` draws one tab as a separate glass
