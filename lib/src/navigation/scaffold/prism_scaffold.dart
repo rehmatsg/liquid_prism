@@ -1464,7 +1464,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         scaler.scale(rowTitleStyle.fontSize!) * (rowTitleStyle.height ?? 1.2);
     final barHeight =
         navigation.controlRowHeight ??
-        (rail || nativeDuoRow ? 48.0 : PrismScaffold.topBarHeight);
+        (rail || horizontalDuo ? 48.0 : PrismScaffold.topBarHeight);
     final subtitleLine = hasSubtitle
         ? scaler.scale(rowSubtitleStyle.fontSize!) *
               (rowSubtitleStyle.height ?? 1.2)

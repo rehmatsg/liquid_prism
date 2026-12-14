@@ -436,5 +436,65 @@ void main() {
       expect(_style(tester, 'Library').fontSize, 34);
       expect(tester.element(find.byKey(titleKey)), same(titleElement));
     });
+
+    testWidgets(
+      'horizontal Duo $kind aligns bar buttons across title variants',
+      (tester) async {
+        _duo(tester, rail: false);
+        final backCenters = <double>[];
+        final actionCenters = <double>[];
+        final variants = <Widget?>[
+          const Text('Inbox'),
+          null,
+          const PrismTitle(child: Text('Inbox')),
+        ];
+        for (final title in variants) {
+          await tester.pumpWidget(const SizedBox.shrink());
+          final leading = PrismBackButton(onPressed: () {});
+          final toolbar = [
+            PrismToolbarItem(
+              label: 'More',
+              icon: const Icon(CupertinoIcons.ellipsis),
+              onPressed: () {},
+            ),
+          ];
+          await tester.pumpWidget(
+            CupertinoApp(
+              home: sliver
+                  ? CustomScrollView(
+                      slivers: [
+                        PrismSliverAppBar(
+                          leading: leading,
+                          title: title,
+                          toolbar: toolbar,
+                          scrollEdge: false,
+                        ),
+                        ..._rows,
+                      ],
+                    )
+                  : PrismScaffold(
+                      leading: leading,
+                      title: title,
+                      toolbar: toolbar,
+                      scrollEdge: false,
+                      slivers: _rows,
+                    ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final backY = tester.getCenter(find.byType(PrismBackButton)).dy;
+          final actionY = tester
+              .getCenter(find.byIcon(CupertinoIcons.ellipsis))
+              .dy;
+          expect(backY, closeTo(actionY, .5));
+          backCenters.add(backY);
+          actionCenters.add(actionY);
+        }
+        for (var i = 1; i < backCenters.length; i++) {
+          expect(backCenters[i], closeTo(backCenters[0], .01));
+          expect(actionCenters[i], closeTo(actionCenters[0], .01));
+        }
+      },
+    );
   }
 }
