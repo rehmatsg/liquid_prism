@@ -1,7 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/navigation/scaffold/scaffold_toolbars.dart';
 import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
@@ -475,6 +477,138 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(_flight(PrismToolbarFlightSlot.trailing), findsOneWidget);
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  test(
+    'a badge keeps no toolbar out of a flight; custom and bare items do',
+    () {
+      final badged = PrismToolbarItem(
+        label: 'Mail',
+        icon: const Icon(CupertinoIcons.mail),
+        badge: const PrismBadge.dot(),
+        onPressed: () {},
+      );
+      final bare = PrismToolbarItem(
+        label: 'Account',
+        icon: const Icon(CupertinoIcons.person),
+        sharedBackground: false,
+        onPressed: () {},
+      );
+      const custom = PrismToolbarItem.custom(
+        child: SizedBox.square(dimension: 30),
+      );
+      expect(ScaffoldToolbars.canFlyToolbar([badged]), isTrue);
+      expect(
+        ScaffoldToolbars.canFlyToolbar([
+          PrismToolbarGroup(items: [badged]),
+        ]),
+        isTrue,
+      );
+      expect(ScaffoldToolbars.canFlyToolbar([badged, bare]), isFalse);
+      expect(ScaffoldToolbars.canFlyToolbar([badged, custom]), isFalse);
+    },
+  );
+
+  testWidgets('a badge rides with its item and fades where it changes', (
+    tester,
+  ) async {
+    final inFlight = find.descendant(
+      of: _flight(PrismToolbarFlightSlot.trailing),
+      matching: find.byType(PrismBadgeView),
+    );
+    Widget page(PrismBadge? badge) => PrismScaffold(
+      title: const Text('Page'),
+      toolbar: [
+        PrismToolbarGroup(
+          items: [
+            PrismToolbarItem(
+              label: 'Mail',
+              icon: const Icon(CupertinoIcons.mail),
+              badge: badge,
+              onPressed: () {},
+            ),
+            _item('Star', CupertinoIcons.star),
+          ],
+        ),
+      ],
+      body: const SizedBox.expand(),
+    );
+
+    for (final (badge, next, count) in [
+      (const PrismBadge.dot(), const PrismBadge.dot(), 1),
+      (const PrismBadge.dot(), null, 1),
+      (const PrismBadge.count(2), const PrismBadge.count(3), 2),
+    ]) {
+      final navigator = await _app(tester, page(badge));
+      navigator.currentState!.push<void>(
+        CupertinoPageRoute(builder: (_) => page(next)),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(_flight(PrismToolbarFlightSlot.trailing), findsOneWidget);
+      expect(inFlight, findsNWidgets(count), reason: '$badge to $next');
+      final mail = tester.getCenter(
+        find.descendant(
+          of: _flight(PrismToolbarFlightSlot.trailing),
+          matching: find.byIcon(CupertinoIcons.mail),
+        ),
+      );
+      for (final element in inFlight.evaluate()) {
+        final dot = tester.getCenter(
+          find.byElementPredicate((e) => e == element),
+        );
+        expect((dot - mail).distance, lessThan(30), reason: '$badge');
+      }
+      await tester.pumpAndSettle();
+      expect(inFlight, findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('a toolbar keeps its state when it gains or loses the ability '
+      'to fly', (tester) async {
+    final flyable = ValueNotifier(true);
+    addTearDown(flyable.dispose);
+    final actions = find.byKey(const ValueKey('top-actions'));
+    for (final rail in [false, true]) {
+      await _app(
+        tester,
+        ValueListenableBuilder<bool>(
+          valueListenable: flyable,
+          builder: (context, flies, _) => PrismScaffold(
+            title: const Text('Page'),
+            toolbar: [
+              _item('Star', CupertinoIcons.star),
+              if (!flies)
+                const PrismToolbarItem.custom(
+                  axisBehavior: PrismToolbarAxisBehavior.verticalPreferred,
+                  child: SizedBox.square(dimension: 30),
+                ),
+            ],
+            body: const SizedBox.expand(),
+          ),
+        ),
+      );
+      if (rail) {
+        window(tester, duo);
+        await tester.pumpAndSettle();
+      }
+      final slot = rail
+          ? PrismToolbarFlightSlot.rail
+          : PrismToolbarFlightSlot.trailing;
+      final state = tester.state(actions);
+      expect(flyingHero(slot), findsOneWidget, reason: 'rail $rail');
+      flyable.value = false;
+      await tester.pump();
+      expect(tester.state(actions), same(state), reason: 'rail $rail');
+      expect(flyingHero(slot), findsNothing, reason: 'rail $rail');
+      flyable.value = true;
+      await tester.pumpAndSettle();
+      expect(tester.state(actions), same(state), reason: 'rail $rail');
+      expect(flyingHero(slot), findsOneWidget, reason: 'rail $rail');
+    }
     expect(tester.takeException(), isNull);
   });
 }

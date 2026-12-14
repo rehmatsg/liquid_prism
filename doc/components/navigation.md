@@ -345,7 +345,11 @@ glass](chrome_and_transitions.md#content-under-glass) covers explicit padding). 
 down, as in a tab view, pass `scrollDepth: 1`. A reversed body, such as a
 chat's `ListView(reverse: true)`, is read as it appears on screen: the edge
 effects, large title, hide on scroll, pull to refresh and the status-bar tap
-follow the screen's top and bottom, not the list's start and end.
+follow the screen's top and bottom, not the list's start and end. One scaffold
+can host several tabs by swapping its `body` and `scrollController` per tab:
+when the controller changes, the edge effects, large title and hide on scroll
+take the new scroll view's position without waiting for a scroll, start from
+the top when the new tab has no scroll view, and show the bar in full.
 
 ### Pull to refresh
 
@@ -416,6 +420,16 @@ final isRefreshing = refresh.isRefreshing;
 
 `refresh()` joins a refresh already running. The controller notifies listeners
 when `isRefreshing` changes; dispose it when its owner is disposed.
+
+**Hosting tabs.** A scaffold that hosts several tabs should give each tab its
+own `PrismRefreshController`. A change of `refreshController` is what tells the
+scaffold the tab changed: a refresh still running is dropped, the drop returns
+to rest at once, the page is no longer held below the header, and the earlier
+future finishes without a haptic or any effect on the new tab. A change of
+`scrollController` or `onRefresh` alone keeps a running refresh, because both
+also change within one tab: an inline `onRefresh` closure is new on every
+build, and a page may build a new scroll controller when the refresh itself
+brings new content.
 
 **Report a failure.** A callback whose future completes with `false`, such as
 `() => feed.reload()` for a `Future<bool> reload()` or an `async` block that

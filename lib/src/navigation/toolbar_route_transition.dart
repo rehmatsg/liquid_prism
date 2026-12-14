@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
@@ -33,6 +34,23 @@ class PrismToolbarFlightSymbol extends StatelessWidget {
   const new({super.key, required this.child, this.glyphId});
 
   final Object? glyphId;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+@internal
+class PrismToolbarFlightBadge extends StatelessWidget {
+  const new({
+    super.key,
+    required this.identity,
+    required this.badge,
+    required this.child,
+  });
+
+  final Key identity;
+  final PrismBadge badge;
   final Widget child;
 
   @override
@@ -103,32 +121,36 @@ Widget _flightPlaceholder(
 Widget prismToolbarRouteFlight({
   required PrismToolbarFlightSlot slot,
   required double spacing,
+  required bool flies,
   required Widget child,
-}) => Hero(
-  tag: slot,
-  transitionOnUserGestures: true,
-  curve: Curves.linear,
-  placeholderBuilder: (context, size, child) =>
-      _flightPlaceholder(slot, size, child),
-  flightShuttleBuilder: (context, animation, direction, from, to) {
-    final pushing = direction == HeroFlightDirection.push;
-    final route = ModalRoute.of(pushing ? to : from)!;
-    return _ToolbarFlight(
-      slot: slot,
-      from: _captureToolbar(from),
-      to: _captureToolbar(to),
-      toContext: to,
-      progress: pushing ? animation : ReverseAnimation(animation),
-      controller: _controllerOf(route.animation),
-      gesture: route.navigator!.userGestureInProgressNotifier,
-      interactive: route.navigator!.userGestureInProgress,
-      reduced: prismReducedMotionOf(to),
-      destination: ModalRoute.of(to),
-      spacing: spacing,
-      theme: PrismTheme.of(to),
-    );
-  },
-  child: _FlightCover(slot: slot, child: child),
+}) => HeroMode(
+  enabled: flies,
+  child: Hero(
+    tag: slot,
+    transitionOnUserGestures: true,
+    curve: Curves.linear,
+    placeholderBuilder: (context, size, child) =>
+        _flightPlaceholder(slot, size, child),
+    flightShuttleBuilder: (context, animation, direction, from, to) {
+      final pushing = direction == HeroFlightDirection.push;
+      final route = ModalRoute.of(pushing ? to : from)!;
+      return _ToolbarFlight(
+        slot: slot,
+        from: _captureToolbar(from),
+        to: _captureToolbar(to),
+        toContext: to,
+        progress: pushing ? animation : ReverseAnimation(animation),
+        controller: _controllerOf(route.animation),
+        gesture: route.navigator!.userGestureInProgressNotifier,
+        interactive: route.navigator!.userGestureInProgress,
+        reduced: prismReducedMotionOf(to),
+        destination: ModalRoute.of(to),
+        spacing: spacing,
+        theme: PrismTheme.of(to),
+      );
+    },
+    child: _FlightCover(slot: slot, flies: flies, child: child),
+  ),
 );
 
 AnimationController? _controllerOf(Animation<double>? animation) =>
@@ -140,7 +162,13 @@ AnimationController? _controllerOf(Animation<double>? animation) =>
     };
 
 typedef _Glyph = ({Key key, Rect rect, Object? symbol, Widget child});
-typedef _Capsule = ({Rect rect, RawPrismSurface surface, List<_Glyph> glyphs});
+typedef _Badge = ({Rect rect, PrismBadge badge, Widget child});
+typedef _Capsule = ({
+  Rect rect,
+  RawPrismSurface surface,
+  List<_Glyph> glyphs,
+  Map<Key, _Badge> badges,
+});
 typedef _Toolbar = ({Offset origin, Size size, List<_Capsule> capsules});
 typedef _Pair<T> = ({T? from, T? to});
 
@@ -172,11 +200,30 @@ _Toolbar _captureToolbar(BuildContext context) {
       PrismToolbarFlightSymbol(:final glyphId?) => glyphId,
       _ => inheritedGlyphId,
     };
+    if (widget is PrismToolbarFlightBadge) {
+      final rect = frame(element);
+      if (rect == null || rect.isEmpty) return;
+      final owner = capsules.reversed
+          .where(
+            (capsule) =>
+                capsule.glyphs.any((glyph) => glyph.key == widget.identity),
+          )
+          .firstOrNull;
+      owner?.badges[widget.identity] = (
+        rect: rect,
+        badge: widget.badge,
+        child: SizedBox.fromSize(
+          size: rect.size,
+          child: InheritedTheme.captureAll(element, widget.child),
+        ),
+      );
+      return;
+    }
     if (widget is RawPrismSurface && widget.role == PrismRole.toolbar) {
       final rect = frame(element);
       if (rect == null || rect.isEmpty) return;
       final contents = <_Glyph>[];
-      capsules.add((rect: rect, surface: widget, glyphs: contents));
+      capsules.add((rect: rect, surface: widget, glyphs: contents, badges: {}));
       element.visitChildren((child) => visit(child, contents, null, null));
       return;
     }
@@ -298,8 +345,17 @@ bool _sameToolbar(_Toolbar a, _Toolbar b) {
     final right = b.capsules[i];
     if (left.rect != right.rect ||
         left.surface.glass != right.surface.glass ||
-        left.glyphs.length != right.glyphs.length) {
+        left.glyphs.length != right.glyphs.length ||
+        left.badges.length != right.badges.length) {
       return false;
+    }
+    for (final MapEntry(:key, :value) in left.badges.entries) {
+      final badge = right.badges[key];
+      if (badge == null ||
+          badge.badge != value.badge ||
+          badge.rect != value.rect) {
+        return false;
+      }
     }
     for (var j = 0; j < left.glyphs.length; j++) {
       if (left.glyphs[j].key != right.glyphs[j].key ||
@@ -506,6 +562,13 @@ class _FlightPlan {
     Rect rect, {
     required double opacity,
     double scale = 1,
+  }) => _mark(glyph.child, rect, opacity: opacity, scale: scale);
+
+  Widget _mark(
+    Widget child,
+    Rect rect, {
+    required double opacity,
+    double scale = 1,
   }) => Positioned.fromRect(
     rect: rect,
     child: PrismContentPresence(
@@ -513,10 +576,69 @@ class _FlightPlan {
       blur: 4,
       child: Transform.scale(
         scale: scale,
-        child: FittedBox(child: glyph.child),
+        child: FittedBox(child: child),
       ),
     ),
   );
+
+  void _badges(
+    List<Widget> marks,
+    _Badge? before,
+    _Badge? after, {
+    required _Capsule? from,
+    required _Capsule? to,
+    required bool moving,
+    required Rect box,
+    required Rect target,
+    required Offset origin,
+    required double travelled,
+    required double fadeOut,
+    required double fadeIn,
+  }) {
+    Rect at(_Badge badge, _Capsule capsule) => moving
+        ? Rect.fromCenter(
+            center: _place(
+              badge.rect.center - capsule.rect.center,
+              box,
+              target,
+            ),
+            width: badge.rect.width,
+            height: badge.rect.height,
+          ).shift(-origin)
+        : _project(badge.rect, capsule.rect, target).shift(-origin);
+    if (moving &&
+        before != null &&
+        after != null &&
+        before.badge == after.badge) {
+      final size = Size.lerp(before.rect.size, after.rect.size, travelled)!;
+      marks.add(
+        _mark(
+          travelled < .5 ? before.child : after.child,
+          Rect.fromCenter(
+            center: _place(
+              Offset.lerp(
+                before.rect.center - from!.rect.center,
+                after.rect.center - to!.rect.center,
+                travelled,
+              )!,
+              box,
+              target,
+            ),
+            width: size.width,
+            height: size.height,
+          ).shift(-origin),
+          opacity: 1,
+        ),
+      );
+      return;
+    }
+    if (before != null) {
+      marks.add(_mark(before.child, at(before, from!), opacity: fadeOut));
+    }
+    if (after != null) {
+      marks.add(_mark(after.child, at(after, to!), opacity: fadeIn));
+    }
+  }
 
   List<_Pair<_Glyph>> _symbols(_Capsule? from, _Capsule? to) => _pair(
     from?.glyphs ?? const <_Glyph>[],
@@ -632,6 +754,7 @@ class _FlightPlan {
     ];
     final glass = <Widget>[];
     final glyphs = <Widget>[];
+    final badges = <Widget>[];
     for (var index = 0; index < _pairs.length; index++) {
       final (:from, :to) = _pairs[index];
       final capsule = (to ?? from)!;
@@ -700,6 +823,20 @@ class _FlightPlan {
       }
       glass.add(_glass(index, capsule, target.shift(-origin), amount));
       for (final (from: old, to: next) in symbols) {
+        _badges(
+          badges,
+          old == null ? null : from?.badges[old.key],
+          next == null ? null : to?.badges[next.key],
+          from: from,
+          to: to,
+          moving: moving,
+          box: box,
+          target: target,
+          origin: origin,
+          travelled: travelled,
+          fadeOut: moving ? 1 - glyphOut : content,
+          fadeIn: moving ? glyphIn : content,
+        );
         if (moving &&
             old != null &&
             next != null &&
@@ -793,7 +930,7 @@ class _FlightPlan {
         }
       }
     }
-    return [...glass, ...glyphs];
+    return [...glass, ...glyphs, ...badges];
   }
 }
 
@@ -993,9 +1130,10 @@ class _FlightTailState extends State<_FlightTail>
 }
 
 class _FlightCover extends StatefulWidget {
-  const new({required this.slot, required this.child});
+  const new({required this.slot, required this.flies, required this.child});
 
   final PrismToolbarFlightSlot slot;
+  final bool flies;
   final Widget child;
 
   static final Expando<Set<PrismToolbarFlightSlot>> _held = Expando();
@@ -1018,6 +1156,7 @@ class _FlightCover extends StatefulWidget {
 }
 
 class _FlightCoverState extends State<_FlightCover> {
+  ModalRoute<Object?>? _modal;
   ModalRoute<Object?>? _route;
 
   void _refresh() {
@@ -1027,7 +1166,18 @@ class _FlightCoverState extends State<_FlightCover> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final route = ModalRoute.of(context);
+    _modal = ModalRoute.of(context);
+    _attach();
+  }
+
+  @override
+  void didUpdateWidget(_FlightCover oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.flies != widget.flies) _attach();
+  }
+
+  void _attach() {
+    final route = widget.flies ? _modal : null;
     if (route == _route) return;
     _release();
     _route = route;

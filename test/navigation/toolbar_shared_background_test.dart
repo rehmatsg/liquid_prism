@@ -5,6 +5,7 @@ import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
+import '../support/navigation.dart';
 import '../support/view.dart';
 
 const _avatar = Key('avatar');
@@ -22,9 +23,7 @@ PrismToolbarItem _bare({VoidCallback? onPressed, PrismBadge? badge}) =>
     );
 
 final Finder _glass = find.byType(RawPrismSurface);
-final Finder _trailingFlight = find.byWidgetPredicate(
-  (widget) => widget is Hero && widget.tag == PrismToolbarFlightSlot.trailing,
-);
+final Finder _trailingFlight = flyingHero(PrismToolbarFlightSlot.trailing);
 
 void main() {
   testWidgets('an item off the shared background draws no glass and splits '

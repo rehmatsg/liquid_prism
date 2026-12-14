@@ -796,6 +796,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
   @override
   void didUpdateWidget(PrismScaffold old) {
     super.didUpdateWidget(old);
+    if (old.scrollController != widget.scrollController) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _resyncScroll();
+      });
+    }
     if (old.scrollEdge == widget.scrollEdge) return;
     if (prismReducedMotionOf(context)) {
       _edgePresence.value = widget.scrollEdge ? 1 : 0;
@@ -804,6 +809,28 @@ class _PrismScaffoldState extends State<PrismScaffold>
     } else {
       _edgePresence.reverse();
     }
+  }
+
+  void _resyncScroll() {
+    final position = switch (widget.scrollController?.positions) {
+      final positions? when positions.length == 1 => positions.single,
+      _ => null,
+    };
+    final metrics =
+        position != null &&
+            position.axis == Axis.vertical &&
+            position.hasContentDimensions &&
+            position.hasPixels &&
+            position.hasViewportDimension
+        ? position
+        : null;
+    _minimization.reset(metrics);
+    final beyondTop = metrics?.beyondTop ?? 0;
+    _scrollOffset.value = math.max<double>(0, beyondTop);
+    _overscroll.value = math.max<double>(0, -beyondTop);
+    _layoutOffset.value = math.min(_scrollOffset.value, _layoutCap);
+    _scrollRemaining.value = math.max<double>(0, metrics?.beyondBottom ?? 0);
+    _syncTitle();
   }
 
   final _scrollOffset = ValueNotifier<double>(0);
@@ -835,6 +862,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
   late final _titleMotion = Listenable.merge([_largeFade, _inlineFade]);
   late final _largeFade = RetargetablePrismSpring(vsync: this);
   late final _inlineFade = RetargetablePrismSpring(vsync: this);
+  late final _titlePresence = RetargetablePrismSpring(vsync: this)
+    ..addStatusListener((status) {
+      if (status.isAnimating || !mounted || _titleShown != false) return;
+      if (_lastTitle != null) setState(() => _lastTitle = null);
+    });
+  bool? _titleShown;
+  ({Widget title, Widget? subtitle})? _lastTitle;
   bool _collapsed = false;
   double _collapseAt = double.infinity;
   bool _dragged = false;
@@ -923,6 +957,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     _edgePresence.dispose();
     _reveal.dispose();
     _largeFade.dispose();
+    _titlePresence.dispose();
     _inlineFade.dispose();
     _scrollOffset.dispose();
     _overscroll.dispose();
@@ -1225,6 +1260,36 @@ class _PrismScaffoldState extends State<PrismScaffold>
             content: principal,
             style: prismToolbarStyleFor(context, PrismToolbarSize.navigation),
           );
+    final fadesTitle = widget.largeTitle == null && widget.header == null;
+    final titleShown = suppliedTitle != null;
+    final titleChanged = _titleShown != titleShown;
+    final titleSnaps =
+        _titleShown == null || !fadesTitle || prismReducedMotionOf(context);
+    if (titleShown) {
+      _lastTitle = (title: suppliedTitle, subtitle: widget.subtitle);
+    } else if (!fadesTitle || (titleChanged && titleSnaps)) {
+      _lastTitle = null;
+    }
+    final leavingTitle = titleShown ? null : _lastTitle;
+    final shownTitle = suppliedTitle ?? leavingTitle?.title;
+    final subtitle = titleShown ? widget.subtitle : leavingTitle?.subtitle;
+    if (titleChanged) {
+      _titleShown = titleShown;
+      final style =
+          (PrismTheme.of(context).navigationBar ??
+                  const PrismNavigationBarStyle())
+              .merge(widget.navigationBarStyle);
+      springPrism(
+        _titlePresence,
+        titleShown ? 1 : 0,
+        (titleShown
+                ? style.revealSpring ?? PrismNavigationBarStyle.titleSpring
+                : style.hideSpring ?? PrismNavigationBarStyle.titleHideSpring)
+            .description,
+        immediate: titleSnaps,
+        precision: .005,
+      );
+    }
 
     final railBottomContent = rail
         ? ScaffoldToolbars.byAxis([
@@ -1296,17 +1361,22 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final routeToolbarMotion =
         fliesToolbar && PrismToolbarFlightOwner.claim(route, this);
     if (routeToolbarMotion) _flightRoute = route;
-    final animateActions =
-        routeToolbarMotion && ScaffoldToolbars.canFlyToolbar(content);
-    final animateRail =
-        rail &&
-        animateActions &&
+    Widget routeFlight(
+      PrismToolbarFlightSlot slot, {
+      required bool flies,
+      required Widget child,
+    }) => fliesToolbar
+        ? prismToolbarRouteFlight(
+            slot: slot,
+            spacing: prismToolbarMergeSpacing,
+            flies: routeToolbarMotion && flies,
+            child: child,
+          )
+        : child;
+    final leadingFlies =
         ScaffoldToolbars.canFlyLeading(leadingWidget) &&
         ScaffoldToolbars.canFlyToolbar(leadingContent);
-    final railBottomFlies =
-        rail &&
-        routeToolbarMotion &&
-        ScaffoldToolbars.canFlyToolbar(railBottomContent);
+    final actionsFly = ScaffoldToolbars.canFlyToolbar(content);
     final railBottomToolbar = railBottomContent.isEmpty
         ? null
         : PrismToolbar(
@@ -1314,39 +1384,34 @@ class _PrismScaffoldState extends State<PrismScaffold>
             style: prismToolbarStyleFor(context, PrismToolbarSize.bottom),
             axis: Axis.vertical,
           );
-    final routeRailBottom = railBottomFlies
-        ? prismToolbarRouteFlight(
-            slot: PrismToolbarFlightSlot.railBottom,
-            spacing: prismToolbarMergeSpacing,
+    final routeRailBottom = rail && (fliesToolbar || railBottomToolbar != null)
+        ? routeFlight(
+            PrismToolbarFlightSlot.railBottom,
+            flies: ScaffoldToolbars.canFlyToolbar(railBottomContent),
             child: railBottomToolbar ?? const SizedBox.shrink(),
           )
-        : railBottomToolbar;
-    final bottomFlies =
-        routeToolbarMotion &&
-        ScaffoldToolbars.canFlyToolbar([
-          ...bottomLeading,
-          ...bottomCenter,
-          ...bottomTrailing,
-        ]) &&
-        ScaffoldToolbars.canFlyBottomBar(widget.bottomBar);
-    final routeBottom = bottomFlies
-        ? prismToolbarRouteFlight(
-            slot: PrismToolbarFlightSlot.bottom,
-            spacing: prismToolbarMergeSpacing,
-            child: bottomBar ?? const SizedBox.shrink(),
-          )
-        : bottomBar;
-    final routeLeading =
-        routeToolbarMotion &&
-            !rail &&
-            ScaffoldToolbars.canFlyLeading(leadingWidget) &&
-            ScaffoldToolbars.canFlyToolbar(leadingContent)
-        ? prismToolbarRouteFlight(
-            slot: PrismToolbarFlightSlot.leading,
-            spacing: prismToolbarMergeSpacing,
+        : null;
+    final routeBottom = routeFlight(
+      PrismToolbarFlightSlot.bottom,
+      flies:
+          ScaffoldToolbars.canFlyToolbar([
+            ...bottomLeading,
+            ...bottomCenter,
+            ...bottomTrailing,
+          ]) &&
+          ScaffoldToolbars.canFlyBottomBar(widget.bottomBar),
+      child: bottomBar ?? const SizedBox.shrink(),
+    );
+    final railHead = rail && leadingFlies ? leading : null;
+    final routeLeading = rail
+        ? (leadingFlies ? null : leading)
+        : fliesToolbar || leading != null
+        ? routeFlight(
+            PrismToolbarFlightSlot.leading,
+            flies: leadingFlies,
             child: leading ?? const SizedBox.shrink(),
           )
-        : leading;
+        : null;
     final topControlSize = rail || corner != null
         ? PrismToolbarSize.bottom
         : PrismToolbarSize.navigation;
@@ -1356,43 +1421,37 @@ class _PrismScaffoldState extends State<PrismScaffold>
       style: prismToolbarStyleFor(context, topControlSize),
       axis: rail ? Axis.vertical : Axis.horizontal,
     );
-    final routeActions = switch ((rail, animateRail, animateActions)) {
-      (true, true, _) => prismToolbarRouteFlight(
-        slot: PrismToolbarFlightSlot.rail,
-        spacing: prismToolbarMergeSpacing,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (leading != null)
-              ConstrainedBox(
-                key: _railLeadingKey,
-                constraints: const BoxConstraints(
-                  maxWidth: _ChromeLayout._railWidth,
+    final routeActions = rail
+        ? routeFlight(
+            PrismToolbarFlightSlot.rail,
+            flies: actionsFly,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (railHead != null) ...[
+                  ConstrainedBox(
+                    key: _railLeadingKey,
+                    constraints: const BoxConstraints(
+                      maxWidth: _ChromeLayout._railWidth,
+                    ),
+                    child: railHead,
+                  ),
+                  const SizedBox(height: _ChromeLayout._railGap),
+                ],
+                Flexible(
+                  child: PrismToolbarAnchor(
+                    control: railHead == null ? null : _railLeadingKey,
+                    child: actions,
+                  ),
                 ),
-                child: leading,
-              ),
-            if (leading != null) const SizedBox(height: _ChromeLayout._railGap),
-            Flexible(
-              child: PrismToolbarAnchor(
-                control: _railLeadingKey,
-                child: actions,
-              ),
+              ],
             ),
-          ],
-        ),
-      ),
-      (true, false, true) => prismToolbarRouteFlight(
-        slot: PrismToolbarFlightSlot.rail,
-        spacing: prismToolbarMergeSpacing,
-        child: actions,
-      ),
-      (false, _, true) => prismToolbarRouteFlight(
-        slot: PrismToolbarFlightSlot.trailing,
-        spacing: prismToolbarMergeSpacing,
-        child: PrismToolbarAnchor(trailing: true, child: actions),
-      ),
-      _ => actions,
-    };
+          )
+        : routeFlight(
+            PrismToolbarFlightSlot.trailing,
+            flies: actionsFly,
+            child: PrismToolbarAnchor(trailing: true, child: actions),
+          );
     final features = addFeatures
         ? system?.displayFeatures ?? const []
         : const <DisplayFeature>[];
@@ -1407,7 +1466,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
             corner != null ||
             prismSystemChromePlacement(viewPadding, system).isRail);
     final titles = PrismNavigationTitles(
-      title: suppliedTitle,
+      title: shownTitle,
       largeTitle: rail && principal.isNotEmpty ? null : widget.largeTitle,
       style: merged,
       rail: rail,
@@ -1415,7 +1474,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       sheet: widget.sheet,
       menu: widget.titleMenu,
       customTitle:
-          suppliedTitle is PrismTitle ||
+          shownTitle is PrismTitle ||
           principal.isNotEmpty ||
           widget.header != null,
     );
@@ -1447,7 +1506,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               : colors.systemBackground),
     );
     final fill = background.a == 0 ? null : background;
-    final hasSubtitle = widget.subtitle != null;
+    final hasSubtitle = subtitle != null;
     final titleStyle = prismNavigationTitleTypography(
       context,
       large: false,
@@ -1538,7 +1597,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       ) *
                       (largeTitleStyle.height ?? 1.2) +
                   NavigationBarRow.largeTitleRowPadding +
-                  (widget.subtitle == null
+                  (subtitle == null
                       ? 0
                       : scaler.scale(largeSubtitleStyle.fontSize ?? 11) * 1.2 +
                             NavigationBarRow.largeSubtitleRowPadding);
@@ -1626,11 +1685,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
         menu: large ? null : titles.menu,
         onMenuSelected: widget.onTitleMenuSelected,
       );
-      if (!swaps && !minimizes) return text;
+      if (!swaps && !minimizes && !fadesTitle) return text;
       return AnimatedBuilder(
         animation: Listenable.merge([
           _largeFade,
           _inlineFade,
+          _titlePresence,
           _minimization.progress,
           _minimization.revealed,
         ]),
@@ -1641,19 +1701,28 @@ class _PrismScaffoldState extends State<PrismScaffold>
               !hidesOnScrollDown ||
               _minimization.revealed.value;
           final visible =
-              eligible && (!swaps || (large ? !_collapsed : _collapsed));
-          final inline = _inlineFade.value;
+              (titleShown || !fadesTitle) &&
+              eligible &&
+              (!swaps || (large ? !_collapsed : _collapsed));
+          final presence = fadesTitle
+              ? _titlePresence.value.clamp(0.0, 1.0)
+              : 1.0;
+          final rise = large
+              ? 0.0
+              : swaps
+              ? 1 - _inlineFade.value
+              : 1 - presence;
 
           final opacity =
-              (swaps ? (large ? 1 - _largeFade.value : inline) : 1.0) *
+              (swaps
+                  ? (large ? 1 - _largeFade.value : _inlineFade.value)
+                  : 1.0) *
+              presence *
               (hidesOnScrollDown ? 1.0 : 1 - _minimization.progress.value) *
               (eligible ? 1 : 0);
-          final moved = large || !swaps
+          final moved = large || (!swaps && !fadesTitle)
               ? child!
-              : Transform.translate(
-                  offset: Offset(0, 15 * (1 - inline)),
-                  child: child,
-                );
+              : Transform.translate(offset: Offset(0, 15 * rise), child: child);
           final presentation = !large && inlineTitle is PrismTitle
               ? PrismPresence(
                   progress: AlwaysStoppedAnimation(opacity),
@@ -1754,7 +1823,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         titleAlignment: titleAlignment,
         contentPadding: contentPadding,
         expandedHeight: expandedHeight,
-        largeTitleTop: widget.subtitle == null
+        largeTitleTop: subtitle == null
             ? NavigationBarRow.largeTitleTop
             : NavigationBarRow.largeTitleTopWithSubtitle,
         collapseExtent: extent,
@@ -1904,9 +1973,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
             if (bottomBar != null)
               LayoutId(
                 id: _Slot.bottomBar,
-                child: PrismGroupMembers(child: routeBottom!),
+                child: PrismGroupMembers(child: routeBottom),
               )
-            else if (routeBottom != null)
+            else if (fliesToolbar)
               LayoutId(id: _Slot.bottomFlight, child: routeBottom),
             if (inlineTitle case final title? when !(scrollsAway && swaps))
               LayoutId(
@@ -1918,7 +1987,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                             prismNavigationPinnedTitle(
                               title: title,
                               compact: titles.compact ?? title,
-                              subtitle: widget.subtitle,
+                              subtitle: subtitle,
                               largeStyle: largeTitleStyle,
                               compactStyle: titleStyle,
                               largeSubtitleStyle: largeSubtitleStyle,
@@ -1943,7 +2012,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                               titleContent(title),
                               menu: titles.menu != null,
                             ),
-                            widget.subtitle,
+                            subtitle,
                             rowSubtitleStyle,
                             large: false,
                             controlHeight: titleControlHeight,
@@ -1974,7 +2043,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       child: header(
                         prismTitled(
                           titleContent(title),
-                          widget.subtitle,
+                          subtitle,
                           largeSubtitleStyle,
                           large: true,
                           alignment:
@@ -2028,7 +2097,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                   ),
                 ),
               ),
-            if (!animateRail && routeLeading != null)
+            if (routeLeading != null)
               LayoutId(
                 id: _Slot.leading,
                 child: PrismGroupMembers(child: routeLeading),

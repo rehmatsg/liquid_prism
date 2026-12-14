@@ -45,6 +45,18 @@ Finder tabBarHousing() => find.byWidgetPredicate(
       w.shape != PrismShape.circle,
 );
 
+Finder flyingHero(Object tag) => find.byElementPredicate((element) {
+  final widget = element.widget;
+  if (widget is! Hero || widget.tag != tag) return false;
+  var enabled = true;
+  element.visitAncestorElements((ancestor) {
+    final mode = ancestor.widget;
+    if (mode is HeroMode && !mode.enabled) enabled = false;
+    return enabled;
+  });
+  return enabled;
+});
+
 List<String> semanticsTraversal(WidgetTester tester) {
   final labels = <String>[];
   void visit(SemanticsNode node) {

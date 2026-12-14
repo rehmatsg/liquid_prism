@@ -12,9 +12,7 @@ import 'package:liquid_prism/src/theme/prism_theme.dart';
 abstract final class ScaffoldToolbars {
   static bool canFlyToolbar(List<PrismToolbarContent> content) {
     bool supported(PrismToolbarItem item) =>
-        item.child == null &&
-        item.badge == null &&
-        item.surface != PrismToolbarSurface.none;
+        item.child == null && item.surface != PrismToolbarSurface.none;
     return content.every(
       (entry) => switch (entry) {
         PrismToolbarItem() => supported(entry),

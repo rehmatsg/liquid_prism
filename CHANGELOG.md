@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Toolbar actions with a badge take part in route flights instead of keeping their whole toolbar sliding with the page. The badge rides with its item; a badge on one page only, or a different badge, fades out or in with the glyph swap.
+
+- Fix `PrismScaffold` remounting its toolbars when they start or stop being able to fly, as when one scaffold hosts every tab and switches to a tab whose actions differ, so arriving and leaving items animate inside the bar instead of popping.
+
+- Fix `PrismScaffold` keeping the previous scroll view's edge effects, hidden bar and collapsed large title after its `scrollController` changes until the new view scrolled. It takes the new view's position, or starts from the top with the bar shown when the new tab has no scroll view.
+
+- Fix a refresh started before a tab switch carrying over to the new tab in a `PrismScaffold` that hosts every tab and gives each tab its own `PrismRefreshController`. When `refreshController` changes, the drop returns to rest at once and the page below the header stops being held down; the earlier refresh finishes without its success or failure haptic or any effect on the new tab, and the old controller reports `isRefreshing` false. A change of `scrollController` or `onRefresh` alone keeps a running refresh.
+
+- An inline `title` and `subtitle` that appear or go away on a `PrismScaffold` without a large title or header use the title's reveal and hide motion instead of snapping.
+
 ## 2.2.0
 
 - Page transitions clip the moving page to the device's display corners, with a soft card shadow and no shadow during the iOS edge back-swipe. Use `PrismPageTransitions.defaultTheme` or `PrismPageTransitions.theme(...)` in a Material app or router, `PrismPageRoute` and `PrismPage` in place of `CupertinoPageRoute` and `CupertinoPage`, and `PrismPageCornerClip` or `PrismRouteTransitionMixin` (in `primitives.dart`) for custom routes. `PrismPageCornerRadiusScope` sets the radius for nested navigators, and `PrismThemeData.pageTransition` takes a `PrismPageTransitionStyle`.
