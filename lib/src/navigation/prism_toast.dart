@@ -280,6 +280,8 @@ final class PrismToastHandle with Diagnosticable {
   final _closed = Completer<PrismToastClosedReason>();
   PrismToastClosedReason? _reason;
   int _revision = 0;
+  _SlotData? _slot;
+  _ToastAnchor? _anchor;
 
   /// Completes once, including when the host goes away.
   Future<PrismToastClosedReason> get closed => _closed.future;

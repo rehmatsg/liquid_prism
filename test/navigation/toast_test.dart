@@ -1200,6 +1200,39 @@ void main() {
     );
   });
 
+  testWidgets('a covered toast keeps its size and place while it fades out', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        style: const PrismToastStyle(
+          layout: PrismToastLayout.stack,
+          alignment: Alignment.bottomLeft,
+        ),
+      ),
+    );
+    final controller = _toasts(tester)
+      ..show(
+        const PrismToast('Upload complete', title: 'Photos', duration: null),
+      )
+      ..show(_persistent);
+    await tester.pumpAndSettle();
+    final back = _glass('Photos');
+    final size = tester.getSize(back);
+    final center = tester.getCenter(back);
+    controller.clear();
+    await tester.pump();
+    controller.show(const PrismToast('Link copied', duration: null));
+    for (var step = 0; step < 10; step++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (back.evaluate().isEmpty) break;
+      expect(tester.getSize(back), size);
+      expect(tester.getCenter(back).dx, center.dx);
+    }
+    await tester.pumpAndSettle();
+    expect(controller.activeCount, 1);
+  });
+
   testWidgets('an instant stack resizes its edges in one frame', (
     tester,
   ) async {

@@ -188,6 +188,11 @@ class _ToastLayerState extends State<ToastLayer> {
           continue;
         }
       }
+      final closed = handle._reason == null ? null : handle._slot;
+      if (closed != null) {
+        slots.add(closed);
+        continue;
+      }
       final toast = handle._toast!;
       final style = theme.merge(toast.style);
       final (alignment, margin) = style._placement(direction);
@@ -199,7 +204,7 @@ class _ToastLayerState extends State<ToastLayer> {
               : PrismShape.capsule);
       final level = depth[top] ?? 0;
       if (level == 0) shapes[top] = shape;
-      slots.add((
+      final slot = handle._slot = (
         handle: handle,
         style: style,
         alignment: alignment,
@@ -207,7 +212,8 @@ class _ToastLayerState extends State<ToastLayer> {
         depth: level,
         shape: stacking ? shapes[top]! : shape,
         expandable: stacking && level == 0 && (counts[top] ?? 0) > 1,
-      ));
+      );
+      slots.add(slot);
       if (handle._reason == null) depth[top] = level + 1;
     }
     _visible
@@ -322,6 +328,8 @@ extension on PrismToastStyle {
   );
 }
 
+typedef _ToastAnchor = ({Rect rect, double progress});
+
 typedef _SlotData = ({
   PrismToastHandle handle,
   PrismToastStyle style,
@@ -368,12 +376,15 @@ class _ToastLayout extends MultiChildLayoutDelegate {
   @override
   void performLayout(Size size) {
     final offsets = <bool, double>{};
-    final fronts = <bool, ({Rect rect, double progress})>{};
+    final fronts = <bool, _ToastAnchor>{};
     final hidden = <PrismToastHandle>{};
     var occupied = 0.0;
     for (final slot in slots) {
       final top = slot.alignment.y < 0;
-      final front = slot.depth > 0 ? fronts[top] : null;
+      final closing = slot.handle._reason != null;
+      final front = closing
+          ? slot.handle._anchor
+          : slot.handle._anchor = slot.depth > 0 ? fronts[top] : null;
       final fold = front == null ? 0.0 : overlap;
       final margin = slot.margin;
       final available = margin.deflateSize(size);
@@ -408,7 +419,7 @@ class _ToastLayout extends MultiChildLayoutDelegate {
         margin.top + y.clamp(0, math.max(0, available.height - child.height)),
       );
       final motion = slot.handle._layout.value;
-      if (slot.depth == 0) {
+      if (slot.depth == 0 && !closing) {
         fronts[top] = (
           rect: natural & child,
           progress: motion.progress.clamp(0.0, 1.0),
