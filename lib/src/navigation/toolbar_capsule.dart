@@ -555,11 +555,15 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
                           blur:
                               PrismPresence.maybeData(context)?.contentBlur ??
                               contentBlur,
-                          child: PrismBadgeView(
+                          child: PrismToolbarFlightBadge(
+                            identity: entry.identity,
                             badge: badge,
-                            height: 18,
-                            color: appearance.badgeColor,
-                            textStyle: appearance.badgeTextStyle,
+                            child: PrismBadgeView(
+                              badge: badge,
+                              height: 18,
+                              color: appearance.badgeColor,
+                              textStyle: appearance.badgeTextStyle,
+                            ),
                           ),
                         ),
                       ),

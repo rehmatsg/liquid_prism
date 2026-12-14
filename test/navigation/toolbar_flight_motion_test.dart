@@ -1790,10 +1790,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(_flight(_bottom), findsNothing);
-    expect(
-      find.byWidgetPredicate((w) => w is Hero && w.tag == _bottom),
-      findsNothing,
-    );
+    expect(flyingHero(_bottom), findsNothing);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

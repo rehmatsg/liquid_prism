@@ -19,8 +19,9 @@ background and status bar, `PrismSliverAppBar`.
 | A fixed row under the title (filters, segmented tabs, search) | `accessory: PreferredSize(...)` |
 | Content that scrolls away before the compact title shows | `header:` (slivers only; not with `largeTitle`) |
 | Floating glass controls without a page | `PrismToolbar`, `PrismToolbar.group`, `PrismTabBar` |
+| An app's top-level tabs, each kept alive with its own bar | One host `PrismScaffold(tabBar: ..., tabs: [...])`; each page's root `PrismScaffold` declares that tab's bar |
 
-Pass exactly one of `body` and `slivers`.
+Pass exactly one of `body`, `slivers` and `tabs`.
 
 ```dart
 PrismScaffold(
@@ -78,9 +79,15 @@ PrismScaffold(
   without `padding`, explicit padding plus `MediaQuery.paddingOf`, or a
   `SafeArea`. Prefer scroll padding over `SafeArea`: content should scroll
   under the glass, not stop at it.
-- When the body's scroll view is nested, as in a tab view, pass
-  `scrollDepth: 1` so titles, edges and refresh follow the right scrollable.
-  Count the actual nesting rather than raising it until things animate.
+- When the body's scroll view is nested, pass `scrollDepth: 1` so titles,
+  edges and refresh follow the right scrollable. Count the actual nesting
+  rather than raising it until things animate.
+- When several scroll views stay alive and one shows at a time, as in a
+  `TabBarView` with kept-alive pages, wrap each page in
+  `PrismScrollSource(active: index == selected, child: page)` and keep
+  `scrollDepth` at 0: depth counts from the source, hidden pages never move
+  the bar, and the bar takes the shown page's position when it switches. Do
+  not filter scroll notifications or re-dispatch metrics by hand.
 - `PrismScaffold.contentInsetsOf(context)` returns safe-area and rail insets
   (not bar heights) for overlays outside the body, such as a sheet's handle.
   `PrismScaffold.placementOf(context)` returns `bottom`, `leftRail` or
@@ -218,6 +225,17 @@ bottom tab bar while the keyboard is up.
   `automatic` follows the system.
 - `PrismScaffoldStyle` sets `tabBarMargin`, `tabBarAlignment`,
   `tabBarMaxWidth` and the same for `bottomBar`.
+- For top-level tabs, use one host scaffold with `tabs:` (the pages, by tab
+  index) and keep the selection in `PrismTabBar.selectedIndex`. Give each
+  page a `PrismScaffold` at its root with that tab's title, toolbar,
+  refresh and scroll controller; inside the host it draws no second frame.
+  Pages build on first selection and stay alive, each tab keeps its scroll
+  state and refresh, and the bar morphs between tabs. With go_router, build
+  the host in `StatefulShellRoute.navigatorContainerBuilder` and pass its
+  `children` as `tabs`, and open every page past a tab's first screen on
+  the root navigator (`parentNavigatorKey: rootNavigatorKey`). Do not keep tabs alive in an `IndexedStack` in the
+  scaffold's `body`, filter hidden tabs' scroll notifications, or report a
+  tab's bar to the shell by hand.
 - `PrismTab(role: PrismTabRole.prominent)` draws one tab as a separate glass
   circle after the bar (below the rail on the iPhone Duo), icon only. It keeps
   its index and selects through `onSelected` like any tab; an action such as

@@ -79,9 +79,7 @@ class _InsetBody extends StatelessWidget {
           insets: padding,
           child: _ShownTopScope(
             top: shownTop,
-            child: ownsScrollView
-                ? _ScaffoldScrollInset(extent: scrollTop, child: child)
-                : child,
+            child: _ScaffoldScrollInset(extent: scrollTop, child: child),
           ),
         ),
       );

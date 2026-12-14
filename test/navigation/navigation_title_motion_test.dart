@@ -171,4 +171,51 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('an inline title that goes away fades out of the bar and out '
+      'of semantics at once', (tester) async {
+    phone(tester);
+    final semantics = tester.ensureSemantics();
+    Widget page({required bool titled, bool reduced = false}) => CupertinoApp(
+      home: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+          child: PrismScaffold(
+            title: titled ? const Text('Inbox') : null,
+            subtitle: titled ? const Text('3 unread') : null,
+            navigationBarStyle: const PrismNavigationBarStyle(
+              minimizationBehavior: PrismMinimizationBehavior.never,
+            ),
+            body: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(page(titled: true));
+    await tester.pumpAndSettle();
+    expect(opacityOf(tester, 'Inbox'), 1);
+
+    await tester.pumpWidget(page(titled: false));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(find.text('Inbox'), findsOneWidget);
+    expect(find.text('3 unread'), findsOneWidget);
+    expect(opacityOf(tester, 'Inbox'), lessThan(1));
+    expect(find.bySemanticsLabel('Inbox'), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text('Inbox'), findsNothing);
+    expect(find.text('3 unread'), findsNothing);
+
+    await tester.pumpWidget(page(titled: true));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(opacityOf(tester, 'Inbox'), lessThan(1));
+    await tester.pumpAndSettle();
+    expect(opacityOf(tester, 'Inbox'), 1);
+
+    await tester.pumpWidget(page(titled: false, reduced: true));
+    await tester.pump();
+    expect(find.text('Inbox'), findsNothing);
+    semantics.dispose();
+    expect(tester.takeException(), isNull);
+  });
 }

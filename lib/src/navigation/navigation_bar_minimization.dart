@@ -119,6 +119,33 @@ class NavigationBarMinimization {
     _publish();
   }
 
+  void reset(ScrollMetrics? metrics) {
+    _pixels = metrics == null || metrics.axis != Axis.vertical
+        ? 0
+        : metrics.beyondTopInRange;
+    _hidden = 0;
+    _revealed = false;
+    _publish();
+  }
+
+  double get hiddenFraction => _hidden / _extent;
+
+  bool get isRevealed => _revealed;
+
+  void restore(
+    ScrollMetrics? metrics, {
+    required double hidden,
+    required bool revealed,
+  }) {
+    _pixels = metrics == null || metrics.axis != Axis.vertical
+        ? 0
+        : metrics.beyondTopInRange;
+    _hidden = hidden.clamp(0.0, 1.0) * _extent;
+    _revealed = revealed;
+    progress.value = _hidden / _extent;
+    this.revealed.value = _revealed;
+  }
+
   double _pastThreshold(double pixels) =>
       math.max(0, pixels - _collapseExtent - _threshold);
 
