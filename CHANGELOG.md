@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The tab bar search field dismisses its keyboard when the user taps outside it or starts dragging a scroll view in the page, and the search tab stays selected. The tap dismisses when the finger lifts, so page content shown only while typing still receives it.
+
 ## 2.3.0
 
 - Held tab and segmented pills keep their face clear instead of darkening the content under them by up to 6%, as native's held pill does. The held slider knob keeps its light-appearance face.
