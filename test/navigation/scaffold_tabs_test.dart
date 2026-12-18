@@ -6,6 +6,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
+import 'package:liquid_prism/src/rendering/prism_transition.dart';
 
 import '../support/navigation.dart';
 import '../support/view.dart';
@@ -370,8 +371,40 @@ void main() {
     expect(archive.position.pixels, 500);
   }, variant: iOS);
 
-  testWidgets('switching tabs morphs the toolbar in place and a pushed page '
-      'still takes it in flight', (tester) async {
+  testWidgets('switching tabs shows and hides the title on one frame', (
+    tester,
+  ) async {
+    final selected = await pumpHost(
+      tester,
+      pages: [
+        const PrismScaffold(title: Text('Inbox'), body: SizedBox.expand()),
+        const PrismScaffold(body: SizedBox.expand()),
+      ],
+    );
+
+    selected.value = 1;
+    await tester.pump();
+    expect(find.text('Inbox'), findsNothing);
+
+    selected.value = 0;
+    await tester.pump();
+    expect(
+      tester
+          .widget<PrismContentPresence>(
+            find
+                .ancestor(
+                  of: find.text('Inbox'),
+                  matching: find.byType(PrismContentPresence),
+                )
+                .first,
+          )
+          .presence,
+      1,
+    );
+  });
+
+  testWidgets('switching tabs replaces the toolbar on one frame and a pushed '
+      'page still takes it in flight', (tester) async {
     final navigator = GlobalKey<NavigatorState>();
     final selected = await pumpHost(
       tester,
@@ -381,19 +414,25 @@ void main() {
         const _Page('Archive', action: CupertinoIcons.mail),
       ],
     );
+    Finder action(IconData icon) => find.descendant(
+      of: find.byKey(const ValueKey('top-actions')),
+      matching: find.byIcon(icon),
+    );
     selected.value = 1;
     await tester.pumpAndSettle();
     selected.value = 0;
     await tester.pumpAndSettle();
-    final actions = find.byKey(const ValueKey('top-actions'));
-    final toolbar = tester.state(actions);
 
-    selected.value = 1;
-    await tester.pump();
-    expect(tester.state(actions), same(toolbar));
-    expect(find.byIcon(CupertinoIcons.mail), findsOneWidget);
+    for (final (index, shown, hidden) in [
+      (1, CupertinoIcons.mail, CupertinoIcons.star),
+      (0, CupertinoIcons.star, CupertinoIcons.mail),
+    ]) {
+      selected.value = index;
+      await tester.pump();
+      expect(action(hidden), findsNothing);
+      expect(PrismPresence.of(tester.element(action(shown))), 1);
+    }
     await tester.pumpAndSettle();
-    expect(tester.state(actions), same(toolbar));
 
     navigator.currentState!.push<void>(
       CupertinoPageRoute(

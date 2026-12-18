@@ -3,6 +3,7 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/primitives.dart' show PrismPresence;
 
 import 'package:liquid_prism_example/app/app_settings.dart';
 import 'package:liquid_prism_example/app/shell.dart';
@@ -215,7 +216,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Duo tab switches replace the top toolbar glyph in place', (
+  testWidgets('Duo tab switches replace the rail toolbar on one frame', (
     tester,
   ) async {
     await pumpApp(
@@ -238,38 +239,31 @@ void main() {
     Future<void> select(AppTab tab) async {
       tester.widget<PrismTabBar>(bar).onSelected!(tab.index);
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 75));
+      await tester.pump();
     }
 
-    void expectTopSlot(Finder glyph) {
-      expect((tester.getCenter(glyph) - slot).distance, lessThan(.001));
+    void expectShown(Finder glyph, Offset at) {
+      expect(tester.getCenter(glyph), at);
+      expect(PrismPresence.of(tester.element(glyph)), 1);
     }
 
     await select(AppTab.studio);
-    expectTopSlot(filter);
-    expectTopSlot(photo);
-    expect(tester.getCenter(compose).dy, lessThan(secondSlot.dy));
-    await settle(tester);
+    expectShown(photo, slot);
     expect(filter, findsNothing);
     expect(compose, findsNothing);
 
     await select(AppTab.chats);
-    expectTopSlot(photo);
-    expectTopSlot(filter);
-    expect(tester.getCenter(compose).dy, lessThan(secondSlot.dy));
-    await settle(tester);
-    expect(tester.getCenter(compose), secondSlot);
+    expectShown(filter, slot);
+    expectShown(compose, secondSlot);
+    expect(photo, findsNothing);
 
     await select(AppTab.components);
-    expect(tester.getCenter(filter), slot);
-    expect(tester.getCenter(compose), secondSlot);
-    await settle(tester);
     expect(filter, findsNothing);
     expect(compose, findsNothing);
 
     await select(AppTab.chats);
-    expect(tester.getCenter(filter), slot);
-    expect(tester.getCenter(compose), secondSlot);
+    expectShown(filter, slot);
+    expectShown(compose, secondSlot);
     await settle(tester);
   });
 

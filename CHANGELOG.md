@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Switching tabs in a `PrismScaffold` that hosts `tabs` replaces the page's part of the bar on one frame, as native tabs do, instead of animating from the previous tab's: the title no longer fades, drifts and blurs in or out, and the leading control, toolbar items, accessory and bottom bar no longer morph. Only the tab bar's selection moves. Each tab still keeps its own title collapse, scroll edge, hidden bar and minimized tab bar.
+
 ## 2.3.0
 
 - Held tab and segmented pills keep their face clear instead of darkening the content under them by up to 6%, as native's held pill does. The held slider knob keeps its light-appearance face.
