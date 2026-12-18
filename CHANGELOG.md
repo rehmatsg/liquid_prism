@@ -4,6 +4,8 @@
 
 - The tab bar search field dismisses its keyboard when the user taps outside it or starts dragging a scroll view in the page, and the search tab stays selected. The tap dismisses when the finger lifts, so page content shown only while typing still receives it.
 
+- Switching tabs in a `PrismScaffold` that hosts `tabs` replaces the page's part of the bar on one frame, as native tabs do, instead of animating from the previous tab's: the title no longer fades, drifts and blurs in or out, and the leading and trailing content, toolbar items, accessory and bottom bar no longer morph. Only the tab bar's selection moves. Each tab still keeps its own title collapse, scroll edge, hidden bar and minimized tab bar. On a tab's first selection the previous tab stays on screen for one more frame while the new page builds, instead of showing the previous tab's bar over the new page, and tabs whose root is not a scaffold keep the host's bar mounted between them.
+
 ## 2.3.0
 
 - Held tab and segmented pills keep their face clear instead of darkening the content under them by up to 6%, as native's held pill does. The held slider knob keeps its light-appearance face.

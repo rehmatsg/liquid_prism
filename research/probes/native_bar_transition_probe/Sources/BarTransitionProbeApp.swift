@@ -16,6 +16,7 @@ struct Root: View {
     var body: some View {
         switch Args.scene {
         case "sections", "sectionsCustom", "sectionsHidden": TabSectionsScene()
+        case let scene where scene.hasPrefix("tab-"): TabBarsScene()
         default: BarScene(scene: Args.scene)
         }
     }
