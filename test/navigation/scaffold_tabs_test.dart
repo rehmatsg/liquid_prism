@@ -6,6 +6,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
+import 'package:liquid_prism/src/rendering/prism_transition.dart';
 
 import '../support/navigation.dart';
 import '../support/view.dart';
@@ -162,6 +163,7 @@ void main() {
 
     selected.value = 1;
     await tester.pump();
+    await tester.pump();
     expect(edge(tester), 0);
     expect(tabBarMinimized(tester), isFalse);
     await tester.pumpAndSettle();
@@ -253,6 +255,7 @@ void main() {
     expect(refreshing, findsOneWidget);
 
     selected.value = 1;
+    await tester.pump();
     await tester.pump();
     expect(refreshing, findsNothing);
     expect(refresh.isRefreshing, isTrue);
@@ -370,8 +373,122 @@ void main() {
     expect(archive.position.pixels, 500);
   }, variant: iOS);
 
-  testWidgets('switching tabs morphs the toolbar in place and a pushed page '
-      'still takes it in flight', (tester) async {
+  testWidgets("a tab's first visit keeps the previous tab for a frame, then "
+      'swaps its bar and scroll edge together', (tester) async {
+    final selected = await pumpHost(
+      tester,
+      pages: [const _Page('Inbox'), const _Page('Archive', scrollEdge: false)],
+    );
+    final topEdge = find.byWidgetPredicate(
+      (widget) => widget is PrismScrollEdge && widget.edge == PrismEdge.top,
+    );
+    expect(topEdge, findsOneWidget);
+
+    selected.value = 1;
+    await tester.pump();
+    expect(find.text('Archive 0'), findsNothing);
+    expect(topEdge, findsOneWidget);
+
+    await tester.pump();
+    expect(find.text('Archive 0'), findsOneWidget);
+    expect(topEdge, findsNothing);
+  });
+
+  testWidgets('a title still fading out stays with its tab', (tester) async {
+    final titled = ValueNotifier(true);
+    addTearDown(titled.dispose);
+    final selected = await pumpHost(
+      tester,
+      pages: [
+        ValueListenableBuilder<bool>(
+          valueListenable: titled,
+          builder: (context, shown, _) => PrismScaffold(
+            title: shown ? const Text('Inbox') : null,
+            body: const SizedBox.expand(),
+          ),
+        ),
+        const PrismScaffold(body: SizedBox.expand()),
+      ],
+    );
+    titled.value = false;
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Inbox'), findsOneWidget);
+
+    selected.value = 1;
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Inbox'), findsNothing);
+  });
+
+  testWidgets('pages that are not scaffolds keep the host bar mounted', (
+    tester,
+  ) async {
+    phone(tester);
+    final selected = ValueNotifier(0);
+    addTearDown(selected.dispose);
+    var mounts = 0;
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: ValueListenableBuilder<int>(
+          valueListenable: selected,
+          builder: (context, index, _) => PrismScaffold(
+            title: const Text('Host'),
+            accessory: _Mounts(onMount: () => mounts++),
+            tabBar: PrismTabBar(
+              selectedIndex: index,
+              onSelected: (next) => selected.value = next,
+              tabs: _tabs,
+            ),
+            tabs: const [SizedBox.expand(), SizedBox.expand()],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final index in [1, 0, 1]) {
+      selected.value = index;
+      await tester.pumpAndSettle();
+    }
+    expect(mounts, 1);
+  });
+
+  testWidgets('switching tabs shows and hides the title on one frame', (
+    tester,
+  ) async {
+    final selected = await pumpHost(
+      tester,
+      pages: [
+        const PrismScaffold(title: Text('Inbox'), body: SizedBox.expand()),
+        const PrismScaffold(body: SizedBox.expand()),
+      ],
+    );
+
+    selected.value = 1;
+    await tester.pump();
+    expect(find.text('Inbox'), findsNothing);
+
+    selected.value = 0;
+    await tester.pump();
+    expect(
+      tester
+          .widget<PrismContentPresence>(
+            find
+                .ancestor(
+                  of: find.text('Inbox'),
+                  matching: find.byType(PrismContentPresence),
+                )
+                .first,
+          )
+          .presence,
+      1,
+    );
+  });
+
+  testWidgets('switching tabs replaces the toolbar on one frame and a pushed '
+      'page still takes it in flight', (tester) async {
     final navigator = GlobalKey<NavigatorState>();
     final selected = await pumpHost(
       tester,
@@ -381,19 +498,25 @@ void main() {
         const _Page('Archive', action: CupertinoIcons.mail),
       ],
     );
+    Finder action(IconData icon) => find.descendant(
+      of: find.byKey(const ValueKey('top-actions')),
+      matching: find.byIcon(icon),
+    );
     selected.value = 1;
     await tester.pumpAndSettle();
     selected.value = 0;
     await tester.pumpAndSettle();
-    final actions = find.byKey(const ValueKey('top-actions'));
-    final toolbar = tester.state(actions);
 
-    selected.value = 1;
-    await tester.pump();
-    expect(tester.state(actions), same(toolbar));
-    expect(find.byIcon(CupertinoIcons.mail), findsOneWidget);
+    for (final (index, shown, hidden) in [
+      (1, CupertinoIcons.mail, CupertinoIcons.star),
+      (0, CupertinoIcons.star, CupertinoIcons.mail),
+    ]) {
+      selected.value = index;
+      await tester.pump();
+      expect(action(hidden), findsNothing);
+      expect(PrismPresence.of(tester.element(action(shown))), 1);
+    }
     await tester.pumpAndSettle();
-    expect(tester.state(actions), same(toolbar));
 
     navigator.currentState!.push<void>(
       CupertinoPageRoute(
@@ -432,6 +555,7 @@ class _Page extends StatefulWidget {
     this.onRefresh,
     this.action,
     this.minimization,
+    this.scrollEdge = true,
   });
 
   final String name;
@@ -442,6 +566,7 @@ class _Page extends StatefulWidget {
   final Future<bool> Function()? onRefresh;
   final IconData? action;
   final PrismMinimizationBehavior? minimization;
+  final bool scrollEdge;
 
   @override
   State<_Page> createState() => _PageState();
@@ -481,6 +606,7 @@ class _PageState extends State<_Page> {
       minimizationBehavior: widget.minimization,
     ),
     scrollController: widget.controller,
+    scrollEdge: widget.scrollEdge,
     refreshController: widget.refreshController,
     onRefresh: widget.onRefresh,
     toolbar: [
@@ -499,4 +625,27 @@ class _PageState extends State<_Page> {
           SizedBox(height: 44, child: Text('${widget.name} $index')),
     ),
   );
+}
+
+class _Mounts extends StatefulWidget implements PreferredSizeWidget {
+  const new({required this.onMount});
+
+  final VoidCallback onMount;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(36);
+
+  @override
+  State<_Mounts> createState() => _MountsState();
+}
+
+class _MountsState extends State<_Mounts> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onMount();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(height: 36);
 }

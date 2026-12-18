@@ -187,10 +187,14 @@ class PrismScaffold extends StatefulWidget {
   /// Tabs are identified by index: adding or removing a page anywhere but
   /// the end moves each later tab's kept state to the page now at its index.
   ///
-  /// Switching tabs changes the bar in place: toolbar items morph, titles
-  /// fade, and each tab keeps its own scroll edge, title collapse, bar and
-  /// tab bar minimization and refresh. A refresh stays with its tab: it
-  /// keeps running while the tab is hidden, shows its spinner again on
+  /// Switching tabs replaces the page's part of the bar (title, large title,
+  /// leading and trailing content, toolbar items, accessory and bottom bar)
+  /// on one frame without animating, as a native tab switch does; only the
+  /// tab bar's selection moves. Pages whose root is not a scaffold share the
+  /// host's bar, which stays mounted when switching between them. Each tab
+  /// keeps its own scroll edge, title collapse, bar and tab bar minimization
+  /// and refresh. A refresh stays with its tab: it keeps running while the
+  /// tab is hidden, shows its spinner again on
   /// return, and plays its haptic only if the tab shows when it ends.
   /// Reselecting the selected tab notifies [PrismTabReselection] inside
   /// that tab only.
@@ -209,9 +213,11 @@ class PrismScaffold extends StatefulWidget {
   /// )
   /// ```
   ///
-  /// A page's bar shows on the frame its tab is selected once the page has
-  /// been built. A page's first build, and a change to its bar while it
-  /// shows, reach the host on the following frame.
+  /// Once a page has been built, selecting its tab shows the page and its
+  /// bar on that frame. On a page's first selection the previous tab stays
+  /// on screen for one more frame while the page builds, as a native tab
+  /// switch does. A change to a showing page's bar reaches the host on the
+  /// following frame.
   final List<Widget>? tabs;
 
   /// Borrowed controller for the scaffold-owned scroll view.
@@ -662,7 +668,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
   int? _shownTab;
   PrismScaffold? _tabPage;
   PrismScaffold? _lastTabPage;
-  bool _restoreTitle = false;
+  int? _barTab;
+  bool _hostBar = false;
+  bool _barSwitched = false;
   ({ScrollMetrics? metrics, double hidden, bool revealed})? _barRestore;
   bool _tabRebuildScheduled = false;
   bool _framed = false;
@@ -1006,8 +1014,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
       SchedulerBinding.instance.addPostFrameCallback((_) => removed.dispose());
     }
     if (pages == null) {
+      if (_barTab != null) _barSwitched = true;
       _tabPage = null;
       _lastTabPage = null;
+      _barTab = null;
+      _hostBar = false;
       _barRestore = null;
       _shownTab = null;
       _barReady = true;
@@ -1016,6 +1027,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final selected = (widget.tabBar! as PrismTabBar).selectedIndex;
     assert(selected < pages.length, 'The selected tab needs a page in tabs.');
     final tab = _tabs.putIfAbsent(selected, () => _openTab(selected));
+    final declared = _declaredPage(selected);
+    final ready = declared != null || tab.settled;
+    if (_shownTab != null && _shownTab != selected && !ready) {
+      if (_hostBar) _tabPage = widget;
+      return false;
+    }
     final switched = _shownTab != null && _shownTab != selected;
     if (_shownTab != selected) {
       if (_tabs[_shownTab] case final previous?) {
@@ -1035,17 +1052,28 @@ class _PrismScaffoldState extends State<PrismScaffold>
       );
       _tabBarMinimization.restore(tab.tabBarMinimized);
       _applyScroll(metrics);
-      _restoreTitle = true;
+      _barSwitched = true;
     }
-    final page =
-        _declaredPage(selected) ?? (tab.settled ? widget : _lastTabPage);
+    var barSwitched = false;
+    if (ready) {
+      _hostBar = declared == null;
+      if (_barTab != selected) {
+        _barTab = selected;
+        _barSwitched = barSwitched = true;
+      }
+    }
+    final page = declared ?? (tab.settled || _hostBar ? widget : _lastTabPage);
     _barReady = page != null;
     _tabPage = page ?? _blankPage;
     if (page != null) _lastTabPage = page;
-    return switched;
+    return switched || barSwitched;
   }
 
   bool _barReady = true;
+
+  int? get _selectedTab => widget.tabs == null
+      ? null
+      : (widget.tabBar! as PrismTabBar).selectedIndex;
 
   PrismScaffold? _declaredPage(int index) => switch (widget.tabs?[index]) {
     final PrismScaffold page when page.tabs == null && page.tabBar == null =>
@@ -1057,7 +1085,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final tab = _HostedTab();
     SchedulerBinding.instance.addPostFrameCallback((_) {
       tab.settled = true;
-      if (tab.page == null && _shownTab == index) _scheduleTabRebuild();
+      if (mounted && tab.page == null && index == _selectedTab) setState(() {});
     });
     return tab;
   }
@@ -1077,7 +1105,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final tab = _tabs[index];
     if (tab == null || identical(tab.page, page)) return;
     tab.page = page;
-    if (index == _shownTab && !identical(page, _tabPage)) {
+    if ((index == _shownTab && !identical(page, _tabPage)) ||
+        (index == _selectedTab && index != _shownTab)) {
       _scheduleTabRebuild();
     }
   }
@@ -1234,7 +1263,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
     return false;
   }
 
-  final GlobalKey<State<StatefulWidget>> _sharedTitleKey = GlobalKey();
+  GlobalKey<State<StatefulWidget>> _sharedTitleKey = GlobalKey();
+  int? _sharedTitleOwner;
   late final _titleMotion = Listenable.merge([_largeFade, _inlineFade]);
   late final _largeFade = RetargetablePrismSpring(vsync: this);
   late final _inlineFade = RetargetablePrismSpring(vsync: this);
@@ -1606,7 +1636,14 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final leadingWidget =
         _page.leading ??
         (widget.automaticallyImplyLeading ? _impliedLeading(context) : null);
-    final leading = leadingContent.isEmpty
+    final barOwner = _hostBar ? null : _barTab;
+    if (barOwner != _sharedTitleOwner) {
+      _sharedTitleOwner = barOwner;
+      _sharedTitleKey = GlobalKey();
+    }
+    Widget ownBar(Widget child) =>
+        KeyedSubtree(key: ValueKey<int?>(barOwner), child: child);
+    final pageLeading = leadingContent.isEmpty
         ? leadingWidget
         : rail
         ? Column(
@@ -1641,6 +1678,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               ),
             ],
           );
+    final leading = pageLeading == null ? null : ownBar(pageLeading);
     final suppliedTitle = principal.isEmpty
         ? _page.title
         : PrismToolbar(
@@ -1651,16 +1689,19 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final titleShown = suppliedTitle != null;
     final titleChanged = _titleShown != titleShown;
     final titleSnaps =
-        _titleShown == null || !fadesTitle || prismReducedMotionOf(context);
+        _titleShown == null ||
+        !fadesTitle ||
+        _barSwitched ||
+        prismReducedMotionOf(context);
     if (titleShown) {
       _lastTitle = (title: suppliedTitle, subtitle: _page.subtitle);
-    } else if (!fadesTitle || (titleChanged && titleSnaps)) {
+    } else if (!fadesTitle || ((titleChanged || _barSwitched) && titleSnaps)) {
       _lastTitle = null;
     }
     final leavingTitle = titleShown ? null : _lastTitle;
     final shownTitle = suppliedTitle ?? leavingTitle?.title;
     final subtitle = titleShown ? _page.subtitle : leavingTitle?.subtitle;
-    if (titleChanged && _barReady) {
+    if ((titleChanged || _barSwitched) && _barReady) {
       _titleShown = titleShown;
       final style =
           (PrismTheme.of(context).navigationBar ??
@@ -1775,7 +1816,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
         ? routeFlight(
             PrismToolbarFlightSlot.railBottom,
             flies: ScaffoldToolbars.canFlyToolbar(railBottomContent),
-            child: railBottomToolbar ?? const SizedBox.shrink(),
+            child: railBottomToolbar == null
+                ? const SizedBox.shrink()
+                : ownBar(railBottomToolbar),
           )
         : null;
     final routeBottom = routeFlight(
@@ -1787,7 +1830,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
             ...bottomTrailing,
           ]) &&
           ScaffoldToolbars.canFlyBottomBar(_page.bottomBar),
-      child: bottomBar ?? const SizedBox.shrink(),
+      child: bottomBar == null ? const SizedBox.shrink() : ownBar(bottomBar),
     );
     final railHead = rail && leadingFlies ? leading : null;
     final routeLeading = rail
@@ -1802,11 +1845,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final topControlSize = rail || corner != null
         ? PrismToolbarSize.bottom
         : PrismToolbarSize.navigation;
-    final actions = PrismToolbar(
-      key: const ValueKey('top-actions'),
-      content: content,
-      style: prismToolbarStyleFor(context, topControlSize),
-      axis: rail ? Axis.vertical : Axis.horizontal,
+    final actions = ownBar(
+      PrismToolbar(
+        key: const ValueKey('top-actions'),
+        content: content,
+        style: prismToolbarStyleFor(context, topControlSize),
+        axis: rail ? Axis.vertical : Axis.horizontal,
+      ),
     );
     final routeActions = rail
         ? routeFlight(
@@ -1972,7 +2017,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
       controlRowHeight,
       _titleHeight.follow(
         targetTitleRowHeight,
-        immediate: prismReducedMotionOf(context) || inlineTitle is! PrismTitle,
+        immediate:
+            _barSwitched ||
+            prismReducedMotionOf(context) ||
+            inlineTitle is! PrismTitle,
       ),
     );
     final expandedHeight = expandedTitle == null
@@ -2045,8 +2093,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
         : expandedTitle == null
         ? double.infinity
         : extent;
-    if (_collapseAt != collapseAt || _restoreTitle) {
-      _restoreTitle = false;
+    if (_collapseAt != collapseAt || _barSwitched) {
+      _barSwitched = false;
       _collapseAt = collapseAt;
       _collapsed =
           _scrollOffset.value > 0 && _scrollOffset.value >= _collapseAt;
@@ -2369,95 +2417,101 @@ class _PrismScaffoldState extends State<PrismScaffold>
             if (inlineTitle case final title? when !(scrollsAway && swaps))
               LayoutId(
                 id: _Slot.title,
-                child: largeInRow && !minimizes
-                    ? ValueListenableBuilder<double>(
-                        valueListenable: _scrollOffset,
-                        builder: (context, offset, _) =>
-                            prismNavigationPinnedTitle(
-                              title: title,
-                              compact: titles.compact ?? title,
-                              subtitle: subtitle,
-                              largeStyle: largeTitleStyle,
-                              compactStyle: titleStyle,
-                              largeSubtitleStyle: largeSubtitleStyle,
-                              compactSubtitleStyle: subtitleStyle,
-                              alignment: titleAlignment,
-                              collapsed:
-                                  offset >=
-                                      (navigation.revealExtent ??
-                                          NavigationBarRow
-                                              .pinnedTitleRevealExtent) &&
-                                  offset > 0,
+                child: ownBar(
+                  largeInRow && !minimizes
+                      ? ValueListenableBuilder<double>(
+                          valueListenable: _scrollOffset,
+                          builder: (context, offset, _) =>
+                              prismNavigationPinnedTitle(
+                                title: title,
+                                compact: titles.compact ?? title,
+                                subtitle: subtitle,
+                                largeStyle: largeTitleStyle,
+                                compactStyle: titleStyle,
+                                largeSubtitleStyle: largeSubtitleStyle,
+                                compactSubtitleStyle: subtitleStyle,
+                                alignment: titleAlignment,
+                                collapsed:
+                                    offset >=
+                                        (navigation.revealExtent ??
+                                            NavigationBarRow
+                                                .pinnedTitleRevealExtent) &&
+                                    offset > 0,
+                                controlHeight: titleControlHeight,
+                                decorate: (child, style) =>
+                                    header(child, style, large: false),
+                                menu: titles.menu != null,
+                              ),
+                        )
+                      : titleSlot(
+                          header(
+                            prismTitled(
+                              prismNavigationMenuTitle(
+                                titleContent(title),
+                                menu: titles.menu != null,
+                              ),
+                              subtitle,
+                              rowSubtitleStyle,
+                              large: false,
                               controlHeight: titleControlHeight,
-                              decorate: (child, style) =>
-                                  header(child, style, large: false),
-                              menu: titles.menu != null,
+                              alignment: prismTitleTextAlignment(
+                                titleAlignment,
+                              ),
                             ),
-                      )
-                    : titleSlot(
-                        header(
-                          prismTitled(
-                            prismNavigationMenuTitle(
-                              titleContent(title),
-                              menu: titles.menu != null,
-                            ),
-                            subtitle,
-                            rowSubtitleStyle,
+                            rowTitleStyle,
                             large: false,
-                            controlHeight: titleControlHeight,
-                            alignment: prismTitleTextAlignment(titleAlignment),
                           ),
-                          rowTitleStyle,
                           large: false,
                         ),
-                        large: false,
-                      ),
+                ),
               ),
             if (expandedTitle case final title?)
               LayoutId(
                 id: _Slot.largeTitle,
-                child: titleSlot(
-                  ValueListenableBuilder<double>(
-                    valueListenable: _overscroll,
-                    builder: (context, overscroll, child) =>
-                        Transform.translate(
-                          offset: Offset(0, overscroll),
-                          child: child,
-                        ),
-                    child: Align(
-                      alignment: prismTitleBoxAlignment(
-                        navigation.largeTitleAlignment ??
-                            PrismTitleAlignment.leading,
-                      ),
-                      child: header(
-                        prismTitled(
-                          titleContent(title),
-                          subtitle,
-                          largeSubtitleStyle,
-                          large: true,
-                          alignment:
-                              navigation.largeTitleAlignment ??
+                child: ownBar(
+                  titleSlot(
+                    ValueListenableBuilder<double>(
+                      valueListenable: _overscroll,
+                      builder: (context, overscroll, child) =>
+                          Transform.translate(
+                            offset: Offset(0, overscroll),
+                            child: child,
+                          ),
+                      child: Align(
+                        alignment: prismTitleBoxAlignment(
+                          navigation.largeTitleAlignment ??
                               PrismTitleAlignment.leading,
-                          subtitleOffset:
-                              scaler.scale(
-                                largeTitleStyle.fontSize ??
-                                    NavigationBarRow.largeTitleFontSize,
-                              ) *
-                              NavigationBarRow.largeTitleLineHeight /
-                              NavigationBarRow.largeTitleFontSize,
                         ),
-                        largeTitleStyle,
-                        large: true,
+                        child: header(
+                          prismTitled(
+                            titleContent(title),
+                            subtitle,
+                            largeSubtitleStyle,
+                            large: true,
+                            alignment:
+                                navigation.largeTitleAlignment ??
+                                PrismTitleAlignment.leading,
+                            subtitleOffset:
+                                scaler.scale(
+                                  largeTitleStyle.fontSize ??
+                                      NavigationBarRow.largeTitleFontSize,
+                                ) *
+                                NavigationBarRow.largeTitleLineHeight /
+                                NavigationBarRow.largeTitleFontSize,
+                          ),
+                          largeTitleStyle,
+                          large: true,
+                        ),
                       ),
                     ),
+                    large: true,
                   ),
-                  large: true,
                 ),
               ),
             if (_page.accessory case final accessory?)
               LayoutId(
                 id: _Slot.accessory,
-                child: PrismGroupMembers(child: accessory),
+                child: PrismGroupMembers(child: ownBar(accessory)),
               ),
             if (sidebarTabs != null)
               LayoutId(
@@ -2499,13 +2553,15 @@ class _PrismScaffoldState extends State<PrismScaffold>
               LayoutId(
                 id: _Slot.barLeading,
                 child: PrismGroupMembers(
-                  child: PrismToolbar(
-                    content: barLeading,
-                    style: prismToolbarStyleFor(
-                      context,
-                      PrismToolbarSize.navigation,
+                  child: ownBar(
+                    PrismToolbar(
+                      content: barLeading,
+                      style: prismToolbarStyleFor(
+                        context,
+                        PrismToolbarSize.navigation,
+                      ),
+                      axis: Axis.horizontal,
                     ),
-                    axis: Axis.horizontal,
                   ),
                 ),
               ),
@@ -2513,13 +2569,15 @@ class _PrismScaffoldState extends State<PrismScaffold>
               LayoutId(
                 id: _Slot.barActions,
                 child: PrismGroupMembers(
-                  child: PrismToolbar(
-                    content: barActions,
-                    style: prismToolbarStyleFor(
-                      context,
-                      PrismToolbarSize.navigation,
+                  child: ownBar(
+                    PrismToolbar(
+                      content: barActions,
+                      style: prismToolbarStyleFor(
+                        context,
+                        PrismToolbarSize.navigation,
+                      ),
+                      axis: Axis.horizontal,
                     ),
-                    axis: Axis.horizontal,
                   ),
                 ),
               ),
@@ -2531,7 +2589,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
             if (_page.trailing case final trailing?)
               LayoutId(
                 id: _Slot.trailing,
-                child: PrismGroupMembers(child: trailing),
+                child: PrismGroupMembers(child: ownBar(trailing)),
               ),
             if (widget.tabBarAccessory case final accessory?
                 when accessoryShown)

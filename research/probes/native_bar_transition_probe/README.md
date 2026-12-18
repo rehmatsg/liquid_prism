@@ -28,7 +28,15 @@ how `TabSection` and `tabViewCustomization` look and behave in a
 
 Tab scenes: `sections` (no customization), `sectionsCustom` (with
 `tabViewCustomization`), `sectionsHidden` (`defaultVisibility(.hidden)` on one
-tab). Other flags: `--dark`, `--large` (large titles), `--lockSongs`
+tab).
+
+Tab-switch scenes, `tab-<case>`, are a two-tab `TabView` (Alpha, Beta), each tab
+its own `NavigationStack`, whose bars differ as `TabBarCases` in
+`Sources/TabBarsScene.swift` lists: titles (inline, large, none, subtitle, title
+menu, principal view, long), leading buttons, trailing actions (single, grouped,
+split into separate glass groups by a fixed spacer, text, prominent) and a
+bottom toolbar. `TabBarsTests` taps Beta and then Alpha (`Switch`), or first
+scrolls Alpha (`SwitchScrolled`). Other flags: `--dark`, `--large` (large titles), `--lockSongs`
 (`customizationBehavior(.disabled)` on one tab), `--reset` (clears the stored
 customization), `--startB`.
 
@@ -79,6 +87,16 @@ changing, relative to the trigger and to the start of the page slide. `--fit`
 grid-fits a damped spring to each property that changes. `finger.py` prints the
 finger, page card, page underneath, dimming opacity and capsule frames during an
 interactive back swipe, and fits the motion after release.
+
+```sh
+CLASS=TabBarsTests PRISM_SIMULATOR_ID=<udid> research/probes/native_bar_transition_probe/run.sh \
+  artifacts/native_tab_bars/rest "tab-title-large-none tab-act-split" "Switch"
+python3 research/probes/native_bar_transition_probe/tab_switch.py <run.jsonl> [...]
+```
+
+`tab_switch.py` lists, for each tab tap, every bar element visible before or
+after it, with both end states, and says whether it animated (with timing and
+travel) or swapped on one frame.
 
 ```sh
 python3 research/probes/native_bar_transition_probe/fit_flight.py \
