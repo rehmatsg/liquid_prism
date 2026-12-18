@@ -33,7 +33,23 @@ building it. No frame is drawn in that time: the screen holds the old tab, and
 the next frame shows the new tab complete, bar included. On later selections
 the new tab appears on the frame of the tap.
 
+The per-frame samples show no page for one sample on the tap frame of a first
+selection, but the screen recordings never show a frame without a page: the
+sampler read the view tree between removing the old tab and adding the new one.
+
+## iPhone Duo, folded
+
+The same 27 cases and 6 scrolled runs on an iPhone Duo simulator, iOS 27.1
+(24A94232), folded (466 × 678 pt), give the same result
+(`artifacts/native_tab_bars_duo/`). Leading buttons, actions and the bottom
+toolbar live in the vertical rail at the right edge, next to the tab bar; they
+swap with the page on one frame, and where the rail reuses a capsule (a group
+of two becoming two single capsules and back) its size changes on that frame
+too. The title sits at the leading edge, x 20; a large title (34 pt) is part of
+the navigation bar rather than the page and still swaps on one frame. Only the
+tab bar's selection animates.
+
 ## Not measured here
 
-Dark mode, larger text sizes, Reduce Motion, iPad and the iPhone Duo. A tab
+Dark mode, larger text sizes, Reduce Motion, iPad and the unfolded Duo. A tab
 switch made by an app changing the selection without a tap was not measured.

@@ -3,7 +3,7 @@
 # usage: PRISM_SIMULATOR_ID=<udid> run.sh <out dir> "<scenes>" "<tests>"
 #   tests: Push Pop SwipeComplete SwipeHalf SwipeCancel Present
 # Optional env: APP_ARGS (extra launch arguments, e.g. "--dark"), SUFFIX (file name suffix),
-# VIDEO=1 (record the simulator screen for each scene with simctl recordVideo),
+# VIDEO=1 (record the simulator screen for each scene with simctl recordVideo; VIDEO_DISPLAY picks the display),
 # CLASS (test class, default BarTransitionTests; TabSectionsTests for Part 2).
 set -e
 setopt null_glob
@@ -18,7 +18,7 @@ for scene in ${=SCENES}; do
   only=()
   for t in ${=TESTS}; do only+=("-only-testing:BarTransitionProbeTests/${CLASS:-BarTransitionTests}/test$t"); done
   if [ -n "$VIDEO" ]; then
-    xcrun simctl io $U recordVideo --codec=h264 --force "$OUT/$scene${SUFFIX}.mp4" >/dev/null 2>&1 &
+    xcrun simctl io $U recordVideo ${VIDEO_DISPLAY:+--display=$VIDEO_DISPLAY} --codec=h264 --force "$OUT/$scene${SUFFIX}.mp4" >/dev/null 2>&1 &
     VPID=$!
     sleep 1
   fi

@@ -14,7 +14,7 @@ swap. Times are seconds from the touch-up of the tap, in display frames.
 import json
 import sys
 
-from analyze import load, role
+from analyze import ancestors, load, role
 
 WINDOW = (-0.2, 1.2)
 VISIBLE = 0.02
@@ -22,13 +22,13 @@ VISIBLE = 0.02
 
 def element(meta, vid, pts):
     r = role(meta, vid)
-    if r:
+    if r and (r[0] != "other" or r[1] == "page"):
         return r
     m = meta[vid]
-    if m["cls"] in ("UILabel",) or (m["cls"] == "UIImageView" and m.get("sym")):
-        ys = [p[2] for p in pts]
-        if ys and min(ys) < 250:
-            return "top", "label" if m["cls"] == "UILabel" else "glyph"
+    if m["cls"] == "UILabel" or (m["cls"] == "UIImageView" and m.get("sym")) or "GlassInteractionView" in m["cls"]:
+        anc = " ".join(ancestors(meta, vid))
+        area = "tabbar" if "TabBar" in anc or "TabHost" in anc else "chrome"
+        return area, "label" if m["cls"] == "UILabel" else "glyph" if m["cls"] == "UIImageView" else "capsule"
     return None
 
 
@@ -58,7 +58,7 @@ def summarise(path):
         for vid, by_frame in tracks.items():
             pts = [(times[i], *by_frame[i][1:6]) for i in sorted(by_frame)]
             kind = element(meta, vid, pts)
-            if not kind or kind[0] == "other" and kind[1] not in ("page",):
+            if not kind:
                 continue
             before = by_frame.get(0)
             after = by_frame.get(len(window) - 1)
