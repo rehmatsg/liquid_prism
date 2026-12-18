@@ -4,6 +4,10 @@ import 'package:liquid_prism/src/controls/prism_search_style.dart';
 
 /// Search field a scaffold shows when its search tab is selected.
 ///
+/// The scaffold dismisses the field's keyboard when the user taps outside the
+/// field or starts dragging a scroll view in the page; the search tab stays
+/// selected.
+///
 /// {@category Navigation & Chrome}
 @immutable
 final class PrismTabBarSearch with Diagnosticable {

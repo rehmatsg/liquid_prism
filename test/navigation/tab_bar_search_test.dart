@@ -38,6 +38,7 @@ class _App extends StatefulWidget {
     this.direction = TextDirection.ltr,
     this.maxWidth,
     this.scroll,
+    this.body,
   });
 
   final List<PrismTab>? tabs;
@@ -48,6 +49,7 @@ class _App extends StatefulWidget {
   final TextDirection direction;
   final double? maxWidth;
   final ScrollController? scroll;
+  final Widget? body;
 
   @override
   State<_App> createState() => _AppState();
@@ -77,7 +79,9 @@ class _AppState extends State<_App> {
           setState(() => selected = index);
         },
       ),
-      body: widget.scroll == null ? const SizedBox.expand(key: _bodyKey) : null,
+      body:
+          widget.body ??
+          (widget.scroll == null ? const SizedBox.expand(key: _bodyKey) : null),
       slivers: widget.scroll == null
           ? null
           : const [SliverToBoxAdapter(child: SizedBox(height: 4000))],
@@ -557,6 +561,72 @@ void main() {
   });
 
   group('behaviour', () {
+    testWidgets('a tap outside the field dismisses the keyboard and keeps '
+        'search open', (tester) async {
+      window(tester, iPhone);
+      await tester.pumpWidget(const _App());
+      await tester.pumpAndSettle();
+      await _open(tester);
+      expect(_focus(tester).hasFocus, isTrue);
+
+      await tester.tapAt(const Offset(200, 300));
+      await tester.pumpAndSettle();
+
+      expect(_focus(tester).hasFocus, isFalse);
+      expect(_active(tester), isTrue);
+    }, variant: iOS);
+
+    testWidgets('a tap on content shown only while typing still lands', (
+      tester,
+    ) async {
+      window(tester, iPhone);
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      var taps = 0;
+      await tester.pumpWidget(
+        _App(
+          search: PrismTabBarSearch(focusNode: focus),
+          body: ListenableBuilder(
+            listenable: focus,
+            builder: (context, _) => focus.hasFocus
+                ? GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => taps++,
+                    child: const SizedBox.expand(key: _bodyKey),
+                  )
+                : const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _open(tester);
+
+      final gesture = await tester.startGesture(const Offset(200, 300));
+      await tester.pump(const Duration(milliseconds: 80));
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(taps, 1);
+      expect(focus.hasFocus, isFalse);
+    }, variant: iOS);
+
+    testWidgets('dragging a list in the page dismisses the keyboard and keeps '
+        'search open', (tester) async {
+      window(tester, iPhone);
+      await tester.pumpWidget(
+        _App(body: ListView(children: const [SizedBox(height: 4000)])),
+      );
+      await tester.pumpAndSettle();
+      await _open(tester);
+      expect(_focus(tester).hasFocus, isTrue);
+
+      await tester.drag(find.byType(ListView), const Offset(0, -120));
+      await tester.pumpAndSettle();
+
+      expect(_focus(tester).hasFocus, isFalse);
+      expect(_active(tester), isTrue);
+    }, variant: iOS);
+
     testWidgets('minimize is suspended while search is active', (tester) async {
       window(tester, iPhone);
       final scroll = ScrollController();

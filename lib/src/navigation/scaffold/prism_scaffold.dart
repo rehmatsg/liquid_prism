@@ -794,42 +794,48 @@ class _PrismScaffoldState extends State<PrismScaffold>
                         height: height,
                         child: KeyedSubtree(
                           key: const ValueKey('tab-search-field'),
-                          child: PrismSearchField(
-                            controller: search.controller,
-                            focusNode: _searchFocus,
-                            placeholder: search.placeholder,
-                            onChanged: search.onChanged,
-                            onSubmitted: search.onSubmitted,
-                            prefix: SizedBox(
-                              width:
-                                  SearchMetrics.iconStart +
-                                  fieldIconSize +
-                                  SearchMetrics.iconEnd,
-                            ),
-                            style: (search.style ?? const PrismSearchStyle())
-                                .merge(
-                                  PrismSearchStyle(
-                                    showCancelButton: false,
-                                    showClearButton: shown < 1 ? false : null,
-                                    height: height,
-                                    textStyle: TextStyle(
-                                      color: fade(
-                                        appearance.textStyle?.color ??
-                                            colors.label,
+                          // Unfocuses when a pointer lifts, not lands, outside
+                          // the field, so a tap on page content that is shown
+                          // only while typing reaches it before it goes away.
+                          child: TextFieldTapRegion(
+                            onTapUpOutside: (_) => _searchFocus.unfocus(),
+                            child: PrismSearchField(
+                              controller: search.controller,
+                              focusNode: _searchFocus,
+                              placeholder: search.placeholder,
+                              onChanged: search.onChanged,
+                              onSubmitted: search.onSubmitted,
+                              prefix: SizedBox(
+                                width:
+                                    SearchMetrics.iconStart +
+                                    fieldIconSize +
+                                    SearchMetrics.iconEnd,
+                              ),
+                              style: (search.style ?? const PrismSearchStyle())
+                                  .merge(
+                                    PrismSearchStyle(
+                                      showCancelButton: false,
+                                      showClearButton: shown < 1 ? false : null,
+                                      height: height,
+                                      textStyle: TextStyle(
+                                        color: fade(
+                                          appearance.textStyle?.color ??
+                                              colors.label,
+                                        ),
                                       ),
-                                    ),
-                                    placeholderStyle: TextStyle(
-                                      color: fade(
-                                        appearance.placeholderStyle?.color ??
-                                            colors.secondaryLabel,
+                                      placeholderStyle: TextStyle(
+                                        color: fade(
+                                          appearance.placeholderStyle?.color ??
+                                              colors.secondaryLabel,
+                                        ),
                                       ),
-                                    ),
-                                    cursorColor: fade(
-                                      appearance.cursorColor ??
-                                          PrismTheme.tintOf(context),
+                                      cursorColor: fade(
+                                        appearance.cursorColor ??
+                                            PrismTheme.tintOf(context),
+                                      ),
                                     ),
                                   ),
-                                ),
+                            ),
                           ),
                         ),
                       ),
@@ -2318,6 +2324,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
                     },
                     child: NotificationListener<ScrollNotification>(
                       onNotification: (n) {
+                        if (_searchOpen &&
+                            n is ScrollStartNotification &&
+                            n.dragDetails != null) {
+                          _searchFocus.unfocus();
+                        }
                         if (!_drives(n, n.depth)) return false;
                         _tabBarMinimization.handle(n);
                         (_tabs[_shownTab]?.refresh ?? _refreshKey).currentState
