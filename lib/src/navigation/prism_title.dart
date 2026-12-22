@@ -133,34 +133,22 @@ class PrismTitle extends StatefulWidget {
     double subtitleHeight = 0,
     double controlHeight = prismNavigationToolbarHeight,
   }) {
-    return _capsuleHeight(
-          title,
-          style,
-          lineHeight + subtitleHeight,
-          controlHeight,
-        ) +
+    final metrics = _titleMetrics(
+      style,
+      lineHeight + subtitleHeight,
+      controlHeight,
+      TextDirection.ltr,
+      compact: title.avatar == null,
+    );
+    return (title.leading == null
+            ? metrics.plainHeight
+            : metrics.inlineHeight) +
         (title.avatar == null
             ? 0
             : math.max<double>(
                 0,
                 style.resolvedAvatarSize - style.resolvedAvatarOverlap,
               ));
-  }
-
-  static double _capsuleHeight(
-    PrismTitle title,
-    PrismTitleStyle style,
-    double lineHeight,
-    double controlHeight,
-  ) {
-    final metrics = _titleMetrics(
-      style,
-      lineHeight,
-      controlHeight,
-      TextDirection.ltr,
-      compact: title.avatar == null,
-    );
-    return title.leading == null ? metrics.plainHeight : metrics.inlineHeight;
   }
 
   @override
@@ -217,28 +205,25 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
   bool? _subtitled;
   bool _immediate = false;
 
+  void _spring(
+    RetargetablePrismSpring spring, {
+    required bool shown,
+    required bool immediate,
+  }) => springPrism(
+    spring,
+    shown ? 1 : 0,
+    titleCompositionSpring.description,
+    immediate: immediate,
+  );
+
   void _sync() {
-    _avatar = widget.avatar ?? widget.leading ?? _avatar;
-    if (widget.avatar != null || widget.leading != null) {
-      springPrism(
-        _placement,
-        widget.avatar == null ? 1 : 0,
-        titleCompositionSpring.description,
-        immediate: _immediate,
-      );
+    final avatar = widget.avatar != null;
+    final leading = widget.leading != null;
+    if (avatar || leading) {
+      _spring(_placement, shown: !avatar, immediate: _immediate);
     }
-    springPrism(
-      _above,
-      widget.avatar == null ? 0 : 1,
-      titleCompositionSpring.description,
-      immediate: _immediate,
-    );
-    springPrism(
-      _inline,
-      widget.leading == null ? 0 : 1,
-      titleCompositionSpring.description,
-      immediate: _immediate,
-    );
+    _spring(_above, shown: avatar, immediate: _immediate);
+    _spring(_inline, shown: leading, immediate: _immediate);
   }
 
   @override
@@ -251,10 +236,9 @@ class _PrismTitleState extends State<PrismTitle> with TickerProviderStateMixin {
     final subtitled = layout?.subtitle != null;
     final immediate = prismReducedMotionOf(context);
     if (_subtitled != subtitled || _immediate != immediate) {
-      springPrism(
+      _spring(
         _subtitle,
-        subtitled ? 1 : 0,
-        titleCompositionSpring.description,
+        shown: subtitled,
         immediate: _subtitled == null || immediate,
       );
       _subtitled = subtitled;
