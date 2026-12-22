@@ -53,16 +53,22 @@ PrismTab(
 )
 ```
 
+In a scaffold whose window is short (a landscape iPhone), the bar is 44 points
+tall with each label beside its icon, 38 points from the window's side edges.
+A shut iPhone Duo held sideways gets a 44 point wide rail. Every tab still has
+the same width, that of the widest one.
+
 A tab with `role: PrismTabRole.prominent` leaves the housing and becomes a
 separate glass circle after it, on the trailing side, as UIKit's prominent tab
 does. It keeps its index in `tabs`, and `selectedIndex`, `onSelected` and
 `onLongPressed` work as for any tab, so the app decides what selecting it does.
 At most one tab may have each role.
 
-- Horizontal bar: the circle is the bar's height (62 points by default) and
-  sits 8 points after the housing. The circle and housing together keep the
-  width the bar would have without the role; the housing shrinks by the circle
-  and gap, and the other tabs re-pitch inside it. This holds for both sizings.
+- Horizontal bar: the circle is the bar's height (62 points by default). In a
+  scaffold the housing keeps to the leading edge of the bar's room and the
+  circle to the trailing one. Three or more tabs fill the space between, up to
+  8 points from the circle; two keep their own width. A bar outside a scaffold
+  keeps the circle 8 points after the housing.
 - Vertical bar (the iPhone Duo rail): the circle is the rail's width (48) and
   sits 12 points below the rail. The rail keeps its length, so in the scaffold
   it moves up by 60 points.
@@ -168,8 +174,8 @@ UIKit's tab view does with search tab selection activation on iOS 27. It needs
 a `PrismTabRole.search` tab in a `PrismTabBar` (a debug assert checks this).
 
 - At rest the search tab is the trailing circle, icon only, with the same
-  geometry as a prominent tab: the bar's height and 8 points after the housing
-  on a bottom bar, the rail's width and 12 points below the rail. It is not
+  geometry as a prominent tab: the bar's height, at the trailing edge of a
+  bottom bar, or the rail's width, 12 points below the rail. It is not
   part of the pill's travel or the tab drag.
 - Selection stays with the app. Tapping the circle calls `onSelected` with the
   search tab's index, and search is open exactly while that tab is selected.

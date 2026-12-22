@@ -23,6 +23,7 @@ final class NavigationBarRow {
     required this.controlHeight,
     required this.gutter,
     required this.gap,
+    this.overhang = EdgeInsets.zero,
   }) : _cornerOnLeft = corner == null ? null : corner.left <= 1,
        centre = (contentLeft + padding.left + contentRight - padding.right) / 2,
        left =
@@ -41,6 +42,10 @@ final class NavigationBarRow {
   static const controlGap = 12.0;
   static const double groupGap = prismToolbarGroupSpacing;
   static const minimumTop = 24.0;
+
+  /// Top of a rail's row in a window of compact height, whose controls are
+  /// smaller around the same centre.
+  static const compactRailTop = 26.0;
   static const sheetTop = 16.0;
   static const largeTitleFontSize = 34.0;
   static const largeTitleLineHeight = 38.33;
@@ -63,13 +68,17 @@ final class NavigationBarRow {
     required Rect? corner,
     required EdgeInsets viewPadding,
     required EdgeInsets contentPadding,
+    bool compactRail = false,
   }) =>
       (sheet
           ? sheetTop
           : corner == null
-          ? math.max(viewPadding.top, minimumTop)
+          ? math.max(viewPadding.top, compactRail ? compactRailTop : minimumTop)
           : minimumTop) +
       contentPadding.top;
+
+  /// How far the controls reach past the content at either side.
+  final EdgeInsets overhang;
 
   final MultiChildLayoutDelegate _layout;
   final Size size;
@@ -84,8 +93,10 @@ final class NavigationBarRow {
   final double gutter;
   final double gap;
 
-  late double _leadingEnd = left;
-  late double _trailingStart = right;
+  late final double _controlsLeft = left - overhang.left;
+  late final double _controlsRight = right + overhang.right;
+  late double _leadingEnd = _controlsLeft;
+  late double _trailingStart = _controlsRight;
   double _leadingInset = edge;
   bool _trailing = false;
 
@@ -109,7 +120,12 @@ final class NavigationBarRow {
   }) {
     final child = _layout.layoutChild(id, BoxConstraints.loose(size));
     final frame =
-        Offset(onRight ? right - inset - child.width : left + inset, top) &
+        Offset(
+          onRight
+              ? _controlsRight - inset - child.width
+              : _controlsLeft + inset,
+          top,
+        ) &
         child;
     _layout.positionChild(id, frame.topLeft);
     if (child.isEmpty) return null;
@@ -122,7 +138,10 @@ final class NavigationBarRow {
       _trailing = true;
     } else {
       _leadingInset =
-          (onRight ? right - frame.left : frame.right - left) + groupGap;
+          (onRight
+              ? _controlsRight - frame.left
+              : frame.right - _controlsLeft) +
+          groupGap;
     }
     return frame;
   }
@@ -134,11 +153,15 @@ final class NavigationBarRow {
   /// the row; without one it takes any width it asks for.
   Rect? trailing(Object id, {double? reserve}) {
     final room = _rtl
-        ? right -
+        ? _controlsRight -
               edge -
-              (_trailing ? _leadingEnd + groupGap : left + _trailingEdge)
-        : (_trailing ? _trailingStart - groupGap : right - _trailingEdge) -
-              left -
+              (_trailing
+                  ? _leadingEnd + groupGap
+                  : _controlsLeft + _trailingEdge)
+        : (_trailing
+                  ? _trailingStart - groupGap
+                  : _controlsRight - _trailingEdge) -
+              _controlsLeft -
               edge;
     final child = _layout.layoutChild(
       id,
@@ -149,8 +172,10 @@ final class NavigationBarRow {
             ),
     );
     final x = _rtl
-        ? (_trailing ? _leadingEnd + groupGap : left + _trailingEdge)
-        : (_trailing ? _trailingStart - groupGap : right - _trailingEdge) -
+        ? (_trailing ? _leadingEnd + groupGap : _controlsLeft + _trailingEdge)
+        : (_trailing
+                  ? _trailingStart - groupGap
+                  : _controlsRight - _trailingEdge) -
               child.width;
     final frame = Offset(x, _centred(child)) & child;
     _layout.positionChild(id, frame.topLeft);
@@ -169,15 +194,19 @@ final class NavigationBarRow {
         ? 0.0
         : _leadingInset;
     final room = _rtl
-        ? right - inset - (_trailing ? _leadingEnd + gap : left + edge)
-        : (_trailing ? _trailingStart - gap : right - edge) - left - inset;
+        ? _controlsRight -
+              inset -
+              (_trailing ? _leadingEnd + gap : _controlsLeft + edge)
+        : (_trailing ? _trailingStart - gap : _controlsRight - edge) -
+              _controlsLeft -
+              inset;
     final child = _layout.layoutChild(
       id,
       BoxConstraints.loose(Size(math.max<double>(0, room), size.height)),
     );
     final frame =
         Offset(
-          _rtl ? right - inset - child.width : left + inset,
+          _rtl ? _controlsRight - inset - child.width : _controlsLeft + inset,
           _centred(child),
         ) &
         child;
@@ -198,11 +227,11 @@ final class NavigationBarRow {
   }) {
     final start = math.max(
       left + gutter,
-      _leadingEnd + (_leadingEnd > left ? gap : 0),
+      _leadingEnd + (_leadingEnd > _controlsLeft ? gap : 0),
     );
     final end = math.min(
       right - gutter,
-      _trailingStart - (_trailingStart < right ? gap : 0),
+      _trailingStart - (_trailingStart < _controlsRight ? gap : 0),
     );
     final centeredWidth = math.max<double>(
       0,

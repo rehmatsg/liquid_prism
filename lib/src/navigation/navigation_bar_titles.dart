@@ -22,18 +22,21 @@ class PrismNavigationTitles {
     required bool customTitle,
     PrismMenu? menu,
     bool sheet = false,
+    bool compactHeight = false,
   }) {
     this.menu = customTitle ? null : menu;
     final mode = style.titleDisplayMode ?? PrismTitleDisplayMode.automatic;
     final automatic = mode == PrismTitleDisplayMode.automatic;
     final preferred = largeTitle ?? title;
+    final short = compactHeight && !rail;
     final usesExpandedRow =
-        mode == PrismTitleDisplayMode.large && !rail ||
-        automatic &&
-            (rail
-                ? style.largeTitleExtent != null && largeTitle != null
-                : largeTitle != null ||
-                      horizontalDuo && !customTitle && title is Text);
+        !short &&
+        (mode == PrismTitleDisplayMode.large && !rail ||
+            automatic &&
+                (rail
+                    ? style.largeTitleExtent != null && largeTitle != null
+                    : largeTitle != null ||
+                          horizontalDuo && !customTitle && title is Text));
     expanded = usesExpandedRow ? preferred : null;
     final usesLargeInRow =
         !usesExpandedRow &&
@@ -44,7 +47,7 @@ class PrismNavigationTitles {
                         !sheet &&
                         (!customTitle || largeTitle != null)));
     largeInRow = usesLargeInRow ? preferred : null;
-    compact = title ?? (automatic && !rail ? null : largeTitle);
+    compact = title ?? (automatic && !rail && !short ? null : largeTitle);
     compactStyle = style.titleStyle;
     largeStyle = largeTitle == null
         ? style.largeTitleStyle?.merge(style.titleStyle) ?? style.titleStyle

@@ -6,6 +6,10 @@
 
 - Toolbars fold what does not fit into the More button everywhere, as iOS does. A horizontal top bar and the bottom toolbar used to run past their edges; now items fold from the end, by `PrismToolbarItem.overflow`, once the bar, the leading controls and a short title have no room. A crowded iPhone Duo rail folds its bottom items before its top ones, all into one More button, instead of hiding the top ones. A rail without tabs uses its whole length. In a scaffold's top toolbar the More button joins the last group's capsule.
 
+- Bars are shorter in short windows, as on iOS: a landscape iPhone and a shut iPhone Duo held sideways. A landscape tab bar is 44 points tall with each label beside its icon, sits 38 points from the window's side edges and 20 from its bottom, and a large title stays in the navigation bar's row. The Duo's rail and its buttons are 44 points wide. Override the sizes with `PrismTabBarStyle`, `PrismToolbarStyle` and `PrismScaffoldStyle.tabBarMargin`.
+
+- A tab bar with a search or prominent circle keeps the bar at the leading edge and the circle at the trailing one, whatever the number of tabs, instead of centring the two together. Two tabs no longer stretch to fill the room beside the circle.
+
 - Fix toolbar actions dipping up to 5 points and rising back during a page transition in a `MaterialApp` when only one of the two pages has actions on that side of the bar. They hold their height under any app's hero controller, including when another transition interrupts.
 
 ## 2.4.0
