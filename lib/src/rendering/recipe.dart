@@ -161,7 +161,6 @@ final class FrostPass {
     required double kind,
     required bool dark,
     required double frost,
-    required double fillFrost,
     required double? tint,
   }) {
     if (tint == null || (kind != 1 && kind != 2)) {
@@ -188,10 +187,10 @@ final class FrostPass {
         radius /
         GlassTint.sample(GlassTint.clearBlurRadius, GlassTint.standard);
     final fill = GlassTint.sample(GlassTint.clearFillNormal, tint);
-    if (fill >= 1 && fillFrost > 0.05) return [FrostPass.fill(fillFrost)];
+    if (fill >= 1) return const [FrostPass.fill(PrismRecipe.blurFillFrost)];
     return [
       if (base > 0.05) FrostPass(base),
-      if (fill > 0 && fillFrost > 0.05) FrostPass.fill(fillFrost, fill),
+      if (fill > 0) FrostPass.fill(PrismRecipe.blurFillFrost, fill),
     ];
   }
 
@@ -204,7 +203,7 @@ final class FrostPass {
         sigma = math.min(sigma, pass.sigma);
       }
     }
-    return passes.any((p) => p.covers) ? sigma : 0;
+    return sigma;
   }
 }
 

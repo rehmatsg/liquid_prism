@@ -227,17 +227,17 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     _ensureShader();
   }
 
+  bool get _drawsGlass =>
+      _material.variant != PrismGlassVariant.identity &&
+      !_material.isInteractive;
+
   bool _loadingShader = false;
   void _ensureShader() {
-    if (_material.variant == PrismGlassVariant.identity ||
-        _material.isInteractive ||
-        _frosted ||
-        _shader != null ||
-        _loadingShader) {
+    if (!_drawsGlass || _frosted || _shader != null || _loadingShader) {
       return;
     }
     if (PrismShaderCache.program != null) {
-      _shader = PrismShaderCache.createShader();
+      _shader = PrismShaderCache.createShader(PrismShaderCache.program);
     } else if (PrismShaderCache.loadable) {
       unawaited(_load());
     }
@@ -247,12 +247,9 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     _loadingShader = true;
     try {
       await PrismShaderCache.ensureLoaded();
-      if (mounted &&
-          PrismShaderCache.program != null &&
-          _material.variant != PrismGlassVariant.identity &&
-          !_material.isInteractive) {
+      if (mounted && PrismShaderCache.program != null && _drawsGlass) {
         setState(() {
-          _shader = PrismShaderCache.createShader();
+          _shader = PrismShaderCache.createShader(PrismShaderCache.program);
         });
       }
     } finally {
@@ -394,16 +391,17 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
       material.tintColor ?? const Color(0x00000000),
       optics?.tint ?? Color(recipe.dark ? 0x99000000 : 0x99FFFFFF),
     );
+    Color lit(Color face) => Color.alphaBlend(
+      Color.from(alpha: 0.08 * press, red: 1, green: 1, blue: 1),
+      face,
+    );
     final side = opaque == null
         ? const BorderSide(color: Color(0x55FFFFFF))
         : BorderSide.none;
     final face = CustomPaint(
       painter: PrismFace(
         shape,
-        color: Color.alphaBlend(
-          Color.from(alpha: 0.08 * press, red: 1, green: 1, blue: 1),
-          opaque ?? fallbackTint,
-        ),
+        color: lit(opaque ?? fallbackTint),
         side: side,
         textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
       ),
@@ -411,12 +409,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
     );
     final glass = CustomPaint(
       painter: shader == null
-          ? PrismExteriorShadow(
-              shape,
-              strength: recipe.shadowStrength,
-              nativeControl: recipe.usesNativeControlShadow,
-              hdrSurface: isHDRSurface(recipe),
-            )
+          ? PrismExteriorShadow(shape, recipe, hdrSurface: isHDRSurface(recipe))
           : null,
       foregroundPainter: opaque == null
           ? null
@@ -440,10 +433,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
               presence: motion,
               group: PrismGroupScope.of(context),
               pixelRatio: MediaQuery.devicePixelRatioOf(context),
-              isolatedFace: Color.alphaBlend(
-                Color.from(alpha: 0.08 * press, red: 1, green: 1, blue: 1),
-                fallbackTint,
-              ),
+              isolatedFace: lit(fallbackTint),
               union: PrismUnionScope.of(context),
               child: PrismShapeClip(shape: shape, child: content),
             )

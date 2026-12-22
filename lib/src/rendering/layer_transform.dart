@@ -31,6 +31,17 @@ Matrix4 compositedTransform(Layer layer) {
   return transform;
 }
 
+/// The path [layer] clips its children to, or null if it clips nothing.
+@internal
+Path? clipOf(Layer layer) => switch (layer) {
+  ClipRectLayer(:final clipRect?) => Path()..addRect(clipRect),
+  ClipRRectLayer(:final clipRRect?) => Path()..addRRect(clipRRect),
+  ClipRSuperellipseLayer(:final clipRSuperellipse?) =>
+    Path()..addRSuperellipse(clipRSuperellipse),
+  ClipPathLayer(:final clipPath?) => clipPath,
+  _ => null,
+};
+
 @internal
 Path? compositedAncestorClip(Layer layer) {
   final toLocal = Matrix4.tryInvert(compositedTransform(layer));
@@ -42,14 +53,7 @@ Path? compositedAncestorClip(Layer layer) {
     ancestor != null;
     ancestor = ancestor.parent
   ) {
-    final path = switch (ancestor) {
-      ClipRectLayer(:final clipRect?) => Path()..addRect(clipRect),
-      ClipRRectLayer(:final clipRRect?) => Path()..addRRect(clipRRect),
-      ClipRSuperellipseLayer(:final clipRSuperellipse?) =>
-        Path()..addRSuperellipse(clipRSuperellipse),
-      ClipPathLayer(:final clipPath?) => clipPath,
-      _ => null,
-    };
+    final path = clipOf(ancestor);
     if (path != null) {
       shaped |= ancestor is! ClipRectLayer;
       final transform = toLocal.clone()
@@ -59,7 +63,7 @@ Path? compositedAncestorClip(Layer layer) {
           ? local
           : Path.combine(PathOperation.intersect, result, local);
     }
-    if (_isolates(ancestor)) break;
+    if (isolates(ancestor)) break;
   }
   return shaped ? result : null;
 }
@@ -71,7 +75,7 @@ Layer? isolatingAncestor(Layer layer) {
     ancestor != null;
     ancestor = ancestor.parent
   ) {
-    if (_isolates(ancestor)) return ancestor;
+    if (isolates(ancestor)) return ancestor;
   }
   return null;
 }
@@ -96,7 +100,7 @@ bool isolatedFromBackdrop(
     ancestor != null;
     ancestor = ancestor.parent
   ) {
-    if (!_isolates(ancestor)) continue;
+    if (!isolates(ancestor)) continue;
     for (var above = ancestor.parent; above != null; above = above.parent) {
       if (isGlassContent(above)) return false;
     }
@@ -155,7 +159,9 @@ Rect? _paintedBefore(
   return bounds;
 }
 
-bool _isolates(Layer layer) => switch (layer) {
+/// Whether [layer] opens its own pass, which hides the backdrop from glass.
+@internal
+bool isolates(Layer layer) => switch (layer) {
   OpacityLayer(:final alpha) => alpha != null && alpha < 255,
   ImageFilterLayer() ||
   ShaderMaskLayer() ||

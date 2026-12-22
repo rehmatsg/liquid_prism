@@ -43,7 +43,6 @@ double selectionBlur(
         kind: recipe.kind,
         dark: recipe.dark,
         frost: recipe.optics.frost,
-        fillFrost: PrismRecipe.blurFillFrost,
         tint: recipe.tintAmount,
       ),
     ),

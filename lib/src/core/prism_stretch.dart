@@ -212,6 +212,17 @@ class PrismStretchTransform with Diagnosticable {
   int get hashCode => Object.hash(scaleX, scaleY, offset);
 }
 
+@internal
+extension PrismStretchCombination on PrismStretchTransform {
+  /// Both transforms at once: the scales multiply and the offsets add.
+  PrismStretchTransform combinedWith(PrismStretchTransform other) =>
+      PrismStretchTransform(
+        scaleX: scaleX * other.scaleX,
+        scaleY: scaleY * other.scaleY,
+        offset: offset + other.offset,
+      );
+}
+
 /// Axes permitted to deform under [PrismStretchPhysics].
 ///
 /// {@category Motion & Haptics}

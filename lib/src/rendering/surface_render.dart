@@ -55,12 +55,10 @@ List<FrostPass> resolveSurfaceFrost(
   double frost, {
   required double tint,
   required bool followsTint,
-  double fillFrost = PrismRecipe.blurFillFrost,
 }) => FrostPass.resolve(
   kind: recipe.kind,
   dark: recipe.dark,
   frost: frost,
-  fillFrost: fillFrost,
   tint: followsTint ? tint : null,
 );
 
@@ -81,24 +79,17 @@ void writeLensUnderlayUniform(
 }
 
 @internal
+@immutable
 class PrismExteriorShadow extends CustomPainter {
-  const new(
-    this.shape, {
-    required this.strength,
-    required this.nativeControl,
-    this.hdrSurface = false,
-  });
+  new(this.shape, PrismRecipe recipe, {required this.hdrSurface})
+    : strength = recipe.shadowStrength,
+      nativeControl = recipe.usesNativeControlShadow;
   final PrismShape shape;
   final double strength;
   final bool nativeControl;
   final bool hdrSurface;
 
-  static double _sigma(
-    PrismShape shape,
-    Size size,
-    bool nativeControl,
-    bool hdrSurface,
-  ) => nativeControl
+  double _sigma(Size size) => nativeControl
       ? NativeGlassShadow.control.radius * (2 / 3)
       : hdrSurface
       ? NativeGlassShadow.resolve(
@@ -107,25 +98,13 @@ class PrismExteriorShadow extends CustomPainter {
             ).radius *
             (2 / 3)
       : math.min(shape.rect(size).shortestSide * 0.1, 20);
-  static double _drop(
-    PrismShape shape,
-    Size size,
-    bool nativeControl,
-    bool hdrSurface,
-  ) => nativeControl || hdrSurface
+
+  double _drop(Size size) => nativeControl || hdrSurface
       ? NativeGlassShadow.offset - (hdrSurface ? 1 / 3 : 0)
       : math.min(shape.rect(size).shortestSide * 0.1, 9);
 
-  static double extent(
-    PrismShape shape,
-    Size size, {
-    required bool nativeControl,
-    bool hdrSurface = false,
-  }) => math.max(
-    48,
-    _drop(shape, size, nativeControl, hdrSurface) +
-        _sigma(shape, size, nativeControl, hdrSurface) * 3,
-  );
+  /// How far past [size] the shadow draws.
+  double reach(Size size) => math.max(48, _drop(size) + _sigma(size) * 3);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -133,8 +112,6 @@ class PrismExteriorShadow extends CustomPainter {
     final rect = Offset.zero & size;
     final outline = shape.path(size);
     final extent = shape.rect(size).shortestSide;
-    final sigma = _sigma(shape, size, nativeControl, hdrSurface);
-    final drop = _drop(shape, size, nativeControl, hdrSurface);
     final opacity = nativeControl
         ? NativeGlassShadow.control.opacity * NativeGlassShadow.colorAlpha
         : hdrSurface
@@ -146,23 +123,14 @@ class PrismExteriorShadow extends CustomPainter {
       ..clipPath(
         Path()
           ..fillType = PathFillType.evenOdd
-          ..addRect(
-            rect.inflate(
-              PrismExteriorShadow.extent(
-                shape,
-                size,
-                nativeControl: nativeControl,
-                hdrSurface: hdrSurface,
-              ),
-            ),
-          )
+          ..addRect(rect.inflate(reach(size)))
           ..addPath(outline, Offset.zero),
       );
     if (opacity > 0.002) {
       _drawOutline(
         canvas,
         rect,
-        Offset(0, drop),
+        Offset(0, _drop(size)),
         Paint()
           ..color = Color.from(
             alpha: opacity * strength,
@@ -170,7 +138,7 @@ class PrismExteriorShadow extends CustomPainter {
             green: 0,
             blue: 0,
           )
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, sigma),
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, _sigma(size)),
       );
     }
     if (!nativeControl && !hdrSurface) {
@@ -220,11 +188,19 @@ class PrismExteriorShadow extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(PrismExteriorShadow oldDelegate) =>
-      shape != oldDelegate.shape ||
-      strength != oldDelegate.strength ||
-      nativeControl != oldDelegate.nativeControl ||
-      hdrSurface != oldDelegate.hdrSurface;
+  bool shouldRepaint(PrismExteriorShadow oldDelegate) => this != oldDelegate;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PrismExteriorShadow &&
+          other.shape == shape &&
+          other.strength == strength &&
+          other.nativeControl == nativeControl &&
+          other.hdrSurface == hdrSurface;
+
+  @override
+  int get hashCode => Object.hash(shape, strength, nativeControl, hdrSurface);
 }
 
 @internal
@@ -399,6 +375,10 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     markNeedsPaint();
   }
 
+  /// The shadow this glass casts, drawn as [shape] when given.
+  PrismExteriorShadow exteriorShadow([PrismShape? shape]) =>
+      PrismExteriorShadow(shape ?? this.shape, recipe, hdrSurface: hdrShadow);
+
   ui.FragmentShader shader;
   PrismOptics style;
 
@@ -550,11 +530,7 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
         pixelRatio: pixelRatio,
         bounds: Offset.zero & size,
       ),
-      isGlass: (layer) =>
-          layer is PrismSurfaceLayer ||
-          layer is PrismSurfaceShadowLayer ||
-          layer is PrismFrostLayer ||
-          layer is PrismSurfaceContentLayer,
+      isGlass: _isGlassLayer,
       isGlassContent: (layer) => layer is PrismSurfaceContentLayer,
     );
   }
@@ -856,12 +832,7 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
         ..translate(offset.dx, offset.dy);
       final local = _scaleTransform;
       if (local != null) canvas.transform(local.storage);
-      PrismExteriorShadow(
-        shape,
-        strength: recipe.shadowStrength,
-        nativeControl: recipe.usesNativeControlShadow,
-        hdrSurface: hdrShadow,
-      ).paint(canvas, size);
+      exteriorShadow().paint(canvas, size);
       canvas.restore();
     }, offset);
 
@@ -940,8 +911,6 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
   @override
   void dispose() {
     _clearIsolatedFace();
-    _glassLayer.layer?.glass = null;
-    _frostLayer.layer?.glass = null;
     _frostClip.layer = null;
     _frostLayer.layer = null;
     _shadowLayer.layer = null;
@@ -999,13 +968,7 @@ mixin PrismPaintStretch on RenderBox {
 
   void resolveStretch() {
     final entering = _geometry?.stretchFor(this);
-    _stretch = entering == null
-        ? _held
-        : PrismStretchTransform(
-            scaleX: _held.scaleX * entering.scaleX,
-            scaleY: _held.scaleY * entering.scaleY,
-            offset: _held.offset + entering.offset,
-          );
+    _stretch = entering == null ? _held : _held.combinedWith(entering);
   }
 }
 
@@ -1128,6 +1091,12 @@ class PrismSurfaceLayer extends ContainerLayer {
 
 @internal
 class PrismSurfaceContentLayer extends ContainerLayer;
+
+bool _isGlassLayer(Layer layer) =>
+    layer is PrismSurfaceLayer ||
+    layer is PrismSurfaceShadowLayer ||
+    layer is PrismFrostLayer ||
+    layer is PrismSurfaceContentLayer;
 
 @internal
 class PrismFrostLayer extends ContainerLayer {
@@ -1316,10 +1285,7 @@ abstract final class PrismFillShare {
       if (next == null) return null;
       if (identical(next, to)) return clear;
       layer = next;
-      if (layer is PrismSurfaceLayer ||
-          layer is PrismSurfaceShadowLayer ||
-          layer is PrismFrostLayer ||
-          layer is PrismSurfaceContentLayer) {
+      if (_isGlassLayer(layer)) {
         final owner = layer is PrismSurfaceLayer ? layer.glass : null;
         if (owner != null && owner.attached && owner.hasSize) {
           _glass.add(_rectOf(owner));

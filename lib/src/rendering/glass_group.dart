@@ -237,11 +237,8 @@ class PrismGroupLayer extends ContainerLayer {
       final matrix = member.getTransformTo(renderBox);
       transforms[member] = matrix;
       signature.addAll([
-        member.shape,
+        member.exteriorShadow(),
         member.size,
-        member.recipe.shadowStrength,
-        member.recipe.usesNativeControlShadow,
-        member.hdrShadow,
         ...matrix.storage,
       ]);
     }
@@ -254,12 +251,7 @@ class PrismGroupLayer extends ContainerLayer {
       canvas
         ..save()
         ..transform(entry.value.storage);
-      PrismExteriorShadow(
-        entry.key.shape,
-        strength: entry.key.recipe.shadowStrength,
-        nativeControl: entry.key.recipe.usesNativeControlShadow,
-        hdrSurface: entry.key.hdrShadow,
-      ).paint(canvas, entry.key.size);
+      entry.key.exteriorShadow().paint(canvas, entry.key.size);
       canvas.restore();
     }
     _shadows = recorder.endRecording();
@@ -284,13 +276,8 @@ class PrismGroupLayer extends ContainerLayer {
 
 @internal
 class PrismBatch {
-  new() : shader = PrismShaderCache.batchProgram!.fragmentShader() {
-    shader.setImageSampler(
-      0,
-      PrismShaderCache.linearSampler!,
-      filterQuality: ui.FilterQuality.low,
-    );
-  }
+  new()
+    : shader = PrismShaderCache.createShader(PrismShaderCache.batchProgram)!;
   final BackdropKey key = BackdropKey();
   final ui.FragmentShader shader;
   late ui.ImageFilter filter;
@@ -302,6 +289,11 @@ double _boundsGap(Rect a, Rect b) {
   final dy = math.max<double>(0, math.max(a.top - b.bottom, b.top - a.bottom));
   return Offset(dx, dy).distance;
 }
+
+/// Maps global points into the layer [host] paints at [offset].
+Matrix4 _globalToHost(RenderPrismSurface host, Offset offset) =>
+    Matrix4.translationValues(offset.dx, offset.dy, 0)
+      ..multiply(Matrix4.inverted(host.getTransformTo(null)));
 
 double _smoothUnit(double value) {
   final t = value.clamp(0.0, 1.0);
@@ -337,13 +329,8 @@ class PrismMergePiece {
 
 @internal
 class PrismMergeCluster {
-  new() : shader = PrismShaderCache.mergeProgram!.fragmentShader() {
-    shader.setImageSampler(
-      0,
-      PrismShaderCache.linearSampler!,
-      filterQuality: ui.FilterQuality.low,
-    );
-  }
+  new()
+    : shader = PrismShaderCache.createShader(PrismShaderCache.mergeProgram)!;
 
   final ui.FragmentShader shader;
   final _filterCache = PrismFilterCache(PrismUniformLayout.merge);
@@ -366,14 +353,18 @@ class PrismMergeCluster {
   @visibleForTesting
   Path? get debugSilhouette => _silhouette;
 
+  /// The first blur and fill sigma among [pieces], drawn for all of them.
+  (FrostPass?, double?) get _sharedFrost => (
+    pieces.map((piece) => piece.blurPass).nonNulls.firstOrNull,
+    pieces.map((piece) => piece.surface.fillSigma).nonNulls.firstOrNull,
+  );
+
   BackdropFilterLayer get _glass => _glassLayer.layer ??= BackdropFilterLayer();
   PrismFrostLayer get _frost => _frostLayer.layer ??= PrismFrostLayer();
 
   void paint(ui.SceneBuilder builder, RenderPrismSurface host, Offset offset) {
     if (pieces.isEmpty) return;
-    final hostInverse = Matrix4.inverted(host.getTransformTo(null));
-    final toHost = Matrix4.translationValues(offset.dx, offset.dy, 0)
-      ..multiply(hostInverse);
+    final toHost = _globalToHost(host, offset);
     final hostClips = [
       for (final clip in clips) clip.transform(toHost.storage),
     ];
@@ -390,11 +381,8 @@ class PrismMergeCluster {
       transforms[piece] = matrix;
       signature.addAll([
         member,
-        piece.shape,
+        member.exteriorShadow(piece.shape),
         piece.size,
-        member.recipe.shadowStrength,
-        member.recipe.usesNativeControlShadow,
-        member.hdrShadow,
         ...matrix.storage,
       ]);
     }
@@ -414,12 +402,7 @@ class PrismMergeCluster {
         for (final piece in pieces) {
           maxExtent = math.max(
             maxExtent,
-            PrismExteriorShadow.extent(
-              piece.shape,
-              piece.size,
-              nativeControl: piece.surface.recipe.usesNativeControlShadow,
-              hdrSurface: piece.surface.hdrShadow,
-            ),
+            piece.surface.exteriorShadow(piece.shape).reach(piece.size),
           );
         }
         canvas
@@ -436,12 +419,7 @@ class PrismMergeCluster {
           canvas
             ..save()
             ..transform(matrix.storage);
-          PrismExteriorShadow(
-            piece.shape,
-            strength: member.recipe.shadowStrength,
-            nativeControl: member.recipe.usesNativeControlShadow,
-            hdrSurface: member.hdrShadow,
-          ).paint(canvas, piece.size);
+          member.exteriorShadow(piece.shape).paint(canvas, piece.size);
           canvas.restore();
         }
         canvas.restore();
@@ -454,30 +432,20 @@ class PrismMergeCluster {
       builder.addPicture(Offset.zero, _shadowPicture!);
     }
 
-    FrostPass? clusterBlur;
-    double? clusterFillSigma;
-    for (final piece in pieces) {
-      clusterBlur ??= piece.blurPass;
-      clusterFillSigma ??= piece.surface.fillSigma;
-    }
-    if (clusterBlur != null && clusterFillSigma != null && silhouette != null) {
+    final (blur, fillSigma) = _sharedFrost;
+    if (blur != null && fillSigma != null && silhouette != null) {
       builder.pushClipPath(silhouette);
-      _frost.configureBlur(clusterBlur, frostKey);
+      _frost.configureBlur(blur, frostKey);
       _frost.blur.addToScene(builder);
       builder.pop();
     }
     builder.pushClipRect(hostBounds);
-    if (clusterFillSigma != null) {
+    if (fillSigma != null) {
       final toDevice = compositedTransform(host.shadowLayer!);
       _frost
         ..configureFill(
-          clusterFillSigma,
-          PrismFillShare.keyFor(
-            host,
-            host.shadowLayer!,
-            clusterFillSigma,
-            toDevice,
-          ),
+          fillSigma,
+          PrismFillShare.keyFor(host, host.shadowLayer!, fillSigma, toDevice),
         )
         ..addFill(builder, hostBounds, toDevice);
     }
@@ -666,9 +634,7 @@ class PrismGroupData {
   List<Object> _sharedSignature = [];
 
   void hoist(ui.SceneBuilder builder, RenderPrismSurface host, Offset offset) {
-    final hostInverse = Matrix4.inverted(host.getTransformTo(null));
-    final toHost = Matrix4.translationValues(offset.dx, offset.dy, 0)
-      ..multiply(hostInverse);
+    final toHost = _globalToHost(host, offset);
     final transforms = <RenderPrismSurface, Matrix4>{};
     final clips = <RenderObject, List<Path>>{};
     final signature = <Object>[offset, host];
@@ -681,11 +647,8 @@ class PrismGroupData {
       ];
       signature.addAll([
         member,
-        member.shape,
+        member.exteriorShadow(),
         member.size,
-        member.recipe.shadowStrength,
-        member.recipe.usesNativeControlShadow,
-        member.hdrShadow,
         ...matrix.storage,
         for (final clip in clips[member]!) clip.getBounds(),
       ]);
@@ -699,12 +662,7 @@ class PrismGroupData {
         canvas.save();
         clips[entry.key]!.forEach(canvas.clipPath);
         canvas.transform(entry.value.storage);
-        PrismExteriorShadow(
-          entry.key.shape,
-          strength: entry.key.recipe.shadowStrength,
-          nativeControl: entry.key.recipe.usesNativeControlShadow,
-          hdrSurface: entry.key.hdrShadow,
-        ).paint(canvas, entry.key.size);
+        entry.key.exteriorShadow().paint(canvas, entry.key.size);
         canvas.restore();
       }
       _sharedShadows = recorder.endRecording();
@@ -760,41 +718,33 @@ class PrismGroupData {
     final clips = <Path>[];
     for (var ancestor = layer; ancestor != groupLayer;) {
       if (ancestor == null) return null;
-      Path? path;
-      switch (ancestor) {
-        case ClipRectLayer(:final clipRect?, :final clipBehavior)
-            when clipBehavior != Clip.antiAliasWithSaveLayer:
-          path = Path()..addRect(clipRect);
-        case ClipRRectLayer(:final clipRRect?, :final clipBehavior)
-            when clipBehavior != Clip.antiAliasWithSaveLayer:
-          path = Path()..addRRect(clipRRect);
-        case ClipRSuperellipseLayer(
-              :final clipRSuperellipse?,
-              :final clipBehavior,
-            )
-            when clipBehavior != Clip.antiAliasWithSaveLayer:
-          path = Path()..addRSuperellipse(clipRSuperellipse);
-        case ClipPathLayer(:final clipPath?, :final clipBehavior)
-            when clipBehavior != Clip.antiAliasWithSaveLayer:
-          path = clipPath;
-        case OffsetLayer() || TransformLayer() || AnnotatedRegionLayer():
-          break;
-        case _ when ancestor.runtimeType == ContainerLayer:
-          break;
-        default:
-          return null;
-      }
-      if (path != null) {
+      final clip = clipOf(ancestor);
+      if (clip != null) {
+        if (isolates(ancestor)) return null;
         final toRoot = Matrix4.diagonal3Values(
           1 / pixelRatio,
           1 / pixelRatio,
           1,
         )..multiply(compositedTransform(ancestor));
-        clips.add(path.transform(toRoot.storage));
+        clips.add(clip.transform(toRoot.storage));
+      } else if (!_onlyMoves(ancestor) && ancestor is! AnnotatedRegionLayer) {
+        return null;
       }
       ancestor = ancestor.parent;
     }
     return clips;
+  }
+
+  static bool _onlyMoves(Layer layer) =>
+      layer is OffsetLayer || layer.runtimeType == ContainerLayer;
+
+  /// Whether only moving layers sit between [layer] and [groupLayer].
+  static bool _directlyInGroup(Layer? layer, Layer groupLayer) {
+    var ancestor = layer;
+    while (ancestor != null && _onlyMoves(ancestor)) {
+      ancestor = ancestor.parent;
+    }
+    return ancestor == groupLayer;
   }
 
   void prepare(PrismGroupLayer groupLayer) {
@@ -823,30 +773,14 @@ class PrismGroupData {
       for (final member in surfaces)
         member: _PrismGroupGeometry.measure(member),
     };
-    final surfaceClips = <RenderPrismSurface, List<Path>?>{};
-    final sameLayerMap = <RenderPrismSurface, bool>{};
-    for (final member in surfaces) {
-      var ancestor = member.clipLayer?.parent;
-      var independentLayers = true;
-      while (ancestor != null && ancestor != groupLayer) {
-        if (ancestor is! OffsetLayer &&
-            ancestor is! TransformLayer &&
-            ancestor.runtimeType != ContainerLayer) {
-          independentLayers = false;
-          break;
-        }
-        ancestor = ancestor.parent;
-      }
-      final sameLayers = independentLayers && ancestor == groupLayer;
-      sameLayerMap[member] = sameLayers;
-      surfaceClips[member] = sameLayers
-          ? const <Path>[]
-          : _clipsToGroup(
-              member.clipLayer?.parent,
-              groupLayer,
-              member.pixelRatio,
-            );
-    }
+    final surfaceClips = {
+      for (final member in surfaces)
+        member: _clipsToGroup(
+          member.clipLayer?.parent,
+          groupLayer,
+          member.pixelRatio,
+        ),
+    };
 
     _prepareMergeClusters(surfaces, geometry, surfaceClips);
 
@@ -857,7 +791,6 @@ class PrismGroupData {
       final near = surfaces.any(
         (other) => other != member && measured.isNear(geometry[other]!),
       );
-      final sameLayers = sameLayerMap[member]!;
       final clips = surfaceClips[member];
       final excluded = surfaces.any(
         (other) => other != member && measured.conflictsWith(geometry[other]!),
@@ -867,23 +800,19 @@ class PrismGroupData {
         _clips[member] = clips;
       }
 
-      if (!canBatch ||
-          near ||
-          !member.plainFrost ||
-          member.shape.isSmooth ||
-          member.shape.contour != PrismContour.box ||
-          member.recipe.kind != 1 ||
-          member.recipe.role == PrismRole.tabBar) {
-        continue;
+      if (canBatch &&
+          !near &&
+          member.plainFrost &&
+          !member.shape.isSmooth &&
+          member.shape.contour == PrismContour.box &&
+          member.recipe.kind == 1 &&
+          member.recipe.role != PrismRole.tabBar &&
+          measured.aligned &&
+          member.pixelRatio >= 1 &&
+          measured.hasUnitScale &&
+          _directlyInGroup(member.clipLayer?.parent, groupLayer)) {
+        groups.putIfAbsent(member.style.frost, () => []).add(member);
       }
-
-      if (!sameLayers ||
-          !measured.aligned ||
-          member.pixelRatio < 1 ||
-          !measured.hasUnitScale) {
-        continue;
-      }
-      groups.putIfAbsent(member.style.frost, () => []).add(member);
     }
     _prepareBatches(groups, geometry);
     shared.removeAll(prepared.keys);
@@ -1081,24 +1010,16 @@ class PrismGroupData {
               merged[member] = cluster;
             }
           }
-          FrostPass? clusterBlur;
-          double? clusterFillSigma;
-          for (final piece in chunk) {
-            clusterBlur ??= piece.blurPass;
-            clusterFillSigma ??= piece.surface.fillSigma;
-          }
-          final inlineFrost = clusterFillSigma == null
-              ? (clusterBlur?.sigma ?? 0.0)
-              : 0.0;
+          cluster.pieces = chunk;
+          final (blur, fillSigma) = cluster._sharedFrost;
           cluster
-            ..pieces = chunk
             ..globalBounds = union
             ..spacing = mergeSpacing
             ..clips = surfaceClips[component.first.surface]!
             ..rendered = false
             ..filter = cluster._filterCache.resolve(
               cluster.shader,
-              inlineFrost,
+              fillSigma == null ? blur?.sigma ?? 0 : 0,
               length,
             );
         }

@@ -340,8 +340,12 @@ class _RenderEdgeBlur extends RenderProxyBox {
   _textureCompose;
 
   List<_EdgePassFilter> _createPassFilters() => [
-    _EdgePassFilter(PrismShaderCache.createEdgeShader()!),
-    _EdgePassFilter(PrismShaderCache.createEdgeShader()!),
+    _EdgePassFilter(
+      PrismShaderCache.createShader(PrismShaderCache.edgeProgram)!,
+    ),
+    _EdgePassFilter(
+      PrismShaderCache.createShader(PrismShaderCache.edgeProgram)!,
+    ),
   ];
 
   bool _isolated = false;
