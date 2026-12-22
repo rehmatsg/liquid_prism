@@ -310,6 +310,7 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
     required this.presence,
     required this.group,
     required this.pixelRatio,
+    this.thickness = double.infinity,
     this.isolatedFace,
     this.union,
     super.child,
@@ -321,6 +322,7 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
   final List<FrostPass> frost;
   final double bleed;
   final bool sizedLens;
+  final double thickness;
   final double press;
   final PrismStretchTransform held;
   final PrismPresenceGeometry? geometry;
@@ -345,6 +347,7 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
           pixelRatio,
           group,
         )
+        ..thickness = thickness
         ..isolatedFace = isolatedFace
         ..held = held
         ..geometry = geometry
@@ -364,6 +367,7 @@ class PrismSurfaceRenderWidget extends SingleChildRenderObjectWidget {
       ..frost = frost
       ..bleed = bleed
       ..sizedLens = sizedLens
+      ..thickness = thickness
       ..press = press
       ..isolatedFace = isolatedFace
       ..held = held
@@ -484,7 +488,17 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
       (_frost.isEmpty || (_frost.length == 1 && _frost.single.covers)) &&
       bleedOpacity <= 0;
 
-  double get _depthExtent => hasSize ? shape.rect(size).shortestSide : 0;
+  /// Greatest extent the material is treated as having.
+  double get thickness => _thickness;
+  double _thickness = double.infinity;
+  set thickness(double value) {
+    if (value == _thickness) return;
+    _thickness = value;
+    markNeedsPaint();
+  }
+
+  double get _depthExtent =>
+      hasSize ? math.min(shape.rect(size).shortestSide, thickness) : 0;
 
   double? get fillSigma {
     for (final pass in _frost) {
@@ -527,7 +541,10 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     for (final pass in _frost) {
       if (pass.fill) continue;
       if (!pass.depthFade) return pass;
-      final sigma = pass.sigma * NativeGlassDepth.amount(depth) * _baseTaper;
+      final sigma =
+          pass.sigma *
+          NativeGlassDepth.amount(math.min(depth, thickness)) *
+          _baseTaper;
       return sigma >= .5 ? FrostPass(sigma) : null;
     }
     return null;
@@ -700,7 +717,7 @@ class RenderPrismSurface extends RenderProxyBox with PrismPaintStretch {
     final transform = resolvedTransform ?? glassTransform();
     final m = transform.storage;
     final rect = extent == null ? shape.rect(size) : Offset.zero & extent;
-    final depth = rect.shortestSide;
+    final depth = math.min(rect.shortestSide, thickness);
     final lens = _lensAt(depth);
     final origin = MatrixUtils.transformPoint(transform, rect.topLeft);
     out
