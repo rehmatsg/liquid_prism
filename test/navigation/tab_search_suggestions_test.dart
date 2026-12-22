@@ -101,9 +101,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Apple'), findsNothing);
       await _open(tester);
-      final field = tester
-          .getRect(find.byKey(tabSearchFieldKey))
-          .expandToInclude(tester.getRect(find.byKey(tabSearchCloseKey)));
+      final field = tester.getRect(find.byKey(tabSearchFieldKey));
       final panel = tester.getRect(_panel);
       expect(panel.bottom, moreOrLessEquals(field.top - 8, epsilon: .01));
       expect((panel.left, panel.right), (field.left, field.right));
@@ -131,9 +129,7 @@ void main() {
         expect(_panel, findsNothing, reason: 'no keyboard yet');
       }
       final keyboard = SpringSimulation(NativeMotion.keyboard, 0, 1, 0);
-      Rect field() => tester
-          .getRect(find.byKey(tabSearchFieldKey))
-          .expandToInclude(tester.getRect(find.byKey(tabSearchCloseKey)));
+      Rect field() => tester.getRect(find.byKey(tabSearchFieldKey));
       var height = 0.0;
       for (var frame = 1; frame < 30; frame++) {
         tester.view.viewInsets = FakeViewPadding(
@@ -582,9 +578,7 @@ void main() {
       expect((state!.isOpen, state!.isFocused), (true, true));
       expect(
         state!.fieldRect.value,
-        tester
-            .getRect(find.byKey(tabSearchFieldKey))
-            .expandToInclude(tester.getRect(find.byKey(tabSearchCloseKey))),
+        tester.getRect(find.byKey(tabSearchFieldKey)),
       );
       await tester.enterText(find.byType(EditableText), 'pear');
       await tester.pump();
@@ -636,9 +630,7 @@ void main() {
           );
           await _open(tester, keyboard: keyboard);
           final panel = tester.getRect(_panel);
-          final field = tester
-              .getRect(find.byKey(tabSearchFieldKey))
-              .expandToInclude(tester.getRect(find.byKey(tabSearchCloseKey)));
+          final field = tester.getRect(find.byKey(tabSearchFieldKey));
           expect(panel.height, greaterThan(90));
           expect(panel.top, greaterThanOrEqualTo(0));
           expect(panel.bottom, moreOrLessEquals(field.top - 8, epsilon: .01));

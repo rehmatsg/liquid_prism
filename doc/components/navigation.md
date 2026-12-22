@@ -240,8 +240,8 @@ a `PrismTabRole.search` tab in a `PrismTabBar` (a debug assert checks this).
 
 A page under the scaffold, including one in `tabs`, reads the search from
 `PrismSearchState.maybeOf(context)`: `isOpen`, `isFocused`, `query`, and
-`fieldRect`, the bounds of the field and its close button for content you lay
-out yourself. `fill(text, submit: true)` searches for a text and `close()`
+`fieldRect`, the bounds of the field without its close button for content you
+lay out yourself. `fill(text, submit: true)` searches for a text and `close()`
 returns to the previous tab.
 
 ```dart

@@ -134,7 +134,7 @@ PrismTabBarSearch(
 `PrismSearchField` takes the same `suggestions`.
 
 The list shows while the field is edited and has something to show, as wide as
-the field and its close button, clear of the keyboard and an active fold. In a
+the field, clear of the keyboard and an active fold. In a
 tab bar search it sits above the field or below it, wherever there is more
 room. A `PrismSearchField` opens it below, in the page's overlay, or above when
 little room is left there; tapping elsewhere ends editing unless you set

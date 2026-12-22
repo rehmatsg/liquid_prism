@@ -685,11 +685,20 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       if (searchProgress.value > 0) {
         toastFloor = math.min(toastFloor, field.top);
       }
-      onSearchField(searchProgress.value > 0 ? field : null);
+      final close =
+          (field.height + gap) *
+          TabBarSearchProgress.contentOf(searchProgress.value);
+      final input = Rect.fromLTRB(
+        field.left + (rtl ? close : 0),
+        field.top,
+        field.right - (rtl ? 0 : close),
+        field.bottom,
+      );
+      onSearchField(searchProgress.value > 0 ? input : null);
       if (hasChild(_Slot.searchSuggestions)) {
         _layoutSuggestions(
           size,
-          field,
+          input,
           openWidth: openWidth,
           headerBottom: top + barRow,
         );
@@ -977,8 +986,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     );
   }
 
-  /// The field and close button, the gap between them, and the width they
-  /// have once the field is fully open.
+  /// The field and close button, the gap between them, and the field's
+  /// width once it is fully open.
   ({Rect rect, double gap, double openWidth, bool apart}) _searchField(
     Size size,
     Rect? bar, {
@@ -1003,7 +1012,10 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
           keyboardTop,
         ),
         gap: SearchFieldSpans.raisedGap,
-        openWidth: math.max(0, contentRight - contentLeft),
+        openWidth: math.max(
+          0,
+          contentRight - contentLeft - SearchFieldSpans.raisedGap - extent,
+        ),
         apart: false,
       );
     }
@@ -1082,9 +1094,13 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         SearchFieldSpans.raisedGap,
         risen,
       )!,
-      openWidth: searchKeyboard > 0
-          ? raised.right - raised.left
-          : lowered.right - lowered.left,
+      openWidth: math.max(
+        0,
+        (searchKeyboard > 0
+                ? raised.right - raised.left - SearchFieldSpans.raisedGap
+                : lowered.right - lowered.left - SearchFieldSpans.loweredGap) -
+            extent,
+      ),
       apart: apart,
     );
   }

@@ -47,8 +47,8 @@ class PrismSearchState with Diagnosticable {
   /// Current text of the field.
   final String query;
 
-  /// Bounds of the field and its close button in the scaffold's coordinates,
-  /// or null while search is closed.
+  /// Bounds of the field, without its close button, in the scaffold's
+  /// coordinates, or null while search is closed.
   ///
   /// It follows the field one frame behind while the keyboard moves.
   final ValueListenable<Rect?> fieldRect;

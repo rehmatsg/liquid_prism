@@ -413,6 +413,9 @@ class _PrismSearchFieldState extends State<PrismSearchField>
   final _ownedFocus = FocusNode(debugLabel: 'Prism search');
   final _suggestionKeys = SearchSuggestionsKeys();
   final _suggestionsPlace = SearchSuggestionsPlace();
+
+  /// Width of the whole field once it is open, and of its cancel button.
+  ({double field, double cancel}) _openExtent = (field: 0, cancel: 0);
   late final _focus = RetargetablePrismSpring(vsync: this);
   late final _reveal = RetargetablePrismSpring(vsync: this);
   late final _expand = RetargetablePrismSpring(vsync: this);
@@ -551,6 +554,17 @@ class _PrismSearchFieldState extends State<PrismSearchField>
     _expansionChanged();
   }
 
+  /// Where the capsule is within [size] once the field is open, with the
+  /// scopes under it and without the cancel button.
+  Rect _openCapsule(Size size) {
+    final (:field, :cancel) = _openExtent;
+    final width = math.max<double>(0, field - cancel);
+    final left = Directionality.of(context) == TextDirection.rtl
+        ? cancel
+        : size.width - field;
+    return Rect.fromLTWH(left, 0, width, size.height);
+  }
+
   void _clear() {
     final text = _controller.text;
     final tokens = _tokens;
@@ -670,6 +684,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
         groupId: widget.groupId,
       ),
       onClose: _cancel,
+      capsuleOf: _openCapsule,
       child: AnimatedBuilder(
         animation: Listenable.merge([_focus, _reveal, _expand]),
         builder: (context, _) => LayoutBuilder(
@@ -686,6 +701,10 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                       160,
                       cancelWidth + cancelGap + SearchMetrics.minimumFieldWidth,
                     );
+            _openExtent = (
+              field: constraints.maxWidth,
+              cancel: fits ? cancelGap + cancelWidth : 0,
+            );
             final pinned =
                 appearance.cancelVisibility ==
                 PrismSearchCancelVisibility.always;

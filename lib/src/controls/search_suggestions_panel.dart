@@ -195,7 +195,8 @@ class _SearchSuggestionsPanelState<T extends Object>
   /// How long to wait for a keyboard before opening without one.
   static const _keyboardWait = Duration(milliseconds: 350);
 
-  /// Field height the panel takes its glass from.
+  /// Field height the panel takes its glass from, so that the two match
+  /// although larger glass is thicker.
   static const double _materialHeight = 48;
   static const _resize = Duration(milliseconds: 200);
 
@@ -449,6 +450,7 @@ class _SearchSuggestionsPanelState<T extends Object>
         panel = glass
             ? ChromeMaterial(
                 height: _materialHeight,
+                thickness: _materialHeight,
                 role: PrismRole.searchField,
                 glass: style.glass,
                 optics: style.optics,
