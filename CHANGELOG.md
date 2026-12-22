@@ -12,6 +12,10 @@
 
 - On an open iPhone Duo held sideways, a title without a requested alignment starts at the leading edge, as it does on a shut one and in native bars; set `titleAlignment: PrismTitleAlignment.center` to keep it centred.
 
+- On an open iPhone Duo held upright, the top toolbar's items are 16 points apart and the bottom toolbar sits 24 points above the window's edge.
+
+- A bottom tab bar is at most 400 points wide by default, as on an open iPhone Duo, where it was 440. Phones are unaffected; set `PrismScaffoldStyle.tabBarMaxWidth` for a wider one.
+
 - Fix toolbar actions dipping up to 5 points and rising back during a page transition in a `MaterialApp` when only one of the two pages has actions on that side of the bar. They hold their height under any app's hero controller, including when another transition interrupts.
 
 ## 2.4.0

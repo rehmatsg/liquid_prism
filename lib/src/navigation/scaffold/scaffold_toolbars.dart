@@ -146,15 +146,15 @@ abstract final class ScaffoldToolbars {
     }
   }
 
-  /// Folds a horizontal toolbar of [size] into [width].
+  /// Folds a horizontal toolbar in [style] into [width].
   static List<PrismToolbarContent> foldRow(
     BuildContext context,
     double width,
-    PrismToolbarSize size,
+    PrismToolbarStyle style,
     List<PrismToolbarContent> Function(Set<PrismToolbarItem> fold) folding,
   ) {
     double length(List<PrismToolbarContent> content) =>
-        _length(context, content, prismToolbarStyleFor(context, size), false);
+        _length(context, content, style, false);
     return _fold(
       folding(const {}),
       build: folding,
@@ -329,12 +329,12 @@ class ScaffoldActions extends StatelessWidget {
   const new({
     super.key,
     required this.toolbarKey,
-    required this.size,
+    required this.style,
     required this.folding,
   });
 
   final Key toolbarKey;
-  final PrismToolbarSize size;
+  final PrismToolbarStyle style;
   final List<PrismToolbarContent> Function(Set<PrismToolbarItem> fold) folding;
 
   @override
@@ -344,10 +344,10 @@ class ScaffoldActions extends StatelessWidget {
       content: ScaffoldToolbars.foldRow(
         context,
         constraints.maxWidth,
-        size,
+        style,
         folding,
       ),
-      style: prismToolbarStyleFor(context, size),
+      style: style,
       axis: Axis.horizontal,
     ),
   );

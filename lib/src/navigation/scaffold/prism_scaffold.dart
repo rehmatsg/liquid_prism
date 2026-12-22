@@ -1905,7 +1905,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
             )
           : ScaffoldActions(
               toolbarKey: const ValueKey('top-actions'),
-              size: topControlSize,
+              style: prismToolbarStyleFor(
+                context,
+                topControlSize,
+                duoRow: corner != null,
+              ),
               folding: trailingFolding,
             ),
     );
