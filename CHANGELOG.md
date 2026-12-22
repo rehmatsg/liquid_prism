@@ -10,6 +10,8 @@
 
 - A tab bar with a search or prominent circle keeps the bar at the leading edge and the circle at the trailing one, whatever the number of tabs, instead of centring the two together. Two tabs no longer stretch to fill the room beside the circle.
 
+- On an open iPhone Duo held sideways, a title without a requested alignment starts at the leading edge, as it does on a shut one and in native bars; set `titleAlignment: PrismTitleAlignment.center` to keep it centred.
+
 - Fix toolbar actions dipping up to 5 points and rising back during a page transition in a `MaterialApp` when only one of the two pages has actions on that side of the bar. They hold their height under any app's hero controller, including when another transition interrupts.
 
 ## 2.4.0

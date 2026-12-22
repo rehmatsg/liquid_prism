@@ -208,7 +208,7 @@ void main() {
           ('iPhone, two actions', iPhone, 2, false, false),
           ('folded Duo sheet', duo, 1, true, true),
           ('folded Duo sheet, two actions', duo, 2, true, false),
-          ('unfolded Duo, one action', duoUnfolded, 1, false, true),
+          ('unfolded Duo, one action', duoUnfolded, 1, false, false),
           ('unfolded Duo, two actions', duoUnfolded, 2, false, false),
         ]) {
       await tester.pumpWidget(const SizedBox.shrink());
