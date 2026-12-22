@@ -494,7 +494,7 @@ class _PrismTwoPaneState extends State<PrismTwoPane> {
     required Rect globalFold,
     required TextDirection textDirection,
   }) {
-    final isVerticalFold = localFold.height > localFold.width;
+    final isVerticalFold = globalFold.height > globalFold.width;
     if (isVerticalFold) {
       final leftWidth = localFold.left;
       final hingeWidth = localFold.width;

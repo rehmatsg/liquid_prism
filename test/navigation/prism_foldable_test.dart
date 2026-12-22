@@ -503,6 +503,59 @@ void main() {
         expect(find.byKey(const ValueKey('end')), findsNothing);
       },
     );
+
+    for (final (name, fold, size, start, end) in const [
+      (
+        'shorter than a vertical fold is wide',
+        Rect.fromLTWH(380, 0, 40, 600),
+        Size(800, 30),
+        Rect.fromLTWH(0, 0, 380, 30),
+        Rect.fromLTWH(420, 0, 380, 30),
+      ),
+      (
+        'narrower than a horizontal fold is tall',
+        Rect.fromLTWH(0, 280, 800, 40),
+        Size(30, 600),
+        Rect.fromLTWH(0, 0, 30, 280),
+        Rect.fromLTWH(0, 320, 30, 280),
+      ),
+    ]) {
+      testWidgets('keeps both panes when it is $name', (tester) async {
+        tester.view
+          ..devicePixelRatio = 1
+          ..physicalSize = const Size(800, 600);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(
+              size: const Size(800, 600),
+              displayFeatures: [
+                DisplayFeature(
+                  bounds: fold,
+                  type: DisplayFeatureType.hinge,
+                  state: DisplayFeatureState.postureHalfOpened,
+                ),
+              ],
+            ),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox.fromSize(
+                  size: size,
+                  child: const PrismTwoPane(
+                    startPane: SizedBox.expand(key: ValueKey('start')),
+                    endPane: SizedBox.expand(key: ValueKey('end')),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(tester.getRect(find.byKey(const ValueKey('start'))), start);
+        expect(tester.getRect(find.byKey(const ValueKey('end'))), end);
+      });
+    }
   });
 
   group('PrismClearOfFold', () {
