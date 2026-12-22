@@ -8,7 +8,6 @@ import 'package:liquid_prism/src/controls/prism_switch_style.dart';
 import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
-import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
@@ -69,18 +68,12 @@ class PrismSwitch extends StatelessWidget {
     final appearance = (theme.switchStyle ?? const PrismSwitchStyle())
         .merge(style)
         .resolve(resolver);
-    final timing = (theme.controlMotion ?? const PrismControlMotion()).merge(
-      appearance.motion,
-    );
     final scale = appearance.scale ?? 1;
     final width = (appearance.width ?? NativeControl.switchTrack.width) * scale;
     final trackHeight =
         (appearance.trackHeight ?? NativeControl.switchTrack.height) * scale;
     final hitWidth = math.max(NativeControl.hitExtent, width);
-    final hitHeight = math.max(
-      NativeControl.hitExtent,
-      (appearance.hitHeight ?? NativeControl.hitExtent) * scale,
-    );
+    final hitHeight = NativeControl.hitHeight(appearance.hitHeight, scale);
     final inset = (appearance.inset ?? 2) * scale;
     final thumb = (appearance.thumbSize ?? NativeControl.thumbSize) * scale;
     final held =
@@ -98,6 +91,13 @@ class PrismSwitch extends StatelessWidget {
     final offset = (hitWidth - width) / 2;
     final colors = PrismTheme.colorsOf(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    final track = Rect.fromLTWH(
+      offset,
+      (hitHeight - trackHeight) / 2,
+      width,
+      trackHeight,
+    );
+    bool isOn(double position) => position >= .5;
     final labels = MediaQuery.onOffSwitchLabelsOf(context);
     return SizedBox(
       width: hitWidth,
@@ -106,11 +106,9 @@ class PrismSwitch extends StatelessWidget {
         value: value ? 1 : 0,
         toggle: true,
         steps: 1,
-        onChanged: onChanged == null ? null : (v) => onChanged!(v >= .5),
-        onChangeStart: onChangeStart == null
-            ? null
-            : (v) => onChangeStart!(v >= .5),
-        onChangeEnd: onChangeEnd == null ? null : (v) => onChangeEnd!(v >= .5),
+        onChanged: controlCallback(onChanged, isOn),
+        onChangeStart: controlCallback(onChangeStart, isOn),
+        onChangeEnd: controlCallback(onChangeEnd, isOn),
         onSelectionFeedback: controlHaptic(
           context,
           const PrismHapticEvent(
@@ -127,7 +125,7 @@ class PrismSwitch extends StatelessWidget {
         travel: travel,
         positionAt: (x) =>
             ((rtl ? width - (x - offset) : x - offset) - start) / travel,
-        motion: timing,
+        motion: controlMotionOf(context, appearance.motion),
         springs: NativeControl.switchSprings,
         builder: (context, position, lift, stretch, activate) {
           final p = position.clamp(0.0, 1.0);
@@ -140,11 +138,8 @@ class PrismSwitch extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Positioned(
-                  top: (hitHeight - trackHeight) / 2,
-                  left: offset,
-                  width: width,
-                  height: trackHeight,
+                Positioned.fromRect(
+                  rect: track,
                   child: ControlTrack(
                     shape: appearance.trackShape ?? PrismShape.capsule,
                     color: Color.lerp(
@@ -157,11 +152,8 @@ class PrismSwitch extends StatelessWidget {
                   ),
                 ),
                 if (labels)
-                  Positioned(
-                    top: (hitHeight - trackHeight) / 2,
-                    left: offset,
-                    width: width,
-                    height: trackHeight,
+                  Positioned.fromRect(
+                    rect: track,
                     child: CustomPaint(
                       painter: _SwitchLabels(
                         rtl: rtl,
