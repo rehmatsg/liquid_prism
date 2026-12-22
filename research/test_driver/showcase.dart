@@ -14,34 +14,8 @@ import 'package:liquid_prism_example/features/components/pages/refresh_pages.dar
 import 'package:liquid_prism_example/features/studio/lens_canvas.dart';
 import 'package:liquid_prism_example/showcase_main.dart' as app;
 
+import '../benchmarks/showcase_handle.dart';
 import 'support/fixture.dart';
-
-Element? _find(bool Function(Widget widget) test) {
-  Element? found;
-  void visit(Element element) {
-    if (found != null) return;
-    if (test(element.widget)) {
-      found = element;
-      return;
-    }
-    element.visitChildElements(visit);
-  }
-
-  visit(WidgetsBinding.instance.rootElement!);
-  return found;
-}
-
-AppScope get _scope =>
-    _find((widget) => widget is AppScope)!.widget as AppScope;
-
-void _selectTab(AppTab tab) {
-  final scaffold = _find(
-    (widget) =>
-        widget is PrismScaffold && widget.tabBar?.key == Shell.tabBarKey,
-  )?.widget;
-  final bar = (scaffold as PrismScaffold?)?.tabBar;
-  if (bar is PrismTabBar) bar.onSelected?.call(tab.index);
-}
 
 Future<void> main() async {
   final pointer = DriverPointer();
@@ -79,7 +53,7 @@ Future<void> main() async {
         });
       }
       if (request['op'] == 'scenario') {
-        final scope = _scope;
+        final scope = showcaseScope;
         final settings = scope.settings
           ..appearance = request['dark'] == true
               ? Appearance.dark
@@ -93,8 +67,7 @@ Future<void> main() async {
               : TabLabels.automatic
           ..sidebar = request['sidebar'] == true;
         scope.studio.wallpaper = request['wallpaper'] as int? ?? 0;
-        final shell = _find((widget) => widget is Shell)!;
-        final navigator = Navigator.of(shell)
+        final navigator = Navigator.of(showcaseShell)
           ..popUntil((route) => route.isFirst);
         final screen = request['screen'] as String;
         final tab = switch (screen) {
@@ -103,7 +76,7 @@ Future<void> main() async {
           'settings' => AppTab.settings,
           _ => AppTab.components,
         };
-        _selectTab(tab);
+        selectShowcaseTab(tab);
         await WidgetsBinding.instance.endOfFrame;
         final entry = catalogue
             .where((entry) => entry.id == screen)

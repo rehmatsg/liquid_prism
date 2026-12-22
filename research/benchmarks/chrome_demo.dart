@@ -2,8 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
 class ChromeDemo extends StatefulWidget {
-  const ChromeDemo({super.key, this.standalone = false});
-  final bool standalone;
+  const ChromeDemo({super.key});
   @override
   State<ChromeDemo> createState() => _ChromeDemoState();
 }
@@ -68,19 +67,6 @@ class _ChromeDemoState extends State<ChromeDemo> {
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             child: Row(
                               children: [
-                                if (!widget.standalone)
-                                  PrismButton(
-                                    label: 'Back',
-                                    onPressed: () =>
-                                        Navigator.of(context).pop(),
-                                    style: const PrismButtonStyle(
-                                      padding: EdgeInsets.all(12),
-                                    ),
-                                    child: const Icon(
-                                      CupertinoIcons.chevron_back,
-                                      size: 20,
-                                    ),
-                                  ),
                                 const Expanded(
                                   child: Text(
                                     'Toolbar',

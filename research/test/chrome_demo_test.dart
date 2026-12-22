@@ -5,21 +5,16 @@ import 'dart:io';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_prism_example/features/components/pages/sheet_route.dart';
 
 import '../benchmarks/chrome_demo.dart';
-
-import 'package:liquid_prism_example/features/components/pages/sheet_route.dart';
+import 'support.dart';
 
 void main() {
   testWidgets(
     'showcase sheets keep raster and layout aligned through stacking and dismissal',
     (tester) async {
-      tester.view
-        ..devicePixelRatio = 3
-        ..physicalSize = const Size(1206, 2622)
-        ..padding = const FakeViewPadding(top: 186, bottom: 102)
-        ..viewPadding = const FakeViewPadding(top: 186, bottom: 102);
-      addTearDown(tester.view.reset);
+      usePhone(tester);
       final navigator = GlobalKey<NavigatorState>();
       const home = Key('covered home');
       const sheets = [Key('first sheet'), Key('second sheet')];
@@ -215,7 +210,7 @@ void main() {
     addTearDown(tester.view.resetPadding);
     addTearDown(tester.view.resetViewInsets);
     await tester.pumpWidget(
-      const CupertinoApp(home: ChromeDemo(standalone: true)),
+      const CupertinoApp(home: ChromeDemo()),
     );
     await tester.pumpAndSettle();
     final editor = find.byType(CupertinoTextField);

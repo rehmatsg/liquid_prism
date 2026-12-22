@@ -4,23 +4,15 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
+import 'fixture_app.dart';
+
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Prism.initialize();
   timeDilation = const int.fromEnvironment(
     'DILATION',
     defaultValue: 1,
   ).toDouble();
-  runApp(const _TransitionApp());
-}
-
-class _TransitionApp extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) => const CupertinoApp(
-    debugShowCheckedModeBanner: false,
-    home: PrismTheme(
+  await runFixture(
+    const PrismTheme(
       data: PrismThemeData(brightness: Brightness.light),
       child: _TransitionPage(),
     ),

@@ -20,6 +20,8 @@ import 'package:liquid_prism_example/features/components/pages/header_page.dart'
 import 'package:liquid_prism_example/features/components/pages/refresh_pages.dart';
 import 'package:liquid_prism_example/features/settings/liquid_glass_page.dart';
 
+import 'showcase_handle.dart';
+
 /// A device the showcase is rendered as: its window and the system report.
 class _Device {
   const _Device(this.size, this.insets, this.report, this.ratio);
@@ -203,7 +205,7 @@ class _Host extends StatelessWidget {
               child: MediaQuery(
                 data: media,
                 child: DefaultAssetBundle(
-                  bundle: _ExampleAssets(),
+                  bundle: ExampleAssets(),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -235,8 +237,8 @@ class _StatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brightness =
-        _find((widget) => widget is AppScope) == null ||
-            _scope.settings.appearance != Appearance.dark
+        findElement((widget) => widget is AppScope) == null ||
+            showcaseScope.settings.appearance != Appearance.dark
         ? Brightness.light
         : Brightness.dark;
     final ink = brightness == Brightness.dark
@@ -382,36 +384,7 @@ Future<void> _wait(int milliseconds) async {
   }
 }
 
-class _ExampleAssets extends CachingAssetBundle {
-  @override
-  Future<ByteData> load(String key) => rootBundle.load(_map(key));
-
-  @override
-  Future<ui.ImmutableBuffer> loadBuffer(String key) =>
-      rootBundle.loadBuffer(_map(key));
-
-  static String _map(String key) =>
-      key.startsWith('assets/') ? 'packages/liquid_prism_example/$key' : key;
-}
-
-Element? _find(bool Function(Widget widget) test, {bool last = false}) {
-  Element? found;
-  void visit(Element element) {
-    if (found != null && !last) return;
-    if (test(element.widget)) found = element;
-    element.visitChildElements(visit);
-  }
-
-  final root = WidgetsBinding.instance.rootElement;
-  if (root != null) visit(root);
-  return found;
-}
-
-AppScope get _scope =>
-    _find((widget) => widget is AppScope)!.widget as AppScope;
-
-NavigatorState get _navigator =>
-    Navigator.of(_find((widget) => widget is Shell)!);
+NavigatorState get _navigator => Navigator.of(showcaseShell);
 
 Future<void> _use(
   _Device device, {
@@ -420,26 +393,20 @@ Future<void> _use(
   _stage.value = null;
   _device.value = device;
   _report();
-  _scope.settings.appearance = appearance;
+  showcaseScope.settings.appearance = appearance;
   await _wait(600);
   _navigator.popUntil((route) => route.isFirst);
   await _wait(700);
 }
 
 Future<void> _tab(AppTab tab) async {
-  final scaffold = _find(
-    (widget) =>
-        widget is PrismScaffold && widget.tabBar?.key == Shell.tabBarKey,
-  )?.widget;
-  final bar = (scaffold as PrismScaffold?)?.tabBar;
-  if (bar is PrismTabBar) bar.onSelected?.call(tab.index);
+  selectShowcaseTab(tab);
   await _wait(900);
 }
 
 Future<void> _openChat(String id) async {
-  final context = _find((widget) => widget is Shell)!;
-  final chats = _scope.chats;
-  openConversation(context, chats.byId(id) ?? chats.newAssistantChat());
+  final chats = showcaseScope.chats;
+  openConversation(showcaseShell, chats.byId(id) ?? chats.newAssistantChat());
   await _wait(1400);
 }
 
