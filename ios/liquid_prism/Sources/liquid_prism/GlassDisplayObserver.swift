@@ -24,16 +24,12 @@ final class GlassDisplayObserver {
     detach()
     self.view = view
     sentinel = SentinelView.install(in: view) { [weak self] in self?.refresh() }
-    for name in [UIScreen.brightnessDidChangeNotification,
-                 UIApplication.didBecomeActiveNotification,
-                 UIApplication.didEnterBackgroundNotification,
-                 NSNotification.Name.NSProcessInfoPowerStateDidChange] {
-      notifications.tokens.append(NotificationCenter.default.addObserver(
-        forName: name, object: nil, queue: .main
-      ) { [weak self] _ in
-        MainActor.assumeIsolated { self?.refresh() }
-      })
-    }
+    notifications.observe([
+      UIScreen.brightnessDidChangeNotification,
+      UIApplication.didBecomeActiveNotification,
+      UIApplication.didEnterBackgroundNotification,
+      .NSProcessInfoPowerStateDidChange,
+    ]) { [weak self] in self?.refresh() }
     refresh()
     let token = generation
     for delay in [0.25, 0.75, 1.5, 3.0] {
