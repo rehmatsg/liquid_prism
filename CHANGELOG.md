@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Add search suggestions to the tab bar's search field: `PrismTabBarSearch(suggestions: PrismSearchSuggestions(...))` floats a scrolling list on frosted Liquid Glass above or below the field, wherever there is more room, while the field is edited. Pass `items` you filter yourself, or use `PrismSearchSuggestions.load` to load them as the user types, with a pause between keystrokes, placeholders, further pages, errors with a retry, and late answers dropped. Rows have a title, subtitle, leading widget and trailing button; `rowBuilder` replaces a row and `PrismSearchSuggestions.custom` the whole content. Style it with `PrismSearchSuggestionsStyle` or `PrismThemeData.searchSuggestions`.
+
+- Add the same `suggestions` to `PrismSearchField`. They open under the field, or above it when little room is left below, in the page's overlay. Tapping elsewhere ends editing.
+
+- Add `PrismSearchBar`, a page's search field as in native apps: a plain fill under the large title that turns to Liquid Glass when it sticks at the top. Tapping it moves it up into the bar's place beside its cancel button, while the title and the bar's buttons fade away until the search is cancelled. Pass it as a scaffold's `accessory`. The large title shares its row with the bar's buttons, and the row scrolls off with the page, so the field sticks alone under the status bar; a page with a back button keeps the row. Set the plain fill with `PrismSearchStyle.restingColor`.
+
+- Add `PrismSearchState`: a page under a scaffold with `tabBarSearch` can read whether search is open or edited, its text and where the field is, and can fill or close it.
+
+- The tab bar's search field moves sideways gradually as the keyboard lifts it. It used to jump from its resting width to its raised one within a frame or two, most visibly on an open iPhone Duo.
+
+- On an open iPhone Duo held upright, the tab circle beside an open search field sits at the window's edge, as in native apps, instead of where the centred bar began.
+
+- Text in the tab bar's search field grows with the text size only as far as the field's height holds, as on iOS. Larger sizes used to overflow the field.
+
+- `PrismLocalizations` has four more strings with English defaults: `searchSuggestionsLabel`, `fillSearchSuggestionButtonLabel`, `searchSuggestionsFailedMessage` and `retryButtonLabel`. Only a class that `implements` it, instead of extending it or `PrismDefaultLocalizations`, has to add them.
+
 - A held tab bends its icon and label out to the edge of the pill on every side. The refraction used to stop in a straight line where the pill reaches past the bar's content, most visibly at the top of the first tab on an iPhone Duo's side rail. Segmented controls are fixed too.
 
 ## 2.5.0

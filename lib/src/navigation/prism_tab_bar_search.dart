@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_search_style.dart';
+import 'package:liquid_prism/src/controls/prism_search_suggestions.dart';
 
 /// Search field a scaffold shows when its search tab is selected.
 ///
@@ -18,6 +19,7 @@ final class PrismTabBarSearch with Diagnosticable {
     this.placeholder,
     this.onChanged,
     this.onSubmitted,
+    this.suggestions,
     this.style,
   });
 
@@ -36,6 +38,12 @@ final class PrismTabBarSearch with Diagnosticable {
   /// Called when the user submits text.
   final ValueChanged<String>? onSubmitted;
 
+  /// Suggestions shown beside the field while it is edited.
+  ///
+  /// The page can tell whether search is open or edited from
+  /// `PrismSearchState.of`.
+  final PrismSearchSuggestions<Object>? suggestions;
+
   /// Visual overrides merged over the search theme.
   final PrismSearchStyle? style;
 
@@ -46,6 +54,7 @@ final class PrismTabBarSearch with Diagnosticable {
     String? placeholder,
     ValueChanged<String>? onChanged,
     ValueChanged<String>? onSubmitted,
+    PrismSearchSuggestions<Object>? suggestions,
     PrismSearchStyle? style,
   }) => PrismTabBarSearch(
     controller: controller ?? this.controller,
@@ -53,6 +62,7 @@ final class PrismTabBarSearch with Diagnosticable {
     placeholder: placeholder ?? this.placeholder,
     onChanged: onChanged ?? this.onChanged,
     onSubmitted: onSubmitted ?? this.onSubmitted,
+    suggestions: suggestions ?? this.suggestions,
     style: style ?? this.style,
   );
 
@@ -85,6 +95,13 @@ final class PrismTabBarSearch with Diagnosticable {
         ),
       )
       ..add(
+        DiagnosticsProperty<PrismSearchSuggestions<Object>>(
+          'suggestions',
+          suggestions,
+          defaultValue: null,
+        ),
+      )
+      ..add(
         DiagnosticsProperty<PrismSearchStyle>(
           'style',
           style,
@@ -102,6 +119,7 @@ final class PrismTabBarSearch with Diagnosticable {
           other.placeholder == placeholder &&
           other.onChanged == onChanged &&
           other.onSubmitted == onSubmitted &&
+          other.suggestions == suggestions &&
           other.style == style;
 
   @override
@@ -111,6 +129,7 @@ final class PrismTabBarSearch with Diagnosticable {
     placeholder,
     onChanged,
     onSubmitted,
+    suggestions,
     style,
   );
 }

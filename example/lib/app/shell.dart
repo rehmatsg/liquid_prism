@@ -3,6 +3,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/app/app_scope.dart';
 import 'package:liquid_prism_example/features/chats/chats_tab.dart';
+import 'package:liquid_prism_example/features/chats/search_suggestions.dart';
 import 'package:liquid_prism_example/features/components/catalogue_tab.dart';
 import 'package:liquid_prism_example/features/settings/settings_tab.dart';
 import 'package:liquid_prism_example/features/studio/studio_tab.dart';
@@ -72,6 +73,9 @@ class _ShellState extends State<Shell> {
     for (final tab in AppTab.values) tab: ScrollController(),
   };
   final _query = TextEditingController();
+  final _chatQuery = TextEditingController();
+  final _componentQuery = TextEditingController();
+  final _recents = RecentSearches();
 
   @override
   void dispose() {
@@ -79,6 +83,9 @@ class _ShellState extends State<Shell> {
       controller.dispose();
     }
     _query.dispose();
+    _chatQuery.dispose();
+    _componentQuery.dispose();
+    _recents.dispose();
     super.dispose();
   }
 
@@ -108,8 +115,8 @@ class _ShellState extends State<Shell> {
   }) {
     final controller = _scroll[tab]!;
     final page = switch (tab) {
-      AppTab.chats => chatsTab(context, controller),
-      AppTab.components => catalogueTab(context, controller),
+      AppTab.chats => chatsTab(context, controller, _chatQuery),
+      AppTab.components => catalogueTab(context, controller, _componentQuery),
       AppTab.studio => studioTab(context),
       AppTab.settings => settingsTab(context, controller),
       AppTab.search => searchTab(controller, _query, showsField: !barSearch),
@@ -122,6 +129,7 @@ class _ShellState extends State<Shell> {
           ? colors.systemBackground
           : colors.systemGroupedBackground,
       title: page.title,
+      accessory: page.search,
       historyTitle: tab.label,
       largeTitle: page.largeTitle ? page.title : null,
       navigationBarStyle: studio
@@ -173,6 +181,8 @@ class _ShellState extends State<Shell> {
               ? PrismTabBarSearch(
                   controller: _query,
                   placeholder: 'Names and messages',
+                  onSubmitted: _recents.add,
+                  suggestions: chatSuggestions(scope.chats, _recents),
                   style: showcaseSearchStyle,
                 )
               : null,

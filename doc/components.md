@@ -22,7 +22,8 @@ motion and haptic overrides in immutable `Prism*Style` objects, and use
 | `segmentedControl` | `PrismSegmentedStyle` | `PrismSegmentedControl` | `style:` |
 | `tabBar` | `PrismTabBarStyle` | `PrismTabBar`, including the scaffold's tab bar and sidebar | `style:` |
 | `toolbar` | `PrismToolbarStyle` | `PrismToolbar`, `PrismToolbarGroup`, `PrismBackButton` and the scaffold's toolbars | `style:` |
-| `search` | `PrismSearchStyle` | `PrismSearchField`, `PrismTabBarSearch` | `style:` |
+| `search` | `PrismSearchStyle` | `PrismSearchField`, also in `PrismSearchBar`, `PrismTabBarSearch` | `style:` |
+| `searchSuggestions` | `PrismSearchSuggestionsStyle` | `PrismSearchSuggestions` | `style:` |
 | `textField` | `PrismTextFieldStyle` | `PrismTextField` | `style:` |
 | `form` | `PrismFormStyle` | `PrismFormSection`, `PrismSliverFormSection`, `PrismFormRow` | `style:` |
 | `toast` | `PrismToastStyle` | `PrismToast` | `style:` |

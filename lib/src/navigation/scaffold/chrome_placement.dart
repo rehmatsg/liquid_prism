@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 
 /// System-adaptive bottom or side-rail chrome placement.
@@ -69,6 +70,15 @@ Rect? prismTopChromeCorner(Size size, Iterable<Rect> occlusions) {
   return null;
 }
 
+/// The active fold that crosses the window from side to side.
+@internal
+Rect? prismLevelFold(Iterable<PrismReservedRegion> divisions) {
+  for (final PrismReservedRegion(:frame, :active) in divisions) {
+    if (active && frame.width > frame.height) return frame;
+  }
+  return null;
+}
+
 /// Whether a window of [size] has the compact height of a landscape phone,
 /// where native bars are shorter.
 @internal
@@ -94,6 +104,39 @@ bool prismCompactHeight(Size size, PrismSystemChromeData? system) =>
     }
   }
   return null;
+}
+
+/// How far a search bar has moved up into its page's bar, from 0 to 1.
+@internal
+class SearchLift extends RetargetablePrismSpring {
+  new({required super.vsync});
+
+  static final SpringDescription spring = const PrismSpring(
+    response: Duration(milliseconds: 300),
+    bounce: .2,
+  ).description;
+
+  /// Share of the way at which the bar is gone, before the field crosses it.
+  static const double _faded = .35;
+
+  double _height = 0;
+  double _resting = 0;
+
+  /// What the bar loses of a header [height] tall, fixed when the search
+  /// starts so that scrolling under it does not move the page twice, and
+  /// measured again when the header at rest, [resting] tall, changes.
+  double travel(double height, {required double resting}) {
+    if (value == 0 || resting != _resting) _height = height;
+    _resting = resting;
+    return _height * value;
+  }
+
+  /// How far the title and the bar's buttons have gone.
+  late final Animation<double> fade = drive(
+    Animatable<double>.fromCallback(
+      (value) => (value / _faded).clamp(0.0, 1.0),
+    ),
+  );
 }
 
 @internal
@@ -216,6 +259,9 @@ final class TabBarSearchProgress extends ChangeNotifier
 
   static const double _contentStart = .4;
 
+  /// The curve past which the keyboard's height is taken as its full one.
+  static const double _openAt = .999;
+
   final Animation<double> _curve;
   bool _opening = false;
   double _keyboard = 0;
@@ -228,15 +274,15 @@ final class TabBarSearchProgress extends ChangeNotifier
   double get keyboard => _keyboard;
 
   set keyboard(double value) {
-    if (value == _keyboard) {
-      if (_opening && value > 0) _settled = value;
-      return;
-    }
+    if (value == _keyboard) return;
     _keyboard = value;
     notifyListeners();
   }
 
   void start({required bool opening, required double keyboard}) {
+    if (_opening && !opening && _keyboard > 0 && _curve.value >= _openAt) {
+      _settled = _keyboard;
+    }
     _opening = opening;
     _keyboard = keyboard;
     if (!opening) _from = keyboard;

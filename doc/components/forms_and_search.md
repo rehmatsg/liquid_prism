@@ -110,10 +110,111 @@ it in a bounded slot: `Expanded` puts the button at the slot's end, and an
 `PrismLocalizations.searchButtonLabel`. Hide neighbouring toolbar items from
 `onFocusChange` if search should take the whole bar.
 
+### Search bar
+
+```dart
+PrismScaffold(
+  largeTitle: const Text('Search'),
+  accessory: PrismSearchBar(
+    field: PrismSearchField(
+      controller: query,
+      placeholder: 'Artists, songs and more',
+      onSubmitted: search,
+    ),
+  ),
+  slivers: results,
+)
+```
+
+`PrismSearchBar` is a page's search field as native apps have it. At rest it is
+a plain fill that scrolls with the large title, lined up with it. It turns to
+glass once the title is gone and content scrolls under it.
+
+Tapping it starts a search. The field turns to glass and moves up into the bar's
+place beside its cancel button, the page moves up with it, and the title and the
+bar's buttons fade away. The search goes on after the keyboard is dismissed
+while the field has text; cancelling clears it and puts everything back. Reduce
+Motion switches without the travel.
+
+- The large title shares the bar's row with its buttons, and the whole row
+  scrolls off with the page, so that only the field is left at the top. The
+  title and the buttons fade before they are over the status bar.
+- With a leading control, such as a back button, or a sidebar, the row stays:
+  the large title is under it, and the field sticks 10 points below the row.
+  Choose that for any page with
+  `PrismNavigationBarStyle(titleDisplayMode: PrismTitleDisplayMode.large)`.
+- It is 44 points tall, or as tall as the field's `PrismSearchStyle.height`.
+  Text grows inside that height. Scopes need more room, so put a field with
+  `scopes` in the page instead.
+- For a field in the bar itself, pass a plain `PrismSearchField` as the
+  scaffold's `title`, with a height of 44. It is glass throughout, like the
+  back button beside it. Name the page for the back menu with `historyTitle`.
+- `PrismSearchStyle.restingColor` sets the plain fill, tertiary system fill by
+  default.
+
+### Search suggestions
+
+```dart
+PrismTabBarSearch(
+  controller: query,
+  onSubmitted: search,
+  suggestions: PrismSearchSuggestions<City>.load(
+    load: (request) async {
+      final page = await api.cities(request.query, cursor: request.cursor);
+      return PrismSearchSuggestionsPage(page.cities, next: page.cursor);
+    },
+    itemBuilder: (context, city) => PrismSearchSuggestion(
+      title: city.name,
+      subtitle: city.country,
+      leading: const Icon(CupertinoIcons.location),
+      trailing: const PrismSearchSuggestionAction.fill(),
+    ),
+  ),
+)
+```
+
+`PrismSearchField` takes the same `suggestions`.
+
+The list shows while the field is edited and has something to show, as wide as
+the field and its close button, or as the field alone where the button is over a
+side rail, clear of the keyboard and an active fold. In a
+tab bar search it sits above the field or below it, wherever there is more
+room. A `PrismSearchField` opens it below, in the page's overlay, or above when
+little room is left there; tapping elsewhere ends editing unless you set
+`onTapOutside`. The best match stays at the top either way. Scrolling the list
+keeps the keyboard. It unrolls out of the field as the keyboard rises,
+on the same spring, and folds back into it as the keyboard falls.
+
+- `PrismSearchSuggestions(items: ...)` shows items you keep and filter
+  yourself. Report your own progress with `isLoading`, `error` and `onRetry`,
+  and add items when `onLoadMore` asks for them.
+- `PrismSearchSuggestions.load` asks for items when the field is focused, with
+  an empty query, and again after each pause in typing (`debounce`). Answers to
+  a text that has changed since are dropped, and the rows on screen stay
+  usable meanwhile. Return `next` while there are more; it comes back as
+  `request.cursor` once the list nears its end. When something outside the
+  field changes the answer, such as removing a recent search, notify `refresh`.
+- `PrismSearchSuggestions.custom` puts any widget on the panel; return null to
+  hide it, and pass `glass: false` to draw the surface yourself.
+
+Strings and `PrismSearchSuggestion`s need no `itemBuilder`. Tapping a row puts
+its `completion`, or its title, in the field, submits it and dismisses the
+keyboard; `submits: false` only fills the field. A row with a `token` adds that
+to a `PrismSearchController`, and one with `onPressed` does only that.
+`onSelected` reports the item in every case. The `trailing` button acts on its
+own: `PrismSearchSuggestionAction.fill` puts the text in the field to edit.
+
+`rowBuilder` replaces what is inside a row, and `header`, `loadingBuilder`,
+`emptyBuilder` and `errorBuilder` the rest. Without an `emptyBuilder` the list
+hides when nothing matches. Arrow keys and return work from a hardware
+keyboard. Style it with
+[`PrismSearchSuggestionsStyle`](../style_reference.md#search-suggestions-prismsearchsuggestionsstyle).
+
 ### Hosting autocomplete
 
 The field owns its glass housing, focus spring, clear and cancel actions. Host
-your own suggestions around it with these hooks:
+your own dropdown around it with these hooks when
+[`suggestions`](#search-suggestions) does not fit:
 
 - `fieldBuilder` wraps the glass capsule, excluding the resting inset and the
   cancel action. Its rect is the anchor for a dropdown: wrap the capsule in a

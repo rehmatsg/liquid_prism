@@ -11,11 +11,23 @@ import 'package:liquid_prism_example/shared/search.dart';
 import 'package:liquid_prism_example/shared/symbol_tile.dart';
 
 /// The Components tab: every public component, searchable.
-TabPage catalogueTab(BuildContext context, ScrollController controller) =>
-    TabPage(
-      title: const Text('Components'),
-      body: CatalogueList(controller: controller),
-    );
+TabPage catalogueTab(
+  BuildContext context,
+  ScrollController controller,
+  TextEditingController query,
+) => TabPage(
+  title: const Text('Components'),
+  search: PrismSearchBar(
+    field: PrismSearchField(
+      key: CatalogueList.searchKey,
+      controller: query,
+      placeholder: 'Components and APIs',
+      autocorrect: false,
+      style: showcaseSearchStyle,
+    ),
+  ),
+  body: CatalogueList(controller: controller, query: query),
+);
 
 /// Opens the catalogue page for [entry].
 void openEntry(BuildContext context, ComponentEntry entry) {
@@ -31,34 +43,29 @@ void openEntry(BuildContext context, ComponentEntry entry) {
 /// The searchable list of catalogue pages, grouped by section.
 class CatalogueList extends StatefulWidget {
   /// Creates the list.
-  const new({super.key, this.controller});
+  const new({super.key, required this.query, this.controller});
 
   /// The tab's scroll controller.
   final ScrollController? controller;
 
+  /// The search text; empty shows every page.
+  final TextEditingController query;
+
   /// The key of the search field.
-  static const ValueKey<String> searchKey = ValueKey('catalogue-search');
+  static const ValueKey<String> searchKey = ValueKey('components-search');
 
   @override
   State<CatalogueList> createState() => _CatalogueListState();
 }
 
 class _CatalogueListState extends State<CatalogueList> {
-  final _query = TextEditingController();
-
-  @override
-  void dispose() {
-    _query.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
     return ListenableBuilder(
-      listenable: _query,
+      listenable: widget.query,
       builder: (context, _) {
-        final query = _query.text.trim();
+        final query = widget.query.text.trim();
         final found = searchCatalogue(query);
         Widget row(ComponentEntry entry) => Semantics(
           identifier: 'catalogue-${entry.id}',
@@ -73,23 +80,6 @@ class _CatalogueListState extends State<CatalogueList> {
         return PageScrollView(
           controller: widget.controller,
           slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.page,
-                Space.xs,
-                Space.page,
-                0,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: PrismSearchField(
-                  key: CatalogueList.searchKey,
-                  controller: _query,
-                  placeholder: 'Components and APIs',
-                  autocorrect: false,
-                  style: showcaseSearchStyle,
-                ),
-              ),
-            ),
             if (found.isEmpty)
               SliverPadding(
                 padding: const EdgeInsets.only(top: Space.xxl * 2),
