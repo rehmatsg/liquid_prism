@@ -79,7 +79,7 @@ final class PrismGlass with Diagnosticable {
     if (a == null || b == null) return t < 0.5 ? a : b;
     return PrismGlass._(
       t < 0.5 ? a.variant : b.variant,
-      prismLerpWhenSet(a.tintColor, b.tintColor, t, Color.lerp),
+      prismLerpColor(a.tintColor, b.tintColor, t),
       t < 0.5 ? a.isInteractive : b.isInteractive,
     );
   }
@@ -405,24 +405,13 @@ final class PrismShape with Diagnosticable {
       size.width / 2,
       size.height / 2,
     ),
-    PrismContour.uneven || PrismContour.custom => _cornered(size),
+    PrismContour.uneven ||
+    PrismContour.custom => _borderRadius(cornerRadii(size)).toRRect(rect(size)),
   };
 
-  RRect _cornered(Size size) {
-    final (topLeft, topRight, bottomRight, bottomLeft) = cornerRadii(size);
-    return RRect.fromRectAndCorners(
-      rect(size),
-      topLeft: Radius.circular(topLeft),
-      topRight: Radius.circular(topRight),
-      bottomRight: Radius.circular(bottomRight),
-      bottomLeft: Radius.circular(bottomLeft),
-    );
-  }
-
-  RSuperellipse _superellipse(Size size) {
-    final (topLeft, topRight, bottomRight, bottomLeft) = cornerRadii(size);
-    return RSuperellipse.fromRectAndCorners(
-      rect(size),
+  static BorderRadius _borderRadius(PrismCornerRadii radii) {
+    final (topLeft, topRight, bottomRight, bottomLeft) = radii;
+    return BorderRadius.only(
       topLeft: Radius.circular(topLeft),
       topRight: Radius.circular(topRight),
       bottomRight: Radius.circular(bottomRight),
@@ -443,7 +432,9 @@ final class PrismShape with Diagnosticable {
         borderRadius: BorderRadius.circular(effectiveRadius(size)),
       ).getOuterPath(rect(size)),
       PrismContour.uneven when isSmooth =>
-        Path()..addRSuperellipse(_superellipse(size)),
+        Path()..addRSuperellipse(
+          _borderRadius(cornerRadii(size)).toRSuperellipse(rect(size)),
+        ),
       PrismContour.box ||
       PrismContour.uneven => Path()..addRRect(outline(size)),
       PrismContour.ellipse => Path()..addOval(rect(size)),
@@ -459,13 +450,7 @@ final class PrismShape with Diagnosticable {
   ShapeBorder border(BorderSide side) {
     final corners = switch (_corners) {
       null => BorderRadius.circular(radius),
-      (final topLeft, final topRight, final bottomRight, final bottomLeft) =>
-        BorderRadius.only(
-          topLeft: Radius.circular(topLeft),
-          topRight: Radius.circular(topRight),
-          bottomRight: Radius.circular(bottomRight),
-          bottomLeft: Radius.circular(bottomLeft),
-        ),
+      final radii => _borderRadius(radii),
     };
     return switch (contour) {
       PrismContour.box || PrismContour.uneven when isSmooth =>
