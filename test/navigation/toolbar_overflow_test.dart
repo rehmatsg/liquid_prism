@@ -205,7 +205,9 @@ void main() {
     final more = tester.getRect(find.bySemanticsLabel('More'));
     expect(
       more.top,
-      greaterThan(tester.getRect(find.bySemanticsLabel(kept.last)).bottom),
+      greaterThanOrEqualTo(
+        tester.getRect(find.bySemanticsLabel(kept.last)).bottom,
+      ),
     );
     expect(titles(await showOverflow(tester)), all.skip(kept.length));
   });
@@ -324,7 +326,7 @@ void main() {
     final edit = tester.getRect(find.bySemanticsLabel('Edit'));
     expect(
       tester.getRect(find.bySemanticsLabel('More')).left,
-      greaterThan(edit.right),
+      greaterThanOrEqualTo(edit.right),
     );
     final items = await showOverflow(tester);
     expect(titles(items), ['Archive']);
@@ -494,5 +496,167 @@ void main() {
     expect(const PrismToolbarStyle().merge(styled).overflowIcon, icon);
     expect(const PrismToolbarStyle().copyWith(overflowIcon: icon), styled);
     expect(styled, isNot(const PrismToolbarStyle()));
+  });
+
+  group('native counts', () {
+    PrismToolbarGroup group(
+      int count, {
+      String prefix = 'A',
+      PrismToolbarPlacement placement = PrismToolbarPlacement.automatic,
+    }) => PrismToolbarGroup(
+      placement: placement,
+      items: [for (var i = 0; i < count; i++) star('$prefix$i')],
+    );
+    PrismToolbarGroup low(int count) =>
+        group(count, prefix: 'B', placement: PrismToolbarPlacement.bottom);
+    const lowLabels = ['B0', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7'];
+    Finder more() => find.bySemanticsLabel('More');
+
+    Future<void> pumpBars(
+      WidgetTester tester,
+      TestDevice device,
+      List<PrismToolbarContent> toolbar, {
+      int tabs = 0,
+      bool pushed = false,
+    }) async {
+      window(tester, device);
+      final navigator = GlobalKey<NavigatorState>();
+      final page = PrismScaffold(
+        title: const Text('Title'),
+        toolbar: toolbar,
+        tabBar: tabs == 0
+            ? null
+            : PrismTabBar(
+                selectedIndex: 0,
+                onSelected: (_) {},
+                tabs: [
+                  for (var i = 0; i < tabs; i++)
+                    PrismTab(
+                      label: 'T$i',
+                      icon: const Icon(CupertinoIcons.star),
+                    ),
+                ],
+              ),
+        body: const SizedBox.expand(),
+      );
+      await tester.pumpWidget(
+        CupertinoApp(
+          key: UniqueKey(),
+          navigatorKey: navigator,
+          home: pushed ? const SizedBox() : page,
+        ),
+      );
+      if (pushed) {
+        navigator.currentState!.push<void>(
+          CupertinoPageRoute(builder: (_) => page),
+        );
+      }
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('an iPhone bar keeps six items, or five beside More', (
+      tester,
+    ) async {
+      await pumpBars(tester, iPhone, [group(6)]);
+      expect(shown(labels(6)), labels(6));
+      expect(more(), findsNothing);
+      await pumpBars(tester, iPhone, [group(7)]);
+      expect(shown(labels(7)), labels(5));
+      expect(titles(await showOverflow(tester)), ['A5', 'A6']);
+      await pumpBars(tester, iPhone, [group(6)], pushed: true);
+      expect(shown(labels(6)), labels(4), reason: 'beside a back button');
+    });
+
+    testWidgets('a bar of items that never fold scrolls', (tester) async {
+      final all = labels(12);
+      await pumpBars(tester, iPhone, [
+        PrismToolbarGroup(
+          items: [
+            for (final label in all)
+              star(label, overflow: PrismToolbarOverflow.never),
+          ],
+        ),
+      ]);
+      expect(more(), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the bottom toolbar folds into its own More', (tester) async {
+      await pumpBars(tester, iPhone, [group(1), low(6)]);
+      expect(shown(lowLabels), lowLabels.take(6));
+      expect(more(), findsNothing);
+      await pumpBars(tester, iPhone, [group(1), low(7)]);
+      expect(shown(lowLabels), lowLabels.take(5));
+      expect(tester.getCenter(more()).dy, greaterThan(800));
+      expect(titles(await showOverflow(tester)), ['B5', 'B6']);
+    });
+
+    testWidgets('the regions of a bottom toolbar fold from the last one', (
+      tester,
+    ) async {
+      await pumpBars(tester, iPhone, [
+        group(3, prefix: 'L', placement: PrismToolbarPlacement.bottomLeading),
+        group(4, prefix: 'R', placement: PrismToolbarPlacement.bottomTrailing),
+      ]);
+      expect(shown(['L0', 'L1', 'L2']), ['L0', 'L1', 'L2']);
+      expect(shown(['R0', 'R1', 'R2', 'R3']), isNot(contains('R3')));
+      expect(titles(await showOverflow(tester)).last, 'R3');
+    });
+
+    testWidgets('a rail without tabs uses its whole length', (tester) async {
+      const sideways = (
+        size: Size(678, 466),
+        padding: FakeViewPadding(right: 84, bottom: 34),
+      );
+      const chrome = PrismSystemChromeData(
+        verticalBarEdge: AxisDirection.right,
+        occlusions: [
+          PrismReservedRegion(frame: Rect.fromLTWH(594, 384, 84, 82)),
+        ],
+        hasHinge: true,
+      );
+      PrismTesting.setSystemChrome(chrome);
+      await pumpBars(tester, sideways, [group(7)]);
+      expect(shown(labels(7)), labels(7));
+      expect(more(), findsNothing);
+      await pumpBars(tester, sideways, [group(8)]);
+      expect(shown(labels(8)), labels(6));
+      await pumpBars(tester, sideways, [low(8)]);
+      expect(shown(lowLabels), lowLabels.take(5));
+      expect(
+        tester.getRect(more()).top,
+        greaterThan(tester.getRect(find.bySemanticsLabel('B4')).bottom),
+      );
+    });
+
+    testWidgets('a crowded rail folds the bottom items first, into the top '
+        'More', (tester) async {
+      for (final (count, top, bottom) in [(1, 1, 0), (2, 1, 0), (4, 1, 0)]) {
+        await pumpBars(
+          tester,
+          duo,
+          [group(count), low(3)],
+          tabs: 5,
+          pushed: true,
+        );
+        expect(shown(labels(count)), labels(top), reason: '$count shut');
+        expect(shown(lowLabels), lowLabels.take(bottom), reason: '$count shut');
+        expect(titles(await showOverflow(tester)), [
+          ...labels(count).skip(top),
+          ...lowLabels.take(3).skip(bottom),
+        ]);
+      }
+      for (final (count, top, bottom) in [(1, 1, 1), (2, 2, 0), (4, 2, 0)]) {
+        await pumpBars(
+          tester,
+          duoUnfolded,
+          [group(count), low(3)],
+          tabs: 5,
+          pushed: true,
+        );
+        expect(shown(labels(count)), labels(top), reason: '$count open');
+        expect(shown(lowLabels), lowLabels.take(bottom), reason: '$count open');
+      }
+    });
   });
 }

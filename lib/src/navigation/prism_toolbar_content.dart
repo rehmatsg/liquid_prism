@@ -55,6 +55,9 @@ enum PrismToolbarAxisBehavior {
 
 /// When a toolbar item moves into its toolbar's overflow menu.
 ///
+/// A scaffold's toolbars fold what they have no room for. In an iPhone Duo's
+/// rail, items at the bottom fold before those at the top.
+///
 /// {@category Navigation & Chrome}
 @immutable
 final class PrismToolbarOverflow with Diagnosticable {
@@ -431,14 +434,18 @@ void prismToolbarOverflowSelected(Object? selected) {
 /// Moves [fold] and [PrismToolbarOverflow.always] items into an overflow item.
 ///
 /// The overflow item ends the content and lists folded items in content
-/// order, then [menu]. Content without either comes back unchanged.
+/// order, then those folded [elsewhere], then [menu]. It takes a place in a
+/// shared capsule that ends the content if it [joins], and its own otherwise.
+/// Content without anything to list comes back unchanged.
 @internal
 List<PrismToolbarContent> prismToolbarOverflow(
   List<PrismToolbarContent> content, {
   required String label,
   Widget? icon,
   Set<PrismToolbarItem> fold = const {},
+  List<PrismToolbarItem> elsewhere = const [],
   List<PrismMenuElement> menu = const [],
+  bool joins = false,
 }) {
   bool folds(PrismToolbarItem item) =>
       item.overflow == PrismToolbarOverflow.always || fold.contains(item);
@@ -465,20 +472,29 @@ List<PrismToolbarContent> prismToolbarOverflow(
         result.add(entry);
     }
   }
+  folded.addAll(elsewhere);
   if (folded.isEmpty && menu.isEmpty) return content;
-  return [
-    ...result,
-    PrismToolbarItem.menu(
-      key: _overflowKey,
-      label: label,
-      icon: icon ?? const _OverflowGlyph(),
-      overflow: PrismToolbarOverflow.never,
-      menu: PrismMenu(
-        children: [for (final item in folded) item.overflowElement, ...menu],
-      ),
-      onSelected: prismToolbarOverflowSelected,
+  final more = PrismToolbarItem.menu(
+    key: _overflowKey,
+    label: label,
+    icon: icon ?? const _OverflowGlyph(),
+    overflow: PrismToolbarOverflow.never,
+    menu: PrismMenu(
+      children: [for (final item in folded) item.overflowElement, ...menu],
     ),
-  ];
+    onSelected: prismToolbarOverflowSelected,
+  );
+  if (result.lastOrNull case final PrismToolbarGroup group
+      when joins && group.items.isNotEmpty && !group.items.last.standsAlone) {
+    result.last = PrismToolbarGroup(
+      key: group.key,
+      style: group.style,
+      placement: group.placement,
+      items: [...group.items, more],
+    );
+    return result;
+  }
+  return [...result, more];
 }
 
 const _overflowKey = ValueKey<Type>(_OverflowGlyph);

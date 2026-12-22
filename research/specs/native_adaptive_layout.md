@@ -96,10 +96,8 @@ device.
 
 Liquid Prism maps these to `PrismToolbarItem.overflow`
 (`PrismToolbarOverflow.priority(n)`, `never`, `always`) and
-`PrismScaffold.overflowMenu`. Not yet measured: which items the rail keeps
-when several share the default priority, where the overflow button sits, and
-whether it shares a capsule with the kept items. Liquid Prism folds from the
-end and places the button last, joining a capsule of loose items before it.
+`PrismScaffold.overflowMenu`. Which items stay and where the button sits is in
+[native bars layout](native_bars_layout.md#toolbar-overflow).
 
 With the vertical bar disabled (`preferredVerticalBarBehavior = .disabled`)
 on the unfolded Duo, iOS 27.1 reported no edge, a right safe area of 0, and the

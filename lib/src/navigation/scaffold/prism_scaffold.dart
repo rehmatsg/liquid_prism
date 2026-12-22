@@ -1623,16 +1623,21 @@ class _PrismScaffoldState extends State<PrismScaffold>
     );
     final leadingContent = leadingSplit.vertical;
     final barLeading = leadingSplit.horizontal;
-    List<PrismToolbarContent> trailingFolding(Set<PrismToolbarItem> fold) =>
-        prismToolbarOverflow(
-          _page._trailingContent,
-          label:
-              _page.overflowLabel ??
-              PrismLocalizations.of(context).moreButtonLabel,
-          icon: PrismTheme.of(context).toolbar?.overflowIcon,
-          fold: fold,
-          menu: _page.overflowMenu,
-        );
+    final overflowLabel =
+        _page.overflowLabel ?? PrismLocalizations.of(context).moreButtonLabel;
+    final overflowIcon = PrismTheme.of(context).toolbar?.overflowIcon;
+    List<PrismToolbarContent> trailingFolding(
+      Set<PrismToolbarItem> fold, [
+      List<PrismToolbarItem> elsewhere = const [],
+    ]) => prismToolbarOverflow(
+      _page._trailingContent,
+      label: overflowLabel,
+      icon: overflowIcon,
+      fold: fold,
+      elsewhere: elsewhere,
+      menu: _page.overflowMenu,
+      joins: true,
+    );
     final trailing = trailingFolding(const {});
     final trailingSplit = ScaffoldToolbars.byAxis(trailing, rail: rail);
     final barActions = trailingSplit.horizontal;
@@ -1726,7 +1731,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       );
     }
 
-    final railBottomContent = rail
+    final railBottomItems = rail
         ? ScaffoldToolbars.byAxis([
             for (final placement in const [
               PrismToolbarPlacement.bottomLeading,
@@ -1738,7 +1743,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         : const <PrismToolbarContent>[];
     List<PrismToolbarContent> bottomAt(PrismToolbarPlacement placement) => [
       for (final entry in prismToolbarAt(_page.toolbar, placement))
-        if (!railBottomContent.contains(entry)) entry,
+        if (!railBottomItems.contains(entry)) entry,
     ];
     final bottomLeading = bottomAt(PrismToolbarPlacement.bottomLeading);
     final bottomCenter = bottomAt(PrismToolbarPlacement.bottom);
@@ -1763,20 +1768,23 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final railLeading = rail && leading != null
         ? _ChromeLayout._railWidth + _ChromeLayout._railGap
         : 0;
-    final railBottomLength = railBottomContent.isEmpty
-        ? 0.0
-        : ScaffoldToolbars.railLength(this.context, railBottomContent) +
-              _ChromeLayout._railGap;
-    final content = rail
+    final (top: content, bottom: railBottomContent) = rail
         ? ScaffoldToolbars.foldRail(
             this.context,
-            railBottom - actionsTop - railLeading - railBottomLength,
-            trailingFolding,
+            railBottom - actionsTop - railLeading,
+            top: trailingFolding,
+            bottom: railBottomItems,
+            bottomAlone: (fold) => prismToolbarOverflow(
+              railBottomItems,
+              label: overflowLabel,
+              icon: overflowIcon,
+              fold: fold,
+            ),
             tabs: showTabBar && explicitDock == null ? tabBar : null,
             railGap: _ChromeLayout._railGap,
             searchCircle: searchApplies,
           )
-        : trailingSplit.vertical;
+        : (top: trailingSplit.vertical, bottom: const <PrismToolbarContent>[]);
     final route = ModalRoute.of(context);
     final isolated = PrismSystemChrome.isolatedOf(context);
     final outermost =
@@ -1853,12 +1861,18 @@ class _PrismScaffoldState extends State<PrismScaffold>
         ? PrismToolbarSize.bottom
         : PrismToolbarSize.navigation;
     final actions = ownBar(
-      PrismToolbar(
-        key: const ValueKey('top-actions'),
-        content: content,
-        style: prismToolbarStyleFor(context, topControlSize),
-        axis: rail ? Axis.vertical : Axis.horizontal,
-      ),
+      rail
+          ? PrismToolbar(
+              key: const ValueKey('top-actions'),
+              content: content,
+              style: prismToolbarStyleFor(context, topControlSize),
+              axis: Axis.vertical,
+            )
+          : ScaffoldActions(
+              toolbarKey: const ValueKey('top-actions'),
+              size: topControlSize,
+              folding: trailingFolding,
+            ),
     );
     final routeActions = rail
         ? routeFlight(
@@ -2282,6 +2296,18 @@ class _PrismScaffoldState extends State<PrismScaffold>
         ),
         titleGap: navigation.controlGap ?? NavigationBarRow.controlGap,
         actionsTop: actionsTop,
+        actionsReserve:
+            (leadingWidget == null
+                ? 0
+                : controlRowHeight + NavigationBarRow.groupGap) +
+            (leadingContent.isEmpty
+                ? 0
+                : ScaffoldToolbars.rowLength(this.context, leadingContent) +
+                      NavigationBarRow.groupGap) +
+            (inlineTitle == null
+                ? 0
+                : NavigationBarRow.minimumTitle +
+                      (navigation.controlGap ?? NavigationBarRow.controlGap)),
         railBottom: railBottom,
         sheet: widget.sheet,
         fullEdge: fullEdge,
