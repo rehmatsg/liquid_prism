@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/controls/search_suggestions_panel.dart';
+import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/rendering/chrome_material.dart';
 import 'package:liquid_prism/testing.dart';
 
@@ -116,35 +118,52 @@ void main() {
       expect(find.byKey(tabSearchFieldKey), findsOneWidget);
     }, variant: iOS);
 
-    testWidgets('they open once the field has arrived and leave in place', (
-      tester,
-    ) async {
+    testWidgets('they unroll from the field as the keyboard rises and fold '
+        'back as it falls', (tester) async {
       window(tester, iPhone);
       await tester.pumpWidget(
         const _App(suggestions: PrismSearchSuggestions(items: fruit)),
       );
       await tester.tap(find.byKey(searchTabKey));
       await tester.pump();
-      for (var frame = 0; frame < 15; frame++) {
-        tester.view.viewInsets = FakeViewPadding(bottom: frame * 23);
+      for (var frame = 0; frame < 8; frame++) {
         await tester.pump(const Duration(milliseconds: 16));
-        expect(_panel, findsNothing);
+        expect(_panel, findsNothing, reason: 'no keyboard yet');
       }
-      tester.view.viewInsets = const FakeViewPadding(bottom: 328);
-      await tester.pumpAndSettle();
-      final settled = tester.getRect(_panel);
-      await tester.tap(find.byKey(tabSearchCloseKey));
-      await tester.pump();
-      for (var frame = 1; frame < 6; frame++) {
-        tester.view.viewInsets = FakeViewPadding(bottom: 328 - frame * 40);
+      final keyboard = SpringSimulation(NativeMotion.keyboard, 0, 1, 0);
+      Rect field() => tester
+          .getRect(find.byKey(tabSearchFieldKey))
+          .expandToInclude(tester.getRect(find.byKey(tabSearchCloseKey)));
+      var height = 0.0;
+      for (var frame = 1; frame < 30; frame++) {
+        tester.view.viewInsets = FakeViewPadding(
+          bottom: 328 * keyboard.x(frame / 60).clamp(0, 1),
+        );
         await tester.pump(const Duration(milliseconds: 16));
         final panel = tester.getRect(_panel);
-        expect(panel.width, settled.width);
-        expect((panel.top - settled.top).abs(), lessThan(15));
+        expect(panel.bottom, moreOrLessEquals(field().top - 8, epsilon: .01));
+        expect(panel.left, moreOrLessEquals(field().left, epsilon: .01));
+        expect(panel.height, greaterThanOrEqualTo(height - 1));
+        expect(panel.height - height, lessThan(frame == 1 ? 60 : 30));
+        height = panel.height;
+      }
+      await tester.pumpAndSettle();
+      height = tester.getSize(_panel).height;
+      await tester.tap(find.byKey(tabSearchCloseKey));
+      await tester.pump();
+      for (var frame = 1; frame < 10; frame++) {
+        tester.view.viewInsets = FakeViewPadding(
+          bottom: 328 * (1 - keyboard.x(frame / 60)).clamp(0, 1),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+        final next = tester.getSize(_panel).height;
+        expect(next, lessThanOrEqualTo(height));
+        height = next;
       }
       tester.view.viewInsets = FakeViewPadding.zero;
       await tester.pumpAndSettle();
       expect(_panel, findsNothing);
+      expect(tester.takeException(), isNull);
     }, variant: iOS);
 
     testWidgets('choosing one fills the field, submits and reports it', (
@@ -362,6 +381,29 @@ void main() {
       expect(find.text('Banana'), findsOneWidget);
       expect(find.text('Apple'), findsNothing, reason: 'typed past');
     }, variant: iOS);
+
+    testWidgets(
+      'what loads at once is there when the keyboard starts to rise',
+      (tester) async {
+        window(tester, iPhone);
+        await tester.pumpWidget(
+          _App(
+            suggestions: PrismSearchSuggestions<String>.load(
+              load: (request) async => const PrismSearchSuggestionsPage(fruit),
+            ),
+          ),
+        );
+        await tester.tap(find.byKey(searchTabKey));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 32));
+        expect(_panel, findsNothing);
+        tester.view.viewInsets = const FakeViewPadding(bottom: 12);
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.text('Apple'), findsOneWidget);
+        await tester.pumpAndSettle();
+      },
+      variant: iOS,
+    );
 
     testWidgets('pages load near the end, once each, until none is left', (
       tester,

@@ -50,7 +50,14 @@ class SearchSuggestionsSession<T extends Object> extends ChangeNotifier {
       query: query.trim(),
       tokens: tokens,
     );
-    if (_disposed || request == _wanted) return;
+    if (_disposed) return;
+    if (request == _wanted) {
+      if (immediately && (_debounce?.isActive ?? false)) {
+        _debounce!.cancel();
+        unawaited(_first(request));
+      }
+      return;
+    }
     _wanted = request;
     _begin();
     if (immediately) {

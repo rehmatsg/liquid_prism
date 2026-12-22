@@ -139,8 +139,8 @@ tab bar search it sits above the field or below it, wherever there is more
 room. A `PrismSearchField` opens it below, in the page's overlay, or above when
 little room is left there; tapping elsewhere ends editing unless you set
 `onTapOutside`. The best match stays at the top either way. Scrolling the list
-keeps the keyboard. It opens out of the field once the field and keyboard have
-arrived, and fades where it is when editing ends.
+keeps the keyboard. It unrolls out of the field as the keyboard rises,
+on the same spring, and folds back into it as the keyboard falls.
 
 - `PrismSearchSuggestions(items: ...)` shows items you keep and filter
   yourself. Report your own progress with `isLoading`, `error` and `onRetry`,

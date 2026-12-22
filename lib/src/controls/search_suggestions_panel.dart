@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoActivityIndicator, CupertinoIcons, CupertinoScrollbar;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -14,7 +15,6 @@ import 'package:liquid_prism/src/controls/prism_search_suggestions.dart';
 import 'package:liquid_prism/src/controls/prism_search_suggestions_style.dart';
 import 'package:liquid_prism/src/controls/search_metrics.dart';
 import 'package:liquid_prism/src/controls/search_suggestions_session.dart';
-import 'package:liquid_prism/src/core/prism_container_shape.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
@@ -38,18 +38,23 @@ class SearchSuggestionsKeys {
 class SearchSuggestionsPlacement {
   const new({
     required this.field,
+    required this.openWidth,
     required this.gap,
     required this.room,
     required this.above,
   });
 
   final Rect field;
+
+  /// Width of the field once it is open, which rows are laid out for.
+  final double openWidth;
   final double gap;
   final double room;
   final bool above;
 
   SearchSuggestionsConstraints get constraints => SearchSuggestionsConstraints(
     width: field.width,
+    openWidth: openWidth,
     maxHeight: math.max(0, room),
     above: above,
   );
@@ -60,15 +65,23 @@ class SearchSuggestionsPlacement {
   );
 }
 
-/// Keeps a leaving panel where it was while its field moves away.
+/// Keeps a leaving panel on its side of the field, at the size it had.
 @internal
 class SearchSuggestionsPlace {
   bool _held = false;
   SearchSuggestionsPlacement? _last;
 
-  SearchSuggestionsPlacement resolve(
-    SearchSuggestionsPlacement Function() place,
-  ) => _held ? _last ??= place() : _last = place();
+  SearchSuggestionsPlacement resolve(SearchSuggestionsPlacement next) {
+    final last = _last;
+    if (!_held || last == null) return _last = next;
+    return SearchSuggestionsPlacement(
+      field: next.field,
+      openWidth: last.openWidth,
+      gap: next.gap,
+      room: last.room,
+      above: last.above,
+    );
+  }
 }
 
 /// The search field a panel belongs to.
@@ -125,9 +138,12 @@ class SearchSuggestionsHost {
 class SearchSuggestionsConstraints extends BoxConstraints {
   const new({
     required double width,
+    required this.openWidth,
     required super.maxHeight,
     required this.above,
   }) : super(minWidth: width, maxWidth: width);
+
+  final double openWidth;
 
   /// Whether the panel is above the field, so its bottom edge is fixed.
   final bool above;
@@ -136,10 +152,11 @@ class SearchSuggestionsConstraints extends BoxConstraints {
   bool operator ==(Object other) =>
       other is SearchSuggestionsConstraints &&
       above == other.above &&
+      openWidth == other.openWidth &&
       super == other;
 
   @override
-  int get hashCode => Object.hash(super.hashCode, above);
+  int get hashCode => Object.hash(super.hashCode, above, openWidth);
 }
 
 @internal
@@ -158,7 +175,7 @@ class SearchSuggestionsPanel<T extends Object> extends StatefulWidget {
 
 class _SearchSuggestionsPanelState<T extends Object>
     extends State<SearchSuggestionsPanel<T>>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   static const double _rowMinHeight = 52;
   static const double _visibleRows = 5.5;
   static const double _loadMoreExtent = 200;
@@ -175,16 +192,8 @@ class _SearchSuggestionsPanelState<T extends Object>
     8,
   );
 
-  /// Time the field and the keyboard need to arrive before the panel opens.
-  static const _arrival = Duration(milliseconds: 300);
-  static const _transition = PrismTransitionStyle(
-    enterSpring: PrismSpring(response: Duration(milliseconds: 320), bounce: .1),
-    exitSpring: PrismSpring(response: Duration(milliseconds: 180), bounce: 0),
-    materializeScale: .92,
-  );
-
-  /// How far from its place, towards the field, the panel starts.
-  static const double _slideDistance = 14;
+  /// How long to wait for a keyboard before opening without one.
+  static const _keyboardWait = Duration(milliseconds: 350);
 
   /// Field height the panel takes its glass from.
   static const double _materialHeight = 48;
@@ -193,8 +202,14 @@ class _SearchSuggestionsPanelState<T extends Object>
   late final _session = SearchSuggestionsSession<T>(() => widget.suggestions)
     ..addListener(_changed);
   final _scroll = ScrollController();
-  late final _arrived = AnimationController(vsync: this, duration: _arrival)
+  late final _wait = AnimationController(vsync: this, duration: _keyboardWait)
     ..addStatusListener((_) => _changed());
+
+  /// How far the panel is unrolled, on the keyboard's own spring so that the
+  /// two move together.
+  late final _unroll = RetargetablePrismSpring(vsync: this)
+    ..addStatusListener(_unrolled);
+  bool _opened = false;
   int? _highlighted;
   Widget? _shown;
   bool _editing = false;
@@ -209,12 +224,13 @@ class _SearchSuggestionsPanelState<T extends Object>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _attach(_host);
     _suggestions.refresh?.addListener(_session.refresh);
     _editing = _active;
     _host.place._held = !_editing;
     if (_editing) {
-      _arrived.forward();
+      _wait.forward();
       _query(immediately: true);
     }
   }
@@ -253,13 +269,34 @@ class _SearchSuggestionsPanelState<T extends Object>
     _detach(_host);
     _suggestions.refresh?.removeListener(_session.refresh);
     _session.dispose();
-    _arrived.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    _wait.dispose();
+    _unroll.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
   void _changed() {
     if (mounted) setState(() {});
+  }
+
+  @override
+  void didChangeMetrics() {
+    if (_editing && !_opened) _changed();
+  }
+
+  bool get _keyboardMoving => View.of(context).viewInsets.bottom > 0;
+
+  void _unrolled(AnimationStatus status) {
+    if (!_opened && !_unroll.isAnimating && _shown != null && mounted) {
+      setState(() => _shown = null);
+    }
+  }
+
+  void _setOpened(bool opened) {
+    if (opened == _opened) return;
+    _opened = opened;
+    springPrism(_unroll, opened ? 1 : 0, NativeMotion.keyboard);
   }
 
   void _focusChanged() {
@@ -269,9 +306,9 @@ class _SearchSuggestionsPanelState<T extends Object>
     _host.place._held = !active;
     _highlighted = null;
     if (active) {
-      _arrived.forward(from: 0);
+      _wait.forward(from: 0);
     } else {
-      _arrived.stop();
+      _wait.stop();
     }
     if (active) scheduleMicrotask(() => _query(immediately: true));
     _changed();
@@ -384,53 +421,54 @@ class _SearchSuggestionsPanelState<T extends Object>
                 const PrismSearchSuggestionsStyle())
             .merge(_suggestions.style)
             .resolved(context);
-    final content = _editing && _arrived.isCompleted
+    final content = _editing && (_keyboardMoving || _wait.isCompleted)
         ? _content(context, style)
         : null;
     if (content != null) _shown = content;
+    _setOpened(content != null);
     final shown = _shown;
     if (shown == null) return const SizedBox.shrink();
+    final reduced = prismReducedMotionOf(context);
+    final glass = _suggestions.builder == null || _suggestions.glass;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final above =
-            constraints is SearchSuggestionsConstraints && constraints.above;
-        final reduced = prismReducedMotionOf(context);
+        final room = constraints is SearchSuggestionsConstraints
+            ? constraints
+            : null;
+        final above = room?.above ?? false;
+        Widget panel = _Unroll(
+          progress: reduced ? kAlwaysCompleteAnimation : _unroll,
+          width: room?.openWidth ?? constraints.maxWidth,
+          child: AnimatedSize(
+            duration: reduced ? Duration.zero : _resize,
+            curve: Curves.easeOutCubic,
+            alignment: above ? Alignment.bottomCenter : Alignment.topCenter,
+            child: shown,
+          ),
+        );
+        panel = glass
+            ? ChromeMaterial(
+                height: _materialHeight,
+                role: PrismRole.searchField,
+                glass: style.glass,
+                optics: style.optics,
+                blur: style.blur,
+                shape: style.shape ?? _shape,
+                child: panel,
+              )
+            : FadeTransition(opacity: _unroll.drive(_fade), child: panel);
         return TapRegion(
           groupId: _host.groupId,
-          child: PrismVisibility(
-            visible: content != null,
-            style: _transition,
-            onEnd: () {
-              if (content == null && mounted) setState(() => _shown = null);
-            },
-            child: _Entrance(
-              from: reduced ? 0 : (above ? _slideDistance : -_slideDistance),
-              fades: !_suggestions.glass,
+          child: IgnorePointer(
+            ignoring: content == null,
+            child: PrismVisibility.driven(
+              progress: _unroll.drive(_fade),
+              materialize: false,
               child: Semantics(
                 container: true,
                 explicitChildNodes: true,
                 label: PrismLocalizations.of(context).searchSuggestionsLabel,
-                child: _suggestions.builder != null && !_suggestions.glass
-                    ? shown
-                    : ChromeMaterial(
-                        height: _materialHeight,
-                        role: PrismRole.searchField,
-                        glass: style.glass,
-                        optics: style.optics,
-                        blur: style.blur,
-                        shape: style.shape ?? _shape,
-                        child: PrismShapeClip(
-                          shape: style.shape ?? _shape,
-                          child: AnimatedSize(
-                            duration: reduced ? Duration.zero : _resize,
-                            curve: Curves.easeOutCubic,
-                            alignment: above
-                                ? Alignment.bottomCenter
-                                : Alignment.topCenter,
-                            child: shown,
-                          ),
-                        ),
-                      ),
+                child: panel,
               ),
             ),
           ),
@@ -566,26 +604,43 @@ class _SearchSuggestionsPanelState<T extends Object>
   }
 }
 
-/// Slides a panel out of its field; glass fades what is on it by itself.
-class _Entrance extends StatelessWidget {
-  const new({required this.from, required this.fades, required this.child});
+/// The panel fades over the first part of its travel and is whole after it.
+final Animatable<double> _fade = Animatable<double>.fromCallback(
+  (progress) => (progress / _fadeEnd).clamp(0.0, 1.0),
+);
+const double _fadeEnd = .7;
 
-  final double from;
-  final bool fades;
+/// Unrolls [child], laid out [width] wide, from a strip to its full height.
+///
+/// The child is centred on what shows of it, so rows travel half as far as the
+/// panel's edge and seem to come from behind the field.
+class _Unroll extends StatelessWidget {
+  const new({required this.progress, required this.width, required this.child});
+
+  /// Share of its height a panel starts with, enough to keep its corners.
+  static const double _strip = .25;
+
+  final Animation<double> progress;
+  final double width;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final presence = PrismPresence.of(context);
-    return Transform.translate(
-      offset: Offset(0, from * (1 - presence)),
-      child: PrismContentPresence(
-        presence: fades ? presence : 1,
-        blur: 0,
+  Widget build(BuildContext context) => ClipRect(
+    child: AnimatedBuilder(
+      animation: progress,
+      child: OverflowBox(
+        minWidth: width,
+        maxWidth: width,
+        alignment: AlignmentDirectional.centerStart,
+        fit: OverflowBoxFit.deferToChild,
         child: child,
       ),
-    );
-  }
+      builder: (context, child) => Align(
+        heightFactor: math.max(0, _strip + (1 - _strip) * progress.value),
+        child: child,
+      ),
+    ),
+  );
 }
 
 const double _leadingSize = 24;

@@ -110,6 +110,7 @@ class _SearchSuggestionsOverlayState extends State<SearchSuggestionsOverlay>
         insets: view.viewPadding.copyWith(
           bottom: math.max(view.viewPadding.bottom, view.viewInsets.bottom),
         ),
+        keyboard: view.viewInsets.bottom,
         fold: prismLevelFold(
           PrismSystemChrome.of(context)?.divisions ?? const [],
         ),
@@ -159,20 +160,26 @@ class _Placement extends SingleChildLayoutDelegate {
     required this.field,
     required this.gap,
     required this.insets,
+    required this.keyboard,
     required this.fold,
   });
 
   /// Room below the field under which a roomier side above is used.
   static const double _minimumBelow = 120;
 
+  /// Share of the window a rising keyboard is expected to take, so the side is
+  /// chosen before it arrives.
+  static const double _keyboardShare = .4;
+
   final SearchSuggestionsPlace place;
   final Rect field;
   final double gap;
   final EdgeInsets insets;
+  final double keyboard;
   final Rect? fold;
 
   SearchSuggestionsPlacement _resolve(Size size) =>
-      place.resolve(() => _beside(size));
+      place.resolve(_beside(size));
 
   SearchSuggestionsPlacement _beside(Size size) {
     var ceiling = math.max(insets.top, gap);
@@ -183,9 +190,13 @@ class _Placement extends SingleChildLayoutDelegate {
     }
     final above = field.top - gap - ceiling;
     final below = floor - field.bottom - gap;
-    final onTop = below < _minimumBelow && above > below;
+    final expected = keyboard > 0
+        ? math.max(0, size.height * _keyboardShare - insets.bottom)
+        : 0;
+    final onTop = below - expected < _minimumBelow && above > below - expected;
     return SearchSuggestionsPlacement(
       field: field,
+      openWidth: field.width,
       gap: gap,
       room: onTop ? above : below,
       above: onTop,
@@ -206,5 +217,6 @@ class _Placement extends SingleChildLayoutDelegate {
       field != old.field ||
       gap != old.gap ||
       insets != old.insets ||
+      keyboard != old.keyboard ||
       fold != old.fold;
 }

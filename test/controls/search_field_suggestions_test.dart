@@ -70,6 +70,22 @@ void main() {
     expect(tester.getRect(_panel).bottom, field.top - 8);
   }, variant: iOS);
 
+  testWidgets('they never change sides while the keyboard rises', (
+    tester,
+  ) async {
+    window(tester, iPhone);
+    await tester.pumpWidget(_app(top: 400));
+    await tester.tap(find.byType(EditableText));
+    await tester.pump();
+    final field = tester.getRect(find.byType(PrismSearchField));
+    for (var height = 12.0; height <= 336; height += 18) {
+      tester.view.viewInsets = FakeViewPadding(bottom: height);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.getRect(_panel).bottom, field.top - 8);
+    }
+    await tester.pumpAndSettle();
+  }, variant: iOS);
+
   testWidgets('they stay on the field’s side of a level fold', (tester) async {
     window(tester, duoUnfoldedPortrait);
     PrismTesting.setSystemChrome(
