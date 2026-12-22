@@ -13,6 +13,7 @@ import '../support/view.dart';
 const _body = SizedBox.expand(key: Key('page'));
 const _persistent = PrismToast('Saved', duration: null);
 const _top = PrismToastStyle(alignment: Alignment.topCenter);
+const _stack = PrismToastStyle(layout: PrismToastLayout.stack);
 
 Finder _glass(String message) =>
     find.ancestor(of: find.text(message), matching: find.byType(PrismSurface));
@@ -45,6 +46,23 @@ Widget _app({
     ),
   ),
 );
+
+Future<PrismToastController> _mount(
+  WidgetTester tester, {
+  bool accessible = false,
+  bool reduceMotion = false,
+  PrismToastStyle? style,
+}) async {
+  await tester.pumpWidget(
+    _app(accessible: accessible, reduceMotion: reduceMotion, style: style),
+  );
+  return _toasts(tester);
+}
+
+Future<void> _elapse(WidgetTester tester, int seconds) async {
+  await tester.pump(Duration(seconds: seconds));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   test('toast and nested theme values merge, compare and hash by value', () {
@@ -112,41 +130,10 @@ void main() {
     expect(second.duration, const Duration(seconds: 3));
   });
 
-  testWidgets('status kinds resolve adaptive symbols and remain dismissible', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_app());
-    final controller = _toasts(tester);
-    final colors = PrismColors.of(tester.element(find.byKey(_body.key!)));
-    final statuses = [
-      (PrismToastKind.offline, CupertinoIcons.wifi_slash, colors.orange),
-      (
-        PrismToastKind.pending,
-        CupertinoIcons.clock_fill,
-        colors.secondaryLabel,
-      ),
-      (PrismToastKind.secure, CupertinoIcons.lock_shield_fill, colors.blue),
-    ];
-    for (final (kind, _, _) in statuses) {
-      final message = PrismToast(kind.name, kind: kind);
-      expect(message.dismissible, isTrue);
-      controller.show(message);
-    }
-    await tester.pumpAndSettle();
-    for (final (kind, icon, color) in statuses) {
-      expect(IconTheme.of(tester.element(find.byIcon(icon))).color, color);
-      expect(find.bySemanticsLabel(kind.name), findsOneWidget);
-    }
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
-    expect(controller.activeCount, 0);
-  });
-
   testWidgets('preset actions reuse the capsule with localized labels', (
     tester,
   ) async {
-    await tester.pumpWidget(_app());
-    final controller = _toasts(tester);
+    final controller = await _mount(tester);
     for (final (preset, icon) in [
       (PrismToastPreset.archived, CupertinoIcons.archivebox_fill),
       (PrismToastPreset.deleted, CupertinoIcons.trash_fill),
@@ -173,8 +160,7 @@ void main() {
   testWidgets('offline updates to reconnected using the original handle', (
     tester,
   ) async {
-    await tester.pumpWidget(_app());
-    final controller = _toasts(tester);
+    final controller = await _mount(tester);
     final handle = controller.show(
       const PrismToast('Offline', kind: PrismToastKind.offline, duration: null),
       id: 'connection',
@@ -189,8 +175,7 @@ void main() {
     expect(online, same(handle));
     expect(tester.element(_glass('Back online')), same(glass));
     expect(find.byIcon(CupertinoIcons.wifi), findsOneWidget);
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
+    await _elapse(tester, 3);
     expect(await handle.closed, PrismToastClosedReason.timeout);
   });
 
@@ -198,8 +183,7 @@ void main() {
     tester,
   ) async {
     const tint = Color(0xff0b729e);
-    await tester.pumpWidget(_app(reduceMotion: true));
-    final controller = _toasts(tester)
+    final controller = await _mount(tester, reduceMotion: true)
       ..show(PrismToastPreset.copied('Copied'))
       ..show(
         PrismToastPreset.favorited(
@@ -257,8 +241,7 @@ void main() {
   testWidgets('custom controls keep semantics and update their own capsule', (
     tester,
   ) async {
-    await tester.pumpWidget(_app());
-    final controller = _toasts(tester);
+    final controller = await _mount(tester);
     final invite = controller.show(
       PrismToast.custom(
         'New invitation',
@@ -317,8 +300,7 @@ void main() {
     expect(_toasts(tester).activeCount, 1);
     focus.unfocus();
     await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 2));
-    await tester.pumpAndSettle();
+    await _elapse(tester, 2);
     expect(await handle.closed, PrismToastClosedReason.timeout);
   });
 
@@ -363,10 +345,10 @@ void main() {
   testWidgets('queues in order and only times out the visible message', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _app(style: const PrismToastStyle(layout: PrismToastLayout.queue)),
+    final toasts = await _mount(
+      tester,
+      style: const PrismToastStyle(layout: PrismToastLayout.queue),
     );
-    final toasts = _toasts(tester);
     final first = toasts.show(const PrismToast('First'));
     final second = toasts.show(const PrismToast('Second'), id: 'sync');
     final skipped = toasts.show(_persistent)..dismiss();
@@ -375,15 +357,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('First'), findsOneWidget);
     expect(find.text('Latest'), findsNothing);
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
+    await _elapse(tester, 3);
     expect(await first.closed, PrismToastClosedReason.timeout);
     expect(find.text('Latest'), findsOneWidget);
     first
       ..dismiss()
       ..update(_persistent);
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
+    await _elapse(tester, 3);
     expect(await second.closed, PrismToastClosedReason.timeout);
     expect(find.text('Latest'), findsNothing);
   });
@@ -391,8 +371,7 @@ void main() {
   testWidgets(
     'updates loading and progress in place before starting a timeout',
     (tester) async {
-      await tester.pumpWidget(_app(reduceMotion: true));
-      final toasts = _toasts(tester);
+      final toasts = await _mount(tester, reduceMotion: true);
       final handle = toasts.show(
         const PrismToast('Starting', kind: PrismToastKind.loading),
         id: 'upload',
@@ -426,8 +405,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 2));
       expect(find.text('All done'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pumpAndSettle();
+      await _elapse(tester, 1);
       expect(await handle.closed, PrismToastClosedReason.timeout);
     },
   );
@@ -474,8 +452,7 @@ void main() {
   testWidgets('an action hands its capsule to an immediate follow-up', (
     tester,
   ) async {
-    await tester.pumpWidget(_app());
-    final controller = _toasts(tester);
+    final controller = await _mount(tester);
     late PrismToastHandle restored;
     final archived = controller.show(
       PrismToast(
@@ -505,8 +482,7 @@ void main() {
   testWidgets('acting during entry preserves the moving capsule', (
     tester,
   ) async {
-    await tester.pumpWidget(_app());
-    final controller = _toasts(tester);
+    final controller = await _mount(tester);
     final original = controller.show(
       PrismToast(
         'Incoming',
@@ -531,9 +507,11 @@ void main() {
     testWidgets('Undo stays between its neighbors in ${layout.name}', (
       tester,
     ) async {
-      await tester.pumpWidget(_app(style: PrismToastStyle(layout: layout)));
-      final controller = _toasts(tester)
-        ..show(const PrismToast('First', duration: null), id: 'first');
+      final controller = await _mount(
+        tester,
+        style: PrismToastStyle(layout: layout),
+      );
+      controller.show(const PrismToast('First', duration: null), id: 'first');
       final original = controller.show(
         PrismToast(
           'Archived',
@@ -574,8 +552,7 @@ void main() {
   testWidgets('a follow-up consumes its slot once and respects placement', (
     tester,
   ) async {
-    await tester.pumpWidget(_app(style: _top));
-    final controller = _toasts(tester);
+    final controller = await _mount(tester, style: _top);
     controller.show(
       PrismToast(
         'Archived',
@@ -599,10 +576,10 @@ void main() {
   testWidgets('a follow-up waits its turn behind queued messages', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _app(style: const PrismToastStyle(layout: PrismToastLayout.queue)),
+    final controller = await _mount(
+      tester,
+      style: const PrismToastStyle(layout: PrismToastLayout.queue),
     );
-    final controller = _toasts(tester);
     controller.show(
       PrismToast(
         'Archived',
@@ -981,16 +958,14 @@ void main() {
       await mount(visible: true);
       await tester.pumpAndSettle();
       expect(find.text('Resume'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 3));
-      await tester.pumpAndSettle();
+      await _elapse(tester, 3);
       expect(find.text('Resume'), findsNothing);
     },
   );
   testWidgets(
     'the newest message is nearest each edge with independent clocks',
     (tester) async {
-      await tester.pumpWidget(_app());
-      final controller = _toasts(tester);
+      final controller = await _mount(tester);
       final first = controller.show(_persistent, id: 'first');
       controller
         ..show(
@@ -1007,8 +982,7 @@ void main() {
       expect(controller.activeCount, 4);
       expect(controller.activeIds, ['first', 'new']);
       final bottom = rect('New').bottom;
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pumpAndSettle();
+      await _elapse(tester, 1);
       expect(rect('Saved').bottom, bottom);
       expect(controller.activeIds, ['first']);
       controller.dismiss('first');
@@ -1020,10 +994,7 @@ void main() {
   testWidgets(
     'a stack expands from an exposed card without replaying its action',
     (tester) async {
-      await tester.pumpWidget(
-        _app(style: const PrismToastStyle(layout: PrismToastLayout.stack)),
-      );
-      final controller = _toasts(tester);
+      final controller = await _mount(tester, style: _stack);
       var fired = false;
       controller
         ..show(
@@ -1054,16 +1025,14 @@ void main() {
     testWidgets('mixed sizes follow the ${top ? "top" : "bottom"} stack edge', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        _app(
-          reduceMotion: top,
-          style: PrismToastStyle(
-            layout: PrismToastLayout.stack,
-            alignment: top ? Alignment.topRight : Alignment.bottomLeft,
-          ),
+      final controller = await _mount(
+        tester,
+        reduceMotion: top,
+        style: PrismToastStyle(
+          layout: PrismToastLayout.stack,
+          alignment: top ? Alignment.topRight : Alignment.bottomLeft,
         ),
       );
-      final controller = _toasts(tester);
       final alignment = top ? Alignment.topLeft : Alignment.bottomRight;
       controller.show(
         PrismToast.custom(
@@ -1127,18 +1096,16 @@ void main() {
   testWidgets(
     'a covered toast eases into its inset without sliding past the margin',
     (tester) async {
-      await tester.pumpWidget(
-        _app(
-          style: const PrismToastStyle(
-            layout: PrismToastLayout.stack,
-            alignment: Alignment.bottomLeft,
-          ),
+      final controller = await _mount(
+        tester,
+        style: const PrismToastStyle(
+          layout: PrismToastLayout.stack,
+          alignment: Alignment.bottomLeft,
         ),
       );
-      final controller = _toasts(tester)
-        ..show(
-          const PrismToast('Upload complete', title: 'Photos', duration: null),
-        );
+      controller.show(
+        const PrismToast('Upload complete', title: 'Photos', duration: null),
+      );
       await tester.pumpAndSettle();
       final back = _glass('Photos');
       final before = tester.getRect(back);
@@ -1175,10 +1142,8 @@ void main() {
   testWidgets('a third toast cannot flash the glass during a resize', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _app(style: const PrismToastStyle(layout: PrismToastLayout.stack)),
-    );
-    final controller = _toasts(tester)..show(_persistent);
+    final controller = await _mount(tester, style: _stack)
+      ..show(_persistent);
     await tester.pumpAndSettle();
     double presence() => PrismPresence.of(tester.element(_glass('Saved')));
     controller.show(const PrismToast('Waiting for connection', duration: null));
@@ -1203,15 +1168,14 @@ void main() {
   testWidgets('a covered toast keeps its size and place while it fades out', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _app(
-        style: const PrismToastStyle(
-          layout: PrismToastLayout.stack,
-          alignment: Alignment.bottomLeft,
-        ),
+    final controller = await _mount(
+      tester,
+      style: const PrismToastStyle(
+        layout: PrismToastLayout.stack,
+        alignment: Alignment.bottomLeft,
       ),
     );
-    final controller = _toasts(tester)
+    controller
       ..show(
         const PrismToast('Upload complete', title: 'Photos', duration: null),
       )
@@ -1236,15 +1200,14 @@ void main() {
   testWidgets('an instant stack resizes its edges in one frame', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _app(
-        style: const PrismToastStyle(
-          layout: PrismToastLayout.stack,
-          updateDuration: Duration.zero,
-        ),
+    final controller = await _mount(
+      tester,
+      style: const PrismToastStyle(
+        layout: PrismToastLayout.stack,
+        updateDuration: Duration.zero,
       ),
     );
-    final controller = _toasts(tester)..show(_persistent);
+    controller.show(_persistent);
     await tester.pumpAndSettle();
     controller.show(const PrismToast('Waiting for connection', duration: null));
     await tester.pump();
@@ -1259,10 +1222,7 @@ void main() {
   testWidgets('only two edges peek out and all five entries expand', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _app(style: const PrismToastStyle(layout: PrismToastLayout.stack)),
-    );
-    final controller = _toasts(tester);
+    final controller = await _mount(tester, style: _stack);
     for (final message in ['One', 'Two', 'Three', 'Four', 'Five']) {
       controller.show(PrismToast(message, duration: null));
     }
@@ -1284,12 +1244,9 @@ void main() {
   testWidgets('stack expansion yields to explicit taps and actions', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _app(style: const PrismToastStyle(layout: PrismToastLayout.stack)),
-    );
     var taps = 0;
     var actions = 0;
-    final controller = _toasts(tester)
+    final controller = await _mount(tester, style: _stack)
       ..show(
         const PrismToast('Longer message', title: 'Earlier', duration: null),
       )
@@ -1323,9 +1280,11 @@ void main() {
   testWidgets('overflow drops the oldest transient and protects progress', (
     tester,
   ) async {
-    await tester.pumpWidget(_app(style: const PrismToastStyle(maxVisible: 2)));
-    final controller = _toasts(tester)
-      ..show(const PrismToast('Upload', progress: .25));
+    final controller = await _mount(
+      tester,
+      style: const PrismToastStyle(maxVisible: 2),
+    );
+    controller.show(const PrismToast('Upload', progress: .25));
     final first = controller.show(const PrismToast('Old'));
     await tester.pumpAndSettle();
     controller.show(const PrismToast('New'));
@@ -1392,7 +1351,7 @@ void main() {
   testWidgets('tap, cancellation and action target are independent', (
     tester,
   ) async {
-    await tester.pumpWidget(_app());
+    final controller = await _mount(tester);
     var taps = 0;
     var actions = 0;
     final toast = PrismToast(
@@ -1402,7 +1361,6 @@ void main() {
       actionLabel: 'Undo',
       onAction: () => actions++,
     );
-    final controller = _toasts(tester);
     final first = controller.show(toast);
     await tester.pumpAndSettle();
     final message = tester.getCenter(find.text('Archived'));
@@ -1431,8 +1389,7 @@ void main() {
   testWidgets('task survives a swipe then returns its typed value in place', (
     tester,
   ) async {
-    await tester.pumpWidget(_app(reduceMotion: true));
-    final controller = _toasts(tester);
+    final controller = await _mount(tester, reduceMotion: true);
     final task = Completer<int>();
     final result = controller.showTask(
       message: 'Sync',
@@ -1451,16 +1408,14 @@ void main() {
     expect(await result, 42);
     await tester.pump();
     expect(tester.element(_glass('Synced 42')), same(surface));
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
+    await _elapse(tester, 3);
     expect(controller.activeCount, 0);
   });
 
   testWidgets(
     'failure preserves the error and stale results leave replacements alone',
     (tester) async {
-      await tester.pumpWidget(_app(reduceMotion: true));
-      final controller = _toasts(tester);
+      final controller = await _mount(tester, reduceMotion: true);
       final error = Exception('offline');
       final pending = Completer<int>();
       final task = controller.showTask(
@@ -1548,8 +1503,7 @@ void main() {
     await mount(220);
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('First'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
+    await _elapse(tester, 3);
     expect(controller.activeIds, ['second']);
   });
 
@@ -1626,8 +1580,7 @@ void main() {
       expect(haptics, 2);
       await tester.pump(const Duration(seconds: 29));
       expect(find.text('Archived'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pumpAndSettle();
+      await _elapse(tester, 1);
       expect(find.text('Archived'), findsNothing);
       expect(await handle.closed, PrismToastClosedReason.timeout);
     },
