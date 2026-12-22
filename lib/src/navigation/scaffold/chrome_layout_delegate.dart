@@ -362,7 +362,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     final collapse = collapseExtent == 0
         ? (scrollOffset.value > 0 ? 1.0 : 0.0)
         : (scrollOffset.value / (collapseExtent + lead)).clamp(0.0, 1.0);
-    final gap = expandedHeight > 0 ? 0.0 : searchGap;
+    final gap = expandedHeight > 0 || !topBar ? 0.0 : searchGap;
     final largeHeight = searchGap > 0
         ? expanded - math.min(scrollOffset.value, expandedHeight)
         : expanded * (1 - collapse);
@@ -371,7 +371,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         : 0.0;
     final header = barRow + gap + largeHeight - rowScrolled;
     final lift = searchLift.value;
-    final lifted = searchLift.travel(header);
+    final lifted = searchLift.travel(header, resting: barRow + gap + expanded);
     final headerHeight = header * (1 - lift);
 
     var covered = EdgeInsets.only(
@@ -398,7 +398,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     if (hasChild(_Slot.tabBar) &&
         (sideDock || tabDock == PrismTabBarPlacement.top)) {
       final margin = dockMargin ?? const EdgeInsets.all(12);
-      final dockTop = top + barRow + largeHeight + accessoryHeight;
+      final dockTop = searchGap > 0
+          ? math.max(naturalTop, top + headerHeight) + accessoryHeight
+          : top + barRow + largeHeight + accessoryHeight;
       final availableHeight = math.max<double>(
         0,
         size.height -
@@ -461,7 +463,10 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         barRow + (accessoryHeight == 0 ? contentSpacing : 0) + topDockHeight;
     final travel = minimizedExtent + (slidesOff ? naturalTop : 0);
     onMinimizationExtent(travel);
-    covered = covered.copyWith(top: math.max(naturalTop, covered.top - lifted));
+    final least = searchGap > 0
+        ? naturalTop + accessoryHeight + contentSpacing + topDockHeight
+        : naturalTop;
+    covered = covered.copyWith(top: math.max(least, covered.top - lifted));
     final moved = travel * minimization.value;
     top -= moved;
 
@@ -478,15 +483,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
           )
         : 0.0;
     shownTop.value = math.max(
-      naturalTop,
+      least,
       scrollTop - math.min(moved, minimizedExtent) - collapsed,
     );
     if (adjustsMinimizationInsets) {
       covered = covered.copyWith(
-        top: math.max(
-          naturalTop,
-          covered.top - math.min(moved, minimizedExtent),
-        ),
+        top: math.max(least, covered.top - math.min(moved, minimizedExtent)),
       );
     }
 
@@ -864,9 +866,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       viewPadding.top,
       math.max(
             refreshHeaderBottom,
-            top + barRow + largeHeight + accessoryHeight + topDockHeight,
+            top + headerHeight + accessoryHeight + topDockHeight,
           ) +
-          (largeHeight > 0 ? overscroll.value : 0),
+          (largeHeight > 0 ? overscroll.value * (1 - lift) : 0),
     );
     toastFloor = math.min(toastFloor, size.height - covered.bottom);
     layoutChild(

@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/controls/prism_search_state.dart';
 import 'package:liquid_prism/src/controls/prism_search_suggestions.dart';
+import 'package:liquid_prism/src/controls/search_bar_scope.dart';
 import 'package:liquid_prism/src/controls/search_suggestions_panel.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
@@ -99,7 +100,7 @@ class _SearchSuggestionsOverlayState extends State<SearchSuggestionsOverlay>
     );
     _report(field);
     final host = widget.host;
-    return CustomSingleChildLayout(
+    final placed = CustomSingleChildLayout(
       delegate: _Placement(
         place: host.place,
         field: field,
@@ -131,6 +132,13 @@ class _SearchSuggestionsOverlayState extends State<SearchSuggestionsOverlay>
         ),
       ),
     );
+    final scaler = SearchBarGlass.maybeOf(context)?.textScaler;
+    return scaler == null
+        ? placed
+        : MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: scaler),
+            child: placed,
+          );
   }
 
   /// The portal is a semantics node of its own, so only a field with

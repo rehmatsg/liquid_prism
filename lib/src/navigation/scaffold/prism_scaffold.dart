@@ -730,8 +730,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     _textAway = ReverseAnimation(_barAway);
   }
 
-  late final ValueNotifier<bool> _pageSearching = ValueNotifier(false)
-    ..addListener(_liftSearch);
+  Object? _searcher;
   final _searchFieldRect = ValueNotifier<Rect?>(null);
   Rect? _searchFieldLaidOut;
   bool _searchOpen = false;
@@ -754,15 +753,23 @@ class _PrismScaffoldState extends State<PrismScaffold>
         onSubmitted: (text) => widget.tabBarSearch?.onSubmitted?.call(text),
       );
 
-  void _liftSearch() {
-    if (!mounted) return;
-    final under = _page.accessory is PrismSearchBar;
+  void _onSearching(Object bar, {required bool searching}) {
+    if (!mounted || (!searching && _searcher != bar)) return;
+    _searcher = searching && _page.accessory is PrismSearchBar ? bar : null;
     springPrism(
       _searchLift,
-      under && _pageSearching.value ? 1 : 0,
+      _searcher == null ? 0 : 1,
       SearchLift.spring,
-      immediate: prismReducedMotionOf(context),
+      immediate: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
     );
+  }
+
+  /// A page's search does not outlive a switch to another tab.
+  void _dropSearch() {
+    _searcher = null;
+    _searchLift
+      ..stop()
+      ..value = 0;
   }
 
   void _reportSearchField(Rect? rect) {
@@ -1481,6 +1488,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       _accessory.dispose();
       _searchProgress.dispose();
       _searchCurve.dispose();
+      _searchLift.dispose();
     }
     _scrollOffset.dispose();
     _overscroll.dispose();
@@ -1488,8 +1496,6 @@ class _PrismScaffoldState extends State<PrismScaffold>
     _tabBarMinimization.dispose();
     _ownedSearchFocus.dispose();
     _ownedSearchText.dispose();
-    _pageSearching.dispose();
-    _searchLift.dispose();
     _searchFieldRect.dispose();
     _scrollRemaining.dispose();
     _bottomBarExtent.dispose();
@@ -2065,8 +2071,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
         (rail || leading == null) &&
         sidebarTabs == null &&
         _page.header == null &&
+        _page.largeTitle != null &&
         (declared.titleDisplayMode ?? PrismTitleDisplayMode.automatic) ==
             PrismTitleDisplayMode.automatic;
+    if (_barSwitched && _searcher != null) _dropSearch();
     _setRowLeaves(rowLeaves);
     final merged = rowLeaves
         ? declared.copyWith(
@@ -2644,7 +2652,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               LayoutId(
                 id: _Slot.title,
                 child: ownBar(
-                  largeInRow && !minimizes
+                  largeInRow && !minimizes && !rowLeaves
                       ? ValueListenableBuilder<double>(
                           valueListenable: _scrollOffset,
                           builder: (context, offset, _) =>
@@ -2976,7 +2984,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 progress: _minimization.progress,
                 fades: !hidesOnScrollDown,
                 child: NavigationBarPresence(
-                  progress: _barAway,
+                  progress: child.id == _Slot.tabBar
+                      ? kAlwaysDismissedAnimation
+                      : _barAway,
+                  materialize: true,
                   child: switch (child.id) {
                     _Slot.title || _Slot.largeTitle => FadeTransition(
                       opacity:
@@ -3018,7 +3029,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                     : expandedTitle == null
                     ? 0
                     : expandedHeight,
-                editing: _pageSearching,
+                onSearching: _onSearching,
                 gutter: NavigationBarRow.gutterOf(
                   navigation,
                   system,

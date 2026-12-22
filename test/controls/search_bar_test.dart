@@ -248,4 +248,124 @@ void main() {
     expect(tester.getSize(_field).height, 44);
     expect(tester.takeException(), isNull);
   }, variant: iOS);
+
+  group('a search that ends without being cancelled', () {
+    Future<void> search(WidgetTester tester) async {
+      await tester.tap(_field);
+      await tester.enterText(find.byType(EditableText), 'menu');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_field).top, moreOrLessEquals(62));
+    }
+
+    testWidgets('by a switch to another tab leaves that page whole', (
+      tester,
+    ) async {
+      window(tester, iPhone);
+      final semantics = tester.ensureSemantics();
+      final selected = ValueNotifier(0);
+      addTearDown(selected.dispose);
+      const body = ValueKey('body');
+      PrismScaffold page(String title, {bool search = false}) => PrismScaffold(
+        title: Text(title),
+        largeTitle: search ? Text(title) : null,
+        accessory: search
+            ? PrismSearchBar(
+                field: PrismSearchField(key: ValueKey('$title-field')),
+              )
+            : null,
+        body: ListView(
+          primary: false,
+          children: [
+            SizedBox(key: search ? null : body, height: 40),
+            const SizedBox(height: 3000),
+          ],
+        ),
+      );
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: ValueListenableBuilder(
+            valueListenable: selected,
+            builder: (context, index, _) => PrismScaffold(
+              tabBar: PrismTabBar(
+                selectedIndex: index,
+                onSelected: (next) => selected.value = next,
+                tabs: const [
+                  PrismTab(label: 'One', icon: Icon(CupertinoIcons.house)),
+                  PrismTab(label: 'Two', icon: Icon(CupertinoIcons.person)),
+                  PrismTab(label: 'Three', icon: Icon(CupertinoIcons.gear)),
+                ],
+              ),
+              tabs: [
+                page('First', search: true),
+                page('Second'),
+                page('Third', search: true),
+              ],
+            ),
+          ),
+        ),
+      );
+      selected.value = 1;
+      await tester.pumpAndSettle();
+      final top = tester.getRect(find.byKey(body)).top;
+      selected.value = 0;
+      await tester.pumpAndSettle();
+      await search(tester);
+      selected.value = 1;
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(body)).top, moreOrLessEquals(top));
+      expect(find.semantics.byLabel('Second'), findsOne);
+      selected.value = 2;
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_field).top, moreOrLessEquals(116));
+      expect(find.semantics.byLabel('Third'), findsOne);
+      semantics.dispose();
+      expect(tester.takeException(), isNull);
+    }, variant: iOS);
+
+    for (final (name, change) in <(String, int)>[
+      ('by removing the bar', 1),
+      ('by disabling the field', 2),
+      ('by another empty controller', 3),
+    ]) {
+      testWidgets('$name puts the title back', (tester) async {
+        window(tester, iPhone);
+        final semantics = tester.ensureSemantics();
+        final step = ValueNotifier(0);
+        final other = TextEditingController();
+        addTearDown(step.dispose);
+        addTearDown(other.dispose);
+        await tester.pumpWidget(
+          CupertinoApp(
+            home: ValueListenableBuilder(
+              valueListenable: step,
+              builder: (context, step, _) => PrismScaffold(
+                largeTitle: const Text('Browse'),
+                accessory: step == 1
+                    ? null
+                    : PrismSearchBar(
+                        field: PrismSearchField(
+                          enabled: step != 2,
+                          controller: step == 3 ? other : null,
+                        ),
+                      ),
+                body: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await search(tester);
+        expect(find.semantics.byLabel('Browse'), findsNothing);
+        step.value = change;
+        await tester.pumpAndSettle();
+        expect(find.semantics.byLabel('Browse'), findsOne);
+        if (change != 1) {
+          expect(tester.getRect(_field).top, moreOrLessEquals(116));
+        }
+        semantics.dispose();
+        expect(tester.takeException(), isNull);
+      }, variant: iOS);
+    }
+  });
 }

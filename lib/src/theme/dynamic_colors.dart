@@ -136,6 +136,7 @@ extension PrismSearchStyleColors on PrismSearchStyle {
     iconColor: colors.maybe(iconColor),
     cursorColor: colors.maybe(cursorColor),
     clearColor: colors.maybe(clearColor),
+    restingColor: colors.maybe(restingColor),
     tokenColor: colors.maybe(tokenColor),
     selectedTokenColor: colors.maybe(selectedTokenColor),
   );

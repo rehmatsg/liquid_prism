@@ -120,11 +120,14 @@ class SearchLift extends RetargetablePrismSpring {
   static const double _faded = .35;
 
   double _height = 0;
+  double _resting = 0;
 
   /// What the bar loses of a header [height] tall, fixed when the search
-  /// starts so that scrolling under it does not move the page twice.
-  double travel(double height) {
-    if (value == 0) _height = height;
+  /// starts so that scrolling under it does not move the page twice, and
+  /// measured again when the header at rest, [resting] tall, changes.
+  double travel(double height, {required double resting}) {
+    if (value == 0 || resting != _resting) _height = height;
+    _resting = resting;
     return _height * value;
   }
 

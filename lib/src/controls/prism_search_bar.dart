@@ -97,6 +97,7 @@ class _PrismSearchBarState extends State<PrismSearchBar>
   @override
   void dispose() {
     _pin?.offset.removeListener(_update);
+    if (_engaged) _report(searching: false);
     _glass.dispose();
     super.dispose();
   }
@@ -114,23 +115,34 @@ class _PrismSearchBarState extends State<PrismSearchBar>
     );
   }
 
+  /// The scaffold moves its bar for a search, which it cannot do while it
+  /// builds or unmounts this one.
+  void _report({required bool searching}) {
+    final pin = _pin;
+    if (pin == null) return;
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      pin.onSearching(this, searching: searching);
+      return;
+    }
+    scheduler.addPostFrameCallback(
+      (_) => pin.onSearching(this, searching: searching && _engaged),
+    );
+  }
+
   void _engagedChanged(bool engaged) {
+    if (engaged == _engaged) return;
     _engaged = engaged;
-    _pin?.editing.value = engaged;
+    _report(searching: engaged);
     _update();
   }
 
   @override
   void didUpdateWidget(PrismSearchBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (Widget.canUpdate(oldWidget.field, widget.field) || !_engaged) return;
-    final pin = _pin;
-    _engaged = false;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _engaged) return;
-      pin?.editing.value = false;
-      _update();
-    });
+    if (!Widget.canUpdate(oldWidget.field, widget.field)) {
+      _engagedChanged(false);
+    }
   }
 
   @override
@@ -141,10 +153,12 @@ class _PrismSearchBarState extends State<PrismSearchBar>
         progress: _glass,
         height: widget._fieldHeight,
         onEngaged: _engagedChanged,
+        textScaler: MediaQuery.textScalerOf(context),
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: math.max(
             1,
-            (widget._fieldHeight - editorLinePadding) / editorFontSize,
+            (widget._fieldHeight - editorLinePadding) /
+                (widget.field.style?.textStyle?.fontSize ?? editorFontSize),
           ),
           child: widget.field,
         ),

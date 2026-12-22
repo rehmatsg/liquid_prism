@@ -495,6 +495,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _updateEngaged();
     _focusChanged();
   }
 
@@ -516,6 +517,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
       _reportedFocus = _node.hasFocus;
     }
     if (!widget.enabled) _node.unfocus();
+    _updateEngaged();
     _focusChanged();
   }
 
