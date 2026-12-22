@@ -47,10 +47,12 @@ class PrismSearchState with Diagnosticable {
   /// Current text of the field.
   final String query;
 
-  /// Bounds of the field, without its close button, in the scaffold's
-  /// coordinates, or null while search is closed.
+  /// Bounds of the field, or null while search is closed.
   ///
-  /// It follows the field one frame behind while the keyboard moves.
+  /// Under a scaffold with a `tabBarSearch` they are in the scaffold's
+  /// coordinates and leave out the close button. In a `PrismSearchField`'s own
+  /// suggestions they are in the overlay's and take in the cancel button. They
+  /// follow the field one frame behind while it moves.
   final ValueListenable<Rect?> fieldRect;
 
   final VoidCallback _onClose;

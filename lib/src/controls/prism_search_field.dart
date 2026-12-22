@@ -416,6 +416,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
   final _ownedFocus = FocusNode(debugLabel: 'Prism search');
   final _suggestionKeys = SearchSuggestionsKeys();
   final _suggestionsPlace = SearchSuggestionsPlace();
+  double _openWidth = 0;
   late final _focus = RetargetablePrismSpring(vsync: this);
   late final _reveal = RetargetablePrismSpring(vsync: this);
   late final _expand = RetargetablePrismSpring(vsync: this);
@@ -695,6 +696,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
         groupId: widget.groupId,
       ),
       onClose: _cancel,
+      openWidth: () => _openWidth,
       child: AnimatedBuilder(
         animation: Listenable.merge([_focus, _reveal, _expand]),
         builder: (context, _) => LayoutBuilder(
@@ -711,6 +713,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                       160,
                       cancelWidth + cancelGap + SearchMetrics.minimumFieldWidth,
                     );
+            _openWidth = constraints.hasBoundedWidth ? constraints.maxWidth : 0;
             final pinned =
                 appearance.cancelVisibility ==
                 PrismSearchCancelVisibility.always;

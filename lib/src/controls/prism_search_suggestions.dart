@@ -192,7 +192,8 @@ class PrismSearchSuggestionsRequest with Diagnosticable {
 /// {@category Controls}
 @immutable
 class PrismSearchSuggestionsPage<T extends Object> with Diagnosticable {
-  /// Creates a page; [next] continues the list, null ends it.
+  /// Creates a page; [next] continues the list, and null or a page without
+  /// items ends it.
   const new(this.items, {this.next});
 
   /// Suggestions in display order.
@@ -359,7 +360,11 @@ class PrismSearchSuggestions<T extends Object> with Diagnosticable {
   final PrismSearchSuggestion Function(BuildContext context, T item)?
   itemBuilder;
 
-  /// Replaces the content of an item's row; the row still selects on tap.
+  /// Replaces the content of an item's row.
+  ///
+  /// The row still selects on tap. Items that are not strings also need an
+  /// [itemBuilder] to put text in the field; without one only [onSelected] is
+  /// called.
   final Widget Function(BuildContext context, T item)? rowBuilder;
 
   /// Whether the app is loading [items].
@@ -409,8 +414,8 @@ class PrismSearchSuggestions<T extends Object> with Diagnosticable {
 
   /// Builds the panel with the item type this was created with.
   @internal
-  Widget panel(SearchSuggestionsHost host) =>
-      SearchSuggestionsPanel<T>(suggestions: this, host: host);
+  Widget panel(SearchSuggestionsHost host, {VoidCallback? onGone}) =>
+      SearchSuggestionsPanel<T>(suggestions: this, host: host, onGone: onGone);
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

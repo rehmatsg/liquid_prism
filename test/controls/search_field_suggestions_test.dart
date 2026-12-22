@@ -176,4 +176,92 @@ void main() {
     expect(tester.state(find.byType(EditableText)), same(editor));
     expect(_editing(tester), isTrue);
   }, variant: iOS);
+
+  testWidgets('in a nested navigator they stay beside the field and leave the '
+      'overlay when they close', (tester) async {
+    window(tester, iPhone);
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Padding(
+          padding: const EdgeInsets.only(top: 300),
+          child: Navigator(
+            onGenerateRoute: (settings) => PageRouteBuilder<void>(
+              pageBuilder: (context, _, _) => const Padding(
+                padding: EdgeInsets.fromLTRB(20, 100, 20, 0),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: PrismSearchField(
+                    suggestions: PrismSearchSuggestions(
+                      items: ['Apple', 'Apricot', 'Banana'],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _focus(tester, keyboard: 336);
+    final field = tester.getRect(find.byType(PrismSearchField));
+    final panel = tester.getRect(_panel);
+    expect(panel.bottom, field.top - 8, reason: 'too little room above 336');
+    await tester.tapAt(const Offset(200, 100));
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate((widget) => widget is SearchSuggestionsPanel),
+      findsNothing,
+    );
+  }, variant: iOS);
+
+  testWidgets('clearing keeps editing with an app’s own tap group', (
+    tester,
+  ) async {
+    window(tester, iPhone);
+    await tester.pumpWidget(_app(groupId: 'mine'));
+    await _focus(tester);
+    await tester.enterText(find.byType(EditableText), 'a');
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Clear'));
+    await tester.pumpAndSettle();
+    expect(_editing(tester), isTrue);
+    expect(_panel, findsOneWidget);
+  }, variant: iOS);
+
+  testWidgets('a minimized field’s rows have room while it expands', (
+    tester,
+  ) async {
+    window(tester, iPhone);
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: Center(
+          child: Padding(
+            padding: EdgeInsets.all(20),
+            child: PrismSearchField(
+              minimized: true,
+              suggestions: PrismSearchSuggestions<PrismSearchSuggestion>(
+                items: [
+                  PrismSearchSuggestion(
+                    title: 'Apple',
+                    leading: Icon(CupertinoIcons.search),
+                    trailing: PrismSearchSuggestionAction.fill(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel('Search').last);
+    await tester.pump();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 20);
+    for (var frame = 0; frame < 30; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.takeException(), isNull);
+    }
+    await tester.pumpAndSettle();
+    expect(_panel, findsOneWidget);
+  }, variant: iOS);
 }

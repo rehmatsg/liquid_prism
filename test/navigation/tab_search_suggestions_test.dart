@@ -535,6 +535,135 @@ void main() {
     }, variant: iOS);
   });
 
+  group('edges', () {
+    testWidgets('a row the app draws from its own type reports the item', (
+      tester,
+    ) async {
+      window(tester, iPhone);
+      final chosen = <int>[];
+      await tester.pumpWidget(
+        _App(
+          suggestions: PrismSearchSuggestions<int>(
+            items: const [1, 2],
+            rowBuilder: (context, item) => Text('Number $item'),
+            onSelected: chosen.add,
+          ),
+        ),
+      );
+      await _open(tester);
+      await tester.tap(find.text('Number 2'));
+      await tester.pumpAndSettle();
+      expect(chosen, [2]);
+      expect(tester.takeException(), isNull);
+    }, variant: iOS);
+
+    testWidgets('submitting does not load for the text it leaves', (
+      tester,
+    ) async {
+      window(tester, iPhone);
+      final asked = <String>[];
+      await tester.pumpWidget(
+        _App(
+          suggestions: PrismSearchSuggestions<String>.load(
+            load: (request) {
+              asked.add(request.query);
+              return const PrismSearchSuggestionsPage(fruit);
+            },
+          ),
+        ),
+      );
+      await _open(tester);
+      await tester.tap(find.text('Banana'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(asked, ['']);
+    }, variant: iOS);
+
+    testWidgets('another controller loads for its own text', (tester) async {
+      window(tester, iPhone);
+      final asked = <String>[];
+      final first = TextEditingController();
+      final second = TextEditingController(text: 'kiwi');
+      addTearDown(first.dispose);
+      addTearDown(second.dispose);
+      Widget app(TextEditingController controller) => _App(
+        controller: controller,
+        suggestions: PrismSearchSuggestions<String>.load(
+          load: (request) {
+            asked.add(request.query);
+            return PrismSearchSuggestionsPage(['${request.query}!']);
+          },
+        ),
+      );
+      await tester.pumpWidget(app(first));
+      await _open(tester);
+      await tester.pumpWidget(app(second));
+      await tester.pumpAndSettle();
+      expect(asked.last, 'kiwi');
+      expect(find.text('kiwi!'), findsOneWidget);
+    }, variant: iOS);
+
+    testWidgets('an empty page ends the list', (tester) async {
+      window(tester, iPhone);
+      var loads = 0;
+      await tester.pumpWidget(
+        _App(
+          suggestions: PrismSearchSuggestions<String>.load(
+            load: (request) {
+              loads++;
+              return PrismSearchSuggestionsPage(
+                request.cursor == null ? const ['Only'] : const [],
+                next: 1,
+              );
+            },
+          ),
+        ),
+      );
+      await _open(tester);
+      expect(loads, 2);
+      expect(find.text('Only'), findsOneWidget);
+    }, variant: iOS);
+
+    testWidgets('an app is asked for more once until its items change', (
+      tester,
+    ) async {
+      window(tester, iPhone);
+      var asked = 0;
+      Widget app(int count) => _App(
+        suggestions: PrismSearchSuggestions(
+          items: [for (var i = 0; i < count; i++) 'Item $i'],
+          onLoadMore: () => asked++,
+        ),
+      );
+      await tester.pumpWidget(app(4));
+      await _open(tester);
+      expect(asked, 1);
+      await tester.pumpWidget(app(5));
+      await tester.pumpAndSettle();
+      expect(asked, 2);
+    }, variant: iOS);
+
+    testWidgets('arrow keys work after the list gets shorter', (tester) async {
+      window(tester, iPhone);
+      final submitted = <String>[];
+      Widget app(List<String> items) => _App(
+        submitted: submitted,
+        suggestions: PrismSearchSuggestions(items: items),
+      );
+      await tester.pumpWidget(app([for (var i = 0; i < 30; i++) 'Item $i']));
+      await _open(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+      expect(find.text('Item 29').hitTestable(), findsOneWidget);
+      await tester.pumpWidget(app(const ['One', 'Two']));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(submitted, ['Two']);
+    }, variant: iOS);
+  });
+
   group('custom', () {
     testWidgets('a widget fills the panel, or the space without glass', (
       tester,

@@ -79,6 +79,7 @@ class SearchSuggestionsSession<T extends Object> extends ChangeNotifier {
     final request = _wanted;
     if (request == null || _disposed) return;
     if (_error == null) {
+      if (_moreError == null) return;
       _moreError = null;
       loadMore();
       return;
@@ -95,11 +96,27 @@ class SearchSuggestionsSession<T extends Object> extends ChangeNotifier {
     _moreError = null;
     _error = null;
     _loading = true;
-    _slow ??= Timer(slowAfter, () {
-      _isSlow = true;
-      notifyListeners();
-    });
     notifyListeners();
+  }
+
+  /// Drops what is on its way and what was asked for, so that the next search
+  /// loads again; the items stay.
+  void forget() {
+    if (_disposed) return;
+    _debounce?.cancel();
+    _generation++;
+    _wanted = null;
+    _next = null;
+    _loadingMore = false;
+    _error = null;
+    _moreError = null;
+    _settle();
+  }
+
+  /// Starts over without items.
+  void clear() {
+    forget();
+    _items = const [];
   }
 
   void _settle() {
@@ -111,13 +128,17 @@ class SearchSuggestionsSession<T extends Object> extends ChangeNotifier {
 
   Future<void> _first(PrismSearchSuggestionsRequest request) async {
     final generation = _generation;
+    final load = _config().load;
+    if (_disposed || load == null) return;
+    _slow ??= Timer(slowAfter, () {
+      _isSlow = true;
+      notifyListeners();
+    });
     try {
-      final load = _config().load;
-      if (load == null) return;
       final page = await load(request);
       if (_disposed || generation != _generation) return;
       _items = page.items;
-      _next = page.next;
+      _next = page.items.isEmpty ? null : page.next;
     } on Object catch (error) {
       if (_disposed || generation != _generation) return;
       _items = const [];
@@ -156,7 +177,7 @@ class SearchSuggestionsSession<T extends Object> extends ChangeNotifier {
       );
       if (_disposed || generation != _generation) return;
       _items = [..._items, ...page.items];
-      _next = page.next;
+      _next = page.items.isEmpty ? null : page.next;
     } on Object catch (error) {
       if (_disposed || generation != _generation) return;
       _moreError = error;

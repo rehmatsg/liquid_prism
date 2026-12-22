@@ -5,6 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoActivityIndicator, CupertinoIcons, CupertinoScrollbar;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -161,12 +162,20 @@ class SearchSuggestionsConstraints extends BoxConstraints {
 
 @internal
 class SearchSuggestionsPanel<T extends Object> extends StatefulWidget {
-  const new({super.key, required this.suggestions, required this.host});
+  const new({
+    super.key,
+    required this.suggestions,
+    required this.host,
+    this.onGone,
+  });
 
   static const double defaultGap = 8;
 
   final PrismSearchSuggestions<T> suggestions;
   final SearchSuggestionsHost host;
+
+  /// Called when editing has ended and nothing of the panel is left to see.
+  final VoidCallback? onGone;
 
   @override
   State<SearchSuggestionsPanel<T>> createState() =>
@@ -211,6 +220,8 @@ class _SearchSuggestionsPanelState<T extends Object>
     ..addStatusListener(_unrolled);
   bool _opened = false;
   int? _highlighted;
+  bool _askingMore = false;
+  int? _askedAt;
   Widget? _shown;
   bool _editing = false;
 
@@ -226,7 +237,7 @@ class _SearchSuggestionsPanelState<T extends Object>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _attach(_host);
-    _suggestions.refresh?.addListener(_session.refresh);
+    _suggestions.refresh?.addListener(_refresh);
     _editing = _active;
     _host.place._held = !_editing;
     if (_editing) {
@@ -239,8 +250,8 @@ class _SearchSuggestionsPanelState<T extends Object>
   void didUpdateWidget(SearchSuggestionsPanel<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.suggestions.refresh != _suggestions.refresh) {
-      oldWidget.suggestions.refresh?.removeListener(_session.refresh);
-      _suggestions.refresh?.addListener(_session.refresh);
+      oldWidget.suggestions.refresh?.removeListener(_refresh);
+      _suggestions.refresh?.addListener(_refresh);
     }
     final old = oldWidget.host;
     if (old.controller != _host.controller ||
@@ -249,8 +260,19 @@ class _SearchSuggestionsPanelState<T extends Object>
       _detach(old);
       _attach(_host);
     }
+    final loads = _suggestions.load != null;
+    if (loads != (oldWidget.suggestions.load != null)) _session.clear();
+    final wasEditing = _editing;
     _focusChanged();
+    if (wasEditing && _editing && loads) {
+      if (oldWidget.suggestions.load == null ||
+          old.controller != _host.controller) {
+        scheduleMicrotask(() => _query(immediately: true));
+      }
+    }
   }
+
+  void _refresh() => _editing ? _session.refresh() : _session.forget();
 
   void _attach(SearchSuggestionsHost host) {
     host.controller.addListener(_textChanged);
@@ -267,7 +289,7 @@ class _SearchSuggestionsPanelState<T extends Object>
   @override
   void dispose() {
     _detach(_host);
-    _suggestions.refresh?.removeListener(_session.refresh);
+    _suggestions.refresh?.removeListener(_refresh);
     _session.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _wait.dispose();
@@ -290,6 +312,7 @@ class _SearchSuggestionsPanelState<T extends Object>
   void _unrolled(AnimationStatus status) {
     if (!_opened && !_unroll.isAnimating && _shown != null && mounted) {
       setState(() => _shown = null);
+      if (!_editing) widget.onGone?.call();
     }
   }
 
@@ -309,6 +332,8 @@ class _SearchSuggestionsPanelState<T extends Object>
       _wait.forward(from: 0);
     } else {
       _wait.stop();
+      if (_session.isLoading) _session.forget();
+      if (_shown == null) widget.onGone?.call();
     }
     if (active) scheduleMicrotask(() => _query(immediately: true));
     _changed();
@@ -317,6 +342,9 @@ class _SearchSuggestionsPanelState<T extends Object>
   void _textChanged() {
     if (!_editing) return;
     _query(immediately: false);
+    _highlighted = null;
+    _askedAt = null;
+    if (_scroll.hasClients && _scroll.offset > 0) _scroll.jumpTo(0);
     _changed();
   }
 
@@ -333,6 +361,15 @@ class _SearchSuggestionsPanelState<T extends Object>
     _highlighted = null;
   }
 
+  /// What an item says of itself, or null for one only its own row describes.
+  PrismSearchSuggestion? _described(BuildContext context, T item) =>
+      _suggestions.itemBuilder == null &&
+          _suggestions.rowBuilder != null &&
+          item is! PrismSearchSuggestion &&
+          item is! String
+      ? null
+      : _describe(context, item);
+
   PrismSearchSuggestion _describe(BuildContext context, T item) {
     if (_suggestions.itemBuilder case final builder?) {
       return builder(context, item);
@@ -348,7 +385,11 @@ class _SearchSuggestionsPanelState<T extends Object>
   }
 
   void _select(T item) {
-    final suggestion = _describe(context, item);
+    final suggestion = _described(context, item);
+    if (suggestion == null) {
+      _suggestions.onSelected?.call(item);
+      return;
+    }
     if (suggestion.onPressed case final onPressed?) {
       onPressed();
     } else if (suggestion.token case final token?) {
@@ -365,22 +406,26 @@ class _SearchSuggestionsPanelState<T extends Object>
   KeyEventResult _onKey(KeyEvent event) {
     if (event is KeyUpEvent ||
         !_active ||
+        !_opened ||
         _items.isEmpty ||
+        (_suggestions.load == null ? _suggestions.error : _session.error) !=
+            null ||
         _suggestions.builder != null) {
       return KeyEventResult.ignored;
     }
     final key = event.logicalKey;
     final last = _items.length - 1;
-    final now = _highlighted;
+    final marked = _highlighted;
+    final now = marked == null || marked > last ? null : marked;
     if (key == LogicalKeyboardKey.arrowDown) {
-      setState(() => _highlighted = now == null || now >= last ? 0 : now + 1);
+      _highlight(now == null || now >= last ? 0 : now + 1, from: now);
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowUp) {
-      setState(() => _highlighted = now == null || now <= 0 ? last : now - 1);
+      _highlight(now == null || now <= 0 ? last : now - 1, from: now);
       return KeyEventResult.handled;
     }
-    if (now == null || now > last) return KeyEventResult.ignored;
+    if (now == null) return KeyEventResult.ignored;
     if (key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter) {
       _select(_items[now]);
@@ -393,9 +438,23 @@ class _SearchSuggestionsPanelState<T extends Object>
     return KeyEventResult.ignored;
   }
 
+  /// Marks a row for return; a jump to the other end brings that end into
+  /// view, where the row is built and settles itself.
+  void _highlight(int index, {required int? from}) {
+    setState(() => _highlighted = index);
+    if (from != null && (index - from).abs() == 1) return;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll.jumpTo(index == 0 ? 0 : _scroll.position.maxScrollExtent);
+    });
+  }
+
   void _loadMore() {
     if (_suggestions.load == null) {
-      if (!_suggestions.isLoading) _suggestions.onLoadMore?.call();
+      final count = _items.length;
+      if (_suggestions.isLoading || _askedAt == count) return;
+      _askedAt = count;
+      _suggestions.onLoadMore?.call();
     } else {
       _session.loadMore();
     }
@@ -407,7 +466,10 @@ class _SearchSuggestionsPanelState<T extends Object>
 
   bool _onMetrics(ScrollMetrics metrics) {
     if (_editing && _hasMore && metrics.extentAfter < _loadMoreExtent) {
+      if (_askingMore) return true;
+      _askingMore = true;
       scheduleMicrotask(() {
+        _askingMore = false;
         if (mounted) _loadMore();
       });
     }
@@ -461,14 +523,21 @@ class _SearchSuggestionsPanelState<T extends Object>
           groupId: _host.groupId,
           child: IgnorePointer(
             ignoring: content == null,
-            child: PrismVisibility.driven(
-              progress: _unroll.drive(_fade),
-              materialize: false,
-              child: Semantics(
-                container: true,
-                explicitChildNodes: true,
-                label: PrismLocalizations.of(context).searchSuggestionsLabel,
-                child: panel,
+            child: ExcludeSemantics(
+              excluding: content == null,
+              child: ExcludeFocus(
+                excluding: _suggestions.builder == null,
+                child: PrismVisibility.driven(
+                  progress: _unroll.drive(_fade),
+                  materialize: false,
+                  child: Semantics(
+                    container: true,
+                    explicitChildNodes: true,
+                    label: PrismLocalizations.of(context)
+                        .searchSuggestionsLabel,
+                    child: panel,
+                  ),
+                ),
               ),
             ),
           ),
@@ -528,7 +597,7 @@ class _SearchSuggestionsPanelState<T extends Object>
     final more = _suggestions.load == null
         ? _suggestions.isLoading
         : _session.isLoadingMore;
-    final moreFailed = _session.moreError != null;
+    final moreFailed = _suggestions.load != null && _session.moreError != null;
     final tail = more || moreFailed ? 1 : 0;
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: _maxHeight(style)),
