@@ -1433,6 +1433,26 @@ class _PrismTabBarState extends State<PrismTabBar>
     );
   }
 
+  Offset _labelShift(TabBarLayout layout) {
+    final shown = switch (layout.labels) {
+      PrismTabLabelBehavior.always => true,
+      PrismTabLabelBehavior.selected => _leading == widget.selectedIndex,
+      PrismTabLabelBehavior.never => false,
+    };
+    if (!shown) return Offset.zero;
+    if (!layout.inline) return Offset(0, (layout.textHeight + 2) / 2);
+    final style = layout.textStyle;
+    final width = prismLabelWidth(
+      context,
+      widget.tabs[_leading].label,
+      style.copyWith(fontWeight: style.fontWeight ?? FontWeight.w600),
+    );
+    return Offset(
+      (_rtl ? -1 : 1) * (TabBarMetrics.inlineLabelGap + width) / 2,
+      0,
+    );
+  }
+
   Widget _collapsed({
     required Size barSize,
     required double gap,
@@ -1679,26 +1699,6 @@ class _PrismTabBarState extends State<PrismTabBar>
             ),
         ],
       ),
-    );
-  }
-
-  Offset _labelShift(TabBarLayout layout) {
-    final shown = switch (layout.labels) {
-      PrismTabLabelBehavior.always => true,
-      PrismTabLabelBehavior.selected => _leading == widget.selectedIndex,
-      PrismTabLabelBehavior.never => false,
-    };
-    if (!shown) return Offset.zero;
-    if (!layout.inline) return Offset(0, (layout.textHeight + 2) / 2);
-    final style = layout.textStyle;
-    final width = prismLabelWidth(
-      context,
-      widget.tabs[_leading].label,
-      style.copyWith(fontWeight: style.fontWeight ?? FontWeight.w600),
-    );
-    return Offset(
-      (_rtl ? -1 : 1) * (TabBarMetrics.inlineLabelGap + width) / 2,
-      0,
     );
   }
 
