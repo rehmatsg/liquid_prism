@@ -1,5 +1,3 @@
-import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
@@ -162,36 +160,19 @@ void main() {
   testWidgets('an open composer and its thread avoid the vertical hinge', (
     tester,
   ) async {
-    await pumpApp(
-      tester,
-      size: const Size(951, 669),
-      padding: const EdgeInsets.only(right: 84, bottom: 34),
-    );
+    await pumpApp(tester, size: duo, padding: duoPadding);
     await _openPinned(tester, 'maya');
-    const fold = Rect.fromLTWH(455.5, 0, 40, 669);
-    tester.view.displayFeatures = const [
-      DisplayFeature(
-        bounds: fold,
-        type: DisplayFeatureType.fold,
-        state: DisplayFeatureState.postureHalfOpened,
-      ),
-    ];
+    tester.view.displayFeatures = [halfOpen(duoHinge)];
     await settle(tester);
-    expect(tester.getRect(find.byType(Composer)).overlaps(fold), isFalse);
+    expect(tester.getRect(find.byType(Composer)).overlaps(duoHinge), isFalse);
     await tester.enterText(_field, 'Draft in progress');
     await settle(tester);
-    expect(tester.getRect(find.byType(Composer)).overlaps(fold), isFalse);
+    expect(tester.getRect(find.byType(Composer)).overlaps(duoHinge), isFalse);
     expect(tester.takeException(), isNull);
   });
 
   for (final (name, size, padding, hinge, column) in [
-    (
-      'a phone',
-      phone,
-      const EdgeInsets.only(top: 62, bottom: 34),
-      null,
-      (0.0, 402.0),
-    ),
+    ('a phone', phone, phonePadding, null, (0.0, 402.0)),
     (
       'a wide window',
       const Size(1180, 820),
@@ -201,7 +182,7 @@ void main() {
     ),
     (
       'a split window whose rail is wider than its safe area',
-      const Size(951, 669),
+      duo,
       const EdgeInsets.only(right: 60, bottom: 34),
       const Rect.fromLTWH(420, 0, 40, 669),
       (0.0, 420.0),
@@ -211,13 +192,7 @@ void main() {
       tester,
     ) async {
       if (hinge != null) {
-        tester.view.displayFeatures = [
-          DisplayFeature(
-            bounds: hinge,
-            type: DisplayFeatureType.fold,
-            state: DisplayFeatureState.postureHalfOpened,
-          ),
-        ];
+        tester.view.displayFeatures = [halfOpen(hinge)];
       }
       await pumpApp(tester, size: size, padding: padding);
       await _openPinned(tester, 'maya');
@@ -235,11 +210,7 @@ void main() {
   testWidgets('the Duo rail keeps the Prism title reachable after scrolling', (
     tester,
   ) async {
-    await pumpApp(
-      tester,
-      size: const Size(466, 678),
-      padding: const EdgeInsets.only(right: 84, bottom: 34),
-    );
+    await pumpApp(tester, size: shutDuo, padding: duoPadding);
     await _openPinned(tester, 'prism');
     await tester.drag(find.byKey(ChatThread.scrollKey), const Offset(0, 300));
     await settle(tester);
