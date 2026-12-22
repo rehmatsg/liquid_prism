@@ -3,13 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/controls/search_suggestions_panel.dart';
+import 'package:liquid_prism/src/rendering/chrome_material.dart';
 import 'package:liquid_prism/testing.dart';
 
 import '../support/view.dart';
 
 final Finder _panel = find.descendant(
   of: find.byWidgetPredicate((widget) => widget is SearchSuggestionsPanel),
-  matching: find.byType(PrismSurface),
+  matching: find.byType(ChromeMaterial),
 );
 
 Widget _app({

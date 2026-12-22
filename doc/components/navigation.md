@@ -202,7 +202,10 @@ a `PrismTabRole.search` tab in a `PrismTabBar` (a debug assert checks this).
   sideways open Duo. On a half-folded Duo it keeps to the trailing side of the
   fold, and it stops short of the camera area.
 - Without a keyboard the group, now with a 12 point gap, sits in the bar row
-  after the tab circle, and at the trailing end of a wide one.
+  after the tab circle, and at the trailing end of a wide one, where the tab
+  circle moves to the leading end. With an accessory both stay in the bar's
+  width.
+- Between the two rows the group moves sideways as the keyboard lifts it.
 - The close button is at the group's trailing end, on the left in
   right-to-left layouts.
 - On the rail (the iPhone Duo's vertical bar) the rail stays and its pill is

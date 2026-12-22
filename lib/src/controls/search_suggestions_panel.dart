@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoActivityIndicator, CupertinoIcons, CupertinoScrollbar;
@@ -11,13 +12,15 @@ import 'package:liquid_prism/src/controls/prism_search_controller.dart';
 import 'package:liquid_prism/src/controls/prism_search_state.dart';
 import 'package:liquid_prism/src/controls/prism_search_suggestions.dart';
 import 'package:liquid_prism/src/controls/prism_search_suggestions_style.dart';
+import 'package:liquid_prism/src/controls/search_metrics.dart';
 import 'package:liquid_prism/src/controls/search_suggestions_session.dart';
 import 'package:liquid_prism/src/core/prism_container_shape.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
+import 'package:liquid_prism/src/rendering/chrome_material.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
-import 'package:liquid_prism/src/rendering/surface.dart';
+import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
 
@@ -30,6 +33,44 @@ class SearchSuggestionsKeys {
       _handler?.call(event) ?? KeyEventResult.ignored;
 }
 
+/// Where a panel goes beside its field.
+@internal
+class SearchSuggestionsPlacement {
+  const new({
+    required this.field,
+    required this.gap,
+    required this.room,
+    required this.above,
+  });
+
+  final Rect field;
+  final double gap;
+  final double room;
+  final bool above;
+
+  SearchSuggestionsConstraints get constraints => SearchSuggestionsConstraints(
+    width: field.width,
+    maxHeight: math.max(0, room),
+    above: above,
+  );
+
+  Offset offsetOf(Size panel) => Offset(
+    field.left,
+    above ? field.top - gap - panel.height : field.bottom + gap,
+  );
+}
+
+/// Keeps a leaving panel where it was while its field moves away.
+@internal
+class SearchSuggestionsPlace {
+  bool _held = false;
+  SearchSuggestionsPlacement? _last;
+
+  SearchSuggestionsPlacement resolve(
+    SearchSuggestionsPlacement Function() place,
+  ) => _held ? _last ??= place() : _last = place();
+}
+
 /// The search field a panel belongs to.
 @internal
 class SearchSuggestionsHost {
@@ -37,6 +78,7 @@ class SearchSuggestionsHost {
     required this.controller,
     required this.focusNode,
     required this.keys,
+    required this.place,
     required this.open,
     required this.onChanged,
     required this.onSubmitted,
@@ -46,6 +88,7 @@ class SearchSuggestionsHost {
   final TextEditingController controller;
   final FocusNode focusNode;
   final SearchSuggestionsKeys keys;
+  final SearchSuggestionsPlace place;
   final bool open;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -114,19 +157,44 @@ class SearchSuggestionsPanel<T extends Object> extends StatefulWidget {
 }
 
 class _SearchSuggestionsPanelState<T extends Object>
-    extends State<SearchSuggestionsPanel<T>> {
+    extends State<SearchSuggestionsPanel<T>>
+    with SingleTickerProviderStateMixin {
   static const double _rowMinHeight = 52;
   static const double _visibleRows = 5.5;
   static const double _loadMoreExtent = 200;
   static const int _placeholderRows = 4;
   static const _shape = PrismShape.rect(cornerRadius: 24);
   static const _padding = EdgeInsets.symmetric(vertical: 6);
-  static const _rowPadding = EdgeInsets.symmetric(horizontal: 16, vertical: 8);
+  static const _rowPadding = EdgeInsetsDirectional.fromSTEB(18, 8, 16, 8);
+
+  /// Centres the leading slot under the field's magnifier.
+  static const _leadingRowPadding = EdgeInsetsDirectional.fromSTEB(
+    SearchMetrics.iconStart + (SearchMetrics.iconSize - _leadingSize) / 2,
+    8,
+    16,
+    8,
+  );
+
+  /// Time the field and the keyboard need to arrive before the panel opens.
+  static const _arrival = Duration(milliseconds: 300);
+  static const _transition = PrismTransitionStyle(
+    enterSpring: PrismSpring(response: Duration(milliseconds: 320), bounce: .1),
+    exitSpring: PrismSpring(response: Duration(milliseconds: 180), bounce: 0),
+    materializeScale: .92,
+  );
+
+  /// How far from its place, towards the field, the panel starts.
+  static const double _slideDistance = 14;
+
+  /// Field height the panel takes its glass from.
+  static const double _materialHeight = 48;
   static const _resize = Duration(milliseconds: 200);
 
   late final _session = SearchSuggestionsSession<T>(() => widget.suggestions)
     ..addListener(_changed);
   final _scroll = ScrollController();
+  late final _arrived = AnimationController(vsync: this, duration: _arrival)
+    ..addStatusListener((_) => _changed());
   int? _highlighted;
   Widget? _shown;
   bool _editing = false;
@@ -144,7 +212,11 @@ class _SearchSuggestionsPanelState<T extends Object>
     _attach(_host);
     _suggestions.refresh?.addListener(_session.refresh);
     _editing = _active;
-    if (_editing) _query(immediately: true);
+    _host.place._held = !_editing;
+    if (_editing) {
+      _arrived.forward();
+      _query(immediately: true);
+    }
   }
 
   @override
@@ -181,6 +253,7 @@ class _SearchSuggestionsPanelState<T extends Object>
     _detach(_host);
     _suggestions.refresh?.removeListener(_session.refresh);
     _session.dispose();
+    _arrived.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -193,7 +266,13 @@ class _SearchSuggestionsPanelState<T extends Object>
     final active = _active;
     if (active == _editing) return;
     _editing = active;
+    _host.place._held = !active;
     _highlighted = null;
+    if (active) {
+      _arrived.forward(from: 0);
+    } else {
+      _arrived.stop();
+    }
     if (active) scheduleMicrotask(() => _query(immediately: true));
     _changed();
   }
@@ -305,7 +384,9 @@ class _SearchSuggestionsPanelState<T extends Object>
                 const PrismSearchSuggestionsStyle())
             .merge(_suggestions.style)
             .resolved(context);
-    final content = _editing ? _content(context, style) : null;
+    final content = _editing && _arrived.isCompleted
+        ? _content(context, style)
+        : null;
     if (content != null) _shown = content;
     final shown = _shown;
     if (shown == null) return const SizedBox.shrink();
@@ -313,38 +394,44 @@ class _SearchSuggestionsPanelState<T extends Object>
       builder: (context, constraints) {
         final above =
             constraints is SearchSuggestionsConstraints && constraints.above;
+        final reduced = prismReducedMotionOf(context);
         return TapRegion(
           groupId: _host.groupId,
           child: PrismVisibility(
             visible: content != null,
+            style: _transition,
             onEnd: () {
               if (content == null && mounted) setState(() => _shown = null);
             },
-            child: Semantics(
-              container: true,
-              explicitChildNodes: true,
-              label: PrismLocalizations.of(context).searchSuggestionsLabel,
-              child: _suggestions.builder != null && !_suggestions.glass
-                  ? shown
-                  : PrismSurface(
-                      glass: style.glass,
-                      optics: style.optics,
-                      blur: style.blur,
-                      shape: style.shape ?? _shape,
-                      child: PrismShapeClip(
+            child: _Entrance(
+              from: reduced ? 0 : (above ? _slideDistance : -_slideDistance),
+              fades: !_suggestions.glass,
+              child: Semantics(
+                container: true,
+                explicitChildNodes: true,
+                label: PrismLocalizations.of(context).searchSuggestionsLabel,
+                child: _suggestions.builder != null && !_suggestions.glass
+                    ? shown
+                    : ChromeMaterial(
+                        height: _materialHeight,
+                        role: PrismRole.searchField,
+                        glass: style.glass,
+                        optics: style.optics,
+                        blur: style.blur,
                         shape: style.shape ?? _shape,
-                        child: AnimatedSize(
-                          duration: prismReducedMotionOf(context)
-                              ? Duration.zero
-                              : _resize,
-                          curve: Curves.easeOutCubic,
-                          alignment: above
-                              ? Alignment.bottomCenter
-                              : Alignment.topCenter,
-                          child: shown,
+                        child: PrismShapeClip(
+                          shape: style.shape ?? _shape,
+                          child: AnimatedSize(
+                            duration: reduced ? Duration.zero : _resize,
+                            curve: Curves.easeOutCubic,
+                            alignment: above
+                                ? Alignment.bottomCenter
+                                : Alignment.topCenter,
+                            child: shown,
+                          ),
                         ),
                       ),
-                    ),
+              ),
             ),
           ),
         );
@@ -479,8 +566,33 @@ class _SearchSuggestionsPanelState<T extends Object>
   }
 }
 
+/// Slides a panel out of its field; glass fades what is on it by itself.
+class _Entrance extends StatelessWidget {
+  const new({required this.from, required this.fades, required this.child});
+
+  final double from;
+  final bool fades;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final presence = PrismPresence.of(context);
+    return Transform.translate(
+      offset: Offset(0, from * (1 - presence)),
+      child: PrismContentPresence(
+        presence: fades ? presence : 1,
+        blur: 0,
+        child: child,
+      ),
+    );
+  }
+}
+
 const double _leadingSize = 24;
-const double _spacing = 12;
+
+/// Starts the text of a row with a leading widget under the field's text.
+const double _spacing =
+    SearchMetrics.iconEnd - (_leadingSize - SearchMetrics.iconSize) / 2;
 
 extension on PrismSearchSuggestionsStyle {
   PrismSearchSuggestionsStyle resolved(BuildContext context) {
@@ -576,7 +688,6 @@ class _Row extends StatefulWidget {
 class _RowState extends State<_Row> {
   static const _highlightInset = EdgeInsets.symmetric(horizontal: 6);
   static const _highlightRadius = BorderRadius.all(Radius.circular(18));
-  static const double _trailingInset = 4;
 
   bool _pressed = false;
   bool _hovered = false;
@@ -602,9 +713,11 @@ class _RowState extends State<_Row> {
   Widget build(BuildContext context) {
     final style = widget.style;
     final padding =
-        (style.rowPadding ?? _SearchSuggestionsPanelState._rowPadding).resolve(
-          Directionality.of(context),
-        );
+        (style.rowPadding ??
+                (widget.separatorInset > 0
+                    ? _SearchSuggestionsPanelState._leadingRowPadding
+                    : _SearchSuggestionsPanelState._rowPadding))
+            .resolve(Directionality.of(context));
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final trailing = widget.trailing;
     final lit = _pressed || _hovered || widget.highlighted;
@@ -670,13 +783,7 @@ class _RowState extends State<_Row> {
                   ),
                 ),
               ),
-              if (trailing != null)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    end: _trailingInset,
-                  ),
-                  child: trailing,
-                ),
+              ?trailing,
             ],
           ),
         ],

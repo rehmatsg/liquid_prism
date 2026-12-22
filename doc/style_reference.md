@@ -194,11 +194,11 @@ Autocomplete hooks (`fieldBuilder`, `suffixBuilder`, `groupId`, `onTapOutside`,
 
 | Fields | Default / meaning |
 | --- | --- |
-| `glass`, `optics`, `blur`, `shape` | Material overrides / rounded rectangle with a 24-point radius |
+| `glass`, `optics`, `blur`, `shape` | The search field's material / rounded rectangle with a 24-point radius |
 | `gap` | 8 between the field and the list |
 | `maxHeight`, `padding` | Five and a half rows, limited by the room beside the field / 6 above and below |
-| `rowMinHeight`, `rowPadding` | 52, expands for text / 16 at the sides, 8 above and below |
-| `leadingSize`, `spacing` | 24-point leading slot / 12 before the text |
+| `rowMinHeight`, `rowPadding` | 52, expands for text / 8 above and below, with the leading slot under the field's magnifier |
+| `leadingSize`, `spacing` | 24-point leading slot / text starts under the field's text |
 | `titleStyle`, `subtitleStyle` | 17-point label / 13-point secondary label |
 | `iconColor`, `highlightColor`, `separatorColor` | Secondary label / tertiary system fill / quaternary label |
 

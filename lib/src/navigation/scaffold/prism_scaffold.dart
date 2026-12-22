@@ -702,6 +702,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
   late final _searchProgress = TabBarSearchProgress(_searchCurve);
   final _ownedSearchText = TextEditingController();
   final _searchKeys = SearchSuggestionsKeys();
+  final _suggestionsPlace = SearchSuggestionsPlace();
   final _searchFieldRect = ValueNotifier<Rect?>(null);
   Rect? _searchFieldLaidOut;
   bool _searchOpen = false;
@@ -718,6 +719,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         controller: _searchText,
         focusNode: _searchFocus,
         keys: _searchKeys,
+        place: _suggestionsPlace,
         open: open,
         onChanged: (text) => widget.tabBarSearch?.onChanged?.call(text),
         onSubmitted: (text) => widget.tabBarSearch?.onSubmitted?.call(text),
@@ -2443,6 +2445,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         compactTabBar: compactTabBar,
         levelFold: prismLevelFold(system?.divisions ?? const []),
         suggestionsGap: suggestionsGap,
+        suggestionsPlace: _suggestionsPlace,
         onSearchField: _reportSearchField,
         sidebar: sidebar
             ? (sidebarLeft ? AxisDirection.left : AxisDirection.right)

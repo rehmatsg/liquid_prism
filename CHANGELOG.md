@@ -8,6 +8,10 @@
 
 - Add `PrismSearchState`: a page under a scaffold with `tabBarSearch` can read whether search is open or edited, its text and where the field is, and can fill or close it.
 
+- The tab bar's search field moves sideways gradually as the keyboard lifts it. It used to jump from its resting width to its raised one within a frame or two, most visibly on an open iPhone Duo.
+
+- On an open iPhone Duo held upright, the tab circle beside an open search field sits at the window's edge, as in native apps, instead of where the centred bar began.
+
 - Text in the tab bar's search field grows with the text size only as far as the field's height holds, as on iOS. Larger sizes used to overflow the field.
 
 - `PrismLocalizations` has four more strings with English defaults: `searchSuggestionsLabel`, `fillSearchSuggestionButtonLabel`, `searchSuggestionsFailedMessage` and `retryButtonLabel`. Only a class that `implements` it, instead of extending it or `PrismDefaultLocalizations`, has to add them.

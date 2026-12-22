@@ -101,6 +101,7 @@ class _SearchSuggestionsOverlayState extends State<SearchSuggestionsOverlay>
     final host = widget.host;
     return CustomSingleChildLayout(
       delegate: _Placement(
+        place: host.place,
         field: field,
         gap:
             suggestions.style?.gap ??
@@ -154,6 +155,7 @@ class _SearchSuggestionsOverlayState extends State<SearchSuggestionsOverlay>
 
 class _Placement extends SingleChildLayoutDelegate {
   const new({
+    required this.place,
     required this.field,
     required this.gap,
     required this.insets,
@@ -163,12 +165,16 @@ class _Placement extends SingleChildLayoutDelegate {
   /// Room below the field under which a roomier side above is used.
   static const double _minimumBelow = 120;
 
+  final SearchSuggestionsPlace place;
   final Rect field;
   final double gap;
   final EdgeInsets insets;
   final Rect? fold;
 
-  SearchSuggestionsConstraints _space(Size size) {
+  SearchSuggestionsPlacement _resolve(Size size) =>
+      place.resolve(() => _beside(size));
+
+  SearchSuggestionsPlacement _beside(Size size) {
     var ceiling = math.max(insets.top, gap);
     var floor = size.height - math.max(insets.bottom, gap);
     if (fold case final fold?) {
@@ -178,27 +184,25 @@ class _Placement extends SingleChildLayoutDelegate {
     final above = field.top - gap - ceiling;
     final below = floor - field.bottom - gap;
     final onTop = below < _minimumBelow && above > below;
-    return SearchSuggestionsConstraints(
-      width: field.width,
-      maxHeight: math.max(0, onTop ? above : below),
+    return SearchSuggestionsPlacement(
+      field: field,
+      gap: gap,
+      room: onTop ? above : below,
       above: onTop,
     );
   }
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      _space(constraints.biggest);
+      _resolve(constraints.biggest).constraints;
 
   @override
-  Offset getPositionForChild(Size size, Size childSize) => Offset(
-    field.left,
-    _space(size).above
-        ? field.top - gap - childSize.height
-        : field.bottom + gap,
-  );
+  Offset getPositionForChild(Size size, Size childSize) =>
+      _resolve(size).offsetOf(childSize);
 
   @override
   bool shouldRelayout(_Placement old) =>
+      place != old.place ||
       field != old.field ||
       gap != old.gap ||
       insets != old.insets ||

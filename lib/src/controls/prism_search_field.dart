@@ -412,6 +412,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
   final _ownedController = TextEditingController();
   final _ownedFocus = FocusNode(debugLabel: 'Prism search');
   final _suggestionKeys = SearchSuggestionsKeys();
+  final _suggestionsPlace = SearchSuggestionsPlace();
   late final _focus = RetargetablePrismSpring(vsync: this);
   late final _reveal = RetargetablePrismSpring(vsync: this);
   late final _expand = RetargetablePrismSpring(vsync: this);
@@ -662,6 +663,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
         controller: _controller,
         focusNode: _node,
         keys: _suggestionKeys,
+        place: _suggestionsPlace,
         open: _editable,
         onChanged: widget.onChanged,
         onSubmitted: widget.onSubmitted,

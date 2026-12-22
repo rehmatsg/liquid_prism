@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/controls/search_suggestions_panel.dart';
+import 'package:liquid_prism/src/rendering/chrome_material.dart';
 import 'package:liquid_prism/testing.dart';
 
 import '../support/navigation.dart';
@@ -71,7 +72,7 @@ class _AppState extends State<_App> {
 
 final Finder _panel = find.descendant(
   of: find.byWidgetPredicate((widget) => widget is SearchSuggestionsPanel),
-  matching: find.byType(PrismSurface),
+  matching: find.byType(ChromeMaterial),
 );
 
 Future<void> _open(WidgetTester tester, {double keyboard = 328}) async {
@@ -115,7 +116,7 @@ void main() {
       expect(find.byKey(tabSearchFieldKey), findsOneWidget);
     }, variant: iOS);
 
-    testWidgets('they have the open field’s width while it still grows', (
+    testWidgets('they open once the field has arrived and leave in place', (
       tester,
     ) async {
       window(tester, iPhone);
@@ -124,14 +125,26 @@ void main() {
       );
       await tester.tap(find.byKey(searchTabKey));
       await tester.pump();
-      for (var frame = 0; frame < 20; frame++) {
+      for (var frame = 0; frame < 15; frame++) {
+        tester.view.viewInsets = FakeViewPadding(bottom: frame * 23);
         await tester.pump(const Duration(milliseconds: 16));
-        tester.view.viewInsets = FakeViewPadding(bottom: frame * 17);
-        if (_panel.evaluate().isEmpty) continue;
-        expect(tester.getSize(_panel).width, greaterThan(280));
+        expect(_panel, findsNothing);
       }
-      expect(_panel, findsOneWidget);
-      expect(tester.takeException(), isNull);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 328);
+      await tester.pumpAndSettle();
+      final settled = tester.getRect(_panel);
+      await tester.tap(find.byKey(tabSearchCloseKey));
+      await tester.pump();
+      for (var frame = 1; frame < 6; frame++) {
+        tester.view.viewInsets = FakeViewPadding(bottom: 328 - frame * 40);
+        await tester.pump(const Duration(milliseconds: 16));
+        final panel = tester.getRect(_panel);
+        expect(panel.width, settled.width);
+        expect((panel.top - settled.top).abs(), lessThan(15));
+      }
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      expect(_panel, findsNothing);
     }, variant: iOS);
 
     testWidgets('choosing one fills the field, submits and reports it', (
@@ -468,7 +481,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(_panel, findsNothing);
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(_panel, findsOneWidget);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(tabSearchCloseKey));
