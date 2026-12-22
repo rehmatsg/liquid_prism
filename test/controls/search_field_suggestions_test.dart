@@ -21,10 +21,7 @@ Widget _app({
   ValueChanged<String>? onSubmitted,
   TapRegionCallback? onTapOutside,
   Object groupId = EditableText,
-  TextDirection direction = TextDirection.ltr,
 }) => CupertinoApp(
-  builder: (context, child) =>
-      Directionality(textDirection: direction, child: child!),
   home: Padding(
     padding: EdgeInsets.fromLTRB(20, top, 20, 0),
     child: Align(
@@ -57,14 +54,7 @@ void main() {
     final field = tester.getRect(find.byType(PrismSearchField));
     final panel = tester.getRect(_panel);
     expect(panel.top, field.bottom + 8);
-    expect(panel.left, field.left);
-    expect(
-      panel.right,
-      moreOrLessEquals(
-        tester.getRect(find.byType(CupertinoTextField)).right,
-        epsilon: .01,
-      ),
-    );
+    expect((panel.left, panel.right), (field.left, field.right));
   }, variant: iOS);
 
   testWidgets('they open above when the keyboard leaves little room', (
@@ -78,18 +68,6 @@ void main() {
     tester.view.viewInsets = const FakeViewPadding(bottom: 336);
     await tester.pumpAndSettle();
     expect(tester.getRect(_panel).bottom, field.top - 8);
-  }, variant: iOS);
-
-  testWidgets('right to left they leave the cancel button on the left', (
-    tester,
-  ) async {
-    window(tester, iPhone);
-    await tester.pumpWidget(_app(direction: TextDirection.rtl));
-    await _focus(tester);
-    final field = tester.getRect(find.byType(PrismSearchField));
-    final panel = tester.getRect(_panel);
-    expect(panel.right, field.right);
-    expect(panel.left, greaterThan(field.left + 40));
   }, variant: iOS);
 
   testWidgets('they never change sides while the keyboard rises', (

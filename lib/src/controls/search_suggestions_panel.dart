@@ -195,8 +195,7 @@ class _SearchSuggestionsPanelState<T extends Object>
   /// How long to wait for a keyboard before opening without one.
   static const _keyboardWait = Duration(milliseconds: 350);
 
-  /// Field height the panel takes its glass from, so that the two match
-  /// although larger glass is thicker.
+  /// Field height the panel takes its optics from.
   static const double _materialHeight = 48;
   static const _resize = Duration(milliseconds: 200);
 
@@ -450,13 +449,12 @@ class _SearchSuggestionsPanelState<T extends Object>
         panel = glass
             ? ChromeMaterial(
                 height: _materialHeight,
-                thickness: _materialHeight,
                 role: PrismRole.searchField,
                 glass: style.glass,
                 optics: style.optics,
-                blur: style.blur,
+                blur: style.blur ?? prismMaxBlur,
                 shape: style.shape ?? _shape,
-                child: panel,
+                child: ColoredBox(color: style.backgroundColor!, child: panel),
               )
             : FadeTransition(opacity: _unroll.drive(_fade), child: panel);
         return TapRegion(
@@ -651,6 +649,9 @@ const double _leadingSize = 24;
 const double _spacing =
     SearchMetrics.iconEnd - (_leadingSize - SearchMetrics.iconSize) / 2;
 
+/// Opaque enough to read rows over a page, clear enough to stay glass.
+const double _backgroundOpacity = .72;
+
 extension on PrismSearchSuggestionsStyle {
   PrismSearchSuggestionsStyle resolved(BuildContext context) {
     final colors = PrismTheme.colorsOf(context);
@@ -663,6 +664,9 @@ extension on PrismSearchSuggestionsStyle {
         context,
         TextStyle(fontSize: 13, height: 1.4, color: colors.secondaryLabel),
       ),
+      backgroundColor: NativeOpaqueGlass.fill(
+        dark: PrismTheme.brightnessOf(context) == Brightness.dark,
+      ).withValues(alpha: _backgroundOpacity),
       iconColor: colors.secondaryLabel,
       highlightColor: colors.tertiarySystemFill,
       separatorColor: colors.quaternaryLabel,

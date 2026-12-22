@@ -3,6 +3,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/features/components/pages/search_page.dart';
+import 'package:liquid_prism_example/features/components/pages/title_search_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
@@ -101,6 +102,14 @@ class _SearchDemoState extends State<SearchDemo> {
             subtitle: 'A pinned field with an always-visible close',
             onTap: () => Navigator.of(context)
                 .push<void>(PrismPageRoute(builder: (_) => const SearchPage())),
+          ),
+          LinkRow(
+            key: const ValueKey('open-title-search-page'),
+            label: 'Search in the Title',
+            subtitle: 'The field is the title, with suggestions under it',
+            onTap: () => Navigator.of(context).push<void>(
+              PrismPageRoute(builder: (_) => const TitleSearchPage()),
+            ),
           ),
         ],
       ),

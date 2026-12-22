@@ -19,16 +19,12 @@ class SearchSuggestionsOverlay extends StatefulWidget {
     required this.suggestions,
     required this.host,
     required this.onClose,
-    required this.capsuleOf,
     required this.child,
   });
 
   final PrismSearchSuggestions<Object>? suggestions;
   final SearchSuggestionsHost host;
   final VoidCallback onClose;
-
-  /// The part of a child of the given size the panel goes beside.
-  final Rect Function(Size size) capsuleOf;
   final Widget child;
 
   @override
@@ -99,7 +95,7 @@ class _SearchSuggestionsOverlayState extends State<SearchSuggestionsOverlay>
     final view = MediaQueryData.fromView(View.of(context));
     final field = MatrixUtils.transformRect(
       info.childPaintTransform,
-      widget.capsuleOf(info.childSize),
+      Offset.zero & info.childSize,
     );
     _report(field);
     final host = widget.host;

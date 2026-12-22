@@ -194,7 +194,8 @@ Autocomplete hooks (`fieldBuilder`, `suffixBuilder`, `groupId`, `onTapOutside`,
 
 | Fields | Default / meaning |
 | --- | --- |
-| `glass`, `optics`, `blur`, `shape` | The search field's material / rounded rectangle with a 24-point radius |
+| `glass`, `optics`, `blur`, `shape` | Regular glass, blur 12 / rounded rectangle with a 24-point radius |
+| `backgroundColor` | White or dark grey at 72% over the glass, so rows stay readable |
 | `gap` | 8 between the field and the list |
 | `maxHeight`, `padding` | Five and a half rows, limited by the room beside the field / 6 above and below |
 | `rowMinHeight`, `rowPadding` | 52, expands for text / 8 above and below, with the leading slot under the field's magnifier |
