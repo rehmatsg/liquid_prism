@@ -12,9 +12,10 @@ import 'package:liquid_prism/src/core/prism_motion.dart';
 
 /// A page's search field: a plain fill at rest, Liquid Glass over content.
 ///
-/// As a scaffold's `accessory` it scrolls with the large title and sticks under
-/// the bar, or under the status bar on a page without an inline title and bar
-/// buttons. It turns to glass when it sticks and content scrolls under it.
+/// As a scaffold's `accessory` it scrolls with the page and sticks at the top,
+/// where it turns to glass over the content. The large title shares the bar's
+/// row with its buttons and scrolls off with them; a page with a back button
+/// keeps the row over the field.
 ///
 /// Tapping it starts a search: the field turns to glass, moves up into the
 /// bar's place beside its cancel button, and the title and the bar's buttons

@@ -6,7 +6,7 @@
 
 - Add the same `suggestions` to `PrismSearchField`. They open under the field, or above it when little room is left below, in the page's overlay. Tapping elsewhere ends editing.
 
-- Add `PrismSearchBar`, a page's search field as in native apps: a plain fill under the large title that turns to Liquid Glass when it sticks at the top. Tapping it moves it up into the bar's place beside its cancel button, while the title and the bar's buttons fade away until the search is cancelled. Pass it as a scaffold's `accessory`. On a page without an inline title and bar buttons it sticks right under the status bar. Set the plain fill with `PrismSearchStyle.restingColor`.
+- Add `PrismSearchBar`, a page's search field as in native apps: a plain fill under the large title that turns to Liquid Glass when it sticks at the top. Tapping it moves it up into the bar's place beside its cancel button, while the title and the bar's buttons fade away until the search is cancelled. Pass it as a scaffold's `accessory`. The large title shares its row with the bar's buttons, and the row scrolls off with the page, so the field sticks alone under the status bar; a page with a back button keeps the row. Set the plain fill with `PrismSearchStyle.restingColor`.
 
 - Add `PrismSearchState`: a page under a scaffold with `tabBarSearch` can read whether search is open or edited, its text and where the field is, and can fill or close it.
 

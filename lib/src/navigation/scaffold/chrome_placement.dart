@@ -128,9 +128,6 @@ class SearchLift extends RetargetablePrismSpring {
     return _height * value;
   }
 
-  /// How visible a text title is; glass fades by its own presence.
-  late final Animation<double> text = ReverseAnimation(fade);
-
   /// How far the title and the bar's buttons have gone.
   late final Animation<double> fade = drive(
     Animatable<double>.fromCallback(

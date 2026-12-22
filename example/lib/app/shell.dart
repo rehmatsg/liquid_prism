@@ -128,7 +128,7 @@ class _ShellState extends State<Shell> {
       backgroundColor: tab == AppTab.chats
           ? colors.systemBackground
           : colors.systemGroupedBackground,
-      title: page.search != null && page.toolbar.isEmpty ? null : page.title,
+      title: page.title,
       accessory: page.search,
       historyTitle: tab.label,
       largeTitle: page.largeTitle ? page.title : null,

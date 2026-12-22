@@ -136,9 +136,13 @@ bar's buttons fade away. The search goes on after the keyboard is dismissed
 while the field has text; cancelling clears it and puts everything back. Reduce
 Motion switches without the travel.
 
-- Without an inline `title`, a leading widget and bar buttons, the page has no
-  bar row: the bar sticks under the status bar. Otherwise it sticks under the
-  row, with the inline title over it.
+- The large title shares the bar's row with its buttons, and the whole row
+  scrolls off with the page, so that only the field is left at the top. The
+  title and the buttons fade before they are over the status bar.
+- With a leading control, such as a back button, or a sidebar, the row stays:
+  the large title is under it, and the field sticks 10 points below the row.
+  Choose that for any page with
+  `PrismNavigationBarStyle(titleDisplayMode: PrismTitleDisplayMode.large)`.
 - It is 44 points tall, or as tall as the field's `PrismSearchStyle.height`.
   Text grows inside that height. Scopes need more room, so put a field with
   `scopes` in the page instead.

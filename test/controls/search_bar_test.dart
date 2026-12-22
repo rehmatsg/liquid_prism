@@ -43,7 +43,7 @@ void main() {
     await tester.pumpWidget(_app(scroll));
     await tester.pumpAndSettle();
     final rest = tester.getRect(_field);
-    expect(rest.height, 44);
+    expect(rest.height, moreOrLessEquals(44));
     expect((rest.left, rest.right), (16, 386));
     expect(_glass, findsNothing);
     scroll.jumpTo(20);
@@ -52,7 +52,7 @@ void main() {
     expect(_glass, findsNothing);
     scroll.jumpTo(400);
     await tester.pumpAndSettle();
-    expect(tester.getRect(_field).top, 62);
+    expect(tester.getRect(_field).top, moreOrLessEquals(62));
     expect(_glass, findsOneWidget);
     scroll.jumpTo(0);
     await tester.pumpAndSettle();
@@ -60,16 +60,20 @@ void main() {
     expect(_glass, findsNothing);
   }, variant: iOS);
 
-  testWidgets('beside bar buttons it sticks under their row', (tester) async {
+  testWidgets('bar buttons share the title’s row and scroll off with it', (
+    tester,
+  ) async {
     window(tester, iPhone);
     final scroll = ScrollController();
     addTearDown(scroll.dispose);
+    const add = ValueKey('add');
     await tester.pumpWidget(
       _app(
         scroll,
         title: const Text('Search'),
         toolbar: [
           PrismToolbarItem(
+            key: add,
             label: 'Add',
             icon: const Icon(CupertinoIcons.add),
             onPressed: () {},
@@ -77,10 +81,48 @@ void main() {
         ],
       ),
     );
+    await tester.pumpAndSettle();
+    final button = tester.getRect(find.byKey(add));
+    expect(tester.getRect(_field).top, moreOrLessEquals(116));
+    expect(
+      tester.getCenter(find.text('Search').first).dy,
+      moreOrLessEquals(button.center.dy, epsilon: 3),
+    );
+    scroll.jumpTo(20);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_field).top, moreOrLessEquals(96));
+    expect(tester.getRect(find.byKey(add)).top, button.top - 20);
     scroll.jumpTo(400);
     await tester.pumpAndSettle();
-    expect(tester.getRect(_field).top, greaterThan(62 + 40));
+    expect(tester.getRect(_field).top, moreOrLessEquals(62));
+    expect(find.semantics.byLabel('Add'), findsNothing);
     expect(_glass, findsOneWidget);
+  }, variant: iOS);
+
+  testWidgets('a back button keeps its row, clear of the stuck field', (
+    tester,
+  ) async {
+    window(tester, iPhone);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(const CupertinoApp(home: SizedBox()));
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(
+          CupertinoPageRoute<void>(
+            builder: (context) => (_app(
+              scroll,
+              title: const Text('Search'),
+            ) as CupertinoApp).home!,
+          ),
+        )
+        .ignore();
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_field).top, moreOrLessEquals(168, epsilon: .5));
+    scroll.jumpTo(400);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_field).top, moreOrLessEquals(116));
+    expect(find.byType(PrismBackButton), findsOneWidget);
   }, variant: iOS);
 
   testWidgets('a tap turns it to glass with a cancel button, which puts the '
@@ -146,7 +188,7 @@ void main() {
       await tester.pumpAndSettle();
       final semantics = tester.ensureSemantics();
       final rest = tester.getRect(_field);
-      expect(rest.top, moreOrLessEquals(titled ? 168 : 116, epsilon: .5));
+      expect(rest.top, moreOrLessEquals(116));
       final gap = tester.getRect(find.byKey(content)).top - rest.bottom;
       await tester.tap(_field);
       await tester.pump();
@@ -174,7 +216,7 @@ void main() {
         last = top;
       }
       await tester.pumpAndSettle();
-      expect(tester.getRect(_field).top, 62);
+      expect(tester.getRect(_field).top, moreOrLessEquals(62));
       expect(find.semantics.byLabel('Browse'), findsNothing);
       if (titled) expect(find.semantics.byLabel('Add'), findsNothing);
 
