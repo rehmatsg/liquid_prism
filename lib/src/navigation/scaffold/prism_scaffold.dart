@@ -1860,10 +1860,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
         prismReducedMotionOf(context);
     if (titleShown) {
       _lastTitle = (title: suppliedTitle, subtitle: _page.subtitle);
-    } else if (!fadesTitle || ((titleChanged || _barSwitched) && titleSnaps)) {
+    } else if (!fadesTitle ||
+        !controlsHoldRow ||
+        ((titleChanged || _barSwitched) && titleSnaps)) {
       _lastTitle = null;
     }
     final leavingTitle = titleShown ? null : _lastTitle;
+    final rowGone = !titleShown && !controlsHoldRow && fadesTitle;
     final shownTitle = suppliedTitle ?? leavingTitle?.title;
     final subtitle = titleShown ? _page.subtitle : leavingTitle?.subtitle;
     if ((titleChanged || _barSwitched) && _barReady) {
@@ -2027,11 +2030,14 @@ class _PrismScaffoldState extends State<PrismScaffold>
             )
           : ScaffoldActions(
               toolbarKey: const ValueKey('top-actions'),
-              style: prismToolbarStyleFor(
-                context,
-                topControlSize,
-                duoRow: corner != null,
-              ),
+              style:
+                  prismToolbarStyleFor(
+                    context,
+                    topControlSize,
+                    duoRow: corner != null,
+                  ).copyWith(
+                    itemTransition: rowGone ? PrismTransition.identity : null,
+                  ),
               folding: trailingFolding,
             ),
     );
