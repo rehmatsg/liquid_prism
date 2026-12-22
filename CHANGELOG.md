@@ -4,6 +4,8 @@
 
 - Place the tab bar's search field and close button as iOS does in every window. Above the keyboard they are centred at a share of wide windows instead of a fixed width, stay on one side of a half-folded iPhone Duo, and stop at the camera area. Without the keyboard they sit at the end of the row, past the fold on an open Duo, instead of filling it. The close button is always at the field's trailing end, where a rail on the left used to pull it to the other side.
 
+- Toolbars fold what does not fit into the More button everywhere, as iOS does. A horizontal top bar and the bottom toolbar used to run past their edges; now items fold from the end, by `PrismToolbarItem.overflow`, once the bar, the leading controls and a short title have no room. A crowded iPhone Duo rail folds its bottom items before its top ones, all into one More button, instead of hiding the top ones. A rail without tabs uses its whole length. In a scaffold's top toolbar the More button joins the last group's capsule.
+
 - Fix toolbar actions dipping up to 5 points and rising back during a page transition in a `MaterialApp` when only one of the two pages has actions on that side of the bar. They hold their height under any app's hero controller, including when another transition interrupts.
 
 ## 2.4.0

@@ -14,7 +14,20 @@ class _BottomToolbar extends StatelessWidget {
   static const double sideMargin = 28;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => _bar(
+      ScaffoldToolbars.foldBottom(
+        context,
+        constraints.maxWidth - 2 * sideMargin,
+        (leading: leading, center: center, trailing: trailing),
+        label: PrismLocalizations.of(context).moreButtonLabel,
+        icon: PrismTheme.of(context).toolbar?.overflowIcon,
+      ),
+    ),
+  );
+
+  Widget _bar(BottomToolbarContent content) {
+    final (:leading, :center, :trailing) = content;
     Widget edge(List<PrismToolbarContent> content, AlignmentDirectional at) =>
         Align(
           alignment: at,
@@ -73,6 +86,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.titleGutter,
     required this.titleGap,
     required this.actionsTop,
+    required this.actionsReserve,
     required this.railBottom,
     required this.sheet,
     required this.fullEdge,
@@ -119,6 +133,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   final TabBarAccessoryKind? accessoryKind;
   final bool accessoryTrailing;
   final double actionsTop;
+
+  /// Room the leading controls and the title keep beside the actions.
+  final double actionsReserve;
   final double railBottom;
   final bool sheet;
 
@@ -514,7 +531,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         final actions = layoutChild(_Slot.actions, BoxConstraints.loose(size));
         positionChild(_Slot.actions, Offset(railX(actions.width), railTop));
       } else {
-        track(row.trailing(_Slot.actions));
+        track(row.trailing(_Slot.actions, reserve: actionsReserve));
       }
     }
     if (hasChild(_Slot.barActions)) track(row.trailing(_Slot.barActions));

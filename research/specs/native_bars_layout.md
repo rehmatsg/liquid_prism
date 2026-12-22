@@ -54,3 +54,30 @@ The group sits 8 pt above the keyboard.
 
 With a rail the row's bottom is 24 pt above the window's, even where the
 camera area lifts the rail itself.
+
+## Toolbar overflow
+
+`ToolbarItemGroup`s of symbol buttons, one more item at a time. A bar keeps
+what fits and folds the rest into one `…` button.
+
+| Position | Top items before `…` | Kept beside it | Bottom items before `…` | Kept beside it |
+| --- | --- | --- | --- | --- |
+| iPhone 18 Pro, portrait | 6 | 5 | 6 | 5 |
+| iPhone 18 Pro, landscape | 10 or more | | 8 or more | |
+| Duo shut and upright | 9 | 8 | 8 or more | |
+| Duo shut and sideways | 7 | 6 | 7 | 5 |
+| Duo open and sideways | 10 or more | | 8 or more | |
+| Duo open and upright | 8 | 7 | 8 or more | |
+
+- Items fold from the end. One with `.visibilityPriority(.high)` stays, last
+  before `…`.
+- The top `…` takes the next place in the last group's capsule, as an item of
+  `ToolbarOverflowMenu` does. The bottom toolbar's stands beside its group in
+  a circle of its own, which costs the shut Duo one more item sideways.
+- The title gives way first, down to 30 pt ("Title" is 35 wide), after
+  moving to the leading edge. Counts depend on symbol widths: these numbered
+  circles are 40 pt items, most symbols 38.
+- A rail shares one `…` between its top and bottom items. With a back button,
+  five tabs and three bottom items, the bottom items fold first, from the
+  end, then the top ones; the tabs never fold. Open and sideways that leaves
+  two top items beside `…`, shut and upright one, shut and sideways none.

@@ -356,16 +356,24 @@ See the [1.0 migration guide](../migration-1.0.md) for API changes.
 
 ### Overflow
 
-When the iPhone Duo rail runs out of room, its icon actions fold into a "More"
-menu that ends the rail, as native toolbars move items into their overflow menu.
-By default the rail folds only as many items as it must, from the end.
+A scaffold's toolbars fold the items they have no room for into a "More" menu,
+as native toolbars do. By default they fold only as many as they must, from the
+end.
+
+- The top bar leaves room for its leading controls and a short title. "More"
+  takes the next place in the last group's capsule.
+- The bottom toolbar folds into a "More" button of its own beside its items.
+- The iPhone Duo rail has one "More" for its top and bottom items, and folds the
+  bottom ones first. The tab bar never folds.
+
+A standalone `PrismToolbar` and `PrismSliverAppBar` scroll instead.
 `PrismToolbarItem(overflow:)` changes that per item, after SwiftUI's
 `visibilityPriority(_:)` and `ToolbarOverflowMenu`:
 
 - `PrismToolbarOverflow.priority(n)`: lower priorities fold first and equal
   ones from the end. `PrismToolbarOverflow.automatic` is priority 0.
 - `PrismToolbarOverflow.never`: the item stays in the bar. If the remaining
-  items still do not fit, the rail scrolls.
+  items still do not fit, the toolbar scrolls.
 - `PrismToolbarOverflow.always`: the item only appears in the overflow menu, in
   every layout. Any toolbar, including a standalone `PrismToolbar`, ends with a
   "More" item when it has such items.

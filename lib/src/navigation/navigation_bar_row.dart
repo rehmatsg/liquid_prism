@@ -127,8 +127,27 @@ final class NavigationBarRow {
     return frame;
   }
 
-  Rect? trailing(Object id) {
-    final child = _layout.layoutChild(id, BoxConstraints.loose(size));
+  /// Room a title keeps when the trailing toolbar would take the whole row.
+  static const minimumTitle = 24.0;
+
+  /// Lays out a trailing control, which leaves [reserve] free at the start of
+  /// the row; without one it takes any width it asks for.
+  Rect? trailing(Object id, {double? reserve}) {
+    final room = _rtl
+        ? right -
+              edge -
+              (_trailing ? _leadingEnd + groupGap : left + _trailingEdge)
+        : (_trailing ? _trailingStart - groupGap : right - _trailingEdge) -
+              left -
+              edge;
+    final child = _layout.layoutChild(
+      id,
+      reserve == null
+          ? BoxConstraints.loose(size)
+          : BoxConstraints.loose(
+              Size(math.max<double>(0, room - reserve), size.height),
+            ),
+    );
     final x = _rtl
         ? (_trailing ? _leadingEnd + groupGap : left + _trailingEdge)
         : (_trailing ? _trailingStart - groupGap : right - _trailingEdge) -
