@@ -92,6 +92,9 @@ abstract class PrismLocalizations {
   /// Message shown when search suggestions cannot be loaded.
   String get searchSuggestionsFailedMessage => 'Couldn’t load suggestions';
 
+  /// Accessible name of a tip's close button.
+  String get closeTipButtonLabel => 'Close';
+
   /// Name of the button that loads again after a failure.
   String get retryButtonLabel => 'Retry';
 
@@ -150,6 +153,9 @@ class PrismDefaultLocalizations extends PrismLocalizations {
 
   @override
   String get clearTextButtonLabel => cupertino?.clearButtonLabel ?? 'Clear';
+
+  @override
+  String get closeTipButtonLabel => material?.closeButtonLabel ?? 'Close';
 
   @override
   String get moreButtonLabel => material?.moreButtonTooltip ?? 'More';
@@ -331,6 +337,9 @@ class _PrismLocaleLocalizations extends PrismLocalizations {
 
   @override
   String get retryButtonLabel => _unbound.retryButtonLabel;
+
+  @override
+  String get closeTipButtonLabel => _unbound.closeTipButtonLabel;
 
   @override
   String get colorWellLabel => _unbound.colorWellLabel;

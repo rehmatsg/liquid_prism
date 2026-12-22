@@ -11,6 +11,7 @@ import 'package:liquid_prism/src/controls/control_gesture.dart';
 import 'package:liquid_prism/src/controls/control_lens.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/controls/prism_selection.dart';
+import 'package:liquid_prism/src/controls/prism_tip_anchor.dart';
 import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
@@ -70,6 +71,7 @@ final class PrismTab with Diagnosticable {
     this.selectedIcon,
     this.badge,
     this.role,
+    this.tip,
   });
 
   /// Accessible label, also displayed when an icon is omitted.
@@ -87,6 +89,9 @@ final class PrismTab with Diagnosticable {
   /// Special placement of this tab; null is an ordinary tab.
   final PrismTabRole? role;
 
+  /// Tip pointing at the tab while the bar shows it.
+  final PrismTipPresentation? tip;
+
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
@@ -101,7 +106,14 @@ final class PrismTab with Diagnosticable {
         ),
       )
       ..add(DiagnosticsProperty<PrismBadge>('badge', badge, defaultValue: null))
-      ..add(EnumProperty<PrismTabRole>('role', role, defaultValue: null));
+      ..add(EnumProperty<PrismTabRole>('role', role, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismTipPresentation>(
+          'tip',
+          tip,
+          defaultValue: null,
+        ),
+      );
   }
 
   @override
@@ -112,10 +124,11 @@ final class PrismTab with Diagnosticable {
           other.icon == icon &&
           other.selectedIcon == selectedIcon &&
           other.badge == badge &&
-          other.role == role;
+          other.role == role &&
+          other.tip == tip;
 
   @override
-  int get hashCode => Object.hash(label, icon, selectedIcon, badge, role);
+  int get hashCode => Object.hash(label, icon, selectedIcon, badge, role, tip);
 }
 
 @internal
@@ -1458,6 +1471,19 @@ class _PrismTabBarState extends State<PrismTabBar>
                             ),
                           ),
                         ),
+                      for (final index in _slots)
+                        if (widget.tabs[index].tip case final tip?)
+                          Positioned.fromRect(
+                            key: ValueKey(('tab-tip', index)),
+                            rect: _tipTarget(
+                              _physical(index),
+                              barSize,
+                              padding,
+                              width,
+                              vertical: vertical,
+                            ),
+                            child: _tipAnchor(tip),
+                          ),
                     ],
                   ),
                 );
@@ -1868,6 +1894,23 @@ class _PrismTabBarState extends State<PrismTabBar>
     );
   }
 
+  static Rect _tipTarget(
+    double slot,
+    Size bar,
+    EdgeInsets padding,
+    double extent, {
+    required bool vertical,
+  }) => vertical
+      ? Rect.fromLTWH(0, padding.top + extent * slot, bar.width, extent)
+      : Rect.fromLTWH(padding.left + extent * slot, 0, extent, bar.height);
+
+  static Widget _tipAnchor(PrismTipPresentation tip) => IgnorePointer(
+    child: PrismTipAnchor.presentation(
+      presentation: tip,
+      child: const SizedBox.expand(),
+    ),
+  );
+
   Widget _searchCircle(Widget circle, Size size) =>
       _searchDriven ? SizedBox.fromSize(size: size) : circle;
 
@@ -1932,6 +1975,8 @@ class _PrismTabBarState extends State<PrismTabBar>
           role: PrismRole.tabBar,
           child: SizedBox.fromSize(size: size, child: glyph),
         ),
+        if (tab.tip case final tip? when !collapsed)
+          Positioned.fill(child: _tipAnchor(tip)),
         if (tab.badge != null)
           Positioned.fill(
             key: const ValueKey('tab-prominent-badge'),

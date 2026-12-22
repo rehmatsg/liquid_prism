@@ -22,6 +22,12 @@
 
 - A held tab bends its icon and label out to the edge of the pill on every side. The refraction used to stop in a straight line where the pill reaches past the bar's content, most visibly at the top of the first tab on an iPhone Duo's side rail. Segmented controls are fixed too.
 
+- Add tips, which point out a feature. `PrismTipAnchor` shows one on Liquid Glass beside any control: it grows out of its arrow, takes the side with room, keeps clear of the keyboard, the screen edges and a fold, and reports why it was dismissed. `PrismToolbarItem.tip` and `PrismTab.tip` do the same in bars, `PrismTipCard` puts a tip in the page, and `PrismTipSequence` shows several as a tour. Tips hold a title, message, image and actions, or your own content. Style them with `PrismTipStyle` or `PrismThemeData.tip`.
+
+- Tooltips can point at their target with an arrow: `PrismTooltipStyle.showsArrow`, off by default.
+
+- `PrismLocalizations.closeTipButtonLabel` names a tip's close button. Only a class that `implements` `PrismLocalizations` has to add it.
+
 ## 2.5.0
 
 - Place the tab bar's search field and close button as iOS does in every window. Above the keyboard they are centred at a share of wide windows instead of a fixed width, stay on one side of a half-folded iPhone Duo, and stop at the camera area. Without the keyboard they sit at the end of the row, past the fold on an open Duo, instead of filling it. The close button is always at the field's trailing end, where a rail on the left used to pull it to the other side.
