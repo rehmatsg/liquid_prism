@@ -3,6 +3,37 @@ import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/shared/design.dart';
 
+/// A form row with a switch keyed `lab-` and its [label].
+class LabToggle extends StatelessWidget {
+  /// Creates the row.
+  const new({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  /// The row title, also the switch's accessible name.
+  final String label;
+
+  /// Whether the switch is on.
+  final bool value;
+
+  /// Called with the new value.
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => PrismFormRow(
+    label: Text(label),
+    trailing: PrismSwitch(
+      key: ValueKey('lab-$label'),
+      label: label,
+      value: value,
+      onChanged: onChanged,
+    ),
+  );
+}
+
 /// Mutable settings and style builders for the scaffold lab.
 class ScaffoldLabOptions {
   /// Numeric style overrides keyed by lab control name.
@@ -89,6 +120,9 @@ class ScaffoldLabOptions {
   /// The notification depth of the lab scroll view.
   int scrollDepth = 0;
 
+  /// Whether the scaffold builds the scroll view, rather than the lab's body.
+  bool get sliverMode => !bodyMode && scrollDepth == 0;
+
   /// Returns the numeric override for the given control key.
   double? n(String key) => values[key];
 
@@ -127,16 +161,8 @@ class ScaffoldLabOptions {
       : null;
 
   /// Builds optional insets from the matching numeric overrides.
-  EdgeInsetsGeometry? insets(String prefix, {bool directional = false}) {
+  EdgeInsetsGeometry? insets(String prefix) {
     if (!values.keys.any((key) => key.startsWith(prefix))) return null;
-    if (directional) {
-      return EdgeInsetsDirectional.fromSTEB(
-        n('${prefix}Start') ?? 0,
-        n('${prefix}Top') ?? 0,
-        n('${prefix}End') ?? 0,
-        n('${prefix}Bottom') ?? 0,
-      );
-    }
     return EdgeInsetsDirectional.fromSTEB(
       n('${prefix}Start') ?? n('${prefix}Horizontal') ?? 0,
       n('${prefix}Top') ?? n('${prefix}Vertical') ?? 0,
@@ -167,7 +193,7 @@ class ScaffoldLabOptions {
     minimizationSafeArea: safeArea,
     minimizationThreshold: n('minimizationThreshold'),
     controlRowHeight: n('controlRowHeight'),
-    contentPadding: insets('contentPadding', directional: true),
+    contentPadding: insets('contentPadding'),
     gutter: n('gutter'),
     controlGap: n('controlGap'),
     contentSpacing: n('contentSpacing'),
@@ -274,17 +300,13 @@ class ScaffoldLabOptions {
       ),
     );
     Widget toggle(String label, bool value, void Function(bool) write) =>
-        PrismFormRow(
-          label: Text(label),
-          trailing: PrismSwitch(
-            key: ValueKey('lab-$label'),
-            label: label,
-            value: value,
-            onChanged: (value) {
-              write(value);
-              changed();
-            },
-          ),
+        LabToggle(
+          label: label,
+          value: value,
+          onChanged: (value) {
+            write(value);
+            changed();
+          },
         );
     Widget number(String key, double initial, double min, double max) =>
         Padding(
@@ -349,6 +371,16 @@ class ScaffoldLabOptions {
         if (expanded.contains(label)) ...children,
       ],
     );
+    Widget typography(
+      String prefix, {
+      required double size,
+      required double weight,
+    }) => section('$prefix typography', [
+      number('${prefix}FontSize', size, 10, 48),
+      number('${prefix}Weight', weight, 1, 9),
+      number('${prefix}LetterSpacing', 0, -2, 4),
+      number('${prefix}LineHeight', 1.2, 1, 2),
+    ]);
     return Column(
       children: [
         section('Structure and placement', [
@@ -560,30 +592,10 @@ class ScaffoldLabOptions {
           number('edgeResponse', 400, 100, 900),
           number('edgeBounce', 0.15, 0, 0.5),
         ]),
-        section('title typography', [
-          number('titleFontSize', 17, 10, 48),
-          number('titleWeight', 6, 1, 9),
-          number('titleLetterSpacing', 0, -2, 4),
-          number('titleLineHeight', 1.2, 1, 2),
-        ]),
-        section('largeTitle typography', [
-          number('largeTitleFontSize', 34, 10, 48),
-          number('largeTitleWeight', 7, 1, 9),
-          number('largeTitleLetterSpacing', 0, -2, 4),
-          number('largeTitleLineHeight', 1.2, 1, 2),
-        ]),
-        section('subtitle typography', [
-          number('subtitleFontSize', 12, 10, 48),
-          number('subtitleWeight', 4, 1, 9),
-          number('subtitleLetterSpacing', 0, -2, 4),
-          number('subtitleLineHeight', 1.2, 1, 2),
-        ]),
-        section('largeSubtitle typography', [
-          number('largeSubtitleFontSize', 11, 10, 48),
-          number('largeSubtitleWeight', 4, 1, 9),
-          number('largeSubtitleLetterSpacing', 0, -2, 4),
-          number('largeSubtitleLineHeight', 1.2, 1, 2),
-        ]),
+        typography('title', size: 17, weight: 6),
+        typography('largeTitle', size: 34, weight: 7),
+        typography('subtitle', size: 12, weight: 4),
+        typography('largeSubtitle', size: 11, weight: 4),
       ],
     );
   }

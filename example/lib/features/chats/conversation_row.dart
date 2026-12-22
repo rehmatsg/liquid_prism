@@ -68,9 +68,10 @@ class ConversationRow extends StatelessWidget {
                 child: Center(
                   child: AnimatedOpacity(
                     opacity: conversation.unread ? 1 : 0,
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 140),
+                    duration: motionDuration(
+                      context,
+                      const Duration(milliseconds: 140),
+                    ),
                     child: Container(
                       width: 10,
                       height: 10,

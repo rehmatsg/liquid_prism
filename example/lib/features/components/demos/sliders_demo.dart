@@ -4,6 +4,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/format.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// Sliders: continuous, stepped, ranged and disabled, with geometry options.
@@ -31,7 +32,7 @@ class _SlidersDemoState extends State<SlidersDemo> {
     preview: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        WallpaperCaption('${(_level * 100).round()}%'),
+        WallpaperCaption(asPercent(_level)),
         const SizedBox(height: Space.m),
         PrismSlider(
           key: const ValueKey('sliders-preview'),
@@ -63,7 +64,7 @@ class _SlidersDemoState extends State<SlidersDemo> {
             value: _stepped,
             max: 100,
             divisions: 10,
-            format: (value) => value.round().toString(),
+            format: asWhole,
             onChanged: (value) => setState(() => _stepped = value),
           ),
           SliderRow(
@@ -71,7 +72,7 @@ class _SlidersDemoState extends State<SlidersDemo> {
             value: _ticked,
             max: 5,
             divisions: 5,
-            format: (value) => value.round().toString(),
+            format: asWhole,
             style: const PrismSliderStyle(showTicks: true),
             onChanged: (value) => setState(() => _ticked = value),
           ),
@@ -107,7 +108,7 @@ class _SlidersDemoState extends State<SlidersDemo> {
             max: 100,
             enabledMin: 20,
             enabledMax: 80,
-            format: (value) => value.round().toString(),
+            format: asWhole,
             onChanged: (value) => setState(() => _limited = value),
           ),
           SliderRow(
@@ -141,7 +142,7 @@ class _SlidersDemoState extends State<SlidersDemo> {
             value: _track,
             min: 2,
             max: 14,
-            format: (value) => '${value.round()} pt',
+            format: asPoints,
             onChanged: (value) => setState(() => _track = value),
           ),
           SliderRow(

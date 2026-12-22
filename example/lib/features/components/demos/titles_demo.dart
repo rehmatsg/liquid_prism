@@ -8,6 +8,7 @@ import 'package:liquid_prism_example/features/components/pages/scaffold_lab/scaf
 import 'package:liquid_prism_example/shared/avatar.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/open_page.dart';
 
 enum _Composition { avatar, inline, capsule, text, menu }
 
@@ -126,16 +127,12 @@ class _TitlesDemoState extends State<TitlesDemo> {
               key: const ValueKey('open-conversation-title'),
               label: 'Conversation',
               subtitle: 'A glass title with an avatar and a text button',
-              onTap: () => Navigator.of(context).push<void>(
-                PrismPageRoute(builder: (_) => const ConversationTitlePage()),
-              ),
+              onTap: () => openPage(context, const ConversationTitlePage()),
             ),
             LinkRow(
               label: 'Large Titles and Display Modes',
               subtitle: 'Every title mode, alignment and minimization',
-              onTap: () => Navigator.of(context).push<void>(
-                PrismPageRoute(builder: (_) => const ScaffoldLabPage()),
-              ),
+              onTap: () => openPage(context, const ScaffoldLabPage()),
             ),
           ],
         ),

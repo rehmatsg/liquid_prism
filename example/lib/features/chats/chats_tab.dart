@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
@@ -7,14 +9,13 @@ import 'package:liquid_prism_example/data/models.dart';
 import 'package:liquid_prism_example/features/chat/chat_page.dart';
 import 'package:liquid_prism_example/features/chats/chat_list.dart';
 import 'package:liquid_prism_example/features/chats/chats_store.dart';
+import 'package:liquid_prism_example/shared/open_page.dart';
 import 'package:liquid_prism_example/shared/search.dart';
 
 /// Opens [conversation] in a pushed chat screen.
 void openConversation(BuildContext context, Conversation conversation) {
   FocusManager.instance.primaryFocus?.unfocus();
-  Navigator.of(context).push<void>(
-    PrismPageRoute(builder: (_) => ChatPage(conversation: conversation)),
-  );
+  unawaited(openPage(context, ChatPage(conversation: conversation)));
 }
 
 /// The search bar over a chat list that shows what matches [query].

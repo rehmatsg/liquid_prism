@@ -25,3 +25,19 @@ String listTime(DateTime time, DateTime now) {
   if (days < 7) return _weekdays[time.weekday - 1];
   return '${time.month}/${time.day}/${time.year % 100}';
 }
+
+/// A whole number, such as `40`.
+String asWhole(double value) => value.round().toString();
+
+/// One decimal, such as `1.5`.
+String asTenths(double value) => value.toStringAsFixed(1);
+
+/// A fraction as a percentage, such as `62%`.
+String asPercent(double value) => '${(value * 100).round()}%';
+
+/// A length, such as `24 pt`.
+String asPoints(double value) => '${value.round()} pt';
+
+/// [text] with its first letter in upper case.
+String capitalized(String text) =>
+    '${text[0].toUpperCase()}${text.substring(1)}';

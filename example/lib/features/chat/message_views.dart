@@ -4,6 +4,8 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/data/models.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 
+const double _bubbleRadius = 20;
+
 /// A message in a bubble: the user's on the trailing side in the accent,
 /// other people's on the leading side in grey.
 class MessageBubble extends StatelessWidget {
@@ -17,25 +19,20 @@ class MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
     final mine = message.sender == Sender.me;
+    final side = mine
+        ? AlignmentDirectional.centerEnd
+        : AlignmentDirectional.centerStart;
     return Align(
-      alignment: mine
-          ? AlignmentDirectional.centerEnd
-          : AlignmentDirectional.centerStart,
+      alignment: side,
       child: FractionallySizedBox(
         widthFactor: .8,
-        alignment: mine
-            ? AlignmentDirectional.centerEnd
-            : AlignmentDirectional.centerStart,
+        alignment: side,
         child: Align(
-          alignment: mine
-              ? AlignmentDirectional.centerEnd
-              : AlignmentDirectional.centerStart,
+          alignment: side,
           child: DecoratedBox(
-            decoration: ShapeDecoration(
-              color: mine ? PrismTheme.tintOf(context) : colors.incomingBubble,
-              shape: RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
+            decoration: continuousBox(
+              mine ? PrismTheme.tintOf(context) : colors.incomingBubble,
+              _bubbleRadius,
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
@@ -125,12 +122,7 @@ class _TypingIndicatorState extends State<TypingIndicator>
         alignment: AlignmentDirectional.centerStart,
         child: widget.bubble
             ? DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: colors.incomingBubble,
-                  shape: RoundedSuperellipseBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                ),
+                decoration: continuousBox(colors.incomingBubble, _bubbleRadius),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: Space.l,

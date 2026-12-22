@@ -6,6 +6,7 @@ import 'package:liquid_prism_example/features/components/pages/search_page.dart'
 import 'package:liquid_prism_example/features/components/pages/title_search_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/open_page.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// Search fields: clear and cancel, scopes and tokens, a minimized toolbar
@@ -100,16 +101,13 @@ class _SearchDemoState extends State<SearchDemo> {
             key: const ValueKey('open-search-page'),
             label: 'Search Page',
             subtitle: 'A plain field that turns to glass when it sticks',
-            onTap: () => Navigator.of(context)
-                .push<void>(PrismPageRoute(builder: (_) => const SearchPage())),
+            onTap: () => openPage(context, const SearchPage()),
           ),
           LinkRow(
             key: const ValueKey('open-title-search-page'),
             label: 'Search in the Title',
             subtitle: 'The field is the title, with suggestions under it',
-            onTap: () => Navigator.of(context).push<void>(
-              PrismPageRoute(builder: (_) => const TitleSearchPage()),
-            ),
+            onTap: () => openPage(context, const TitleSearchPage()),
           ),
         ],
       ),

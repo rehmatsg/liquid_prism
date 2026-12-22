@@ -23,6 +23,15 @@ class ShowcaseSheetRoute extends CupertinoSheetRoute<void> {
     );
   }
 
+  /// Opens [scrollableBuilder]'s page in a [ShowcaseSheetRoute.fitted] over
+  /// the whole app.
+  static Future<void> open(
+    BuildContext context, {
+    required Widget Function(BuildContext, ScrollController) scrollableBuilder,
+  }) => Navigator.of(context, rootNavigator: true).push(
+    ShowcaseSheetRoute.fitted(context, scrollableBuilder: scrollableBuilder),
+  );
+
   static const _edgeInset = 8.0;
   static const _formWidth = 653.0;
   static const _minimumRail = 48.0;

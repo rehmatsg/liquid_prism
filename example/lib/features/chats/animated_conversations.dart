@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 
 import 'package:liquid_prism_example/data/models.dart';
 import 'package:liquid_prism_example/features/chats/conversation_row.dart';
+import 'package:liquid_prism_example/shared/design.dart';
 
 /// A sliver list of conversations that animates rows in, out and to the top.
 class AnimatedConversations extends StatefulWidget {
@@ -19,9 +20,8 @@ class _AnimatedConversationsState extends State<AnimatedConversations> {
   final _list = GlobalKey<SliverAnimatedListState>();
   late List<Conversation> _shown = [...widget.conversations];
 
-  Duration get _duration => MediaQuery.disableAnimationsOf(context)
-      ? Duration.zero
-      : const Duration(milliseconds: 240);
+  Duration get _duration =>
+      motionDuration(context, const Duration(milliseconds: 240));
 
   @override
   void didUpdateWidget(AnimatedConversations oldWidget) {

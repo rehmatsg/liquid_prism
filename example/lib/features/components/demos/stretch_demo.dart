@@ -77,12 +77,7 @@ class _StretchDemoState extends State<StretchDemo> {
                 allowLeft: false,
                 allowRight: false,
                 child: DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: colors.secondarySystemFill,
-                    shape: RoundedSuperellipseBorder(
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                  ),
+                  decoration: continuousBox(colors.secondarySystemFill, 22),
                   child: Padding(
                     padding: const EdgeInsets.all(Space.l),
                     child: Row(

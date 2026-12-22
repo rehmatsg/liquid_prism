@@ -4,6 +4,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/format.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// Transitions: materialize, matched geometry, identity and driven presence.
@@ -40,26 +41,21 @@ class _TransitionsDemoState extends State<TransitionsDemo> {
                 icon: const Icon(CupertinoIcons.pencil),
                 onPressed: () => setState(() => _editing = !_editing),
               ),
-              const SizedBox(width: Space.m),
-              PrismVisibility(
-                visible: _editing,
-                transition: _transition,
-                child: PrismButton.icon(
-                  label: 'Erase',
-                  icon: const Icon(CupertinoIcons.bandage),
-                  onPressed: () {},
+              for (final (label, icon) in const [
+                ('Erase', CupertinoIcons.bandage),
+                ('Colour', CupertinoIcons.paintbrush),
+              ]) ...[
+                const SizedBox(width: Space.m),
+                PrismVisibility(
+                  visible: _editing,
+                  transition: _transition,
+                  child: PrismButton.icon(
+                    label: label,
+                    icon: Icon(icon),
+                    onPressed: () {},
+                  ),
                 ),
-              ),
-              const SizedBox(width: Space.m),
-              PrismVisibility(
-                visible: _editing,
-                transition: _transition,
-                child: PrismButton.icon(
-                  label: 'Colour',
-                  icon: const Icon(CupertinoIcons.paintbrush),
-                  onPressed: () {},
-                ),
-              ),
+              ],
             ],
           ),
         ),
@@ -111,7 +107,7 @@ class _TransitionsDemoState extends State<TransitionsDemo> {
           SliderRow(
             label: 'Progress',
             value: _presence,
-            format: (value) => '${(value * 100).round()}%',
+            format: asPercent,
             onChanged: (value) => setState(() => _presence = value),
           ),
         ],
