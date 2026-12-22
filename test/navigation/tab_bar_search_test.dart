@@ -243,7 +243,7 @@ void main() {
       await _open(tester);
       expect(
         _rect(tester, minimizedTabKey),
-        const Rect.fromLTWH(134.5, 875, 48, 48),
+        const Rect.fromLTWH(21, 875, 48, 48),
       );
       await _keyboard(tester, 327);
       _expectRect(
@@ -255,6 +255,67 @@ void main() {
         const Rect.fromLTWH(560.79, 568, 48, 48),
       );
       expect(_bodyInset(tester), 327);
+    }, variant: iOS);
+
+    for (final direction in TextDirection.values) {
+      testWidgets('on an open Duo held upright the collapsed tab goes to the '
+          'window’s edge, ${direction.name}', (tester) async {
+        window(tester, duoUnfoldedPortrait);
+        await tester.pumpWidget(_App(direction: direction));
+        await tester.pumpAndSettle();
+        await _open(tester);
+        tester.view.viewInsets = FakeViewPadding.zero;
+        await tester.pumpAndSettle();
+        final tab = tester.getRect(find.byKey(minimizedTabKey));
+        final rtl = direction == TextDirection.rtl;
+        expect(
+          rtl ? duoUnfoldedPortrait.size.width - tab.right : tab.left,
+          moreOrLessEquals(21, epsilon: .5),
+        );
+        await tester.tap(find.byKey(minimizedTabKey));
+        await tester.pumpAndSettle();
+        expect(find.byKey(tabSearchFieldKey), findsNothing);
+      }, variant: iOS);
+    }
+
+    for (final (name, device) in [
+      ('phone', iPhone),
+      ('open Duo', duoUnfoldedPortrait),
+    ]) {
+      testWidgets('$name: the field never jumps sideways when the keyboard '
+          'comes late', (tester) async {
+        window(tester, device);
+        await tester.pumpWidget(const _App());
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(searchTabKey));
+        await tester.pump();
+        double? last;
+        for (var frame = 0; frame < 40; frame++) {
+          tester.view.viewInsets = FakeViewPadding(
+            bottom: (frame - 12).clamp(0, 17) * 20,
+          );
+          await tester.pump(const Duration(milliseconds: 16));
+          final left = tester.getRect(find.byKey(tabSearchFieldKey)).left;
+          if (frame > 12) expect((left - last!).abs(), lessThan(40));
+          last = left;
+        }
+      }, variant: iOS);
+    }
+
+    testWidgets('larger text grows inside the field’s height', (tester) async {
+      window(tester, iPhone);
+      tester.platformDispatcher.textScaleFactorTestValue = 3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(const _App());
+      await tester.pumpAndSettle();
+      await _open(tester);
+      final editor = find.byType(EditableText);
+      expect(tester.getSize(find.byKey(tabSearchFieldKey)).height, 48);
+      expect(
+        MediaQuery.textScalerOf(tester.element(editor)).scale(17),
+        moreOrLessEquals(23, epsilon: .01),
+      );
+      expect(tester.takeException(), isNull);
     }, variant: iOS);
 
     testWidgets('the field tracks the keyboard inset while it rises', (

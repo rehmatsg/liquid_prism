@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
@@ -115,8 +116,20 @@ class SearchFieldSpans {
     return _ordered(left, right);
   }
 
-  /// The span beside the collapsed tab, whose far side is [lead] into [bar].
-  ({double left, double right}) loweredBesideTab(
+  /// How far along the keyboard has carried the group from its lowered span to
+  /// its raised one, after rising by [lift].
+  ///
+  /// It spreads over [_spreadTravel], which is less than any keyboard's rise,
+  /// so the group moves sideways as it rises instead of jumping.
+  static double spread(double lift) =>
+      Curves.easeInOut.transform((lift / _spreadTravel).clamp(0.0, 1.0));
+
+  static const double _spreadTravel = 160;
+
+  /// The span beside the collapsed tab, whose far side is [lead] into [bar],
+  /// and whether the group leaves the bar's row for the window's end, where
+  /// the tab goes to the window's start.
+  ({double left, double right, bool apart}) loweredBesideTab(
     Rect bar, {
     required double lead,
     required double inset,
@@ -126,7 +139,12 @@ class SearchFieldSpans {
   }) {
     final barLeft = bar.left + (rtl ? inset : lead);
     final barRight = bar.right - (rtl ? lead : inset);
-    if (_fills || accessory) return _ordered(barLeft, barRight);
+    final inBar = (
+      left: barLeft,
+      right: math.max(barLeft, barRight),
+      apart: false,
+    );
+    if (_fills || accessory) return inBar;
     final left = rtl
         ? math.max(safeLeft, region.left + openMargin)
         : math.max(barLeft, safeRight - _loweredMaxWidth);
@@ -134,8 +152,8 @@ class SearchFieldSpans {
         ? math.min(barRight, safeLeft + _loweredMaxWidth)
         : math.min(safeRight, region.right - openMargin);
     return right - left < math.min(barRight - barLeft, _loweredMinWidth)
-        ? _ordered(barLeft, barRight)
-        : (left: left, right: right);
+        ? inBar
+        : (left: left, right: right, apart: true);
   }
 
   static ({double left, double right}) _ordered(double left, double right) =>

@@ -1,5 +1,4 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/app/app_scope.dart';
 import 'package:liquid_prism_example/data/models.dart';
@@ -10,44 +9,30 @@ import 'package:liquid_prism_example/features/chats/pinned_row.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/empty_state.dart';
 import 'package:liquid_prism_example/shared/page_layout.dart';
-import 'package:liquid_prism_example/shared/search.dart';
 
-/// The Chats tab body: search, pinned conversations and the rest, newest first.
+/// The Chats tab body: pinned conversations and the rest, newest first.
 class ChatList extends StatefulWidget {
   /// Creates the list.
-  const new({super.key, this.controller, this.query, this.showsField = true});
+  const new({super.key, required this.query, this.controller});
 
   /// The tab's scroll controller.
   final ScrollController? controller;
 
-  /// The search text, when another owner edits it; null owns one.
-  final TextEditingController? query;
-
-  /// Whether the list shows its own search field above the conversations.
-  final bool showsField;
+  /// The search text; empty shows every conversation.
+  final TextEditingController query;
 
   @override
   State<ChatList> createState() => _ChatListState();
 }
 
 class _ChatListState extends State<ChatList> {
-  final _owned = TextEditingController();
-
-  TextEditingController get _query => widget.query ?? _owned;
-
-  @override
-  void dispose() {
-    _owned.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final chats = AppScope.of(context).chats;
     return ListenableBuilder(
-      listenable: Listenable.merge([chats, _query]),
+      listenable: Listenable.merge([chats, widget.query]),
       builder: (context, _) {
-        final query = _query.text.trim();
+        final query = widget.query.text.trim();
         final searching = query.isNotEmpty;
         final matches = searching ? chats.search(query) : null;
         final rows = searching ? const <Conversation>[] : chats.recent;
@@ -69,24 +54,6 @@ class _ChatListState extends State<ChatList> {
         return PageScrollView(
           controller: widget.controller,
           slivers: [
-            if (widget.showsField)
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  Space.page,
-                  Space.xs,
-                  Space.page,
-                  Space.s,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: PrismSearchField(
-                    key: const ValueKey('chats-search'),
-                    controller: _query,
-                    placeholder: 'Names and messages',
-                    autocorrect: false,
-                    style: showcaseSearchStyle,
-                  ),
-                ),
-              ),
             if (pinned.isNotEmpty)
               SliverToBoxAdapter(child: PinnedRow(conversations: pinned)),
             if (matches == null)

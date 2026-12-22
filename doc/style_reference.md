@@ -178,6 +178,7 @@ are listed below.
 | `padding`, `prefixPadding` | Zero editor padding / 12 start and 8 end around the search icon |
 | `cancelWidth`, `cancelSpacing` | 48 / 12; cancellation hides if it cannot fit |
 | `shape`, `glass`, `optics`, `blur` | Capsule and component material overrides |
+| `restingColor` | Tertiary system fill; a field at rest in a `PrismSearchBar` |
 | `focusSpring` | 380 ms with zero bounce; field focus, shortening, cancel exit and the minimized field's expansion |
 | `cancelSpring` | 520 ms with 0.22 bounce; cancel slides in, scales up and fades in |
 | `scopeSpacing`, `scopeStyle` | 12 above the scope bar / glass segmented control filling the field width |
@@ -189,6 +190,21 @@ custom prefix/suffix and
 controller/focus ownership stay on the widget. A custom suffix replaces clearing.
 Autocomplete hooks (`fieldBuilder`, `suffixBuilder`, `groupId`, `onTapOutside`,
 `onFocusChange`) are widget arguments; see [components](components/forms_and_search.md#hosting-autocomplete).
+
+## Search suggestions: `PrismSearchSuggestionsStyle`
+
+| Fields | Default / meaning |
+| --- | --- |
+| `glass`, `optics`, `blur`, `shape` | Regular glass, blur 12 / rounded rectangle with a 24-point radius |
+| `backgroundColor` | White or dark grey at 72% over the glass, so rows stay readable |
+| `gap` | 8 between the field and the list |
+| `maxHeight`, `padding` | Five and a half rows, limited by the room beside the field / 6 above and below |
+| `rowMinHeight`, `rowPadding` | 52, expands for text / 8 above and below, with the leading slot under the field's magnifier |
+| `leadingSize`, `spacing` | 24-point leading slot / text starts under the field's text |
+| `titleStyle`, `subtitleStyle` | 17-point label / 13-point secondary label |
+| `iconColor`, `highlightColor`, `separatorColor` | Secondary label / tertiary system fill / quaternary label |
+
+Apply through `PrismSearchSuggestions.style` or theme `searchSuggestions`.
 
 ## Text fields: `PrismTextFieldStyle`
 

@@ -33,6 +33,9 @@ class ChatsStore extends ChangeNotifier {
   /// Which conversations the list shows.
   final ValueNotifier<ChatFilter> filter = ValueNotifier(ChatFilter.all);
 
+  /// Every conversation, whatever the filter.
+  List<Conversation> get all => List.unmodifiable(_conversations);
+
   /// Pinned conversations, in the order they were pinned.
   List<Conversation> get pinned => [
     for (final conversation in _conversations)
