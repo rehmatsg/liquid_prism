@@ -691,9 +691,11 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       if (searchProgress.value > 0) {
         toastFloor = math.min(toastFloor, field.top);
       }
-      final close =
-          (field.height + gap) *
-          TabBarSearchProgress.contentOf(searchProgress.value);
+      final close = math.min(
+        (field.height + gap) *
+            TabBarSearchProgress.contentOf(searchProgress.value),
+        field.width,
+      );
       final input = Rect.fromLTRB(
         field.left + (rtl ? close : 0),
         field.top,

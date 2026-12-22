@@ -152,7 +152,8 @@ class _SearchSuggestionsOverlayState extends State<SearchSuggestionsOverlay>
             query: host.controller.text,
             fieldRect: _fieldRect,
             onClose: widget.onClose,
-            onFill: host.fill,
+            onFill: (text, {required submit}) =>
+                widget.host.fill(text, submit: submit),
           ),
           child: child!,
         ),

@@ -747,7 +747,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
                   query: _searchText.text,
                   fieldRect: _searchFieldRect,
                   onClose: _closeSearch,
-                  onFill: _searchHost(open: _searchOpen).fill,
+                  onFill: (text, {required submit}) =>
+                      _searchHost(open: _searchOpen).fill(text, submit: submit),
                 )
               : PrismSearchState.maybeOf(context),
           child: child!,
