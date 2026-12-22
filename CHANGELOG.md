@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix toolbar actions dipping up to 5 points and rising back during a page transition in a `MaterialApp` when only one of the two pages has actions on that side of the bar. They hold their height under any app's hero controller, including when another transition interrupts.
+
 ## 2.4.0
 
 - The tab bar search field dismisses its keyboard when the user taps outside it or starts dragging a scroll view in the page, and the search tab stays selected. The tap dismisses when the finger lifts, so page content shown only while typing still receives it.

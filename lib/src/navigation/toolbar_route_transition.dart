@@ -129,6 +129,7 @@ Widget prismToolbarRouteFlight({
     tag: slot,
     transitionOnUserGestures: true,
     curve: Curves.linear,
+    createRectTween: (_, _) => RectTween(begin: Rect.zero, end: Rect.zero),
     placeholderBuilder: (context, size, child) =>
         _flightPlaceholder(slot, size, child),
     flightShuttleBuilder: (context, animation, direction, from, to) {
@@ -169,7 +170,7 @@ typedef _Capsule = ({
   List<_Glyph> glyphs,
   Map<Key, _Badge> badges,
 });
-typedef _Toolbar = ({Offset origin, Size size, List<_Capsule> capsules});
+typedef _Toolbar = List<_Capsule>;
 typedef _Pair<T> = ({T? from, T? to});
 
 _Toolbar _captureToolbar(BuildContext context) {
@@ -289,10 +290,8 @@ _Toolbar _captureToolbar(BuildContext context) {
     element.visitChildren((child) => visit(child, glyphs, identity, glyphId));
   }
 
-  final element = (context as Element)
-    ..visitChildren((child) => visit(child, null, null, null));
-  final bounds = frame(element) ?? Rect.zero;
-  return (origin: bounds.topLeft, size: bounds.size, capsules: capsules);
+  (context as Element).visitChildren((child) => visit(child, null, null, null));
+  return capsules;
 }
 
 bool _marksDeeper(Element element) {
@@ -335,14 +334,10 @@ List<_Pair<T>> _pair<T>(
 bool _sameGlass(_Capsule a, _Capsule b) => a.surface.glass == b.surface.glass;
 
 bool _sameToolbar(_Toolbar a, _Toolbar b) {
-  if (a.origin != b.origin ||
-      a.size != b.size ||
-      a.capsules.length != b.capsules.length) {
-    return false;
-  }
-  for (var i = 0; i < a.capsules.length; i++) {
-    final left = a.capsules[i];
-    final right = b.capsules[i];
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    final left = a[i];
+    final right = b[i];
     if (left.rect != right.rect ||
         left.surface.glass != right.surface.glass ||
         left.glyphs.length != right.glyphs.length ||
@@ -480,8 +475,8 @@ class _FlightPlan {
 
   void _plan() {
     _pairs = _pair(
-      flight.from.capsules,
-      to.capsules,
+      flight.from,
+      to,
       (a, b) =>
           _sameGlass(a, b) &&
           a.glyphs.any((old) => b.glyphs.any((next) => old.key == next.key)),
@@ -496,8 +491,7 @@ class _FlightPlan {
     ];
     _pulsing = _anchors.where((index) => index >= 0).toSet();
     final rects = [
-      for (final capsule in [...flight.from.capsules, ...to.capsules])
-        capsule.rect,
+      for (final capsule in [...flight.from, ...to]) capsule.rect,
     ];
     _swell = [
       for (final (:from, :to) in _pairs)
@@ -590,7 +584,6 @@ class _FlightPlan {
     required bool moving,
     required Rect box,
     required Rect target,
-    required Offset origin,
     required double travelled,
     required double fadeOut,
     required double fadeIn,
@@ -604,8 +597,8 @@ class _FlightPlan {
             ),
             width: badge.rect.width,
             height: badge.rect.height,
-          ).shift(-origin)
-        : _project(badge.rect, capsule.rect, target).shift(-origin);
+          )
+        : _project(badge.rect, capsule.rect, target);
     if (moving &&
         before != null &&
         after != null &&
@@ -626,7 +619,7 @@ class _FlightPlan {
             ),
             width: size.width,
             height: size.height,
-          ).shift(-origin),
+          ),
           opacity: 1,
         ),
       );
@@ -692,7 +685,7 @@ class _FlightPlan {
           );
   }
 
-  List<Widget> frame(double fraction, Offset origin, {bool tail = false}) {
+  List<Widget> frame(double fraction, {bool tail = false}) {
     final release = _release;
     final dragging = flight.interactive && release == null;
     final seconds = _morph(clock());
@@ -821,7 +814,7 @@ class _FlightPlan {
         amount = presence;
         content = presence;
       }
-      glass.add(_glass(index, capsule, target.shift(-origin), amount));
+      glass.add(_glass(index, capsule, target, amount));
       for (final (from: old, to: next) in symbols) {
         _badges(
           badges,
@@ -832,7 +825,6 @@ class _FlightPlan {
           moving: moving,
           box: box,
           target: target,
-          origin: origin,
           travelled: travelled,
           fadeOut: moving ? 1 - glyphOut : content,
           fadeIn: moving ? glyphIn : content,
@@ -859,7 +851,7 @@ class _FlightPlan {
             ),
             width: size.width,
             height: size.height,
-          ).shift(-origin);
+          );
           if (flight.slot != PrismToolbarFlightSlot.bottom) {
             glyphs.add(_glyph(travelled < .5 ? old : next, rect, opacity: 1));
           } else {
@@ -900,12 +892,12 @@ class _FlightPlan {
           continue;
         }
         if (old != null) {
-          final rect = _project(old.rect, from!.rect, target).shift(-origin);
+          final rect = _project(old.rect, from!.rect, target);
           final centre = _place(
             old.rect.center - from.rect.center,
             box,
             target,
-          ).translate(-origin.dx, -origin.dy);
+          );
           glyphs.add(
             moving
                 ? _glyph(
@@ -917,7 +909,7 @@ class _FlightPlan {
           );
         }
         if (next != null) {
-          final rect = _project(next.rect, to!.rect, target).shift(-origin);
+          final rect = _project(next.rect, to!.rect, target);
           glyphs.add(
             moving
                 ? _glyph(
@@ -1025,15 +1017,10 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
               _scheduleTargetSync();
               final fraction = widget.progress.value.clamp(0.0, 1.0);
               _flight.follow(fraction);
-              final origin = Offset.lerp(
-                widget.from.origin,
-                widget.to.origin,
-                fraction,
-              )!;
               return SizedBox.expand(
                 child: Stack(
                   clipBehavior: Clip.none,
-                  children: _flight.frame(fraction, origin),
+                  children: _flight.frame(fraction),
                 ),
               );
             },
@@ -1042,7 +1029,7 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
 }
 
 Widget _flightChrome(_ToolbarFlight flight, _Toolbar to, Widget child) {
-  final materializing = flight.from.capsules.isEmpty || to.capsules.isEmpty;
+  final materializing = flight.from.isEmpty || to.isEmpty;
   return ExcludeSemantics(
     child: PrismTheme(
       data: flight.theme,
@@ -1112,7 +1099,7 @@ class _FlightTailState extends State<_FlightTail>
     final flight = widget.flight.flight;
     final to = widget.flight.to;
     return Positioned.fromRect(
-      rect: to.origin & to.size,
+      rect: Rect.zero,
       child: IgnorePointer(
         child: _flightChrome(
           flight,
@@ -1120,7 +1107,7 @@ class _FlightTailState extends State<_FlightTail>
           SizedBox.expand(
             child: Stack(
               clipBehavior: Clip.none,
-              children: widget.flight.frame(1, to.origin, tail: true),
+              children: widget.flight.frame(1, tail: true),
             ),
           ),
         ),
