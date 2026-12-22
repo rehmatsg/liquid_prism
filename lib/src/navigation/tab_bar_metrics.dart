@@ -16,10 +16,7 @@ abstract final class TabBarMetrics {
   static const double railProminentGap = 12;
   static const double minimizedExtent = 48;
   static const double searchTabGap = 12;
-  static const double searchFieldGap = 8;
   static const double searchKeyboardGap = 8;
-  static const double searchMargin = 8;
-  static const double searchMaxWidth = 548.58;
   static const double accessoryHeight = 48;
   static const double accessoryBarGap = 8;
   static const double accessoryInlineGap = 14;

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/navigation/prism_sidebar.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
+import 'package:liquid_prism/testing.dart';
 
 import '../support/navigation.dart';
 import '../support/view.dart';
@@ -212,7 +213,7 @@ void main() {
       expect(find.byKey(searchTabKey), findsNothing);
       _expectRect(
         _rect(tester, tabSearchFieldKey),
-        const Rect.fromLTWH(88, 798, 230, 48),
+        const Rect.fromLTWH(88, 798, 226, 48),
       );
       _expectRect(
         _rect(tester, tabSearchCloseKey),
@@ -378,7 +379,7 @@ void main() {
       expect(_state(tester).selections, [4]);
       _expectRect(
         _rect(tester, tabSearchFieldKey),
-        const Rect.fromLTWH(88, 798, 230, 48),
+        const Rect.fromLTWH(88, 798, 226, 48),
       );
       _expectRect(
         _rect(tester, tabSearchCloseKey),
@@ -402,7 +403,7 @@ void main() {
         expect(_focus(tester).hasFocus, isTrue);
         _expectRect(
           _rect(tester, tabSearchFieldKey),
-          const Rect.fromLTWH(24, 606, 362, 48),
+          const Rect.fromLTWH(28, 606, 354, 48),
         );
         _expectRect(
           _rect(tester, tabSearchCloseKey),
@@ -451,21 +452,27 @@ void main() {
       expect(find.bySemanticsLabel('Search'), findsOneWidget);
     }, variant: iOS);
 
-    testWidgets('RTL keeps the close button in the rail column', (
-      tester,
-    ) async {
+    testWidgets('RTL puts the close button at the left end', (tester) async {
       window(tester, duo);
       await tester.pumpWidget(const _App(direction: TextDirection.rtl));
       await tester.pumpAndSettle();
       await _open(tester);
-      await _keyboard(tester, 304);
       _expectRect(
         _rect(tester, tabSearchFieldKey),
-        const Rect.fromLTWH(24, 318, 362, 48),
+        const Rect.fromLTWH(88, 606, 354, 48),
       );
       _expectRect(
         _rect(tester, tabSearchCloseKey),
-        const Rect.fromLTWH(394, 318, 48, 48),
+        const Rect.fromLTWH(28, 606, 48, 48),
+      );
+      await _keyboard(tester, 304);
+      _expectRect(
+        _rect(tester, tabSearchFieldKey),
+        const Rect.fromLTWH(80, 318, 362, 48),
+      );
+      _expectRect(
+        _rect(tester, tabSearchCloseKey),
+        const Rect.fromLTWH(24, 318, 48, 48),
       );
     }, variant: iOS);
 
@@ -486,6 +493,208 @@ void main() {
       await tester.pumpAndSettle();
       expect(_state(tester).selections, [4]);
       expect(_active(tester), isFalse);
+    }, variant: iOS);
+  });
+
+  group('native frames', () {
+    const shut = (
+      size: Size(678, 466),
+      left: FakeViewPadding(left: 84, bottom: 34),
+      right: FakeViewPadding(right: 84, bottom: 34),
+    );
+    PrismSystemChromeData chrome({
+      AxisDirection? edge,
+      List<Rect> covered = const [],
+      Rect? fold,
+      bool bent = false,
+    }) => PrismSystemChromeData(
+      verticalBarEdge: edge,
+      occlusions: [
+        for (final frame in covered) PrismReservedRegion(frame: frame),
+      ],
+      divisions: [
+        if (fold != null) PrismReservedRegion(frame: fold, active: bent),
+      ],
+      hasHinge: true,
+    );
+    const status = Rect.fromLTWH(867, 0, 84, 124);
+    const uprightFold = Rect.fromLTWH(455.5, 0, 40, 669);
+    final cases =
+        <
+          ({
+            String name,
+            TestDevice device,
+            PrismSystemChromeData chrome,
+            TextDirection direction,
+            double keyboard,
+            Rect raisedField,
+            Rect raisedClose,
+            Rect loweredField,
+            Rect loweredClose,
+          })
+        >[
+          (
+            name: 'shut Duo, sideways, rail on the left',
+            device: (size: shut.size, padding: shut.left),
+            chrome: chrome(
+              edge: AxisDirection.left,
+              covered: const [Rect.fromLTWH(0, 0, 84, 82)],
+            ),
+            direction: TextDirection.ltr,
+            keyboard: 193,
+            raisedField: const Rect.fromLTWH(61.02, 217, 499.96, 48),
+            raisedClose: const Rect.fromLTWH(568.98, 217, 48, 48),
+            loweredField: const Rect.fromLTWH(24, 394, 377.04, 48),
+            loweredClose: const Rect.fromLTWH(413.04, 394, 48, 48),
+          ),
+          (
+            name: 'shut Duo, sideways, rail and camera on the right',
+            device: (size: shut.size, padding: shut.right),
+            chrome: chrome(
+              edge: AxisDirection.right,
+              covered: const [Rect.fromLTWH(594, 384, 84, 82)],
+            ),
+            direction: TextDirection.ltr,
+            keyboard: 193,
+            raisedField: const Rect.fromLTWH(84, 217, 454, 48),
+            raisedClose: const Rect.fromLTWH(546, 217, 48, 48),
+            loweredField: const Rect.fromLTWH(216.96, 394, 317.04, 48),
+            loweredClose: const Rect.fromLTWH(546, 394, 48, 48),
+          ),
+          (
+            name: 'open Duo, sideways and flat',
+            device: duoUnfolded,
+            chrome: chrome(
+              edge: AxisDirection.right,
+              covered: const [status],
+              fold: uprightFold,
+            ),
+            direction: TextDirection.ltr,
+            keyboard: 241,
+            raisedField: const Rect.fromLTWH(152.16, 372, 590.68, 48),
+            raisedClose: const Rect.fromLTWH(750.84, 372, 48, 48),
+            loweredField: const Rect.fromLTWH(495.5, 597, 371.5, 48),
+            loweredClose: const Rect.fromLTWH(879, 597, 48, 48),
+          ),
+          (
+            name: 'open Duo, sideways and flat, right to left',
+            device: duoUnfolded,
+            chrome: chrome(
+              edge: AxisDirection.right,
+              covered: const [status],
+              fold: uprightFold,
+            ),
+            direction: TextDirection.rtl,
+            keyboard: 241,
+            raisedField: const Rect.fromLTWH(208.16, 372, 590.68, 48),
+            raisedClose: const Rect.fromLTWH(152.16, 372, 48, 48),
+            loweredField: const Rect.fromLTWH(94, 597, 361.5, 48),
+            loweredClose: const Rect.fromLTWH(34, 597, 48, 48),
+          ),
+          (
+            name: 'half-folded Duo, sideways',
+            device: duoUnfolded,
+            chrome: chrome(
+              edge: AxisDirection.right,
+              covered: const [status],
+              fold: uprightFold,
+              bent: true,
+            ),
+            direction: TextDirection.ltr,
+            keyboard: 241,
+            raisedField: const Rect.fromLTWH(495.5, 372, 315.5, 48),
+            raisedClose: const Rect.fromLTWH(819, 372, 48, 48),
+            loweredField: const Rect.fromLTWH(495.5, 597, 371.5, 48),
+            loweredClose: const Rect.fromLTWH(879, 597, 48, 48),
+          ),
+          (
+            name: 'open Duo, upright',
+            device: duoUnfoldedPortrait,
+            chrome: chrome(covered: const [Rect.fromLTWH(525, 0, 144, 82)]),
+            direction: TextDirection.ltr,
+            keyboard: 327,
+            raisedField: const Rect.fromLTWH(60.21, 568, 492.58, 48),
+            raisedClose: const Rect.fromLTWH(560.79, 568, 48, 48),
+            loweredField: const Rect.fromLTWH(229, 875, 346, 48),
+            loweredClose: const Rect.fromLTWH(587, 875, 48, 48),
+          ),
+          (
+            name: 'Split View, rail on the left',
+            device: (
+              size: const Size(469, 669),
+              padding: const FakeViewPadding(bottom: 34),
+            ),
+            chrome: chrome(
+              edge: AxisDirection.left,
+              fold: const Rect.fromLTWH(455.5, 0, 13.5, 669),
+            ),
+            direction: TextDirection.ltr,
+            keyboard: 241,
+            raisedField: const Rect.fromLTWH(24, 372, 365, 48),
+            raisedClose: const Rect.fromLTWH(397, 372, 48, 48),
+            loweredField: const Rect.fromLTWH(24, 597, 357, 48),
+            loweredClose: const Rect.fromLTWH(393, 597, 48, 48),
+          ),
+          (
+            name: 'Split View, rail on the right',
+            device: (
+              size: const Size(469, 669),
+              padding: const FakeViewPadding(right: 84, bottom: 34),
+            ),
+            chrome: chrome(
+              edge: AxisDirection.right,
+              fold: const Rect.fromLTWH(0, 0, 13.5, 669),
+            ),
+            direction: TextDirection.ltr,
+            keyboard: 241,
+            raisedField: const Rect.fromLTWH(24, 372, 365, 48),
+            raisedClose: const Rect.fromLTWH(397, 372, 48, 48),
+            loweredField: const Rect.fromLTWH(28, 597, 357, 48),
+            loweredClose: const Rect.fromLTWH(397, 597, 48, 48),
+          ),
+        ];
+    for (final c in cases) {
+      testWidgets(c.name, (tester) async {
+        window(tester, c.device);
+        PrismTesting.setSystemChrome(c.chrome);
+        addTearDown(PrismTesting.reset);
+        await tester.pumpWidget(_App(direction: c.direction));
+        await tester.pumpAndSettle();
+        await _open(tester);
+        await _keyboard(tester, c.keyboard);
+        _expectRect(_rect(tester, tabSearchFieldKey), c.raisedField);
+        _expectRect(_rect(tester, tabSearchCloseKey), c.raisedClose);
+        _focus(tester).unfocus();
+        await _keyboard(tester, 0);
+        _expectRect(_rect(tester, tabSearchFieldKey), c.loweredField);
+        _expectRect(_rect(tester, tabSearchCloseKey), c.loweredClose);
+        await tester.tap(find.byKey(tabSearchCloseKey));
+        await tester.pumpAndSettle();
+        expect(_active(tester), isFalse);
+      }, variant: iOS);
+    }
+
+    testWidgets('a sideways iPhone centres the raised group and ends the '
+        'lowered one at the safe area', (tester) async {
+      window(tester, (
+        size: const Size(874, 402),
+        padding: const FakeViewPadding(left: 62, right: 62, bottom: 20),
+      ));
+      await tester.pumpWidget(const _App());
+      await tester.pumpAndSettle();
+      await _open(tester);
+      final lowered = _rect(
+        tester,
+        tabSearchFieldKey,
+      ).expandToInclude(_rect(tester, tabSearchCloseKey));
+      expect((lowered.left, lowered.right), (372.0, 812.0));
+      await _keyboard(tester, 224);
+      final raised = _rect(
+        tester,
+        tabSearchFieldKey,
+      ).expandToInclude(_rect(tester, tabSearchCloseKey));
+      expect(raised.center.dx, moreOrLessEquals(437, epsilon: .01));
+      expect(raised.width, moreOrLessEquals(594.32, epsilon: .01));
     }, variant: iOS);
   });
 
@@ -700,7 +909,7 @@ void main() {
       );
       _expectRect(
         _rect(tester, tabSearchFieldKey),
-        const Rect.fromLTWH(84, 798, 230, 48),
+        const Rect.fromLTWH(88, 798, 226, 48),
       );
       _expectRect(
         _rect(tester, tabSearchCloseKey),

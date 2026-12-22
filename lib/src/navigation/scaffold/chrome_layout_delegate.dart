@@ -82,6 +82,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.edgeFrame,
     required this.edgeInset,
     required this.corner,
+    required this.occlusions,
+    required this.fold,
     required this.sidebar,
     required this.overlaySidebar,
     required this.reveal,
@@ -148,6 +150,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   final ValueListenable<double> overscroll;
 
   final Rect? corner;
+  final List<Rect> occlusions;
+  final ({Rect frame, bool active})? fold;
   final TextDirection textDirection;
   final bool iOS;
   final bool topBar;
@@ -582,7 +586,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
 
     var toastFloor = size.height - math.max(viewPadding.bottom, searchKeyboard);
     if (hasChild(_Slot.tabBarSearch)) {
-      final field = _searchRect(
+      final (rect: field, :gap) = _searchField(
         size,
         tabBarRect,
         row: tabBarRow,
@@ -590,7 +594,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         contentRight: contentRight,
         rtl: rtl,
       );
-      layoutChild(_Slot.tabBarSearch, BoxConstraints.tight(field.size));
+      layoutChild(_Slot.tabBarSearch, SearchFieldConstraints(field.size, gap));
       positionChild(_Slot.tabBarSearch, field.topLeft);
       if (searchProgress.value > 0) {
         toastFloor = math.min(toastFloor, field.top);
@@ -817,7 +821,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     );
   }
 
-  Rect _searchRect(
+  ({Rect rect, double gap}) _searchField(
     Size size,
     Rect? bar, {
     required double? row,
@@ -827,17 +831,38 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   }) {
     const extent = TabBarMetrics.minimizedExtent;
     final progress = searchProgress.value;
+    final keyboardTop =
+        size.height - searchKeyboard - TabBarMetrics.searchKeyboardGap;
     if (bar == null) {
-      final top =
-          size.height - searchKeyboard - TabBarMetrics.searchKeyboardGap;
-      return Rect.fromLTRB(contentLeft, top - extent, contentRight, top);
+      return (
+        rect: Rect.fromLTRB(
+          contentLeft,
+          keyboardTop - extent,
+          contentRight,
+          keyboardTop,
+        ),
+        gap: SearchFieldSpans.raisedGap,
+      );
     }
     final rail = placement.isRail && tabDock == null;
+    final spans = SearchFieldSpans(
+      window: size,
+      region: placement.isRail && !rail
+          ? (left: contentLeft, right: contentRight)
+          : (left: 0, right: size.width),
+      viewPadding: viewPadding,
+      rail: !rail
+          ? null
+          : placement == PrismChromePlacement.rightRail
+          ? AxisDirection.right
+          : AxisDirection.left,
+      rtl: rtl,
+      occlusions: occlusions,
+      fold: fold,
+    );
     final Rect circle;
-    final double rowLeft;
-    final double rowRight;
-    final double risenLeft;
-    final double risenRight;
+    final double loweredTop;
+    final ({double left, double right}) lowered;
     if (rail) {
       circle = Rect.fromLTWH(
         bar.left,
@@ -845,22 +870,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         bar.width,
         bar.width,
       );
-      if (placement == PrismChromePlacement.rightRail) {
-        rowLeft = viewPadding.left + size.width - bar.right;
-        rowRight = bar.right;
-      } else {
-        rowLeft = bar.left;
-        rowRight = size.width - viewPadding.right - bar.left;
-      }
-      risenLeft = rowLeft;
-      risenRight = rowRight;
+      loweredTop = size.height - _railEdge - extent;
+      lowered = spans.loweredOnRail(loweredTop, loweredTop + extent);
     } else {
-      final inset = TabBarMetrics.minimizedInset(
-        bar.height,
-        group: bar.width,
-        row: row,
-      );
-      final lead = inset + extent + TabBarMetrics.searchTabGap;
       circle = rtl
           ? Rect.fromLTWH(bar.left, bar.top, bar.height, bar.height)
           : Rect.fromLTWH(
@@ -869,37 +881,46 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
               bar.height,
               bar.height,
             );
-      rowLeft = bar.left + (rtl ? inset : lead);
-      rowRight = bar.right - (rtl ? lead : inset);
-      final room = contentRight - contentLeft;
-      final width = math.max<double>(
-        0,
-        math.min(
-          room - 2 * TabBarMetrics.searchMargin,
-          TabBarMetrics.searchMaxWidth,
-        ),
+      loweredTop = circle.center.dy - extent / 2;
+      final inset = TabBarMetrics.minimizedInset(
+        bar.height,
+        group: bar.width,
+        row: row,
       );
-      risenLeft = contentLeft + (room - width) / 2;
-      risenRight = risenLeft + width;
+      lowered = spans.loweredBesideTab(
+        bar,
+        lead: inset + extent + TabBarMetrics.searchTabGap,
+        inset: inset,
+        safeLeft: contentLeft,
+        safeRight: contentRight,
+        accessory: accessoryKind == TabBarAccessoryKind.bar,
+      );
     }
+    final raised = spans.raised();
     final height = lerpDouble(circle.height, extent, progress)!;
-    final rowTop = circle.center.dy - height / 2;
-    final top = math.min(
-      rowTop,
-      size.height - searchKeyboard - TabBarMetrics.searchKeyboardGap - height,
-    );
+    final rowTop =
+        lerpDouble(circle.center.dy, loweredTop + extent / 2, progress)! -
+        height / 2;
+    final top = math.min(rowTop, keyboardTop - height);
     final risen = ((circle.top - top - height) / extent).clamp(0.0, 1.0);
     final left = lerpDouble(
       circle.left,
-      lerpDouble(rowLeft, risenLeft, risen),
+      lerpDouble(lowered.left, raised.left, risen),
       progress,
     )!;
     final right = lerpDouble(
       circle.right,
-      lerpDouble(rowRight, risenRight, risen),
+      lerpDouble(lowered.right, raised.right, risen),
       progress,
     )!;
-    return Rect.fromLTRB(left, top, math.max(left, right), top + height);
+    return (
+      rect: Rect.fromLTRB(left, top, math.max(left, right), top + height),
+      gap: lerpDouble(
+        SearchFieldSpans.loweredGap,
+        SearchFieldSpans.raisedGap,
+        risen,
+      )!,
+    );
   }
 
   @override
@@ -918,6 +939,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       viewPadding != old.viewPadding ||
       keyboard != old.keyboard ||
       searchKeyboard != old.searchKeyboard ||
+      !listEquals(occlusions, old.occlusions) ||
+      fold != old.fold ||
       searchProgress != old.searchProgress ||
       accessory != old.accessory ||
       accessoryKind != old.accessoryKind ||

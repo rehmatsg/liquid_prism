@@ -891,7 +891,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.getRect(find.byKey(tabSearchFieldKey)),
-        const Rect.fromLTWH(88, 798, 230, 48),
+        const Rect.fromLTWH(88, 798, 226, 48),
       );
       expect(
         tester.getRect(find.byKey(minimizedTabKey)),
@@ -976,7 +976,7 @@ void main() {
       await open(tester);
       expect(
         tester.getRect(find.byKey(tabSearchFieldKey)),
-        const Rect.fromLTWH(88, 798, 230, 48),
+        const Rect.fromLTWH(88, 798, 226, 48),
       );
       expect(find.byKey(searchTabKey), findsNothing);
       await close(tester);
