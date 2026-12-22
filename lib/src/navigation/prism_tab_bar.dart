@@ -420,7 +420,7 @@ class _PrismTabBarState extends State<PrismTabBar>
       _circleGlow.value = held ? 1 : 0;
       return;
     }
-    const size = Size.square(TabBarMetrics.minimizedExtent);
+    final size = Size.square(TabBarMetrics.collapsedExtent(_barSize.height));
     final physics = _motion.resolveStretch();
     final transform = held
         ? physics.evaluate(size, Offset.zero)
@@ -1074,24 +1074,25 @@ class _PrismTabBarState extends State<PrismTabBar>
       :selectionShape,
       :mainPadding,
       :slot,
-      :preferredWidth,
       :textHeight,
-    ) = TabBarMetrics.of(
-      context,
-      style,
-      widget.tabs,
-      vertical: vertical,
-    );
+      :inline,
+    ) = TabBarMetrics.of(context, style, [
+      for (final index in _slots) widget.tabs[index],
+    ], vertical: vertical);
+    final preferredWidth = slot * widget.tabs.length + mainPadding;
     final prominent = _circled;
     final count = _slots.length;
     final circle = prominent == null
         ? 0.0
         : height + (vertical ? padding.horizontal : padding.vertical);
-    final gap = prominent == null
+    final chrome = PrismChrome.maybeOf(context);
+    final compact = chrome?.compactHeight ?? false;
+    final minimumGap = prominent == null
         ? 0.0
         : vertical
         ? TabBarMetrics.railProminentGap
         : TabBarMetrics.prominentGap;
+    final pillOutset = TabBarMetrics.pillOutset(inline: inline);
     return LayoutBuilder(
       builder: (context, constraints) {
         final available = vertical
@@ -1100,14 +1101,23 @@ class _PrismTabBarState extends State<PrismTabBar>
         final fill =
             style.sizing == PrismTabBarSizing.fill && available.isFinite;
         final double barWidth;
-        if (vertical) {
-          final room = available - circle - gap;
-          barWidth = fill ? room : math.min(slot * count + mainPadding, room);
+        var gap = minimumGap;
+        final room = available - circle - gap;
+        final hugging = math.min(slot * count + mainPadding, room);
+        if (fill) {
+          barWidth = room;
+        } else if (vertical || compact) {
+          barWidth = hugging;
+        } else if (prominent != null && chrome?.tabBarRow != null) {
+          barWidth = count < _fillingTabs ? hugging : room;
         } else {
-          barWidth =
-              (fill ? available : math.min(preferredWidth, available)) -
-              circle -
-              gap;
+          barWidth = math.min(preferredWidth, available) - circle - gap;
+        }
+        if (!vertical &&
+            prominent != null &&
+            chrome?.tabBarRow != null &&
+            available.isFinite) {
+          gap = available - circle - barWidth;
         }
         final width = (barWidth - mainPadding) / count;
         if (!width.isFinite || width <= 0) return const SizedBox.shrink();
@@ -1139,6 +1149,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                     style,
                     window: window,
                     vertical: vertical,
+                    inline: inline,
                   ),
                 ),
             ],
@@ -1163,6 +1174,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                   style,
                   window: true,
                   vertical: vertical,
+                  inline: inline,
                   selectedCopy: true,
                   magnify: 1 + (NativeMotion.heldSelectedScale - 1) * lift,
                 ),
@@ -1190,6 +1202,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                               style,
                               window: window,
                               vertical: vertical,
+                              inline: inline,
                               badgeLayer: true,
                             ),
                           ),
@@ -1257,7 +1270,8 @@ class _PrismTabBarState extends State<PrismTabBar>
                 final pullY = _pullScaleY.value;
                 final pullDrift = Offset(_pullDriftX.value, _pullDriftY.value);
                 final inset = NativeMotion.lensInset * lift * _liftFactor;
-                final along = (width + 8 + 2 * inset) * (1 + deformation);
+                final along =
+                    (width + pillOutset + 2 * inset) * (1 + deformation);
                 final across =
                     (height + 2 * inset) *
                     (1 + _crossStretch.value.clamp(-.3, .3));
@@ -1500,6 +1514,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                   style,
                   window: false,
                   vertical: false,
+                  inline: inline,
                   badgeLayer: badgeLayer,
                   decorative: true,
                   hideIcon: !badgeLayer && index == _leading,
@@ -1531,8 +1546,21 @@ class _PrismTabBarState extends State<PrismTabBar>
                         labels == PrismTabLabelBehavior.always ||
                             (labels == PrismTabLabelBehavior.selected &&
                                 _leading == widget.selectedIndex)
-                        ? (textHeight + 2) / 2
-                        : 0,
+                        ? inline
+                              ? Offset(
+                                  (_rtl ? -1 : 1) *
+                                      (TabBarMetrics.inlineLabelGap +
+                                          TabBarMetrics.labelWidth(
+                                            context,
+                                            widget.tabs[_leading].label,
+                                            textStyle,
+                                          )) /
+                                      2,
+                                  0,
+                                )
+                              : Offset(0, (textHeight + 2) / 2)
+                        : Offset.zero,
+                    pillOutset: pillOutset,
                     colors: colors,
                     selectedAccent: selectedAccent,
                     style: style,
@@ -1555,7 +1583,8 @@ class _PrismTabBarState extends State<PrismTabBar>
     required double width,
     required EdgeInsets padding,
     required double iconSize,
-    required double labelShift,
+    required Offset labelShift,
+    required double pillOutset,
     required PrismColors colors,
     required Color selectedAccent,
     required PrismTabBarStyle style,
@@ -1572,7 +1601,7 @@ class _PrismTabBarState extends State<PrismTabBar>
         : 0.0;
     final progress = driven ? searchProgress : _minimize.value;
     final centring = driven ? searchProgress : _minimizeCentre.value;
-    const extent = TabBarMetrics.minimizedExtent;
+    final extent = TabBarMetrics.collapsedExtent(barHeight);
     final inset = TabBarMetrics.minimizedInset(
       barHeight,
       group: groupWidth,
@@ -1617,7 +1646,7 @@ class _PrismTabBarState extends State<PrismTabBar>
         ? selectedAccent
         : style.unselectedColor ?? colors.label;
     final glyph = Offset.lerp(
-      slotCentre(leading) - Offset(0, labelShift),
+      slotCentre(leading) - labelShift,
       target.center,
       centring,
     )!;
@@ -1650,7 +1679,7 @@ class _PrismTabBarState extends State<PrismTabBar>
               rect: morph(
                 Rect.fromCenter(
                   center: slotCentre(widget.selectedIndex),
-                  width: width + 8,
+                  width: width + pillOutset,
                   height: height,
                 ),
                 target,
@@ -1767,7 +1796,7 @@ class _PrismTabBarState extends State<PrismTabBar>
         : morph(
             Rect.fromCenter(
               center: slotCentre(search),
-              width: width + 8,
+              width: width + pillOutset,
               height: height,
             ),
             trailingTarget,
@@ -1998,6 +2027,9 @@ class _PrismTabBarState extends State<PrismTabBar>
 
   static const _semanticOrder = 'PrismTabBar';
 
+  /// Tabs from which a bar beside a circle takes all the room, as native does.
+  static const _fillingTabs = 3;
+
   Widget _arrows(
     int index, {
     required bool enabled,
@@ -2030,6 +2062,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     PrismTabBarStyle style, {
     required bool window,
     required bool vertical,
+    required bool inline,
     bool badgeLayer = false,
     bool selectedCopy = false,
     bool decorative = false,
@@ -2056,7 +2089,9 @@ class _PrismTabBarState extends State<PrismTabBar>
             child: child,
           )
         : child;
-    final content = Column(
+    Widget label(Widget text) => inline ? Flexible(child: text) : text;
+    final content = Flex(
+      direction: inline ? Axis.horizontal : Axis.vertical,
       mainAxisSize: MainAxisSize.min,
       children: [
         IconTheme.merge(
@@ -2070,30 +2105,37 @@ class _PrismTabBarState extends State<PrismTabBar>
         ),
         if (labels != PrismTabLabelBehavior.never &&
             (labels != PrismTabLabelBehavior.selected || selected)) ...[
-          const SizedBox(height: 2),
+          SizedBox(
+            width: inline ? TabBarMetrics.inlineLabelGap : null,
+            height: inline ? null : 2,
+          ),
           if (badgeLayer)
-            hidden(
+            label(
+              hidden(
+                Text(
+                  tab.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: labelStyle.copyWith(
+                    fontWeight:
+                        labelStyle.fontWeight ??
+                        (selected ? FontWeight.w600 : FontWeight.w500),
+                  ),
+                ),
+              ),
+            )
+          else
+            label(
               Text(
                 tab.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: labelStyle.copyWith(
+                  color: labelStyle.color ?? color,
                   fontWeight:
                       labelStyle.fontWeight ??
                       (selected ? FontWeight.w600 : FontWeight.w500),
                 ),
-              ),
-            )
-          else
-            Text(
-              tab.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: labelStyle.copyWith(
-                color: labelStyle.color ?? color,
-                fontWeight:
-                    labelStyle.fontWeight ??
-                    (selected ? FontWeight.w600 : FontWeight.w500),
               ),
             ),
         ],

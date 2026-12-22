@@ -69,6 +69,16 @@ Rect? prismTopChromeCorner(Size size, Iterable<Rect> occlusions) {
   return null;
 }
 
+/// Whether a window of [size] has the compact height of a landscape phone,
+/// where native bars are shorter.
+@internal
+bool prismCompactHeight(Size size, PrismSystemChromeData? system) =>
+    switch (system?.verticalSizeClass) {
+      PrismSizeClass.compact => true,
+      PrismSizeClass.regular => false,
+      null => size.height < 500 && size.width > size.height,
+    };
+
 /// The fold that crosses a window of [size] from top to bottom, if the window
 /// has room on both sides of it.
 @internal
@@ -100,6 +110,7 @@ class PrismChrome extends InheritedWidget {
     this.onTabBarExpand,
     this.tabBarSearch,
     this.tabBarRow,
+    this.compactHeight = false,
   });
 
   const new window({super.key, required super.child})
@@ -110,7 +121,8 @@ class PrismChrome extends InheritedWidget {
       tabBarMinimized = false,
       onTabBarExpand = null,
       tabBarSearch = null,
-      tabBarRow = null;
+      tabBarRow = null,
+      compactHeight = false;
 
   final PrismChromePlacement? placement;
 
@@ -122,6 +134,9 @@ class PrismChrome extends InheritedWidget {
   final VoidCallback? onTabBarExpand;
   final TabBarSearchChrome? tabBarSearch;
   final double? tabBarRow;
+
+  /// Whether the window is too short for bars of the regular height.
+  final bool compactHeight;
 
   static PrismChrome? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<PrismChrome>();
@@ -138,7 +153,8 @@ class PrismChrome extends InheritedWidget {
       tabBarMinimized != oldWidget.tabBarMinimized ||
       onTabBarExpand != oldWidget.onTabBarExpand ||
       tabBarSearch != oldWidget.tabBarSearch ||
-      tabBarRow != oldWidget.tabBarRow;
+      tabBarRow != oldWidget.tabBarRow ||
+      compactHeight != oldWidget.compactHeight;
 }
 
 @internal

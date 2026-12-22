@@ -78,9 +78,14 @@ abstract final class ScaffoldToolbars {
     required Widget? tabs,
     required double railGap,
     bool searchCircle = false,
+    bool compactHeight = false,
   }) {
     final tabsLength = switch (tabs) {
-      PrismTabBar(:final tabs) => _railTabsLength(tabs, searchCircle),
+      PrismTabBar(:final tabs) => _railTabsLength(
+        tabs,
+        searchCircle,
+        compactHeight: compactHeight,
+      ),
       _ => 0.0,
     };
     final upper = prismToolbarSplitByAxis(top(const {}, const [])).vertical;
@@ -89,8 +94,8 @@ abstract final class ScaffoldToolbars {
       ({List<PrismToolbarContent> top, List<PrismToolbarContent> bottom}) rail,
     ) {
       final parts = [
-        railLength(context, rail.top),
-        railLength(context, rail.bottom),
+        railLength(context, rail.top, compactHeight: compactHeight),
+        railLength(context, rail.bottom, compactHeight: compactHeight),
         tabsLength,
       ].where((part) => part > 0);
       return parts.fold<double>(0, (sum, part) => sum + part) +
@@ -229,13 +234,17 @@ abstract final class ScaffoldToolbars {
     );
   }
 
-  static double _railTabsLength(List<PrismTab> tabs, bool searchCircle) {
+  static double _railTabsLength(
+    List<PrismTab> tabs,
+    bool searchCircle, {
+    required bool compactHeight,
+  }) {
     final prominent = tabs.any((tab) => tab.role == PrismTabRole.prominent);
     final rail = tabs.length - (prominent || searchCircle ? 1 : 0);
     final circle = rail < tabs.length
-        ? TabBarMetrics.railProminentGap + 48
+        ? TabBarMetrics.railProminentGap + (compactHeight ? 44 : 48)
         : 0.0;
-    return 50.0 * rail + 12 + circle;
+    return (compactHeight ? 46.0 : 50.0) * rail + 12 + circle;
   }
 
   static double rowLength(
@@ -250,11 +259,16 @@ abstract final class ScaffoldToolbars {
 
   static double railLength(
     BuildContext context,
-    List<PrismToolbarContent> content,
-  ) => _length(
+    List<PrismToolbarContent> content, {
+    bool compactHeight = false,
+  }) => _length(
     context,
     content,
-    prismToolbarStyleFor(context, PrismToolbarSize.bottom),
+    prismToolbarStyleFor(
+      context,
+      PrismToolbarSize.bottom,
+      compactRail: compactHeight,
+    ),
     true,
   );
 

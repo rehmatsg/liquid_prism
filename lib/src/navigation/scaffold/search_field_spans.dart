@@ -14,6 +14,7 @@ class SearchFieldSpans {
     required this.rtl,
     required this.occlusions,
     required this.fold,
+    this.openMargin = wideMargin,
   });
 
   static const double loweredGap = 12;
@@ -26,8 +27,12 @@ class SearchFieldSpans {
   static const double _raisedMargin = 8;
   static const double _railMargin = 24;
   static const double _narrowMargin = 28;
-  static const double _openMargin = 34;
+  static const double wideMargin = 34;
   static const double _loweredMaxWidth = 440;
+
+  /// Below this a bar placed off centre leaves too little of the row's end, and
+  /// the group sits in the bar's own row.
+  static const double _loweredMinWidth = 300;
 
   final Size window;
 
@@ -44,6 +49,9 @@ class SearchFieldSpans {
 
   /// The fold crossing the window from top to bottom, with a side on each hand.
   final ({Rect frame, bool active})? fold;
+
+  /// Least distance of a lowered group from a wide window's edge.
+  final double openMargin;
 
   double get _width => region.right - region.left;
   bool get _fills => _width < _fillWidth;
@@ -77,7 +85,7 @@ class SearchFieldSpans {
 
   /// The span in the rail's bottom row, [top] to [bottom], without a keyboard.
   ({double left, double right}) loweredOnRail(double top, double bottom) {
-    final outer = _fills ? _narrowMargin : _openMargin;
+    final outer = _fills ? _narrowMargin : openMargin;
     var left = region.left + (rail == AxisDirection.left ? _railMargin : outer);
     var right =
         region.right - (rail == AxisDirection.right ? _railMargin : outer);
@@ -120,12 +128,12 @@ class SearchFieldSpans {
     final barRight = bar.right - (rtl ? lead : inset);
     if (_fills || accessory) return _ordered(barLeft, barRight);
     final left = rtl
-        ? math.max(safeLeft, region.left + _openMargin)
+        ? math.max(safeLeft, region.left + openMargin)
         : math.max(barLeft, safeRight - _loweredMaxWidth);
     final right = rtl
         ? math.min(barRight, safeLeft + _loweredMaxWidth)
-        : math.min(safeRight, region.right - _openMargin);
-    return right - left < barRight - barLeft
+        : math.min(safeRight, region.right - openMargin);
+    return right - left < math.min(barRight - barLeft, _loweredMinWidth)
         ? _ordered(barLeft, barRight)
         : (left: left, right: right);
   }

@@ -524,7 +524,7 @@ class _PrismTextFieldState extends State<PrismTextField> {
   ).merge(textStyle);
   final line = MediaQuery.textScalerOf(context)
       .scale(style.fontSize ?? fontSize);
-  return (style: style, height: math.max(height ?? 48.0, line + 28));
+  return (style: style, height: math.max(height ?? 48.0, line + 27));
 }
 
 @internal

@@ -98,6 +98,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.corner,
     required this.occlusions,
     required this.fold,
+    required this.compactHeight,
+    required this.compactTabBar,
     required this.sidebar,
     required this.overlaySidebar,
     required this.reveal,
@@ -169,6 +171,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   final Rect? corner;
   final List<Rect> occlusions;
   final ({Rect frame, bool active})? fold;
+  final bool compactHeight;
+  final bool compactTabBar;
   final TextDirection textDirection;
   final bool iOS;
   final bool topBar;
@@ -195,15 +199,18 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     Size size,
     EdgeInsets viewPadding,
     PrismChromePlacement placement,
-    List<Rect> occlusions,
-  ) {
+    List<Rect> occlusions, {
+    bool compactHeight = false,
+  }) {
     final column = _railColumn(size, viewPadding, placement);
     final below = [
       for (final region in occlusions)
         if (region.overlaps(column) && region.center.dy >= size.height / 2)
           region.top,
     ];
-    return below.isEmpty ? size.height - _railEdge : below.reduce(math.min);
+    return below.isEmpty
+        ? size.height - _railEnd(compactHeight)
+        : below.reduce(math.min);
   }
 
   static Rect _railColumn(
@@ -225,6 +232,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     PrismChromePlacement placement,
     List<Rect> occlusions, {
     bool reported = false,
+    bool compactHeight = false,
   }) {
     final column = _railColumn(size, viewPadding, placement);
     final inRail = [
@@ -234,7 +242,10 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     ];
     if (inRail.isNotEmpty) return inRail.reduce(math.max);
     if (reported || viewPadding.top > 0) {
-      return math.max(viewPadding.top, NavigationBarRow.minimumTop);
+      return math.max(
+        viewPadding.top,
+        math.max(NavigationBarRow.minimumTop, _railEnd(compactHeight)),
+      );
     }
     return size.width > size.height
         ? _railActionsTopLandscape
@@ -242,16 +253,50 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   }
 
   static const _tabBarMargin = 21.0;
+  static const _compactSideMargin = 38.0;
+  static const _compactBottomMargin = 20.0;
+  static const double _compactRowInset =
+      _compactSideMargin - NavigationBarRow.edge;
   static const _tabBarMaxWidth = 440.0;
+  static const _compactAccessoryMaxWidth = 640.0;
   static const _tabBarContentGap = 3.0;
   static const _bottomBarGap = 28.0;
+  static const _compactBottomBarGap = 22.0;
   static const _bottomBarKeyboardGap = 10.0;
   static const _railGap = 12.0;
   static const _railWidth = 48.0;
   static const _railEdge = 24.0;
   static const double _railStrip = _railGap + _railWidth + _railEdge;
+  static const _compactRailWidth = 44.0;
 
-  double get _tabBarBottom => iOS ? _tabBarMargin : viewPadding.bottom + 10;
+  /// Distance of a rail's controls from the window's top and bottom edges,
+  /// which is their distance from its side.
+  static double _railEnd(bool compactHeight) =>
+      _railEdge + (compactHeight ? (_railWidth - _compactRailWidth) / 2 : 0);
+
+  /// The window's horizontal margins around a bottom tab bar. A short window's
+  /// are measured from its edge, over the sensor housing's inset.
+  static ({double left, double right}) tabBarSides(
+    EdgeInsets viewPadding, {
+    required bool compactHeight,
+  }) => compactHeight
+      ? (
+          left: _compactSideMargin - viewPadding.left,
+          right: _compactSideMargin - viewPadding.right,
+        )
+      : (left: _tabBarMargin, right: _tabBarMargin);
+
+  double get _tabBarBottom => !iOS
+      ? viewPadding.bottom + 10
+      : compactTabBar
+      ? _compactBottomMargin
+      : _tabBarMargin;
+
+  double get _defaultTabBarWidth => !compactTabBar
+      ? _tabBarMaxWidth
+      : accessoryKind == null
+      ? double.infinity
+      : _compactAccessoryMaxWidth;
   static const _railActionsTopPortrait = 170.0;
   static const _railActionsTopLandscape = 120.0;
 
@@ -264,6 +309,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       corner: corner,
       viewPadding: viewPadding,
       contentPadding: contentPadding,
+      compactRail: rail && compactHeight,
     );
     final naturalTop = top;
     final rtl = textDirection == TextDirection.rtl;
@@ -490,6 +536,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       contentRight: contentRight,
       padding: contentPadding,
       corner: corner,
+      overhang: !rail && compactHeight && !sheet
+          ? EdgeInsets.only(
+              left: math.max(0, viewPadding.left - _compactRowInset),
+              right: math.max(0, viewPadding.right - _compactRowInset),
+            )
+          : EdgeInsets.zero,
       top: top,
       controlHeight: topBar ? controlRowHeight : 0.0,
       gutter: titleGutter,
@@ -570,9 +622,10 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         tabBarRect = origin & bar;
         if (!bar.isEmpty) railFloor = railBottom - bar.height - _railGap;
       } else {
+        final sides = tabBarSides(viewPadding, compactHeight: compactTabBar);
         final margin =
             dockMargin ??
-            EdgeInsets.fromLTRB(_tabBarMargin, 0, _tabBarMargin, _tabBarBottom);
+            EdgeInsets.fromLTRB(sides.left, 0, sides.right, _tabBarBottom);
         final width = math.max<double>(
           0,
           contentRight - contentLeft - margin.horizontal,
@@ -582,7 +635,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
           _Slot.tabBar,
           BoxConstraints.loose(
             Size(
-              math.min(width, style.tabBarMaxWidth ?? _tabBarMaxWidth),
+              math.min(width, style.tabBarMaxWidth ?? _defaultTabBarWidth),
               math.max<double>(0, size.height - covered.top - margin.vertical),
             ),
           ),
@@ -656,7 +709,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     double bottomFloor() {
       final resting = covered.bottom > 0
           ? covered.bottom + (bottomMargin?.bottom ?? 8)
-          : bottomMargin?.bottom ?? (iOS ? _bottomBarGap : viewPadding.bottom);
+          : bottomMargin?.bottom ??
+                (!iOS
+                    ? viewPadding.bottom
+                    : compactHeight
+                    ? _compactBottomBarGap
+                    : _bottomBarGap);
       if (keyboard <= 0) return resting;
       return math.max(
         resting,
@@ -812,7 +870,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         case TabBarAccessoryState.inline:
           final lead =
               inset +
-              TabBarMetrics.minimizedExtent +
+              TabBarMetrics.collapsedExtent(bar.height) +
               TabBarMetrics.accessoryInlineGap;
           final trail = accessoryTrailing ? lead : inset;
           final left = bar.left + (rtl ? trail : lead);
@@ -846,7 +904,10 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required double contentRight,
     required bool rtl,
   }) {
-    const extent = TabBarMetrics.minimizedExtent;
+    final rail = placement.isRail && tabDock == null;
+    final extent = rail || bar == null
+        ? TabBarMetrics.minimizedExtent
+        : TabBarMetrics.collapsedExtent(bar.height);
     final progress = searchProgress.value;
     final keyboardTop =
         size.height - searchKeyboard - TabBarMetrics.searchKeyboardGap;
@@ -861,7 +922,6 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         gap: SearchFieldSpans.raisedGap,
       );
     }
-    final rail = placement.isRail && tabDock == null;
     final spans = SearchFieldSpans(
       window: size,
       region: placement.isRail && !rail
@@ -876,6 +936,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       rtl: rtl,
       occlusions: occlusions,
       fold: fold,
+      openMargin: compactTabBar && !rail
+          ? _compactSideMargin
+          : SearchFieldSpans.wideMargin,
     );
     final Rect circle;
     final double loweredTop;
@@ -958,6 +1021,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       searchKeyboard != old.searchKeyboard ||
       !listEquals(occlusions, old.occlusions) ||
       fold != old.fold ||
+      compactHeight != old.compactHeight ||
+      compactTabBar != old.compactTabBar ||
       searchProgress != old.searchProgress ||
       accessory != old.accessory ||
       accessoryKind != old.accessoryKind ||

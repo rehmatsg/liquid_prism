@@ -995,7 +995,7 @@ void main() {
       await tester.pumpWidget(const _App());
       await tester.pump();
       expect(tester.getRect(find.byType(PrismTabBar)).bottom, 384);
-      expect(tester.getRect(find.byType(PrismToolbar)).top, 24);
+      expect(tester.getRect(find.byType(PrismToolbar)).top, 26);
     }, variant: iOS);
 
     testWidgets('a sheet title ignores the window status bar above its route', (

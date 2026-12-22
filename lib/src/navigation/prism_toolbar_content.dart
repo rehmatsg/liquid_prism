@@ -834,5 +834,12 @@ bool prismToolbarHasContent(List<PrismToolbarContent> content) => content.any(
 @internal
 PrismToolbarStyle prismToolbarStyleFor(
   BuildContext context,
-  PrismToolbarSize size,
-) => PrismToolbarStyle(size: size).merge(PrismTheme.of(context).toolbar);
+  PrismToolbarSize size, {
+  bool compactRail = false,
+}) => (compactRail ? prismCompactRailToolbar : const PrismToolbarStyle())
+    .merge(PrismToolbarStyle(size: size))
+    .merge(PrismTheme.of(context).toolbar);
+
+/// Sizes of a rail's toolbars in a window of compact height.
+@internal
+const prismCompactRailToolbar = PrismToolbarStyle(height: 44, inset: 3);

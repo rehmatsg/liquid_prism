@@ -81,3 +81,40 @@ what fits and folds the rest into one `…` button.
   five tabs and three bottom items, the bottom items fold first, from the
   end, then the top ones; the tabs never fold. Open and sideways that leaves
   two top items beside `…`, shut and upright one, shut and sideways none.
+
+## Short windows
+
+A window of compact vertical size class: every iPhone in landscape (375 to 440
+high) and the shut Duo held sideways (466). iPhone 18 Pro, 874 wide with 62 pt
+safe areas at the sides, unless noted.
+
+### Tab bar
+
+| | Regular | Landscape iPhone | Shut Duo sideways |
+| --- | --- | --- | --- |
+| Bar thickness | 62 (rail 48) | 44 | 44 |
+| Tab | 54 high, label under a 25 pt icon | 36 high, 12 pt label beside an 18 pt icon | 40 × 54, 46 apart, icon only |
+| Distance from the window's edges | 21 | 38 at the sides, 20 at the bottom | 26 |
+| Trailing circle | 62 (rail 48) | 44 | 44 |
+
+- The side margin is measured from the window's edge, over the safe area; the
+  iPhone SE, which has none, has it too.
+- A landscape tab is as wide as its own content (83.67 to 93.33 for short
+  labels), 4 pt apart. Four make a bar 375 wide. Liquid Prism gives every tab
+  the widest one's width, so its pill keeps one size: about 393.
+- With `tabViewBottomAccessory` the bar is 640 wide and centred, its tabs equal.
+
+### Beside a circle, at any height
+
+The bar keeps to the leading edge and the circle to the trailing one. In
+portrait three or more tabs fill the room between; two hug (188) on every
+iPhone width and on the open Duo. In landscape the bar always hugs.
+
+### Title bar and toolbars
+
+- The row is 44 high from y 24, and content starts at 78. Its buttons are 38 pt
+  from the window's edges; the title centres on the window.
+- A large title never shows, at rest or pulled down: the title stays in the row.
+- The bottom toolbar ends 22 pt above the window's bottom, 28 in portrait.
+- The shut Duo's rail buttons are 44 pt circles, 52 apart in a group, in the
+  same column as its 48 pt ones upright.

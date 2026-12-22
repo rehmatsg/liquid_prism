@@ -1464,6 +1464,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
             ? PrismChromePlacement.bottom
             : prismSystemChromePlacement(viewPadding, system));
     final rail = resolved.isRail;
+    final compactHeight = prismCompactHeight(size, system);
+    final compactRail = rail && compactHeight;
     final explicitDock = switch (widget.tabBarPlacement) {
       PrismTabBarPlacement.bottom ||
       PrismTabBarPlacement.top ||
@@ -1475,6 +1477,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
         ? rail
         : explicitDock == PrismTabBarPlacement.leading ||
               explicitDock == PrismTabBarPlacement.trailing;
+    final compactTabBar =
+        compactHeight &&
+        (explicitDock == null ||
+            explicitDock == PrismTabBarPlacement.bottom && !rail);
     final scaffoldStyle =
         (PrismTheme.of(context).scaffold ?? const PrismScaffoldStyle()).merge(
           widget.style,
@@ -1513,12 +1519,14 @@ class _PrismScaffoldState extends State<PrismScaffold>
       resolved,
       occlusions,
       reported: system != null,
+      compactHeight: compactHeight,
     );
     final railBottom = _ChromeLayout.railBottomOf(
       size,
       padding,
       resolved,
       occlusions,
+      compactHeight: compactHeight,
     );
     final corner = rail || widget.sheet
         ? null
@@ -1576,6 +1584,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
             searchStyle,
             searchBar!.tabs,
             vertical: verticalTabs,
+            compactHeight: compactTabBar,
           ).iconSize;
     final searchIconColor =
         searchStyle?.unselectedColor ?? PrismTheme.colorsOf(context).label;
@@ -1604,6 +1613,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
       TabBarAccessoryKind.detached => keyboard == 0,
     };
     final accessoryBar = tabBar is PrismTabBar ? tabBar : null;
+    final tabBarSides = _ChromeLayout.tabBarSides(
+      padding,
+      compactHeight: compactTabBar,
+    );
     final tabBarRow = verticalTabs || explicitDock == PrismTabBarPlacement.top
         ? null
         : math.max<double>(
@@ -1614,9 +1627,14 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 (scaffoldStyle.tabBarMargin
                         ?.resolve(Directionality.of(context))
                         .horizontal ??
-                    2 * _ChromeLayout._tabBarMargin),
+                    tabBarSides.left + tabBarSides.right),
           );
 
+    final railToolbar = prismToolbarStyleFor(
+      context,
+      PrismToolbarSize.bottom,
+      compactRail: compactRail,
+    );
     final leadingSplit = ScaffoldToolbars.byAxis(
       prismToolbarAt(_page.toolbar, PrismToolbarPlacement.topLeading),
       rail: rail,
@@ -1667,7 +1685,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               ],
               PrismToolbar(
                 content: leadingContent,
-                style: prismToolbarStyleFor(context, PrismToolbarSize.bottom),
+                style: railToolbar,
                 axis: Axis.vertical,
               ),
             ],
@@ -1690,7 +1708,20 @@ class _PrismScaffoldState extends State<PrismScaffold>
               ),
             ],
           );
-    final leading = pageLeading == null ? null : ownBar(pageLeading);
+    final leading = pageLeading == null
+        ? null
+        : ownBar(
+            compactRail
+                ? PrismTheme(
+                    data: PrismTheme.of(context).copyWith(
+                      toolbar: prismCompactRailToolbar.merge(
+                        PrismTheme.of(context).toolbar,
+                      ),
+                    ),
+                    child: pageLeading,
+                  )
+                : pageLeading,
+          );
     final suppliedTitle = principal.isEmpty
         ? _page.title
         : PrismToolbar(
@@ -1766,7 +1797,10 @@ class _PrismScaffoldState extends State<PrismScaffold>
             ],
           );
     final railLeading = rail && leading != null
-        ? _ChromeLayout._railWidth + _ChromeLayout._railGap
+        ? (compactRail
+                  ? _ChromeLayout._compactRailWidth
+                  : _ChromeLayout._railWidth) +
+              _ChromeLayout._railGap
         : 0;
     final (top: content, bottom: railBottomContent) = rail
         ? ScaffoldToolbars.foldRail(
@@ -1783,6 +1817,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
             tabs: showTabBar && explicitDock == null ? tabBar : null,
             railGap: _ChromeLayout._railGap,
             searchCircle: searchApplies,
+            compactHeight: compactHeight,
           )
         : (top: trailingSplit.vertical, bottom: const <PrismToolbarContent>[]);
     final route = ModalRoute.of(context);
@@ -1824,7 +1859,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         ? null
         : PrismToolbar(
             content: railBottomContent,
-            style: prismToolbarStyleFor(context, PrismToolbarSize.bottom),
+            style: railToolbar,
             axis: Axis.vertical,
           );
     final routeRailBottom = rail && (fliesToolbar || railBottomToolbar != null)
@@ -1865,7 +1900,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
           ? PrismToolbar(
               key: const ValueKey('top-actions'),
               content: content,
-              style: prismToolbarStyleFor(context, topControlSize),
+              style: railToolbar,
               axis: Axis.vertical,
             )
           : ScaffoldActions(
@@ -1925,6 +1960,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       rail: rail,
       horizontalDuo: horizontalDuo,
       sheet: widget.sheet,
+      compactHeight: compactHeight,
       menu: _page.titleMenu,
       customTitle:
           shownTitle is PrismTitle ||
@@ -1948,6 +1984,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       corner: corner,
       viewPadding: padding,
       contentPadding: contentPadding,
+      compactRail: compactRail,
     );
     final colors = PrismColors.of(context);
     final resolver = PrismColorResolver.of(context);
@@ -1999,7 +2036,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
         scaler.scale(rowTitleStyle.fontSize!) * (rowTitleStyle.height ?? 1.2);
     final barHeight =
         navigation.controlRowHeight ??
-        (rail || horizontalDuo ? 48.0 : PrismScaffold.topBarHeight);
+        ((rail && !compactHeight) || horizontalDuo
+            ? 48.0
+            : PrismScaffold.topBarHeight);
     final subtitleLine = hasSubtitle
         ? scaler.scale(rowSubtitleStyle.fontSize!) *
               (rowSubtitleStyle.height ?? 1.2)
@@ -2327,6 +2366,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
         corner: corner,
         occlusions: occlusions,
         fold: prismUprightFold(size, system?.divisions ?? const []),
+        compactHeight: compactHeight,
+        compactTabBar: compactTabBar,
         sidebar: sidebar
             ? (sidebarLeft ? AxisDirection.left : AxisDirection.right)
             : null,
@@ -2685,6 +2726,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       onTabBarExpand: _tabBarMinimization.expand,
                       tabBarSearch: tabBarSearch,
                       tabBarRow: tabBarRow,
+                      compactHeight: compactTabBar,
                       child: child!,
                     ),
                     child: switch (widget.tabBarBuilder) {
