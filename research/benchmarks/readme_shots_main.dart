@@ -10,7 +10,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:liquid_prism/liquid_prism.dart';
-import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism_example/app/app_scope.dart';
 import 'package:liquid_prism_example/app/app_settings.dart';
 import 'package:liquid_prism_example/app/shell.dart';

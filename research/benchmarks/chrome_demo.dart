@@ -98,14 +98,14 @@ class _ChromeDemoState extends State<ChromeDemo> {
                                       key: const ValueKey('favorite'),
                                       label: 'Favorite',
                                       icon: const Icon(CupertinoIcons.star),
-                                      width: 42 + 1 / 3,
+                                      extent: 42 + 1 / 3,
                                       onPressed: _action,
                                     ),
                                     PrismToolbarItem(
                                       key: const ValueKey('share'),
                                       label: 'Share',
                                       icon: const Icon(CupertinoIcons.share),
-                                      width: 38 + 2 / 3,
+                                      extent: 38 + 2 / 3,
                                       onPressed: _action,
                                     ),
                                     PrismToolbarItem(
