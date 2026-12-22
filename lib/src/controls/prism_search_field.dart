@@ -424,6 +424,9 @@ class _PrismSearchFieldState extends State<PrismSearchField>
   late TextEditingValue _lastValue;
   late List<PrismSearchToken<Object>> _lastTokens;
   late bool _reportedFocus;
+
+  /// Whether a field in a search bar is searching, with or without focus.
+  bool _engaged = false;
   int? _selectedToken;
   bool? _expandedTarget;
 
@@ -439,6 +442,21 @@ class _PrismSearchFieldState extends State<PrismSearchField>
         widget.style,
       );
   bool get _editable => widget.enabled && !widget.readOnly;
+  bool get _searching => _node.hasFocus || _engaged;
+
+  void _updateEngaged() {
+    final bar = SearchBarGlass.maybeOf(context);
+    final engaged =
+        bar != null &&
+        widget.enabled &&
+        (_node.hasFocus ||
+            (_engaged && (_controller.text.isNotEmpty || _tokens.isNotEmpty)));
+    if (engaged == _engaged) return;
+    _engaged = engaged;
+    bar?.onEngaged(engaged);
+    _focusChanged();
+  }
+
   bool get _expanded =>
       !widget.minimized ||
       _node.hasFocus ||
@@ -512,11 +530,13 @@ class _PrismSearchFieldState extends State<PrismSearchField>
     _lastValue = value;
     _lastTokens = tokens;
     if (!mounted) return;
+    _updateEngaged();
     _expansionChanged();
     setState(() {});
   }
 
   void _nodeChanged() {
+    _updateEngaged();
     _focusChanged();
     final focused = _node.hasFocus;
     if (focused == _reportedFocus) return;
@@ -541,7 +561,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
   }
 
   void _focusChanged() {
-    final focused = widget.enabled && _node.hasFocus;
+    final focused = widget.enabled && _searching;
     final immediate = prismReducedMotionOf(context);
     final focusSpring = _focusSpring;
     springPrism(_focus, focused ? 1 : 0, focusSpring, immediate: immediate);
@@ -694,7 +714,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                 PrismSearchCancelVisibility.always;
             final cancel = fits ? (pinned ? 1.0 : progress) : 0.0;
             final reveal = fits ? (pinned ? 1.0 : _reveal.value) : 0.0;
-            final active = pinned || _node.hasFocus;
+            final active = pinned || _searching;
             final scoped = pinned ? 1.0 : progress;
             final expansion = _expand.value.clamp(0.0, 1.0);
             final expanded = _expandedTarget ?? true;

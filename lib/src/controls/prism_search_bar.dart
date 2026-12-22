@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:liquid_prism/src/controls/prism_search_field.dart';
@@ -13,8 +14,12 @@ import 'package:liquid_prism/src/core/prism_motion.dart';
 ///
 /// As a scaffold's `accessory` it scrolls with the large title and sticks under
 /// the bar, or under the status bar on a page without an inline title and bar
-/// buttons. It turns to glass when it sticks, when content scrolls under it and
-/// while it is edited, which also brings in the field's cancel button.
+/// buttons. It turns to glass when it sticks and content scrolls under it.
+///
+/// Tapping it starts a search: the field turns to glass, moves up into the
+/// bar's place beside its cancel button, and the title and the bar's buttons
+/// fade away until the search is cancelled. Submitting keeps the search open
+/// while the field has text.
 ///
 /// ```dart
 /// PrismScaffold(
@@ -85,7 +90,7 @@ class _PrismSearchBarState extends State<PrismSearchBar>
 
   late final _glass = RetargetablePrismSpring(vsync: this);
   SearchBarPin? _pin;
-  bool _focused = false;
+  bool _engaged = false;
   bool? _raised;
 
   @override
@@ -108,7 +113,7 @@ class _PrismSearchBarState extends State<PrismSearchBar>
   }
 
   void _update() {
-    final raised = _focused || (_pin?.stuck ?? false);
+    final raised = _engaged || (_pin?.stuck ?? false);
     if (raised == _raised) return;
     final first = _raised == null;
     _raised = raised;
@@ -120,9 +125,23 @@ class _PrismSearchBarState extends State<PrismSearchBar>
     );
   }
 
-  void _focusChanged(bool focused) {
-    _focused = focused;
+  void _engagedChanged(bool engaged) {
+    _engaged = engaged;
+    _pin?.editing.value = engaged;
     _update();
+  }
+
+  @override
+  void didUpdateWidget(PrismSearchBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (Widget.canUpdate(oldWidget.field, widget.field) || !_engaged) return;
+    final pin = _pin;
+    _engaged = false;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _engaged) return;
+      pin?.editing.value = false;
+      _update();
+    });
   }
 
   @override
@@ -131,21 +150,16 @@ class _PrismSearchBarState extends State<PrismSearchBar>
       padding:
           widget.padding ??
           EdgeInsets.symmetric(horizontal: _pin?.gutter ?? _margin),
-      child: Focus(
-        canRequestFocus: false,
-        skipTraversal: true,
-        includeSemantics: false,
-        onFocusChange: _focusChanged,
-        child: SearchBarGlass(
-          progress: _glass,
-          height: widget._fieldHeight,
-          child: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: math.max(
-              1,
-              (widget._fieldHeight - editorLinePadding) / editorFontSize,
-            ),
-            child: widget.field,
+      child: SearchBarGlass(
+        progress: _glass,
+        height: widget._fieldHeight,
+        onEngaged: _engagedChanged,
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: math.max(
+            1,
+            (widget._fieldHeight - editorLinePadding) / editorFontSize,
           ),
+          child: widget.field,
         ),
       ),
     );

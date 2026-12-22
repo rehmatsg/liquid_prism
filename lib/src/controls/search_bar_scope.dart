@@ -9,6 +9,7 @@ class SearchBarPin extends InheritedWidget {
     required this.offset,
     required this.sticksAt,
     required this.gutter,
+    required this.editing,
     required super.child,
   });
 
@@ -20,6 +21,9 @@ class SearchBarPin extends InheritedWidget {
   /// Side margin of the page's titles.
   final double gutter;
 
+  /// Whether the bar under the title is searching, which the bar reports.
+  final ValueNotifier<bool> editing;
+
   /// Whether content is under the bar.
   bool get stuck => offset.value > 0 && offset.value >= sticksAt;
 
@@ -30,7 +34,8 @@ class SearchBarPin extends InheritedWidget {
   bool updateShouldNotify(SearchBarPin oldWidget) =>
       offset != oldWidget.offset ||
       sticksAt != oldWidget.sticksAt ||
-      gutter != oldWidget.gutter;
+      gutter != oldWidget.gutter ||
+      editing != oldWidget.editing;
 }
 
 /// Makes a field a plain fill that turns to glass with [progress].
@@ -40,6 +45,7 @@ class SearchBarGlass extends InheritedWidget {
     super.key,
     required this.progress,
     required this.height,
+    required this.onEngaged,
     required super.child,
   });
 
@@ -47,6 +53,10 @@ class SearchBarGlass extends InheritedWidget {
 
   /// Height the field keeps at any text size.
   final double height;
+
+  /// Called when the field starts and ends searching: it starts on focus, and
+  /// goes on without the keyboard until its text is gone.
+  final ValueChanged<bool> onEngaged;
 
   static SearchBarGlass? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<SearchBarGlass>();

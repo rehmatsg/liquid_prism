@@ -82,6 +82,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.largeTitleTop,
     required this.collapseExtent,
     required this.scrollOffset,
+    required this.titleLead,
+    required this.searchLift,
     required this.overscroll,
     required this.titleGutter,
     required this.titleGap,
@@ -115,6 +117,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
            minimization,
            revealed,
            searchProgress,
+           searchLift,
            accessory,
          ]),
        );
@@ -170,6 +173,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   final double largeTitleTop;
   final double titleGap;
   final ValueListenable<double> scrollOffset;
+
+  /// Space between the bar's row and the large title.
+  final double titleLead;
+
+  /// How far a page's search has taken the place of its bar.
+  final SearchLift searchLift;
   final ValueListenable<double> overscroll;
 
   final Rect? corner;
@@ -344,12 +353,15 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         ? size.width - sidebarWidth * occupied
         : size.width;
     final barRow = topBar ? titleRowHeight + contentPadding.bottom : 0.0;
-    final lead = expandedHeight > 0 ? barFrameClearance : 0.0;
+    final lead = expandedHeight > 0 ? titleLead : 0.0;
     final expanded = expandedHeight + lead;
     final collapse = collapseExtent == 0
         ? (scrollOffset.value > 0 ? 1.0 : 0.0)
         : (scrollOffset.value / (collapseExtent + lead)).clamp(0.0, 1.0);
     final largeHeight = expanded * (1 - collapse);
+    final lift = searchLift.value;
+    final lifted = searchLift.travel(barRow + largeHeight);
+    final headerHeight = (barRow + largeHeight) * (1 - lift);
 
     var covered = EdgeInsets.only(
       top: topBar || accessoryHeight > 0
@@ -437,6 +449,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         barRow + (accessoryHeight == 0 ? contentSpacing : 0) + topDockHeight;
     final travel = minimizedExtent + (slidesOff ? naturalTop : 0);
     onMinimizationExtent(travel);
+    covered = covered.copyWith(top: math.max(naturalTop, covered.top - lifted));
     final moved = travel * minimization.value;
     top -= moved;
 
@@ -465,7 +478,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     }
 
     if (hasChild(_Slot.scrollEdge)) {
-      final barBottom = top + barRow + largeHeight;
+      final barBottom = top + headerHeight;
       final full = math.max<double>(
         0,
         (accessoryHeight > 0 ? math.max(naturalTop, barBottom) : barBottom) +
@@ -498,7 +511,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     if (hasChild(_Slot.accessory)) {
       refreshHeaderBottom = math.max(
         refreshHeaderBottom,
-        math.max(naturalTop, top + barRow + largeHeight) + accessoryHeight,
+        math.max(naturalTop, top + headerHeight) + accessoryHeight,
       );
       layoutChild(
         _Slot.accessory,
@@ -511,8 +524,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         _Slot.accessory,
         Offset(
           contentLeft,
-          math.max(naturalTop, top + barRow + largeHeight) +
-              (largeHeight > 0 ? overscroll.value : 0),
+          math.max(naturalTop, top + headerHeight) +
+              (largeHeight > 0 ? overscroll.value * (1 - lift) : 0),
         ),
       );
     }
@@ -1156,6 +1169,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       largeTitleTop != old.largeTitleTop ||
       collapseExtent != old.collapseExtent ||
       scrollOffset != old.scrollOffset ||
+      titleLead != old.titleLead ||
+      searchLift != old.searchLift ||
       titleGutter != old.titleGutter ||
       titleGap != old.titleGap ||
       actionsTop != old.actionsTop ||

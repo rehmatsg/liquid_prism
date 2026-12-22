@@ -128,9 +128,13 @@ PrismScaffold(
 
 `PrismSearchBar` is a page's search field as native apps have it. At rest it is
 a plain fill that scrolls with the large title, lined up with it. It turns to
-glass once the title is gone and content scrolls under it, and while it is
-edited, when the cancel button comes in beside it; cancelling puts the plain
-field back.
+glass once the title is gone and content scrolls under it.
+
+Tapping it starts a search. The field turns to glass and moves up into the bar's
+place beside its cancel button, the page moves up with it, and the title and the
+bar's buttons fade away. The search goes on after the keyboard is dismissed
+while the field has text; cancelling clears it and puts everything back. Reduce
+Motion switches without the travel.
 
 - Without an inline `title`, a leading widget and bar buttons, the page has no
   bar row: the bar sticks under the status bar. Otherwise it sticks under the

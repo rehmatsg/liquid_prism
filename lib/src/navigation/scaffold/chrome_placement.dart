@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 
 /// System-adaptive bottom or side-rail chrome placement.
@@ -103,6 +104,39 @@ bool prismCompactHeight(Size size, PrismSystemChromeData? system) =>
     }
   }
   return null;
+}
+
+/// How far a search bar has moved up into its page's bar, from 0 to 1.
+@internal
+class SearchLift extends RetargetablePrismSpring {
+  new({required super.vsync});
+
+  static final SpringDescription spring = const PrismSpring(
+    response: Duration(milliseconds: 300),
+    bounce: .2,
+  ).description;
+
+  /// Share of the way at which the bar is gone, before the field crosses it.
+  static const double _faded = .35;
+
+  double _height = 0;
+
+  /// What the bar loses of a header [height] tall, fixed when the search
+  /// starts so that scrolling under it does not move the page twice.
+  double travel(double height) {
+    if (value == 0) _height = height;
+    return _height * value;
+  }
+
+  /// How visible a text title is; glass fades by its own presence.
+  late final Animation<double> text = ReverseAnimation(fade);
+
+  /// How far the title and the bar's buttons have gone.
+  late final Animation<double> fade = drive(
+    Animatable<double>.fromCallback(
+      (value) => (value / _faded).clamp(0.0, 1.0),
+    ),
+  );
 }
 
 @internal

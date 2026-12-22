@@ -705,6 +705,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
   final _ownedSearchText = TextEditingController();
   final _searchKeys = SearchSuggestionsKeys();
   final _suggestionsPlace = SearchSuggestionsPlace();
+  late final _searchLift = SearchLift(vsync: this);
+  late final ValueNotifier<bool> _pageSearching = ValueNotifier(false)
+    ..addListener(_liftSearch);
   final _searchFieldRect = ValueNotifier<Rect?>(null);
   Rect? _searchFieldLaidOut;
   bool _searchOpen = false;
@@ -726,6 +729,17 @@ class _PrismScaffoldState extends State<PrismScaffold>
         onChanged: (text) => widget.tabBarSearch?.onChanged?.call(text),
         onSubmitted: (text) => widget.tabBarSearch?.onSubmitted?.call(text),
       );
+
+  void _liftSearch() {
+    if (!mounted) return;
+    final under = _page.accessory is PrismSearchBar;
+    springPrism(
+      _searchLift,
+      under && _pageSearching.value ? 1 : 0,
+      SearchLift.spring,
+      immediate: prismReducedMotionOf(context),
+    );
+  }
 
   void _reportSearchField(Rect? rect) {
     if (rect == _searchFieldLaidOut) return;
@@ -1450,6 +1464,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
     _tabBarMinimization.dispose();
     _ownedSearchFocus.dispose();
     _ownedSearchText.dispose();
+    _pageSearching.dispose();
+    _searchLift.dispose();
     _searchFieldRect.dispose();
     _scrollRemaining.dispose();
     _bottomBarExtent.dispose();
@@ -2332,6 +2348,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
         !prismToolbarHasContent(barLeading) &&
         !prismToolbarHasContent(barActions);
 
+    final titleLead = searchRow ? _searchRowLead : barFrameClearance;
+
     final hasChrome =
         inlineTitle != null ||
         expandedTitle != null ||
@@ -2343,7 +2361,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         prismToolbarHasContent(barActions);
     _minimization.configure(
       navigation,
-      collapseExtent: expandedTitle == null ? 0 : extent + barFrameClearance,
+      collapseExtent: expandedTitle == null ? 0 : extent + titleLead,
     );
     if (_barRestore case (:final metrics, :final hidden, :final revealed)) {
       _barRestore = null;
@@ -2414,6 +2432,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
             : NavigationBarRow.largeTitleTopWithSubtitle,
         collapseExtent: extent,
         scrollOffset: _layoutOffset,
+        titleLead: titleLead,
+        searchLift: _searchLift,
         overscroll: _overscroll,
         titleGutter: NavigationBarRow.gutterOf(
           navigation,
@@ -2921,7 +2941,21 @@ class _PrismScaffoldState extends State<PrismScaffold>
               content = NavigationBarPresence(
                 progress: _minimization.progress,
                 fades: !hidesOnScrollDown,
-                child: content,
+                child: NavigationBarPresence(
+                  progress: _searchLift.fade,
+                  child: switch (child.id) {
+                    _Slot.title || _Slot.largeTitle => FadeTransition(
+                      opacity:
+                          child.id == _Slot.title &&
+                              (inlineTitle is PrismTitle ||
+                                  principal.isNotEmpty)
+                          ? kAlwaysCompleteAnimation
+                          : _searchLift.text,
+                      child: content,
+                    ),
+                    _ => content,
+                  },
+                ),
               );
             }
             if (protectsOverlay) {
@@ -2945,9 +2979,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
             Positioned.fill(
               child: SearchBarPin(
                 offset: _layoutOffset,
-                sticksAt: expandedTitle == null
-                    ? 0
-                    : extent + barFrameClearance,
+                sticksAt: expandedTitle == null ? 0 : extent + titleLead,
+                editing: _pageSearching,
                 gutter: NavigationBarRow.gutterOf(
                   navigation,
                   system,
@@ -3177,6 +3210,10 @@ enum _Slot {
 
 /// Native navigation bar frame's extent below its control row.
 const double barFrameClearance = 10;
+
+/// Space over a large title at the top of a page without a bar row, which puts
+/// a search bar under it where native ones are.
+const double _searchRowLead = 2;
 
 /// Resolves the top scroll edge inset for glass title chrome.
 double topEdgeInset(

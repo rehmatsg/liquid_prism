@@ -111,6 +111,90 @@ void main() {
     expect(tester.state(find.byType(EditableText)), same(editor));
   }, variant: iOS);
 
+  for (final titled in [false, true]) {
+    testWidgets('a search moves up into the bar, and back when it is '
+        'cancelled, ${titled ? 'with' : 'without'} bar buttons', (
+      tester,
+    ) async {
+      window(tester, iPhone);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      const content = ValueKey('content');
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: PrismScaffold(
+            title: titled ? const Text('Browse') : null,
+            largeTitle: const Text('Browse'),
+            toolbar: [
+              if (titled)
+                PrismToolbarItem(
+                  key: const ValueKey('add'),
+                  label: 'Add',
+                  icon: const Icon(CupertinoIcons.add),
+                  onPressed: () {},
+                ),
+            ],
+            scrollController: scroll,
+            accessory: PrismSearchBar(field: const PrismSearchField()),
+            body: ListView(
+              controller: scroll,
+              children: const [SizedBox(key: content, height: 3000)],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final semantics = tester.ensureSemantics();
+      final rest = tester.getRect(_field);
+      expect(rest.top, moreOrLessEquals(titled ? 168 : 116, epsilon: .5));
+      final gap = tester.getRect(find.byKey(content)).top - rest.bottom;
+      await tester.tap(_field);
+      await tester.pump();
+      var last = rest.top;
+      for (var frame = 0; frame < 30; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final top = tester.getRect(_field).top;
+        expect((top - last).abs(), lessThan(24));
+        expect(
+          tester.getRect(find.byKey(content)).top - top - rest.height,
+          moreOrLessEquals(gap, epsilon: 3),
+          reason: 'the page moves with the field',
+        );
+        if (top < rest.top - 24) {
+          final fade = tester.widget<FadeTransition>(
+            find
+                .ancestor(
+                  of: find.text('Browse').last,
+                  matching: find.byType(FadeTransition),
+                )
+                .first,
+          );
+          expect(fade.opacity.value, lessThan(.6));
+        }
+        last = top;
+      }
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_field).top, 62);
+      expect(find.semantics.byLabel('Browse'), findsNothing);
+      if (titled) expect(find.semantics.byLabel('Add'), findsNothing);
+
+      await tester.enterText(find.byType(EditableText), 'menu');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_field).top, 62, reason: 'the search goes on');
+      await tester.tap(
+        find.descendant(of: _field, matching: find.bySemanticsLabel('Cancel')),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_field), rest);
+      expect(find.semantics.byLabel('Browse'), findsOne);
+      if (titled) expect(find.semantics.byLabel('Add'), findsOne);
+      expect(_glass, findsNothing);
+      semantics.dispose();
+      expect(tester.takeException(), isNull);
+    }, variant: iOS);
+  }
+
   testWidgets('larger text stays inside its height', (tester) async {
     window(tester, iPhone);
     tester.platformDispatcher.textScaleFactorTestValue = 3;
