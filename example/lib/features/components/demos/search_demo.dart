@@ -99,7 +99,7 @@ class _SearchDemoState extends State<SearchDemo> {
           LinkRow(
             key: const ValueKey('open-search-page'),
             label: 'Search Page',
-            subtitle: 'A pinned field with an always-visible close',
+            subtitle: 'A plain field that turns to glass when it sticks',
             onTap: () => Navigator.of(context)
                 .push<void>(PrismPageRoute(builder: (_) => const SearchPage())),
           ),

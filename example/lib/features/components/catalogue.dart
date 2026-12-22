@@ -276,6 +276,8 @@ final catalogue = <ComponentEntry>[
     group: ComponentGroup.input,
     symbols: [
       'PrismSearchField',
+      'PrismSearchBar',
+      'PrismSearchSuggestions',
       'PrismSearchStyle',
       'PrismSearchCancelVisibility',
       'PrismSearchScopes',

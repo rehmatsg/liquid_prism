@@ -7,6 +7,7 @@ import 'package:liquid_prism_example/data/models.dart';
 import 'package:liquid_prism_example/features/chat/chat_page.dart';
 import 'package:liquid_prism_example/features/chats/chat_list.dart';
 import 'package:liquid_prism_example/features/chats/chats_store.dart';
+import 'package:liquid_prism_example/shared/search.dart';
 
 /// Opens [conversation] in a pushed chat screen.
 void openConversation(BuildContext context, Conversation conversation) {
@@ -16,8 +17,23 @@ void openConversation(BuildContext context, Conversation conversation) {
   );
 }
 
+/// The search bar over a chat list that shows what matches [query].
+PrismSearchBar chatSearchBar(TextEditingController query) => PrismSearchBar(
+  field: PrismSearchField(
+    key: const ValueKey('chats-search'),
+    controller: query,
+    placeholder: 'Names and messages',
+    autocorrect: false,
+    style: showcaseSearchStyle,
+  ),
+);
+
 /// The Chats tab: conversations with search, pins and pull to refresh.
-TabPage chatsTab(BuildContext context, ScrollController controller) {
+TabPage chatsTab(
+  BuildContext context,
+  ScrollController controller,
+  TextEditingController query,
+) {
   final chats = AppScope.of(context).chats;
   return TabPage(
     title: const Text('Chats'),
@@ -66,7 +82,8 @@ TabPage chatsTab(BuildContext context, ScrollController controller) {
         ],
       ),
     ],
-    body: ChatList(controller: controller),
+    search: chatSearchBar(query),
+    body: ChatList(controller: controller, query: query),
   );
 }
 
@@ -80,10 +97,10 @@ TabPage searchTab(
   required bool showsField,
 }) => TabPage(
   title: const Text('Search'),
+  search: showsField ? chatSearchBar(query) : null,
   body: ChatList(
     key: const ValueKey('search-list'),
     controller: controller,
     query: query,
-    showsField: showsField,
   ),
 );

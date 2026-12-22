@@ -9,8 +9,8 @@ import 'package:liquid_prism_example/shared/form_rows.dart';
 import 'package:liquid_prism_example/shared/page_layout.dart';
 import 'package:liquid_prism_example/shared/symbol_tile.dart';
 
-/// A search screen: a field pinned in the bar's accessory whose cancel stays
-/// visible and closes the screen, with live results in the body.
+/// A search screen: a plain field under the large title that turns to glass
+/// when it sticks or is tapped, with suggestions, and results in the body.
 class SearchPage extends StatefulWidget {
   /// Creates the page.
   const new({super.key});
@@ -21,46 +21,48 @@ class SearchPage extends StatefulWidget {
 
 class _SearchPageState extends State<SearchPage> {
   final _query = TextEditingController();
-  final _focus = FocusNode();
+  var _searched = '';
+
+  static const _starters = 4;
+
+  void _search(String query) => setState(() => _searched = query.trim());
 
   @override
   void dispose() {
     _query.dispose();
-    _focus.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
-    final query = _query.text.trim();
+    final query = _searched;
     final found = searchCatalogue(query);
     return PrismScaffold(
       backgroundColor: colors.systemGroupedBackground,
       title: const Text('Search'),
-      automaticallyImplyLeading: false,
-      accessory: PreferredSize(
-        preferredSize: const Size.fromHeight(60),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.page,
-            Space.s,
-            Space.page,
-            Space.s,
-          ),
-          child: PrismSearchField(
-            key: const ValueKey('search-page-field'),
-            controller: _query,
-            focusNode: _focus,
-            placeholder: 'Components and APIs',
-            autofocus: true,
-            autocorrect: false,
-            style: const PrismSearchStyle(
-              cancelVisibility: PrismSearchCancelVisibility.always,
+      largeTitle: const Text('Search'),
+      accessory: PrismSearchBar(
+        field: PrismSearchField(
+          key: const ValueKey('search-page-field'),
+          controller: _query,
+          placeholder: 'Components and APIs',
+          autocorrect: false,
+          onSubmitted: _search,
+          onCleared: () => _search(''),
+          suggestions: PrismSearchSuggestions<ComponentEntry>.load(
+            load: (request) => PrismSearchSuggestionsPage([
+              if (request.query.isEmpty)
+                ...catalogue.take(_starters)
+              else
+                ...searchCatalogue(request.query),
+            ]),
+            itemBuilder: (context, entry) => PrismSearchSuggestion(
+              title: entry.title,
+              subtitle: entry.summary,
+              leading: Icon(entry.icon),
+              trailing: const PrismSearchSuggestionAction.fill(),
             ),
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _focus.unfocus(),
-            onCancel: () => Navigator.of(context).maybePop(),
           ),
         ),
       ),
@@ -80,9 +82,11 @@ class _SearchPageState extends State<SearchPage> {
           else
             SliverToBoxAdapter(
               child: PrismFormSection(
-                header: Text(query.isEmpty ? 'Suggestions' : 'Components'),
+                header: Text(
+                  query.isEmpty ? 'All Components' : 'Results for “$query”',
+                ),
                 children: [
-                  for (final entry in query.isEmpty ? found.take(5) : found)
+                  for (final entry in found)
                     LinkRow(
                       leading: SymbolTile(
                         entry.icon,

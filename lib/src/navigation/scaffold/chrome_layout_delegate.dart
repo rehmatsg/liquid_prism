@@ -82,6 +82,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.largeTitleTop,
     required this.collapseExtent,
     required this.scrollOffset,
+    required this.searchGap,
+    required this.rowLeaves,
+    required this.searchLift,
     required this.overscroll,
     required this.titleGutter,
     required this.titleGap,
@@ -115,6 +118,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
            minimization,
            revealed,
            searchProgress,
+           searchLift,
            accessory,
          ]),
        );
@@ -170,6 +174,15 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   final double largeTitleTop;
   final double titleGap;
   final ValueListenable<double> scrollOffset;
+
+  /// Space over a page's search bar that stays when it sticks.
+  final double searchGap;
+
+  /// Whether the bar's row scrolls off with the page.
+  final bool rowLeaves;
+
+  /// How far a page's search has taken the place of its bar.
+  final SearchLift searchLift;
   final ValueListenable<double> overscroll;
 
   final Rect? corner;
@@ -349,13 +362,24 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     final collapse = collapseExtent == 0
         ? (scrollOffset.value > 0 ? 1.0 : 0.0)
         : (scrollOffset.value / (collapseExtent + lead)).clamp(0.0, 1.0);
-    final largeHeight = expanded * (1 - collapse);
+    final gap = expandedHeight > 0 || !topBar ? 0.0 : searchGap;
+    final largeHeight = searchGap > 0
+        ? expanded - math.min(scrollOffset.value, expandedHeight)
+        : expanded * (1 - collapse);
+    final rowScrolled = rowLeaves
+        ? math.min(scrollOffset.value, barRow + gap)
+        : 0.0;
+    final header = barRow + gap + largeHeight - rowScrolled;
+    final lift = searchLift.value;
+    final lifted = searchLift.travel(header, resting: barRow + gap + expanded);
+    final headerHeight = header * (1 - lift);
 
     var covered = EdgeInsets.only(
       top: topBar || accessoryHeight > 0
           ? top +
                 barRow +
                 expanded +
+                gap +
                 accessoryHeight +
                 (expandedHeight > 0 && accessoryHeight == 0
                     ? 0
@@ -374,7 +398,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     if (hasChild(_Slot.tabBar) &&
         (sideDock || tabDock == PrismTabBarPlacement.top)) {
       final margin = dockMargin ?? const EdgeInsets.all(12);
-      final dockTop = top + barRow + largeHeight + accessoryHeight;
+      final dockTop = searchGap > 0
+          ? math.max(naturalTop, top + headerHeight) + accessoryHeight
+          : top + barRow + largeHeight + accessoryHeight;
       final availableHeight = math.max<double>(
         0,
         size.height -
@@ -437,6 +463,10 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         barRow + (accessoryHeight == 0 ? contentSpacing : 0) + topDockHeight;
     final travel = minimizedExtent + (slidesOff ? naturalTop : 0);
     onMinimizationExtent(travel);
+    final least = searchGap > 0
+        ? naturalTop + accessoryHeight + contentSpacing + topDockHeight
+        : naturalTop;
+    covered = covered.copyWith(top: math.max(least, covered.top - lifted));
     final moved = travel * minimization.value;
     top -= moved;
 
@@ -448,24 +478,22 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
                 largeHeight -
                 (expandedHeight > 0 && accessoryHeight == 0
                     ? contentSpacing
-                    : 0),
+                    : 0) +
+                rowScrolled,
           )
         : 0.0;
     shownTop.value = math.max(
-      naturalTop,
+      least,
       scrollTop - math.min(moved, minimizedExtent) - collapsed,
     );
     if (adjustsMinimizationInsets) {
       covered = covered.copyWith(
-        top: math.max(
-          naturalTop,
-          covered.top - math.min(moved, minimizedExtent),
-        ),
+        top: math.max(least, covered.top - math.min(moved, minimizedExtent)),
       );
     }
 
     if (hasChild(_Slot.scrollEdge)) {
-      final barBottom = top + barRow + largeHeight;
+      final barBottom = top + headerHeight;
       final full = math.max<double>(
         0,
         (accessoryHeight > 0 ? math.max(naturalTop, barBottom) : barBottom) +
@@ -498,7 +526,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     if (hasChild(_Slot.accessory)) {
       refreshHeaderBottom = math.max(
         refreshHeaderBottom,
-        math.max(naturalTop, top + barRow + largeHeight) + accessoryHeight,
+        math.max(naturalTop, top + headerHeight) + accessoryHeight,
       );
       layoutChild(
         _Slot.accessory,
@@ -511,8 +539,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         _Slot.accessory,
         Offset(
           contentLeft,
-          math.max(naturalTop, top + barRow + largeHeight) +
-              (largeHeight > 0 ? overscroll.value : 0),
+          math.max(naturalTop, top + headerHeight) +
+              (largeHeight > 0 ? overscroll.value * (1 - lift) : 0),
         ),
       );
     }
@@ -553,7 +581,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
               right: math.max(0, viewPadding.right - _compactRowInset),
             )
           : EdgeInsets.zero,
-      top: top,
+      top: top - rowScrolled,
       controlHeight: topBar ? controlRowHeight : 0.0,
       gutter: titleGutter,
       gap: titleGap,
@@ -840,9 +868,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       viewPadding.top,
       math.max(
             refreshHeaderBottom,
-            top + barRow + largeHeight + accessoryHeight + topDockHeight,
+            top + headerHeight + accessoryHeight + topDockHeight,
           ) +
-          (largeHeight > 0 ? overscroll.value : 0),
+          (largeHeight > 0 ? overscroll.value * (1 - lift) : 0),
     );
     toastFloor = math.min(toastFloor, size.height - covered.bottom);
     layoutChild(
@@ -1158,6 +1186,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       largeTitleTop != old.largeTitleTop ||
       collapseExtent != old.collapseExtent ||
       scrollOffset != old.scrollOffset ||
+      searchGap != old.searchGap ||
+      rowLeaves != old.rowLeaves ||
+      searchLift != old.searchLift ||
       titleGutter != old.titleGutter ||
       titleGap != old.titleGap ||
       actionsTop != old.actionsTop ||

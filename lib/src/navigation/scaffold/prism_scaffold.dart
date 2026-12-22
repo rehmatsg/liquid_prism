@@ -7,11 +7,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/controls/prism_search_bar.dart';
 import 'package:liquid_prism/src/controls/prism_search_field.dart';
 import 'package:liquid_prism/src/controls/prism_search_state.dart';
 import 'package:liquid_prism/src/controls/prism_search_style.dart';
 import 'package:liquid_prism/src/controls/prism_text_field.dart'
     show editorFontSize, editorLinePadding;
+import 'package:liquid_prism/src/controls/search_bar_scope.dart';
 import 'package:liquid_prism/src/controls/search_metrics.dart';
 import 'package:liquid_prism/src/controls/search_suggestions_panel.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
@@ -703,6 +705,32 @@ class _PrismScaffoldState extends State<PrismScaffold>
   final _ownedSearchText = TextEditingController();
   final _searchKeys = SearchSuggestionsKeys();
   final _suggestionsPlace = SearchSuggestionsPlace();
+  late final _searchLift = SearchLift(vsync: this);
+
+  /// Whether the bar's row scrolls off with the page, over a search bar.
+  bool _rowLeaves = false;
+  late Animation<double> _barAway = _searchLift.fade;
+  late Animation<double> _textAway = ReverseAnimation(_barAway);
+
+  /// Scroll over which a leaving row fades, before it is over the clock.
+  static const double _leavingFade = 36;
+
+  void _setRowLeaves(bool leaves) {
+    if (leaves == _rowLeaves) return;
+    _rowLeaves = leaves;
+    _barAway = leaves
+        ? AnimationMax(
+            _searchLift.fade,
+            Animation.fromValueListenable(
+              _layoutOffset,
+              transformer: (offset) => (offset / _leavingFade).clamp(0, 1),
+            ),
+          )
+        : _searchLift.fade;
+    _textAway = ReverseAnimation(_barAway);
+  }
+
+  Object? _searcher;
   final _searchFieldRect = ValueNotifier<Rect?>(null);
   Rect? _searchFieldLaidOut;
   bool _searchOpen = false;
@@ -724,6 +752,25 @@ class _PrismScaffoldState extends State<PrismScaffold>
         onChanged: (text) => widget.tabBarSearch?.onChanged?.call(text),
         onSubmitted: (text) => widget.tabBarSearch?.onSubmitted?.call(text),
       );
+
+  void _onSearching(Object bar, {required bool searching}) {
+    if (!mounted || (!searching && _searcher != bar)) return;
+    _searcher = searching && _page.accessory is PrismSearchBar ? bar : null;
+    springPrism(
+      _searchLift,
+      _searcher == null ? 0 : 1,
+      SearchLift.spring,
+      immediate: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
+    );
+  }
+
+  /// A page's search does not outlive a switch to another tab.
+  void _dropSearch() {
+    _searcher = null;
+    _searchLift
+      ..stop()
+      ..value = 0;
+  }
 
   void _reportSearchField(Rect? rect) {
     if (rect == _searchFieldLaidOut) return;
@@ -1442,6 +1489,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       _accessory.dispose();
       _searchProgress.dispose();
       _searchCurve.dispose();
+      _searchLift.dispose();
     }
     _scrollOffset.dispose();
     _overscroll.dispose();
@@ -2013,11 +2061,28 @@ class _PrismScaffoldState extends State<PrismScaffold>
     final features = addFeatures
         ? system?.displayFeatures ?? const []
         : const <DisplayFeature>[];
-    final merged =
+    final declared =
         (PrismTheme.of(context).navigationBar ??
                 const PrismNavigationBarStyle())
             .merge(_page.navigationBarStyle)
             .resolve(PrismColorResolver.of(context));
+    final pageSearch = _page.accessory is PrismSearchBar;
+    final rowLeaves =
+        pageSearch &&
+        (rail || leading == null) &&
+        sidebarTabs == null &&
+        _page.header == null &&
+        _page.largeTitle != null &&
+        (declared.titleDisplayMode ?? PrismTitleDisplayMode.automatic) ==
+            PrismTitleDisplayMode.automatic;
+    if (_barSwitched && _searcher != null) _dropSearch();
+    _setRowLeaves(rowLeaves);
+    final merged = rowLeaves
+        ? declared.copyWith(
+            titleDisplayMode: PrismTitleDisplayMode.inlineLarge,
+            minimizationBehavior: PrismMinimizationBehavior.never,
+          )
+        : declared;
     final horizontalDuo =
         !rail &&
         (clearOfRail ||
@@ -2118,7 +2183,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         : math.max(
             barHeight,
             titleLine +
-                8 +
+                (rowLeaves ? 0 : 8) +
                 (nativeDuoRow ? subtitleLine - barFrameClearance : 0),
           );
     final titleControlHeight =
@@ -2167,7 +2232,13 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       : scaler.scale(largeSubtitleStyle.fontSize ?? 11) * 1.2 +
                             NavigationBarRow.largeSubtitleRowPadding);
     final extent = navigation.revealExtent ?? expandedHeight;
-    _layoutCap = math.max(extent, expandedHeight) + barFrameClearance + 1;
+    _layoutCap =
+        math.max(
+          math.max(extent, expandedHeight),
+          rowLeaves ? titleRowHeight + contentPadding.bottom : 0,
+        ) +
+        barFrameClearance +
+        1;
     _layoutOffset.value = math.min(_scrollOffset.value, _layoutCap);
     final edgeStyle = PrismScrollEdgeStyle.resolve(
       context,
@@ -2403,6 +2474,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
             : NavigationBarRow.largeTitleTopWithSubtitle,
         collapseExtent: extent,
         scrollOffset: _layoutOffset,
+        searchGap: pageSearch ? barFrameClearance : 0,
+        rowLeaves: rowLeaves,
+        searchLift: _searchLift,
         overscroll: _overscroll,
         titleGutter: NavigationBarRow.gutterOf(
           navigation,
@@ -2579,7 +2653,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               LayoutId(
                 id: _Slot.title,
                 child: ownBar(
-                  largeInRow && !minimizes
+                  largeInRow && !minimizes && !rowLeaves
                       ? ValueListenableBuilder<double>(
                           valueListenable: _scrollOffset,
                           builder: (context, offset, _) =>
@@ -2910,7 +2984,24 @@ class _PrismScaffoldState extends State<PrismScaffold>
               content = NavigationBarPresence(
                 progress: _minimization.progress,
                 fades: !hidesOnScrollDown,
-                child: content,
+                child: NavigationBarPresence(
+                  progress: child.id == _Slot.tabBar
+                      ? kAlwaysDismissedAnimation
+                      : _barAway,
+                  materialize: true,
+                  child: switch (child.id) {
+                    _Slot.title || _Slot.largeTitle => FadeTransition(
+                      opacity:
+                          child.id == _Slot.title &&
+                              (inlineTitle is PrismTitle ||
+                                  principal.isNotEmpty)
+                          ? kAlwaysCompleteAnimation
+                          : _textAway,
+                      child: content,
+                    ),
+                    _ => content,
+                  },
+                ),
               );
             }
             if (protectsOverlay) {
@@ -2932,7 +3023,21 @@ class _PrismScaffoldState extends State<PrismScaffold>
         child: Stack(
           children: [
             Positioned.fill(
-              child: _searchScope(applies: searchApplies, child: layout),
+              child: SearchBarPin(
+                offset: _layoutOffset,
+                sticksAt: rowLeaves
+                    ? titleRowHeight + contentPadding.bottom + barFrameClearance
+                    : expandedTitle == null
+                    ? 0
+                    : expandedHeight,
+                onSearching: _onSearching,
+                gutter: NavigationBarRow.gutterOf(
+                  navigation,
+                  system,
+                  sheet: widget.sheet,
+                ),
+                child: _searchScope(applies: searchApplies, child: layout),
+              ),
             ),
             Positioned(
               top: 0,

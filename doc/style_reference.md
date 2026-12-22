@@ -178,6 +178,7 @@ are listed below.
 | `padding`, `prefixPadding` | Zero editor padding / 12 start and 8 end around the search icon |
 | `cancelWidth`, `cancelSpacing` | 48 / 12; cancellation hides if it cannot fit |
 | `shape`, `glass`, `optics`, `blur` | Capsule and component material overrides |
+| `restingColor` | Tertiary system fill; a field at rest in a `PrismSearchBar` |
 | `focusSpring` | 380 ms with zero bounce; field focus, shortening, cancel exit and the minimized field's expansion |
 | `cancelSpring` | 520 ms with 0.22 bounce; cancel slides in, scales up and fades in |
 | `scopeSpacing`, `scopeStyle` | 12 above the scope bar / glass segmented control filling the field width |

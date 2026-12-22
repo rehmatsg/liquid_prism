@@ -110,6 +110,48 @@ it in a bounded slot: `Expanded` puts the button at the slot's end, and an
 `PrismLocalizations.searchButtonLabel`. Hide neighbouring toolbar items from
 `onFocusChange` if search should take the whole bar.
 
+### Search bar
+
+```dart
+PrismScaffold(
+  largeTitle: const Text('Search'),
+  accessory: PrismSearchBar(
+    field: PrismSearchField(
+      controller: query,
+      placeholder: 'Artists, songs and more',
+      onSubmitted: search,
+    ),
+  ),
+  slivers: results,
+)
+```
+
+`PrismSearchBar` is a page's search field as native apps have it. At rest it is
+a plain fill that scrolls with the large title, lined up with it. It turns to
+glass once the title is gone and content scrolls under it.
+
+Tapping it starts a search. The field turns to glass and moves up into the bar's
+place beside its cancel button, the page moves up with it, and the title and the
+bar's buttons fade away. The search goes on after the keyboard is dismissed
+while the field has text; cancelling clears it and puts everything back. Reduce
+Motion switches without the travel.
+
+- The large title shares the bar's row with its buttons, and the whole row
+  scrolls off with the page, so that only the field is left at the top. The
+  title and the buttons fade before they are over the status bar.
+- With a leading control, such as a back button, or a sidebar, the row stays:
+  the large title is under it, and the field sticks 10 points below the row.
+  Choose that for any page with
+  `PrismNavigationBarStyle(titleDisplayMode: PrismTitleDisplayMode.large)`.
+- It is 44 points tall, or as tall as the field's `PrismSearchStyle.height`.
+  Text grows inside that height. Scopes need more room, so put a field with
+  `scopes` in the page instead.
+- For a field in the bar itself, pass a plain `PrismSearchField` as the
+  scaffold's `title`, with a height of 44. It is glass throughout, like the
+  back button beside it. Name the page for the back menu with `historyTitle`.
+- `PrismSearchStyle.restingColor` sets the plain fill, tertiary system fill by
+  default.
+
 ### Search suggestions
 
 ```dart

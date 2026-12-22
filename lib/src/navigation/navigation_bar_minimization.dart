@@ -182,9 +182,13 @@ class NavigationBarPresence extends StatelessWidget {
     required this.progress,
     required this.child,
     this.fades = true,
+    this.materialize = false,
   });
   final Animation<double> progress;
   final bool fades;
+
+  /// Whether glass changes its lens as it fades, not only its strength.
+  final bool materialize;
   final Widget child;
 
   @override
@@ -203,7 +207,7 @@ class NavigationBarPresence extends StatelessWidget {
               child: fades
                   ? PrismPresence(
                       progress: ReverseAnimation(progress),
-                      materialize: false,
+                      materialize: materialize,
                       contentBlur: 0,
                       child: child!,
                     )

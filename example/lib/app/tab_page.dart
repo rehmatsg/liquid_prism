@@ -11,6 +11,7 @@ class TabPage {
     required this.body,
     this.largeTitle = true,
     this.toolbar = const [],
+    this.search,
     this.onRefresh,
     this.scrollEdge = true,
   });
@@ -26,6 +27,9 @@ class TabPage {
 
   /// Actions in the bar.
   final List<PrismToolbarContent> toolbar;
+
+  /// The search bar under the title.
+  final PrismSearchBar? search;
 
   /// Pull to refresh, when the tab supports it.
   final Future<void> Function()? onRefresh;
