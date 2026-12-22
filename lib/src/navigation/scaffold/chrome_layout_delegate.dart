@@ -671,7 +671,13 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
 
     var toastFloor = size.height - math.max(viewPadding.bottom, searchKeyboard);
     if (hasChild(_Slot.tabBarSearch)) {
-      final (rect: field, :gap, :openWidth, :apart) = _searchField(
+      final (
+        rect: field,
+        :gap,
+        :openWidth,
+        :closeOnRail,
+        :apart,
+      ) = _searchField(
         size,
         tabBarRect,
         row: tabBarRow,
@@ -698,7 +704,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       if (hasChild(_Slot.searchSuggestions)) {
         _layoutSuggestions(
           size,
-          input,
+          closeOnRail ? input : field,
           openWidth: openWidth,
           headerBottom: top + barRow,
         );
@@ -986,9 +992,11 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     );
   }
 
-  /// The field and close button, the gap between them, and the field's
-  /// width once it is fully open.
-  ({Rect rect, double gap, double openWidth, bool apart}) _searchField(
+  /// The field and close button, the gap between them, the width suggestions
+  /// have once it is fully open, and whether the button is over the rail,
+  /// which suggestions keep clear of.
+  ({Rect rect, double gap, double openWidth, bool closeOnRail, bool apart})
+  _searchField(
     Size size,
     Rect? bar, {
     required double? row,
@@ -1012,10 +1020,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
           keyboardTop,
         ),
         gap: SearchFieldSpans.raisedGap,
-        openWidth: math.max(
-          0,
-          contentRight - contentLeft - SearchFieldSpans.raisedGap - extent,
-        ),
+        openWidth: math.max(0, contentRight - contentLeft),
+        closeOnRail: false,
         apart: false,
       );
     }
@@ -1077,6 +1083,13 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       lowered = (left: beside.left, right: beside.right);
     }
     final raised = spans.raised();
+    final open = searchKeyboard > 0 ? raised : lowered;
+    final openGap = searchKeyboard > 0
+        ? SearchFieldSpans.raisedGap
+        : SearchFieldSpans.loweredGap;
+    final closeLeft = rtl ? open.left : open.right - extent;
+    final closeOnRail =
+        rail && closeLeft < bar.right && closeLeft + extent > bar.left;
     final height = lerpDouble(circle.height, extent, progress)!;
     final rowTop =
         lerpDouble(circle.center.dy, loweredTop + extent / 2, progress)! -
@@ -1096,11 +1109,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       )!,
       openWidth: math.max(
         0,
-        (searchKeyboard > 0
-                ? raised.right - raised.left - SearchFieldSpans.raisedGap
-                : lowered.right - lowered.left - SearchFieldSpans.loweredGap) -
-            extent,
+        open.right - open.left - (closeOnRail ? openGap + extent : 0),
       ),
+      closeOnRail: closeOnRail,
       apart: apart,
     );
   }

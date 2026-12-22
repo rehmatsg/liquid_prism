@@ -132,8 +132,9 @@ PrismTabBarSearch(
 ```
 
 The list shows while the field is edited and has something to show. It sits
-above the field or below it, wherever there is more room, as wide as the field,
-clear of the keyboard and an active fold. The best match
+above the field or below it, wherever there is more room, as wide as the field
+and its close button, or as the field alone where the button is over
+a side rail, clear of the keyboard and an active fold. The best match
 stays at the top either way. Scrolling it keeps the keyboard. It unrolls out of the
 field as the keyboard rises, on the same spring, and folds back into it as the
 keyboard falls.

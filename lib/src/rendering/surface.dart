@@ -125,7 +125,6 @@ class RawPrismSurface extends StatefulWidget {
     this.resting = false,
     this.materialOptics = false,
     this.disabledProminent = false,
-    this.thickness,
   }) : assert(
          blur == null || (blur >= 0 && blur <= prismMaxBlur),
          'blur must be null or in [0, $prismMaxBlur]',
@@ -158,13 +157,6 @@ class RawPrismSurface extends StatefulWidget {
   final bool materialOptics;
   @internal
   final bool disabledProminent;
-
-  /// Greatest extent the material is treated as having.
-  ///
-  /// Larger glass blurs, brightens and shades more; glass that belongs with a
-  /// smaller piece takes that piece's extent to look the same.
-  @internal
-  final double? thickness;
   final Widget? child;
   @override
   State<RawPrismSurface> createState() => _RawPrismSurfaceState();
@@ -437,7 +429,6 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
               recipe: recipe,
               frost: frost,
               bleed: bleed,
-              thickness: widget.thickness ?? double.infinity,
               sizedLens:
                   optics == null &&
                   theme.refraction == null &&

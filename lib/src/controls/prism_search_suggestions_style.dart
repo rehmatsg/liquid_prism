@@ -15,6 +15,7 @@ class PrismSearchSuggestionsStyle with Diagnosticable {
     this.glass,
     this.optics,
     this.blur,
+    this.backgroundColor,
     this.shape,
     this.gap,
     this.maxHeight,
@@ -47,14 +48,18 @@ class PrismSearchSuggestionsStyle with Diagnosticable {
        ),
        assert(spacing == null || spacing >= 0, 'Spacing must be non-negative.');
 
-  /// Glass material of the panel; null is the search field's.
+  /// Glass material of the panel; null is regular glass.
   final PrismGlass? glass;
 
   /// Optical overrides for the panel.
   final PrismOptics? optics;
 
-  /// Backdrop blur sigma from 0 to 12.
+  /// Backdrop blur sigma from 0 to 12, the default.
   final double? blur;
+
+  /// Fill between the glass and the rows, which keeps them readable; the
+  /// default is a mostly opaque white, or dark grey in dark mode.
+  final Color? backgroundColor;
 
   /// Panel contour; null is a rectangle with the field's corner radius.
   final PrismShape? shape;
@@ -104,6 +109,7 @@ class PrismSearchSuggestionsStyle with Diagnosticable {
     PrismGlass? glass,
     PrismOptics? optics,
     double? blur,
+    Color? backgroundColor,
     PrismShape? shape,
     double? gap,
     double? maxHeight,
@@ -121,6 +127,7 @@ class PrismSearchSuggestionsStyle with Diagnosticable {
     glass: glass ?? this.glass,
     optics: optics ?? this.optics,
     blur: blur ?? this.blur,
+    backgroundColor: backgroundColor ?? this.backgroundColor,
     shape: shape ?? this.shape,
     gap: gap ?? this.gap,
     maxHeight: maxHeight ?? this.maxHeight,
@@ -144,6 +151,7 @@ class PrismSearchSuggestionsStyle with Diagnosticable {
           glass: other.glass ?? glass,
           optics: other.optics ?? optics,
           blur: other.blur ?? blur,
+          backgroundColor: other.backgroundColor ?? backgroundColor,
           shape: other.shape ?? shape,
           gap: other.gap ?? gap,
           maxHeight: other.maxHeight ?? maxHeight,
@@ -173,6 +181,12 @@ class PrismSearchSuggestionsStyle with Diagnosticable {
       glass: PrismGlass.lerp(a?.glass, b?.glass, t),
       optics: PrismOptics.lerp(a?.optics, b?.optics, t),
       blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: prismMaxBlur),
+      backgroundColor: prismLerpWhenSet(
+        a?.backgroundColor,
+        b?.backgroundColor,
+        t,
+        Color.lerp,
+      ),
       shape: PrismShape.lerp(a?.shape, b?.shape, t),
       gap: prismLerpDouble(a?.gap, b?.gap, t, min: 0),
       maxHeight: prismLerpDouble(
@@ -228,6 +242,13 @@ class PrismSearchSuggestionsStyle with Diagnosticable {
         DiagnosticsProperty<PrismOptics>('optics', optics, defaultValue: null),
       )
       ..add(DiagnosticsProperty<double>('blur', blur, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<Color>(
+          'backgroundColor',
+          backgroundColor,
+          defaultValue: null,
+        ),
+      )
       ..add(DiagnosticsProperty<PrismShape>('shape', shape, defaultValue: null))
       ..add(DiagnosticsProperty<double>('gap', gap, defaultValue: null))
       ..add(
@@ -302,6 +323,7 @@ class PrismSearchSuggestionsStyle with Diagnosticable {
           other.glass == glass &&
           other.optics == optics &&
           other.blur == blur &&
+          other.backgroundColor == backgroundColor &&
           other.shape == shape &&
           other.gap == gap &&
           other.maxHeight == maxHeight &&
@@ -321,6 +343,7 @@ class PrismSearchSuggestionsStyle with Diagnosticable {
     glass,
     optics,
     blur,
+    backgroundColor,
     shape,
     gap,
     maxHeight,

@@ -104,7 +104,11 @@ void main() {
       final field = tester.getRect(find.byKey(tabSearchFieldKey));
       final panel = tester.getRect(_panel);
       expect(panel.bottom, moreOrLessEquals(field.top - 8, epsilon: .01));
-      expect((panel.left, panel.right), (field.left, field.right));
+      expect(
+        (panel.left, panel.right),
+        (field.left, tester.getRect(find.byKey(tabSearchCloseKey)).right),
+        reason: 'the close button is part of the width',
+      );
       expect(
         tester.getTopLeft(find.text('Apple')).dy,
         lessThan(tester.getTopLeft(find.text('Banana')).dy),
@@ -605,10 +609,14 @@ void main() {
       size: Size(874, 402),
       padding: FakeViewPadding(left: 62, right: 62, bottom: 20),
     );
+    const shut = PrismSystemChromeData(
+      verticalBarEdge: AxisDirection.right,
+      hasHinge: true,
+    );
     final cases = <(String, TestDevice, double, PrismSystemChromeData?)>[
       ('landscape iPhone', landscape, 224, null),
       ('half-folded Duo, sideways', duoUnfolded, 241, chrome),
-      ('shut Duo', duo, 265, null),
+      ('shut Duo', duo, 265, shut),
       ('open Duo, upright', duoUnfoldedPortrait, 327, null),
     ];
     for (final (name, device, keyboard, system) in cases) {
@@ -634,10 +642,16 @@ void main() {
           expect(panel.height, greaterThan(90));
           expect(panel.top, greaterThanOrEqualTo(0));
           expect(panel.bottom, moreOrLessEquals(field.top - 8, epsilon: .01));
-          expect((panel.left, panel.right), (field.left, field.right));
-          if (system != null) {
-            final fold = system.divisions.single.frame;
-            expect(panel.overlaps(fold), isFalse);
+          final width = name == 'shut Duo' && direction == TextDirection.ltr
+              ? field
+              : field.expandToInclude(
+                  tester.getRect(find.byKey(tabSearchCloseKey)),
+                );
+          expect(panel.left, moreOrLessEquals(width.left, epsilon: .01));
+          expect(panel.right, moreOrLessEquals(width.right, epsilon: .01));
+          for (final fold
+              in system?.divisions ?? const <PrismReservedRegion>[]) {
+            expect(panel.overlaps(fold.frame), isFalse);
           }
           expect(tester.takeException(), isNull);
         }, variant: iOS);
