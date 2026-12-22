@@ -11,7 +11,9 @@ targets:
   PackageFeaturesSpecs:
     type: application
     platform: iOS
-    sources: [Sources]
+    sources:
+      - path: Sources
+      - path: ../shared/FilterInputs.m
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.prism.packagefeatures

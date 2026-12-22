@@ -14,6 +14,7 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+      - path: ../shared/FilterInputs.m
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.prism.scrolledgespec

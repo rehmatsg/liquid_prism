@@ -1,4 +1,5 @@
 #import "MotionExtractor.h"
+#import "../../shared/FilterInputs.h"
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
@@ -16,11 +17,6 @@ static NSMutableDictionary<NSString *, NSArray *> *FilterKeys;
 static NSUInteger AnimationCount = 0;
 static NSUInteger SpringCount = 0;
 static BOOL Running = NO;
-
-static id Safe(id o, NSString *key) {
-    @try { return [o valueForKey:key]; }
-    @catch (NSException *e) { return nil; }
-}
 
 static NSNumber *Num(double x) { return @(isfinite(x) ? round(x * 10000.0) / 10000.0 : 0); }
 
