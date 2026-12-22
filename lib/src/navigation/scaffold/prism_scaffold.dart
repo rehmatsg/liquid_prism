@@ -1843,19 +1843,30 @@ class _PrismScaffoldState extends State<PrismScaffold>
             style: prismToolbarStyleFor(context, PrismToolbarSize.navigation),
           );
     final fadesTitle = _page.largeTitle == null && _page.header == null;
+    final controlsHoldRow =
+        (!rail && leading != null) ||
+        _page.trailing != null ||
+        sidebarTabs != null ||
+        (!rail && prismToolbarHasContent(trailingSplit.vertical)) ||
+        prismToolbarHasContent(barLeading) ||
+        prismToolbarHasContent(barActions);
     final titleShown = suppliedTitle != null;
     final titleChanged = _titleShown != titleShown;
     final titleSnaps =
         _titleShown == null ||
+        !controlsHoldRow ||
         !fadesTitle ||
         _barSwitched ||
         prismReducedMotionOf(context);
     if (titleShown) {
       _lastTitle = (title: suppliedTitle, subtitle: _page.subtitle);
-    } else if (!fadesTitle || ((titleChanged || _barSwitched) && titleSnaps)) {
+    } else if (!fadesTitle ||
+        !controlsHoldRow ||
+        ((titleChanged || _barSwitched) && titleSnaps)) {
       _lastTitle = null;
     }
     final leavingTitle = titleShown ? null : _lastTitle;
+    final rowGone = !titleShown && !controlsHoldRow && fadesTitle;
     final shownTitle = suppliedTitle ?? leavingTitle?.title;
     final subtitle = titleShown ? _page.subtitle : leavingTitle?.subtitle;
     if ((titleChanged || _barSwitched) && _barReady) {
@@ -2019,11 +2030,14 @@ class _PrismScaffoldState extends State<PrismScaffold>
             )
           : ScaffoldActions(
               toolbarKey: const ValueKey('top-actions'),
-              style: prismToolbarStyleFor(
-                context,
-                topControlSize,
-                duoRow: corner != null,
-              ),
+              style:
+                  prismToolbarStyleFor(
+                    context,
+                    topControlSize,
+                    duoRow: corner != null,
+                  ).copyWith(
+                    itemTransition: rowGone ? PrismTransition.identity : null,
+                  ),
               folding: trailingFolding,
             ),
     );
@@ -2383,14 +2397,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     }
 
     final topBar =
-        inlineTitle != null ||
-        expandedTitle != null ||
-        (!rail && leading != null) ||
-        _page.trailing != null ||
-        sidebarTabs != null ||
-        (!rail && prismToolbarHasContent(content)) ||
-        prismToolbarHasContent(barLeading) ||
-        prismToolbarHasContent(barActions);
+        inlineTitle != null || expandedTitle != null || controlsHoldRow;
 
     final hasChrome =
         inlineTitle != null ||

@@ -18,6 +18,8 @@
 
 - `PrismLocalizations` has four more strings with English defaults: `searchSuggestionsLabel`, `fillSearchSuggestionButtonLabel`, `searchSuggestionsFailedMessage` and `retryButtonLabel`. Only a class that `implements` it, instead of extending it or `PrismDefaultLocalizations`, has to add them.
 
+- A title that is taken away with nothing else in the bar leaves together with its row, in one frame. The row used to stay until the title had faded out, so what is under the bar, such as a search field that replaces the title, showed too low and then jumped up. A title beside bar buttons still fades.
+
 - A held tab bends its icon and label out to the edge of the pill on every side. The refraction used to stop in a straight line where the pill reaches past the bar's content, most visibly at the top of the first tab on an iPhone Duo's side rail. Segmented controls are fixed too.
 
 ## 2.5.0

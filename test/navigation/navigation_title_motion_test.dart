@@ -183,6 +183,13 @@ void main() {
           child: PrismScaffold(
             title: titled ? const Text('Inbox') : null,
             subtitle: titled ? const Text('3 unread') : null,
+            toolbar: [
+              PrismToolbarItem(
+                label: 'Edit',
+                icon: const Icon(CupertinoIcons.pencil),
+                onPressed: () {},
+              ),
+            ],
             navigationBarStyle: const PrismNavigationBarStyle(
               minimizationBehavior: PrismMinimizationBehavior.never,
             ),
@@ -218,4 +225,86 @@ void main() {
     semantics.dispose();
     expect(tester.takeException(), isNull);
   });
+
+  for (final device in [iPhone, duoUnfolded]) {
+    testWidgets('a title that was all the bar had leaves with its row, '
+        '${device.size}', (tester) async {
+      window(tester, device);
+      const field = ValueKey('field');
+      Widget page({required bool searching}) => CupertinoApp(
+        home: PrismScaffold(
+          title: searching ? null : const Text('Inbox'),
+          toolbar: [
+            if (!searching)
+              PrismToolbarItem(
+                label: 'Search',
+                icon: const Icon(CupertinoIcons.search),
+                onPressed: () {},
+              ),
+          ],
+          accessory: const PreferredSize(
+            preferredSize: Size.fromHeight(56),
+            child: SizedBox.expand(key: field),
+          ),
+          body: const SizedBox.expand(),
+        ),
+      );
+      await tester.pumpWidget(page(searching: false));
+      await tester.pumpAndSettle();
+      final under = tester.getRect(find.byKey(field)).top;
+      await tester.pumpWidget(page(searching: true));
+      await tester.pump(const Duration(milliseconds: 16));
+      final first = tester.getRect(find.byKey(field));
+      expect(first.top, lessThan(under));
+      expect(find.text('Inbox'), findsNothing);
+      if (device == iPhone) {
+        expect(
+          find.byIcon(CupertinoIcons.search),
+          findsNothing,
+          reason: 'its button would be over what moved up',
+        );
+      }
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(field)), first);
+      await tester.pumpWidget(page(searching: false));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.getRect(find.byKey(field)).top, under);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }, variant: iOS);
+  }
+
+  testWidgets('a fading title goes when the last button goes', (tester) async {
+    window(tester, iPhone);
+    const field = ValueKey('field');
+    Widget page({required bool titled, required bool button}) => CupertinoApp(
+      home: PrismScaffold(
+        title: titled ? const Text('Inbox') : null,
+        toolbar: [
+          if (button)
+            PrismToolbarItem(
+              label: 'Search',
+              icon: const Icon(CupertinoIcons.search),
+              onPressed: () {},
+            ),
+        ],
+        accessory: const PreferredSize(
+          preferredSize: Size.fromHeight(56),
+          child: SizedBox.expand(key: field),
+        ),
+        body: const SizedBox.expand(),
+      ),
+    );
+    await tester.pumpWidget(page(titled: true, button: true));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(page(titled: false, button: true));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(find.text('Inbox'), findsOneWidget);
+    await tester.pumpWidget(page(titled: false, button: false));
+    await tester.pump(const Duration(milliseconds: 16));
+    final top = tester.getRect(find.byKey(field)).top;
+    expect(find.text('Inbox'), findsNothing);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byKey(field)).top, top);
+  }, variant: iOS);
 }
