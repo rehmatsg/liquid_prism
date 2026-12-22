@@ -9,7 +9,7 @@ import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
 import '../support/navigation.dart';
-import '../support/view.dart';
+import 'toolbar_flight_harness.dart';
 
 const _report = bool.fromEnvironment('PRISM_MOTION_REPORT');
 
@@ -770,34 +770,20 @@ const PrismToolbarFlightSlot _trailing = PrismToolbarFlightSlot.trailing;
 const PrismToolbarFlightSlot _leading = PrismToolbarFlightSlot.leading;
 const PrismToolbarFlightSlot _bottom = PrismToolbarFlightSlot.bottom;
 
-PrismToolbarItem _item(String label, IconData symbol) =>
-    PrismToolbarItem(label: label, icon: Icon(symbol), onPressed: () {});
-
-PrismToolbarGroup _group(List<(String, IconData)> items) => PrismToolbarGroup(
-  items: [for (final (label, symbol) in items) _item(label, symbol)],
-);
-
 const (String, IconData) _star = ('Star', CupertinoIcons.star);
 const (String, IconData) _heart = ('Heart', CupertinoIcons.heart);
 const (String, IconData) _bell = ('Bell', CupertinoIcons.bell);
 
-PrismToolbarItem _bottomItem(
-  String label,
-  IconData symbol,
-  PrismToolbarPlacement placement,
-) => PrismToolbarItem(
-  label: label,
-  icon: Icon(symbol),
-  placement: placement,
-  onPressed: () {},
-);
-
 List<PrismToolbarContent> _bottomBar(IconData leading) => [
-  _bottomItem('Files', leading, PrismToolbarPlacement.bottomLeading),
-  _bottomItem(
+  toolbarAction(
+    'Files',
+    leading,
+    placement: PrismToolbarPlacement.bottomLeading,
+  ),
+  toolbarAction(
     'Compose',
     CupertinoIcons.square_pencil,
-    PrismToolbarPlacement.bottomTrailing,
+    placement: PrismToolbarPlacement.bottomTrailing,
   ),
 ];
 
@@ -821,41 +807,8 @@ Widget _page({
   body: const SizedBox.expand(),
 );
 
-Finder _flight(PrismToolbarFlightSlot slot) => find.byKey(ValueKey(slot));
-
-Finder _glass(PrismToolbarFlightSlot slot) =>
-    find.descendant(of: _flight(slot), matching: find.byType(RawPrismSurface));
-
-Finder _icon(PrismToolbarFlightSlot slot, IconData symbol) =>
-    find.descendant(of: _flight(slot), matching: find.byIcon(symbol));
-
 double _glassOpacity(WidgetTester tester, Finder glass) =>
     PrismPresence.of(tester.element(glass));
-
-Future<GlobalKey<NavigatorState>> _app(
-  WidgetTester tester,
-  Widget home, {
-  bool reduced = false,
-}) async {
-  phone(tester);
-  final navigator = GlobalKey<NavigatorState>();
-  await tester.pumpWidget(
-    CupertinoApp(
-      navigatorKey: navigator,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
-        child: child!,
-      ),
-      home: home,
-    ),
-  );
-  await tester.pumpAndSettle();
-  return navigator;
-}
-
-void _push(GlobalKey<NavigatorState> navigator, Widget page) => navigator
-    .currentState!
-    .push<void>(CupertinoPageRoute(builder: (_) => page));
 
 typedef _Reading = Map<String, double>;
 
@@ -868,8 +821,7 @@ Future<Map<double, _Reading>> _record(
     for (final table in tables)
       for (final (time, _) in table) time,
   }.toList()..sort();
-  await tester.pump();
-  await tester.pump();
+  await startFlight(tester);
   var now = 0.0;
   final readings = <double, _Reading>{};
   for (final time in times) {
@@ -919,21 +871,21 @@ void _compare(
 void main() {
   testWidgets('swap: the shared capsule bulges and the glyphs cross at 0.2 '
       'scale on their own springs', (tester) async {
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
       _page(
         toolbar: [
-          _group([_star, _heart]),
+          toolbarGroup([_star, _heart]),
         ],
       ),
     );
     final fromWidth = tester.getSize(find.byType(RawPrismSurface).last).width;
     final heartRest = tester.getSize(find.byIcon(CupertinoIcons.heart)).width;
-    _push(
+    pushPage(
       navigator,
       _page(
         toolbar: [
-          _group([_star, _bell]),
+          toolbarGroup([_star, _bell]),
         ],
       ),
     );
@@ -941,9 +893,9 @@ void main() {
       tester,
       [_swapHeight, _swapWidth, _swapOutScale, _swapOutOpacity, _swapInScale],
       () {
-        final heart = _icon(_trailing, CupertinoIcons.heart);
-        final bell = _icon(_trailing, CupertinoIcons.bell);
-        final glass = tester.getRect(_glass(_trailing));
+        final heart = flightIcon(_trailing, CupertinoIcons.heart);
+        final bell = flightIcon(_trailing, CupertinoIcons.bell);
+        final glass = tester.getRect(flightGlass(_trailing));
         final present = heart.evaluate().isNotEmpty;
         return {
           'width': glass.width,
@@ -1005,25 +957,25 @@ void main() {
   testWidgets('grow: a capsule gains an item on the frame spring', (
     tester,
   ) async {
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
       _page(
         toolbar: [
-          _group([_star]),
+          toolbarGroup([_star]),
         ],
       ),
     );
     final from = tester.getRect(find.byType(RawPrismSurface).last);
-    _push(
+    pushPage(
       navigator,
       _page(
         toolbar: [
-          _group([_star, _heart]),
+          toolbarGroup([_star, _heart]),
         ],
       ),
     );
     final readings = await _record(tester, [_growCentre, _growHeight], () {
-      final glass = tester.getRect(_glass(_trailing));
+      final glass = tester.getRect(flightGlass(_trailing));
       return {'centre': glass.center.dx, 'height': glass.height};
     });
     await tester.pumpAndSettle();
@@ -1049,18 +1001,18 @@ void main() {
 
   testWidgets('drop and add: a capsule with no counterpart dematerializes '
       'and materializes in place', (tester) async {
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
       _page(
         toolbar: [
-          _group([_star, _heart]),
+          toolbarGroup([_star, _heart]),
         ],
       ),
     );
     final rest = tester.getRect(find.byType(RawPrismSurface).last);
-    _push(navigator, _page());
+    pushPage(navigator, _page());
     final dropping = await _record(tester, [_dropOpacity, _dropHeight], () {
-      final glass = _glass(_trailing);
+      final glass = flightGlass(_trailing);
       final rect = tester.getRect(glass);
       expect(rect.center.dx, closeTo(rest.center.dx, .01));
       return {'opacity': _glassOpacity(tester, glass), 'height': rect.height};
@@ -1081,17 +1033,17 @@ void main() {
     navigator.currentState!.pop();
     await tester.pumpAndSettle();
 
-    final empty = await _app(tester, _page());
-    _push(
+    final empty = await openApp(tester, _page());
+    pushPage(
       empty,
       _page(
         toolbar: [
-          _group([_star, _heart]),
+          toolbarGroup([_star, _heart]),
         ],
       ),
     );
     final adding = await _record(tester, [_addOpacity, _addHeight], () {
-      final glass = _glass(_trailing);
+      final glass = flightGlass(_trailing);
       final rect = tester.getRect(glass);
       expect(rect.center.dx, closeTo(rest.center.dx, .01));
       return {'opacity': _glassOpacity(tester, glass), 'height': rect.height};
@@ -1113,10 +1065,10 @@ void main() {
 
   testWidgets('the back button materializes on push and dematerializes on '
       'pop in place', (tester) async {
-    final navigator = await _app(tester, _page());
-    _push(navigator, _page());
+    final navigator = await openApp(tester, _page());
+    pushPage(navigator, _page());
     final appearing = await _record(tester, [_backInOpacity, _backInSize], () {
-      final glass = _glass(_leading);
+      final glass = flightGlass(_leading);
       return {
         'opacity': _glassOpacity(tester, glass),
         'width': tester.getSize(glass).width,
@@ -1138,7 +1090,7 @@ void main() {
     );
     navigator.currentState!.pop();
     final leaving = await _record(tester, [_backOutOpacity], () {
-      final glass = _glass(_leading);
+      final glass = flightGlass(_leading);
       return {'opacity': _glassOpacity(tester, glass)};
     });
     _compare(
@@ -1153,11 +1105,11 @@ void main() {
   testWidgets('a leading item and the back button bulge one capsule', (
     tester,
   ) async {
-    final navigator = await _app(tester, _page(close: true));
+    final navigator = await openApp(tester, _page(close: true));
     final rest = tester.getSize(find.byType(RawPrismSurface).first);
-    _push(navigator, _page());
+    pushPage(navigator, _page());
     final readings = await _record(tester, [_leadingWidth, _leadingHeight], () {
-      final glass = tester.getSize(_glass(_leading));
+      final glass = tester.getSize(flightGlass(_leading));
       return {'width': glass.width, 'height': glass.height};
     });
     _compare(
@@ -1177,28 +1129,28 @@ void main() {
 
   testWidgets('Reduce Motion pins the items and cross-fades them at fixed '
       'size', (tester) async {
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
       _page(
         toolbar: [
-          _group([_star, _heart]),
+          toolbarGroup([_star, _heart]),
         ],
       ),
-      reduced: true,
+      builder: reduceMotion,
     );
     final heartRest = tester.getRect(find.byIcon(CupertinoIcons.heart));
-    _push(
+    pushPage(
       navigator,
       _page(
         toolbar: [
-          _group([_star, _bell]),
+          toolbarGroup([_star, _bell]),
         ],
       ),
     );
     final readings = await _record(tester, [_reducedIn, _reducedOut], () {
-      final heart = _icon(_trailing, CupertinoIcons.heart);
-      final bell = _icon(_trailing, CupertinoIcons.bell);
-      expect(tester.getSize(_glass(_trailing)).height, 44);
+      final heart = flightIcon(_trailing, CupertinoIcons.heart);
+      final bell = flightIcon(_trailing, CupertinoIcons.bell);
+      expect(tester.getSize(flightGlass(_trailing)).height, 44);
       expect(tester.getRect(heart).width, closeTo(heartRest.width, .01));
       expect(tester.getRect(bell).width, closeTo(heartRest.width, .01));
       return {
@@ -1223,31 +1175,30 @@ void main() {
   });
 
   testWidgets('an identical item shows no change', (tester) async {
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
       _page(
         toolbar: [
-          _group([_star]),
+          toolbarGroup([_star]),
         ],
       ),
     );
     final glass = tester.getRect(find.byType(RawPrismSurface).last);
     final star = tester.getRect(find.byIcon(CupertinoIcons.star));
-    _push(
+    pushPage(
       navigator,
       _page(
         toolbar: [
-          _group([_star]),
+          toolbarGroup([_star]),
         ],
       ),
     );
-    await tester.pump();
-    await tester.pump();
+    await startFlight(tester);
     for (var frame = 0; frame < 28; frame++) {
       await tester.pump(const Duration(microseconds: 16667));
-      final flying = _icon(_trailing, CupertinoIcons.star);
+      final flying = flightIcon(_trailing, CupertinoIcons.star);
       if (flying.evaluate().isEmpty) break;
-      expect(tester.getRect(_glass(_trailing)), glass);
+      expect(tester.getRect(flightGlass(_trailing)), glass);
       expect(tester.getRect(flying), star);
       expect(contentPresence(tester, flying), 1);
     }
@@ -1256,11 +1207,11 @@ void main() {
 
   testWidgets('a longer route does not stretch the morph', (tester) async {
     Future<List<double>> run(Duration duration) async {
-      final navigator = await _app(
+      final navigator = await openApp(
         tester,
         _page(
           toolbar: [
-            _group([_star, _heart]),
+            toolbarGroup([_star, _heart]),
           ],
         ),
       );
@@ -1269,7 +1220,7 @@ void main() {
           transitionDuration: duration,
           pageBuilder: (_, _, _) => _page(
             toolbar: [
-              _group([_star, _bell]),
+              toolbarGroup([_star, _bell]),
             ],
           ),
           transitionsBuilder: (_, animation, secondary, child) =>
@@ -1282,11 +1233,11 @@ void main() {
         ),
       );
       final readings = await _record(tester, [_swapInOpacity], () {
-        final glass = tester.getRect(_glass(_trailing));
+        final glass = tester.getRect(flightGlass(_trailing));
         return {
           'bell': contentPresence(
             tester,
-            _icon(_trailing, CupertinoIcons.bell),
+            flightIcon(_trailing, CupertinoIcons.bell),
           ),
           'height': glass.height,
         };
@@ -1317,12 +1268,12 @@ void main() {
       required PrismToolbarFlightSlot slot,
       Duration? duration,
     }) async {
-      final navigator = await _app(tester, from);
+      final navigator = await openApp(tester, from);
       for (final pop in [false, true]) {
         if (pop) {
           navigator.currentState!.pop();
         } else if (duration == null) {
-          _push(navigator, to);
+          pushPage(navigator, to);
         } else {
           navigator.currentState!.push<void>(
             PageRouteBuilder(
@@ -1344,16 +1295,15 @@ void main() {
             ),
           );
         }
-        await tester.pump();
-        await tester.pump();
+        await startFlight(tester);
         final opacities = <IconData, double>{};
         Rect? lastGlass;
         final lastGlyphs = <IconData, Rect>{};
         int? count;
         for (var frame = 0; frame < 90; frame++) {
           await tester.pump(const Duration(microseconds: 16667));
-          final glass = _glass(slot);
-          if (_flight(slot).evaluate().isEmpty) break;
+          final glass = flightGlass(slot);
+          if (flightAt(slot).evaluate().isEmpty) break;
           count ??= glass.evaluate().length;
           expect(glass.evaluate().length, count, reason: 'frame $frame');
           final rects = [
@@ -1372,7 +1322,7 @@ void main() {
           }
           if (rects.length == 1) lastGlass = rects.single;
           for (final symbol in symbols) {
-            final icon = _icon(slot, symbol);
+            final icon = flightIcon(slot, symbol);
             for (final element in icon.evaluate()) {
               final one = find.byElementPredicate((e) => e == element);
               final opacity = contentPresence(tester, one);
@@ -1389,7 +1339,7 @@ void main() {
             }
           }
         }
-        expect(_flight(slot), findsNothing, reason: 'the flight ends');
+        expect(flightAt(slot), findsNothing, reason: 'the flight ends');
         if (lastGlass != null) {
           final resting = tester.getRect(
             slot == _leading
@@ -1425,12 +1375,12 @@ void main() {
     await check(
       _page(
         toolbar: [
-          _group([_star, _heart]),
+          toolbarGroup([_star, _heart]),
         ],
       ),
       _page(
         toolbar: [
-          _group([_star, _bell]),
+          toolbarGroup([_star, _bell]),
         ],
       ),
       icons,
@@ -1439,12 +1389,12 @@ void main() {
     await check(
       _page(
         toolbar: [
-          _group([_star]),
+          toolbarGroup([_star]),
         ],
       ),
       _page(
         toolbar: [
-          _group([_star, _heart]),
+          toolbarGroup([_star, _heart]),
         ],
       ),
       icons,
@@ -1458,12 +1408,12 @@ void main() {
       await check(
         _page(
           toolbar: [
-            _group([_star]),
+            toolbarGroup([_star]),
           ],
         ),
         _page(
           toolbar: [
-            _group([_star, _heart]),
+            toolbarGroup([_star, _heart]),
           ],
         ),
         icons,
@@ -1487,33 +1437,32 @@ void main() {
   testWidgets('a push interrupted by a pop turns back without a jump', (
     tester,
   ) async {
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
       _page(
         toolbar: [
-          _group([_star, _heart]),
+          toolbarGroup([_star, _heart]),
         ],
       ),
     );
     final rest = tester.getRect(find.byType(RawPrismSurface).last);
-    _push(
+    pushPage(
       navigator,
       _page(
         toolbar: [
-          _group([_star, _bell]),
+          toolbarGroup([_star, _bell]),
         ],
       ),
     );
-    await tester.pump();
-    await tester.pump();
+    await startFlight(tester);
     Rect? glass;
     double? heart;
     for (var frame = 0; frame < 60; frame++) {
       if (frame == 8) navigator.currentState!.pop();
       await tester.pump(const Duration(microseconds: 16667));
-      if (_flight(_trailing).evaluate().isEmpty) break;
-      final rect = tester.getRect(_glass(_trailing));
-      final icon = _icon(_trailing, CupertinoIcons.heart);
+      if (flightAt(_trailing).evaluate().isEmpty) break;
+      final rect = tester.getRect(flightGlass(_trailing));
+      final icon = flightIcon(_trailing, CupertinoIcons.heart);
       final opacity = icon.evaluate().isEmpty
           ? 0.0
           : contentPresence(tester, icon);
@@ -1538,30 +1487,30 @@ void main() {
   testWidgets('Reduce Motion springs a width change without a bulge', (
     tester,
   ) async {
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
       _page(
         toolbar: [
-          _group([_star]),
+          toolbarGroup([_star]),
         ],
       ),
-      reduced: true,
+      builder: reduceMotion,
     );
     final from = tester.getRect(find.byType(RawPrismSurface).last);
     final star = tester.getSize(find.byIcon(CupertinoIcons.star));
-    _push(
+    pushPage(
       navigator,
       _page(
         toolbar: [
-          _group([_star, _heart]),
+          toolbarGroup([_star, _heart]),
         ],
       ),
     );
     final readings = await _record(tester, [_reducedGrowCentre], () {
-      final glass = tester.getRect(_glass(_trailing));
+      final glass = tester.getRect(flightGlass(_trailing));
       expect(glass.height, from.height);
       expect(
-        tester.getRect(_icon(_trailing, CupertinoIcons.star)).width,
+        tester.getRect(flightIcon(_trailing, CupertinoIcons.star)).width,
         closeTo(star.width, .01),
       );
       return {'centre': glass.center.dx};
@@ -1583,7 +1532,7 @@ void main() {
 
   testWidgets('an identical bottom item cross-fades its glyph at 0.7 scale '
       'in a capsule that stays', (tester) async {
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
       _page(toolbar: _bottomBar(CupertinoIcons.folder)),
     );
@@ -1592,12 +1541,12 @@ void main() {
       for (final element in find.byType(RawPrismSurface).evaluate())
         tester.getRect(find.byElementPredicate((e) => e == element)),
     ].where((rect) => rect.top > 600).toList();
-    _push(navigator, _page(toolbar: _bottomBar(CupertinoIcons.folder)));
+    pushPage(navigator, _page(toolbar: _bottomBar(CupertinoIcons.folder)));
     final readings = await _record(
       tester,
       [_sameOutScale, _sameOutOpacity, _sameInScale, _sameInOpacity],
       () {
-        final glass = _glass(_bottom);
+        final glass = flightGlass(_bottom);
         expect(glass, findsNWidgets(capsules.length));
         for (final element in glass.evaluate()) {
           final rect = tester.getRect(
@@ -1605,7 +1554,7 @@ void main() {
           );
           expect(capsules, contains(rect));
         }
-        final icons = _icon(_bottom, CupertinoIcons.folder);
+        final icons = flightIcon(_bottom, CupertinoIcons.folder);
         expect(icons, findsNWidgets(2));
         final old = icons.first;
         final next = icons.last;
@@ -1652,7 +1601,7 @@ void main() {
 
   testWidgets('a changed bottom item bulges its capsule and swaps glyphs at '
       '0.2 scale', (tester) async {
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
       _page(toolbar: _bottomBar(CupertinoIcons.folder)),
     );
@@ -1662,18 +1611,18 @@ void main() {
         matching: find.byType(RawPrismSurface),
       ),
     );
-    _push(navigator, _page(toolbar: _bottomBar(CupertinoIcons.trash)));
+    pushPage(navigator, _page(toolbar: _bottomBar(CupertinoIcons.trash)));
     final readings = await _record(
       tester,
       [_bottomSwapWidth, _bottomSwapHeight],
       () {
-        final glass = _glass(_bottom).evaluate().map(
+        final glass = flightGlass(_bottom).evaluate().map(
           (element) =>
               tester.getRect(find.byElementPredicate((e) => e == element)),
         );
         final leading = glass.reduce((a, b) => a.left < b.left ? a : b);
         expect(leading.center.dx, closeTo(rest.center.dx, .01));
-        final trash = _icon(_bottom, CupertinoIcons.trash);
+        final trash = flightIcon(_bottom, CupertinoIcons.trash);
         expect(tester.getRect(trash).width, lessThanOrEqualTo(30));
         return {'width': leading.width, 'height': leading.height};
       },
@@ -1696,7 +1645,7 @@ void main() {
 
   testWidgets('a bottom bar on one page only dematerializes and '
       'materializes in place', (tester) async {
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
       _page(toolbar: _bottomBar(CupertinoIcons.folder)),
     );
@@ -1706,12 +1655,12 @@ void main() {
         matching: find.byType(RawPrismSurface),
       ),
     );
-    _push(navigator, _page());
+    pushPage(navigator, _page());
     final readings = await _record(
       tester,
       [_bottomDropOpacity, _bottomDropSize],
       () {
-        final glass = _glass(_bottom)
+        final glass = flightGlass(_bottom)
             .evaluate()
             .map((element) => find.byElementPredicate((e) => e == element));
         final first = glass.reduce(
@@ -1720,7 +1669,7 @@ void main() {
         final rect = tester.getRect(first);
         expect(rect.center.dx, closeTo(rest.center.dx, .01));
         expect(rect.center.dy, closeTo(rest.center.dy, .01));
-        expect(_icon(_bottom, CupertinoIcons.folder), findsOneWidget);
+        expect(flightIcon(_bottom, CupertinoIcons.folder), findsOneWidget);
         return {'opacity': _glassOpacity(tester, first), 'size': rect.width};
       },
     );
@@ -1738,11 +1687,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     navigator.currentState!.pop();
-    await tester.pump();
-    await tester.pump();
+    await startFlight(tester);
     await tester.pump(const Duration(milliseconds: 60));
     final rect = tester.getRect(
-      _glass(_bottom)
+      flightGlass(_bottom)
           .evaluate()
           .map((element) => find.byElementPredicate((e) => e == element))
           .reduce(
@@ -1767,29 +1715,28 @@ void main() {
   testWidgets('a toolbar bottom bar flies and other content slides', (
     tester,
   ) async {
-    Widget toolbar(IconData symbol) =>
-        _page(bottomBar: PrismToolbar.group(items: [_item('Files', symbol)]));
-    final navigator = await _app(tester, toolbar(CupertinoIcons.folder));
-    _push(navigator, toolbar(CupertinoIcons.trash));
-    await tester.pump();
-    await tester.pump();
+    Widget toolbar(IconData symbol) => _page(
+      bottomBar: PrismToolbar.group(items: [toolbarAction('Files', symbol)]),
+    );
+    final navigator = await openApp(tester, toolbar(CupertinoIcons.folder));
+    pushPage(navigator, toolbar(CupertinoIcons.trash));
+    await startFlight(tester);
     await tester.pump(const Duration(milliseconds: 100));
-    expect(_icon(_bottom, CupertinoIcons.folder), findsOneWidget);
-    expect(_icon(_bottom, CupertinoIcons.trash), findsOneWidget);
+    expect(flightIcon(_bottom, CupertinoIcons.folder), findsOneWidget);
+    expect(flightIcon(_bottom, CupertinoIcons.trash), findsOneWidget);
     await tester.pumpAndSettle();
 
-    final custom = await _app(
+    final custom = await openApp(
       tester,
       _page(bottomBar: const SizedBox(height: 40, child: Text('A'))),
     );
-    _push(
+    pushPage(
       custom,
       _page(bottomBar: const SizedBox(height: 40, child: Text('B'))),
     );
-    await tester.pump();
-    await tester.pump();
+    await startFlight(tester);
     await tester.pump(const Duration(milliseconds: 100));
-    expect(_flight(_bottom), findsNothing);
+    expect(flightAt(_bottom), findsNothing);
     expect(flyingHero(_bottom), findsNothing);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -1798,7 +1745,7 @@ void main() {
   testWidgets('a page without a bottom bar keeps its insets with the flight '
       'anchor', (tester) async {
     late EdgeInsets padding;
-    await _app(
+    await openApp(
       tester,
       PrismScaffold(
         title: const Text('Page'),
@@ -1819,19 +1766,18 @@ void main() {
 
   testWidgets('Reduce Motion cross-fades an identical bottom item at fixed '
       'size', (tester) async {
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
       _page(toolbar: _bottomBar(CupertinoIcons.folder)),
-      reduced: true,
+      builder: reduceMotion,
     );
     final folder = tester.getRect(find.byIcon(CupertinoIcons.folder));
-    _push(navigator, _page(toolbar: _bottomBar(CupertinoIcons.folder)));
-    await tester.pump();
-    await tester.pump();
+    pushPage(navigator, _page(toolbar: _bottomBar(CupertinoIcons.folder)));
+    await startFlight(tester);
     double? last;
     for (var frame = 0; frame < 20; frame++) {
       await tester.pump(const Duration(microseconds: 16667));
-      final icons = _icon(_bottom, CupertinoIcons.folder);
+      final icons = flightIcon(_bottom, CupertinoIcons.folder);
       if (icons.evaluate().isEmpty) break;
       for (final element in icons.evaluate()) {
         expect(
@@ -1849,7 +1795,7 @@ void main() {
   testWidgets('the morph finishes over the resting bar after the route, which '
       'stays tappable, and gives way to the next push', (tester) async {
     var taps = 0;
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
       _page(
         toolbar: [
@@ -1860,28 +1806,27 @@ void main() {
                 icon: const Icon(CupertinoIcons.star),
                 onPressed: () => taps++,
               ),
-              _item(_heart.$1, _heart.$2),
+              toolbarAction(_heart.$1, _heart.$2),
             ],
           ),
         ],
       ),
     );
     final star = tester.getCenter(find.byIcon(CupertinoIcons.star));
-    _push(
+    pushPage(
       navigator,
       _page(
         toolbar: [
-          _group([_star, _bell]),
+          toolbarGroup([_star, _bell]),
         ],
       ),
     );
     await tester.pumpAndSettle();
     navigator.currentState!.pop();
-    await tester.pump();
-    await tester.pump();
+    await startFlight(tester);
     await tester.pump(const Duration(milliseconds: 520));
     expect(navigator.currentState!.canPop(), isFalse);
-    expect(_flight(_trailing), findsOneWidget, reason: 'the morph continues');
+    expect(flightAt(_trailing), findsOneWidget, reason: 'the morph continues');
     expect(
       find.descendant(
         of: find.byWidgetPredicate((w) => w is Hero && w.tag == _trailing),
@@ -1892,16 +1837,15 @@ void main() {
     );
     await tester.tapAt(star);
     expect(taps, 1);
-    _push(
+    pushPage(
       navigator,
       _page(
         toolbar: [
-          _group([_star, _bell]),
+          toolbarGroup([_star, _bell]),
         ],
       ),
     );
-    await tester.pump();
-    await tester.pump();
+    await startFlight(tester);
     expect(
       find.byWidgetPredicate(
         (w) => w is PrismGroup && w.key == const ValueKey(_trailing),
