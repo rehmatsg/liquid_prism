@@ -43,6 +43,7 @@ import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
 import 'package:liquid_prism/src/navigation/scaffold/scaffold_toolbars.dart';
+import 'package:liquid_prism/src/navigation/scaffold/search_field_spans.dart';
 import 'package:liquid_prism/src/navigation/scaffold/status_bar_tap.dart';
 import 'package:liquid_prism/src/navigation/scaffold/tab_bar_accessory.dart';
 import 'package:liquid_prism/src/navigation/scaffold/tab_bar_minimization.dart';
@@ -774,7 +775,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                 builder: (context, box) {
                   final height = box.maxHeight;
                   final close = height * shown;
-                  final gap = TabBarMetrics.searchFieldGap * shown;
+                  final gap = (box as SearchFieldConstraints).gap * shown;
                   final field = math.max<double>(0, box.maxWidth - close - gap);
                   final fieldLeft = closeLeading ? close + gap : 0.0;
                   Color fade(Color color) =>
@@ -2298,6 +2299,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
           style: edgeStyle,
         ),
         corner: corner,
+        occlusions: occlusions,
+        fold: prismUprightFold(size, system?.divisions ?? const []),
         sidebar: sidebar
             ? (sidebarLeft ? AxisDirection.left : AxisDirection.right)
             : null,
@@ -2677,9 +2680,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                     tab: searchBar.tabs[searchIndex],
                     tabIconSize: searchIconSize,
                     tabIconColor: searchIconColor,
-                    closeLeading: verticalTabs
-                        ? resolved == PrismChromePlacement.leftRail
-                        : Directionality.of(context) == TextDirection.rtl,
+                    closeLeading: rtl,
                   ),
                 ),
               ),

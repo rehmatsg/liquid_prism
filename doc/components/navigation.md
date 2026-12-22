@@ -188,20 +188,24 @@ a `PrismTabRole.search` tab in a `PrismTabBar` (a debug assert checks this).
   layout. Closing is the reverse, in step with the keyboard going down: the
   field shrinks back into the circle, fading its text and close button, and
   is the circle again on the frame the keyboard is down, while the bar grows
-  back. Without a keyboard the field stays in the bar row after the tab
-  circle. Risen, field,
-  8 point gap and close button form one centred group as wide as the window
-  less 8 point margins, at most 548.58 points: 8, 490, 330 x 48 plus the button
-  at 346 on a 402 point iPhone window, and a centred 548.58 point group on the
-  669 point open iPhone Duo.
+  back.
+- Above the keyboard the field, an 8 point gap and the close button form one
+  group. It fills a narrow window less its margins (8, 490, 330 x 48 plus the
+  button at 346 on a 402 point iPhone window) and is centred at a share of a
+  wider one: 82% on an upright open iPhone Duo, 68% on a landscape iPhone or a
+  sideways open Duo. On a half-folded Duo it keeps to the trailing side of the
+  fold, and it stops short of the camera area.
+- Without a keyboard the group, now with a 12 point gap, sits in the bar row
+  after the tab circle, and at the trailing end of a wide one.
+- The close button is at the group's trailing end, on the left in
+  right-to-left layouts.
 - On the rail (the iPhone Duo's vertical bar) the rail stays and its pill is
   hidden while the search circle is selected, and fades back in at rest when
   search closes. The circle under the rail grows into the field the same
-  way. The field and close button sit in the circle's row, the button in the
-  rail's column,
-  the field from the rail's distance to the window edge on the other side, and
-  rise with the keyboard the same way: 24, 318, 362 x 48 and the button at 394
-  on the folded Duo above a 304 point keyboard.
+  way. The field and close button share the window's bottom row and rise with
+  the keyboard the same way: 24, 318, 362 x 48 and the button at 394 on the
+  folded Duo above a 304 point keyboard. On an open Duo the bottom row's group
+  stays past the fold.
 - The body's bottom inset is the keyboard's height while it is up, as for any
   keyboard.
 - The close button, named `PrismLocalizations.cancelSearchButtonLabel`, and
@@ -222,10 +226,6 @@ a `PrismTabRole.search` tab in a `PrismTabBar` (a debug assert checks this).
 - Reduce Motion switches between the states without the travel.
 - Pass a `PrismSearchController` as `controller` for tokens; `style` styles
   the field. Scopes are not offered on the bottom field.
-
-Not supported yet: on the open iPhone Duo in landscape a code-driven selection
-of the native search tab showed no bottom field and kept the field in the
-navigation bar; Prism uses the folded rail behaviour in every rail posture.
 
 ### Tab bar accessory
 

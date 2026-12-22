@@ -69,6 +69,23 @@ Rect? prismTopChromeCorner(Size size, Iterable<Rect> occlusions) {
   return null;
 }
 
+/// The fold that crosses a window of [size] from top to bottom, if the window
+/// has room on both sides of it.
+@internal
+({Rect frame, bool active})? prismUprightFold(
+  Size size,
+  Iterable<PrismReservedRegion> divisions,
+) {
+  for (final PrismReservedRegion(:frame, :active) in divisions) {
+    if (frame.height > frame.width &&
+        frame.left > precisionErrorTolerance &&
+        frame.right < size.width - precisionErrorTolerance) {
+      return (frame: frame, active: active);
+    }
+  }
+  return null;
+}
+
 @internal
 @immutable
 class PrismChrome extends InheritedWidget {
