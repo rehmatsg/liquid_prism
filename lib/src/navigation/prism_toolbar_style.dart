@@ -235,16 +235,11 @@ class PrismToolbarStyle with Diagnosticable {
           glass: other.glass ?? glass,
           optics: other.optics ?? optics,
           blur: other.blur ?? blur,
-          motion: motion == null && other.motion == null
-              ? null
-              : (motion ?? const PrismMotion()).merge(other.motion),
+          motion: motion?.merge(other.motion) ?? other.motion,
           itemTransition: other.itemTransition ?? itemTransition,
           itemTransitionStyle:
-              itemTransitionStyle == null && other.itemTransitionStyle == null
-              ? null
-              : (itemTransitionStyle ?? const PrismTransitionStyle()).merge(
-                  other.itemTransitionStyle,
-                ),
+              itemTransitionStyle?.merge(other.itemTransitionStyle) ??
+              other.itemTransitionStyle,
           groupSpacing: other.groupSpacing ?? groupSpacing,
           backIcon: other.backIcon ?? backIcon,
           closeIcon: other.closeIcon ?? closeIcon,
