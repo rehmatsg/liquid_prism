@@ -671,7 +671,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
 
     var toastFloor = size.height - math.max(viewPadding.bottom, searchKeyboard);
     if (hasChild(_Slot.tabBarSearch)) {
-      final (rect: field, :gap, :left, :right, :apart) = _searchField(
+      final (rect: field, :gap, :openWidth, :apart) = _searchField(
         size,
         tabBarRect,
         row: tabBarRow,
@@ -689,7 +689,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       if (hasChild(_Slot.searchSuggestions)) {
         _layoutSuggestions(
           size,
-          Rect.fromLTRB(left, field.top, right, field.bottom),
+          field,
+          openWidth: openWidth,
           headerBottom: top + barRow,
         );
       }
@@ -929,14 +930,21 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   /// Room above the field below which suggestions may cover the bar's row.
   static const _suggestionsMinHeight = 120.0;
 
-  /// Places suggestions beside [field], at the width it has once open.
+  /// Places suggestions beside [field] as it is now; their rows are laid out
+  /// for [openWidth], the width it has once open.
   void _layoutSuggestions(
     Size size,
     Rect field, {
+    required double openWidth,
     required double headerBottom,
   }) {
     final placement = suggestionsPlace.resolve(
-      () => _placeSuggestions(size, field, headerBottom: headerBottom),
+      _placeSuggestions(
+        size,
+        field,
+        openWidth: openWidth,
+        headerBottom: headerBottom,
+      ),
     );
     final panel = layoutChild(_Slot.searchSuggestions, placement.constraints);
     positionChild(_Slot.searchSuggestions, placement.offsetOf(panel));
@@ -945,6 +953,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   SearchSuggestionsPlacement _placeSuggestions(
     Size size,
     Rect field, {
+    required double openWidth,
     required double headerBottom,
   }) {
     var ceiling = math.max(viewPadding.top, suggestionsGap);
@@ -961,15 +970,16 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     final onTop = above >= below;
     return SearchSuggestionsPlacement(
       field: field,
+      openWidth: openWidth,
       gap: suggestionsGap,
       room: onTop ? above : below,
       above: onTop,
     );
   }
 
-  /// The field and close button, the gap between them, and the span they have
-  /// once the field is fully open.
-  ({Rect rect, double gap, double left, double right, bool apart}) _searchField(
+  /// The field and close button, the gap between them, and the width they
+  /// have once the field is fully open.
+  ({Rect rect, double gap, double openWidth, bool apart}) _searchField(
     Size size,
     Rect? bar, {
     required double? row,
@@ -993,8 +1003,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
           keyboardTop,
         ),
         gap: SearchFieldSpans.raisedGap,
-        left: contentLeft,
-        right: contentRight,
+        openWidth: math.max(0, contentRight - contentLeft),
         apart: false,
       );
     }
@@ -1073,8 +1082,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         SearchFieldSpans.raisedGap,
         risen,
       )!,
-      left: openLeft,
-      right: openRight,
+      openWidth: searchKeyboard > 0
+          ? raised.right - raised.left
+          : lowered.right - lowered.left,
       apart: apart,
     );
   }
