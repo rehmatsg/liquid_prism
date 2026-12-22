@@ -83,6 +83,18 @@ abstract class PrismLocalizations {
   /// Accessible value of a button while it shows its loading indicator.
   String get loadingButtonValue;
 
+  /// Accessible name of the list of search suggestions.
+  String get searchSuggestionsLabel => 'Suggestions';
+
+  /// Accessible name of the action that puts a suggestion in the field.
+  String get fillSearchSuggestionButtonLabel => 'Edit search';
+
+  /// Message shown when search suggestions cannot be loaded.
+  String get searchSuggestionsFailedMessage => 'Couldn’t load suggestions';
+
+  /// Name of the button that loads again after a failure.
+  String get retryButtonLabel => 'Retry';
+
   /// Accessible name of a color well that has no title or label.
   String get colorWellLabel;
 
@@ -305,6 +317,20 @@ class _PrismLocaleLocalizations extends PrismLocalizations {
 
   @override
   String get loadingButtonValue => _unbound.loadingButtonValue;
+
+  @override
+  String get searchSuggestionsLabel => _unbound.searchSuggestionsLabel;
+
+  @override
+  String get fillSearchSuggestionButtonLabel =>
+      _unbound.fillSearchSuggestionButtonLabel;
+
+  @override
+  String get searchSuggestionsFailedMessage =>
+      _unbound.searchSuggestionsFailedMessage;
+
+  @override
+  String get retryButtonLabel => _unbound.retryButtonLabel;
 
   @override
   String get colorWellLabel => _unbound.colorWellLabel;

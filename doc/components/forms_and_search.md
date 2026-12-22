@@ -110,6 +110,60 @@ it in a bounded slot: `Expanded` puts the button at the slot's end, and an
 `PrismLocalizations.searchButtonLabel`. Hide neighbouring toolbar items from
 `onFocusChange` if search should take the whole bar.
 
+### Search suggestions
+
+```dart
+PrismTabBarSearch(
+  controller: query,
+  onSubmitted: search,
+  suggestions: PrismSearchSuggestions<City>.load(
+    load: (request) async {
+      final page = await api.cities(request.query, cursor: request.cursor);
+      return PrismSearchSuggestionsPage(page.cities, next: page.cursor);
+    },
+    itemBuilder: (context, city) => PrismSearchSuggestion(
+      title: city.name,
+      subtitle: city.country,
+      leading: const Icon(CupertinoIcons.location),
+      trailing: const PrismSearchSuggestionAction.fill(),
+    ),
+  ),
+)
+```
+
+The list shows while the field is edited and has something to show. It sits
+above the field or below it, wherever there is more room, as wide as the field
+and its close button, or as the field alone where the button is over
+a side rail, clear of the keyboard and an active fold. The best match
+stays at the top either way. Scrolling it keeps the keyboard. It unrolls out of the
+field as the keyboard rises, on the same spring, and folds back into it as the
+keyboard falls.
+
+- `PrismSearchSuggestions(items: ...)` shows items you keep and filter
+  yourself. Report your own progress with `isLoading`, `error` and `onRetry`,
+  and add items when `onLoadMore` asks for them.
+- `PrismSearchSuggestions.load` asks for items when the field is focused, with
+  an empty query, and again after each pause in typing (`debounce`). Answers to
+  a text that has changed since are dropped, and the rows on screen stay
+  usable meanwhile. Return `next` while there are more; it comes back as
+  `request.cursor` once the list nears its end. When something outside the
+  field changes the answer, such as removing a recent search, notify `refresh`.
+- `PrismSearchSuggestions.custom` puts any widget on the panel; return null to
+  hide it, and pass `glass: false` to draw the surface yourself.
+
+Strings and `PrismSearchSuggestion`s need no `itemBuilder`. Tapping a row puts
+its `completion`, or its title, in the field, submits it and dismisses the
+keyboard; `submits: false` only fills the field. A row with a `token` adds that
+to a `PrismSearchController`, and one with `onPressed` does only that.
+`onSelected` reports the item in every case. The `trailing` button acts on its
+own: `PrismSearchSuggestionAction.fill` puts the text in the field to edit.
+
+`rowBuilder` replaces what is inside a row, and `header`, `loadingBuilder`,
+`emptyBuilder` and `errorBuilder` the rest. Without an `emptyBuilder` the list
+hides when nothing matches. Arrow keys and return work from a hardware
+keyboard. Style it with
+[`PrismSearchSuggestionsStyle`](../style_reference.md#search-suggestions-prismsearchsuggestionsstyle).
+
 ### Hosting autocomplete
 
 The field owns its glass housing, focus spring, clear and cancel actions. Host

@@ -100,6 +100,10 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.fold,
     required this.compactHeight,
     required this.compactTabBar,
+    required this.levelFold,
+    required this.suggestionsGap,
+    required this.suggestionsPlace,
+    required this.onSearchField,
     required this.sidebar,
     required this.overlaySidebar,
     required this.reveal,
@@ -173,6 +177,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   final ({Rect frame, bool active})? fold;
   final bool compactHeight;
   final bool compactTabBar;
+
+  /// The active fold that crosses the window from side to side.
+  final Rect? levelFold;
+  final double suggestionsGap;
+  final SearchSuggestionsPlace suggestionsPlace;
+  final ValueChanged<Rect?> onSearchField;
   final TextDirection textDirection;
   final bool iOS;
   final bool topBar;
@@ -608,6 +618,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     var railFloor = railBottom;
     Rect? tabBarRect;
     double? tabBarRow;
+    double? tabBarStart;
+    var tabBarShift = 0.0;
     if (hasChild(_Slot.tabBar) &&
         !sideDock &&
         tabDock != PrismTabBarPlacement.top) {
@@ -647,8 +659,10 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
               (width - bar.width) * (dockAlignment.x + 1) / 2,
           size.height - margin.bottom - bar.height,
         );
-        positionChild(_Slot.tabBar, origin);
         tabBarRect = origin & bar;
+        tabBarStart = rtl
+            ? contentLeft + margin.left + width - tabBarRect.right
+            : contentLeft + margin.left - tabBarRect.left;
         covered = covered.copyWith(
           bottom: margin.vertical + bar.height + _tabBarContentGap,
         );
@@ -657,7 +671,13 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
 
     var toastFloor = size.height - math.max(viewPadding.bottom, searchKeyboard);
     if (hasChild(_Slot.tabBarSearch)) {
-      final (rect: field, :gap) = _searchField(
+      final (
+        rect: field,
+        :gap,
+        :openWidth,
+        :closeOnRail,
+        :apart,
+      ) = _searchField(
         size,
         tabBarRect,
         row: tabBarRow,
@@ -665,11 +685,36 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         contentRight: contentRight,
         rtl: rtl,
       );
+      if (apart) tabBarShift = (tabBarStart ?? 0) * searchProgress.value;
       layoutChild(_Slot.tabBarSearch, SearchFieldConstraints(field.size, gap));
       positionChild(_Slot.tabBarSearch, field.topLeft);
       if (searchProgress.value > 0) {
         toastFloor = math.min(toastFloor, field.top);
       }
+      final close = math.min(
+        (field.height + gap) *
+            TabBarSearchProgress.contentOf(searchProgress.value),
+        field.width,
+      );
+      final input = Rect.fromLTRB(
+        field.left + (rtl ? close : 0),
+        field.top,
+        field.right - (rtl ? 0 : close),
+        field.bottom,
+      );
+      onSearchField(searchProgress.value > 0 ? input : null);
+      if (hasChild(_Slot.searchSuggestions)) {
+        _layoutSuggestions(
+          size,
+          closeOnRail ? input : field,
+          openWidth: openWidth,
+          headerBottom: top + barRow,
+        );
+      }
+    }
+
+    if (tabBarStart != null) {
+      positionChild(_Slot.tabBar, tabBarRect!.topLeft + Offset(tabBarShift, 0));
     }
 
     if (hasChild(_Slot.tabBarAccessory)) {
@@ -899,7 +944,61 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     );
   }
 
-  ({Rect rect, double gap}) _searchField(
+  /// Room above the field below which suggestions may cover the bar's row.
+  static const _suggestionsMinHeight = 120.0;
+
+  /// Places suggestions beside [field] as it is now; their rows are laid out
+  /// for [openWidth], the width it has once open.
+  void _layoutSuggestions(
+    Size size,
+    Rect field, {
+    required double openWidth,
+    required double headerBottom,
+  }) {
+    final placement = suggestionsPlace.resolve(
+      _placeSuggestions(
+        size,
+        field,
+        openWidth: openWidth,
+        headerBottom: headerBottom,
+      ),
+    );
+    final panel = layoutChild(_Slot.searchSuggestions, placement.constraints);
+    positionChild(_Slot.searchSuggestions, placement.offsetOf(panel));
+  }
+
+  SearchSuggestionsPlacement _placeSuggestions(
+    Size size,
+    Rect field, {
+    required double openWidth,
+    required double headerBottom,
+  }) {
+    var ceiling = math.max(viewPadding.top, suggestionsGap);
+    var floor = size.height - math.max(viewPadding.bottom, searchKeyboard);
+    if (levelFold case final fold?) {
+      if (fold.bottom <= field.top) ceiling = math.max(ceiling, fold.bottom);
+      if (fold.top >= field.bottom) floor = math.min(floor, fold.top);
+    }
+    var above = field.top - suggestionsGap - math.max(ceiling, headerBottom);
+    if (above < _suggestionsMinHeight) {
+      above = field.top - suggestionsGap - ceiling;
+    }
+    final below = floor - field.bottom - suggestionsGap;
+    final onTop = above >= below;
+    return SearchSuggestionsPlacement(
+      field: field,
+      openWidth: openWidth,
+      gap: suggestionsGap,
+      room: onTop ? above : below,
+      above: onTop,
+    );
+  }
+
+  /// The field and close button, the gap between them, the width suggestions
+  /// have once it is fully open, and whether the button is over the rail,
+  /// which suggestions keep clear of.
+  ({Rect rect, double gap, double openWidth, bool closeOnRail, bool apart})
+  _searchField(
     Size size,
     Rect? bar, {
     required double? row,
@@ -923,6 +1022,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
           keyboardTop,
         ),
         gap: SearchFieldSpans.raisedGap,
+        openWidth: math.max(0, contentRight - contentLeft),
+        closeOnRail: false,
+        apart: false,
       );
     }
     final spans = SearchFieldSpans(
@@ -946,6 +1048,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     final Rect circle;
     final double loweredTop;
     final ({double left, double right}) lowered;
+    var apart = false;
     if (rail) {
       circle = Rect.fromLTWH(
         bar.left,
@@ -970,7 +1073,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         group: bar.width,
         row: row,
       );
-      lowered = spans.loweredBesideTab(
+      final beside = spans.loweredBesideTab(
         bar,
         lead: inset + extent + TabBarMetrics.searchTabGap,
         inset: inset,
@@ -978,24 +1081,27 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         safeRight: contentRight,
         accessory: accessoryKind == TabBarAccessoryKind.bar,
       );
+      apart = beside.apart;
+      lowered = (left: beside.left, right: beside.right);
     }
     final raised = spans.raised();
+    final open = searchKeyboard > 0 ? raised : lowered;
+    final openGap = searchKeyboard > 0
+        ? SearchFieldSpans.raisedGap
+        : SearchFieldSpans.loweredGap;
+    final closeLeft = rtl ? open.left : open.right - extent;
+    final closeOnRail =
+        rail && closeLeft < bar.right && closeLeft + extent > bar.left;
     final height = lerpDouble(circle.height, extent, progress)!;
     final rowTop =
         lerpDouble(circle.center.dy, loweredTop + extent / 2, progress)! -
         height / 2;
     final top = math.min(rowTop, keyboardTop - height);
-    final risen = ((circle.top - top - height) / extent).clamp(0.0, 1.0);
-    final left = lerpDouble(
-      circle.left,
-      lerpDouble(lowered.left, raised.left, risen),
-      progress,
-    )!;
-    final right = lerpDouble(
-      circle.right,
-      lerpDouble(lowered.right, raised.right, risen),
-      progress,
-    )!;
+    final risen = SearchFieldSpans.spread(rowTop - top);
+    final openLeft = lerpDouble(lowered.left, raised.left, risen)!;
+    final openRight = lerpDouble(lowered.right, raised.right, risen)!;
+    final left = lerpDouble(circle.left, openLeft, progress)!;
+    final right = lerpDouble(circle.right, openRight, progress)!;
     return (
       rect: Rect.fromLTRB(left, top, math.max(left, right), top + height),
       gap: lerpDouble(
@@ -1003,6 +1109,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         SearchFieldSpans.raisedGap,
         risen,
       )!,
+      openWidth: math.max(
+        0,
+        open.right - open.left - (closeOnRail ? openGap + extent : 0),
+      ),
+      closeOnRail: closeOnRail,
+      apart: apart,
     );
   }
 
@@ -1026,6 +1138,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       fold != old.fold ||
       compactHeight != old.compactHeight ||
       compactTabBar != old.compactTabBar ||
+      levelFold != old.levelFold ||
+      suggestionsGap != old.suggestionsGap ||
       searchProgress != old.searchProgress ||
       accessory != old.accessory ||
       accessoryKind != old.accessoryKind ||

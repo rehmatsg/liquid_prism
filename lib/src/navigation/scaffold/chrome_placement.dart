@@ -69,6 +69,15 @@ Rect? prismTopChromeCorner(Size size, Iterable<Rect> occlusions) {
   return null;
 }
 
+/// The active fold that crosses the window from side to side.
+@internal
+Rect? prismLevelFold(Iterable<PrismReservedRegion> divisions) {
+  for (final PrismReservedRegion(:frame, :active) in divisions) {
+    if (active && frame.width > frame.height) return frame;
+  }
+  return null;
+}
+
 /// Whether a window of [size] has the compact height of a landscape phone,
 /// where native bars are shorter.
 @internal
@@ -216,6 +225,9 @@ final class TabBarSearchProgress extends ChangeNotifier
 
   static const double _contentStart = .4;
 
+  /// The curve past which the keyboard's height is taken as its full one.
+  static const double _openAt = .999;
+
   final Animation<double> _curve;
   bool _opening = false;
   double _keyboard = 0;
@@ -228,15 +240,15 @@ final class TabBarSearchProgress extends ChangeNotifier
   double get keyboard => _keyboard;
 
   set keyboard(double value) {
-    if (value == _keyboard) {
-      if (_opening && value > 0) _settled = value;
-      return;
-    }
+    if (value == _keyboard) return;
     _keyboard = value;
     notifyListeners();
   }
 
   void start({required bool opening, required double keyboard}) {
+    if (_opening && !opening && _keyboard > 0 && _curve.value >= _openAt) {
+      _settled = _keyboard;
+    }
     _opening = opening;
     _keyboard = keyboard;
     if (!opening) _from = keyboard;

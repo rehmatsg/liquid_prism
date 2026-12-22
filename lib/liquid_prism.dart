@@ -44,8 +44,20 @@ export 'src/controls/prism_search_field.dart'
         PrismSearchFieldBuilder,
         PrismSearchScopes,
         PrismSearchSuffixBuilder;
+export 'src/controls/prism_search_state.dart' show PrismSearchState;
 export 'src/controls/prism_search_style.dart'
     show PrismSearchCancelVisibility, PrismSearchStyle;
+export 'src/controls/prism_search_suggestions.dart'
+    show
+        PrismSearchSuggestion,
+        PrismSearchSuggestionAction,
+        PrismSearchSuggestions,
+        PrismSearchSuggestionsBuilder,
+        PrismSearchSuggestionsLoader,
+        PrismSearchSuggestionsPage,
+        PrismSearchSuggestionsRequest;
+export 'src/controls/prism_search_suggestions_style.dart'
+    show PrismSearchSuggestionsStyle;
 export 'src/controls/prism_segmented_control.dart' show PrismSegmentedControl;
 export 'src/controls/prism_segmented_style.dart'
     show PrismSegmentedSizing, PrismSegmentedStyle, PrismSegmentedVariant;
