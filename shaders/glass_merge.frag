@@ -197,6 +197,7 @@ void shadeMergedGlass() {
     float ds[8];
     vec2 ns[8];
     float lens[8];
+    bool storesFill = false;
     for (int i = 0; i < 8; i++) {
         if (i >= count) {
             ds[i] = 1e5;
@@ -214,6 +215,7 @@ void shadeMergedGlass() {
         ds[i] = s.x;
         ns[i] = s.yz;
         lens[i] = s.w;
+        storesFill = storesFill || u_members[i * 13 + 11].w >= 0.;
     }
 
     float d = ds[0];
@@ -335,7 +337,7 @@ void shadeMergedGlass() {
     u_face = face;
     u_frost = hasFillFlag > 0.001
         ? vec4(frost.xyz, frost.w / max(hasFillFlag, 0.001))
-        : vec4(0., 0., 0., -1.);
+        : vec4(0., 0., 0., storesFill ? 0. : -1.);
 
     float safeMin = max(minExtent, 1.);
     float edge = min(edgeWidth, safeMin * 0.49);

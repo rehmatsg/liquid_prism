@@ -226,7 +226,9 @@ neighbouring pixels a few pixels inside the contour, displaced with the
 backdrop so a lens refracts the fill too, and falls back to no fill when it
 finds no marker (a transparent backdrop inside a saveLayer). `completeFill`
 writes opaque pixels wherever the fill was stored, so no stored alpha
-survives the optical pass.
+survives the optical pass. A merge stores one fill across its whole
+bounds when any piece has one, so `glass_merge.frag` also completes the pixels
+whose nearest piece has none, such as clear glass.
 
 Two engine behaviours make this cheap (`impeller/display_list/canvas.cc`,
 `SaveLayer`): backdrop layers on one `BackdropKey` share one capture, and when
