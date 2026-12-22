@@ -93,11 +93,8 @@ class MethodChannelPrismMenu extends PrismMenuPlatform {
 
   /// The broadcast stream of native menu events.
   @override
-  Stream<PrismMenuEvent> get events => _events ??= _eventChannel
-      .receiveBroadcastStream()
-      .map((e) => e is Map<Object?, Object?> ? menuEventFromWire(e) : null)
-      .where((e) => e != null)
-      .cast<PrismMenuEvent>();
+  Stream<PrismMenuEvent> get events =>
+      _events ??= decodedEvents(_eventChannel, menuEventFromWire);
 
   Future<Object?> _handleNativeCall(MethodCall call) async {
     if (call.method == 'resolveDeferred') {

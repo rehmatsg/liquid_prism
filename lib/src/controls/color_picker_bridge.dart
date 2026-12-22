@@ -147,15 +147,8 @@ class MethodChannelColorPicker extends ColorPickerPlatform {
   }
 
   @override
-  Stream<ColorPickerEvent> get events => _events ??= _eventChannel
-      .receiveBroadcastStream()
-      .map(
-        (event) => event is Map<Object?, Object?>
-            ? ColorPickerEvent.fromMap(event)
-            : null,
-      )
-      .where((event) => event != null)
-      .cast<ColorPickerEvent>();
+  Stream<ColorPickerEvent> get events =>
+      _events ??= decodedEvents(_eventChannel, ColorPickerEvent.fromMap);
 }
 
 /// Owns the one native colour picker session and routes its events.
@@ -203,9 +196,7 @@ final class ColorPickerEngine {
         'anchor': menuAnchorToWire(anchor),
         'appearance': appearance.name,
       });
-    } on Object catch (_) {
-      accepted = false;
-    }
+    } on Object catch (_) {}
     if (!accepted && identical(_current, session)) _current = null;
     return accepted;
   }
