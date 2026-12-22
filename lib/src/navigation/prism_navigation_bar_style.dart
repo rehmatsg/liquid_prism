@@ -280,22 +280,18 @@ class PrismNavigationBarStyle with Diagnosticable {
   /// Merges non-null fields from [other] over this style.
   PrismNavigationBarStyle merge(PrismNavigationBarStyle? other) => other == null
       ? this
-      : PrismNavigationBarStyle(
+      : copyWith(
           titleStyle: titleStyle?.merge(other.titleStyle) ?? other.titleStyle,
-          titleDisplayMode: other.titleDisplayMode ?? titleDisplayMode,
-          titleAlignment: other.titleAlignment ?? titleAlignment,
-          largeTitleAlignment: other.largeTitleAlignment ?? largeTitleAlignment,
-          minimizationBehavior:
-              other.minimizationBehavior ?? minimizationBehavior,
-          minimizationThreshold:
-              other.minimizationThreshold ?? minimizationThreshold,
-          minimizationRestoration:
-              other.minimizationRestoration ?? minimizationRestoration,
-          minimizationSafeArea:
-              other.minimizationSafeArea ?? minimizationSafeArea,
-          controlRowHeight: other.controlRowHeight ?? controlRowHeight,
-          contentPadding: other.contentPadding ?? contentPadding,
-          largeTitleExtent: other.largeTitleExtent ?? largeTitleExtent,
+          titleDisplayMode: other.titleDisplayMode,
+          titleAlignment: other.titleAlignment,
+          largeTitleAlignment: other.largeTitleAlignment,
+          minimizationBehavior: other.minimizationBehavior,
+          minimizationThreshold: other.minimizationThreshold,
+          minimizationRestoration: other.minimizationRestoration,
+          minimizationSafeArea: other.minimizationSafeArea,
+          controlRowHeight: other.controlRowHeight,
+          contentPadding: other.contentPadding,
+          largeTitleExtent: other.largeTitleExtent,
           largeTitleStyle:
               largeTitleStyle?.merge(other.largeTitleStyle) ??
               other.largeTitleStyle,
@@ -304,16 +300,15 @@ class PrismNavigationBarStyle with Diagnosticable {
           largeSubtitleStyle:
               largeSubtitleStyle?.merge(other.largeSubtitleStyle) ??
               other.largeSubtitleStyle,
-          gutter: other.gutter ?? gutter,
-          controlGap: other.controlGap ?? controlGap,
-          contentSpacing: other.contentSpacing ?? contentSpacing,
-          revealExtent: other.revealExtent ?? revealExtent,
-          revealSpring: other.revealSpring ?? revealSpring,
-          hideSpring: other.hideSpring ?? hideSpring,
-          inlineTitleDelay: other.inlineTitleDelay ?? inlineTitleDelay,
-          largeTitleFadeDuration:
-              other.largeTitleFadeDuration ?? largeTitleFadeDuration,
-          largeTitleFadeCurve: other.largeTitleFadeCurve ?? largeTitleFadeCurve,
+          gutter: other.gutter,
+          controlGap: other.controlGap,
+          contentSpacing: other.contentSpacing,
+          revealExtent: other.revealExtent,
+          revealSpring: other.revealSpring,
+          hideSpring: other.hideSpring,
+          inlineTitleDelay: other.inlineTitleDelay,
+          largeTitleFadeDuration: other.largeTitleFadeDuration,
+          largeTitleFadeCurve: other.largeTitleFadeCurve,
           titleCapsule:
               titleCapsule?.merge(other.titleCapsule) ?? other.titleCapsule,
         );
@@ -327,6 +322,7 @@ class PrismNavigationBarStyle with Diagnosticable {
     if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
+    final discrete = t < 0.5 ? a : b;
     return PrismNavigationBarStyle(
       titleStyle: prismLerpWhenSet(
         a?.titleStyle,
@@ -334,26 +330,18 @@ class PrismNavigationBarStyle with Diagnosticable {
         t,
         TextStyle.lerp,
       ),
-      titleDisplayMode: t < 0.5 ? a?.titleDisplayMode : b?.titleDisplayMode,
-      titleAlignment: t < 0.5 ? a?.titleAlignment : b?.titleAlignment,
-      largeTitleAlignment: t < 0.5
-          ? a?.largeTitleAlignment
-          : b?.largeTitleAlignment,
-      minimizationBehavior: t < 0.5
-          ? a?.minimizationBehavior
-          : b?.minimizationBehavior,
+      titleDisplayMode: discrete?.titleDisplayMode,
+      titleAlignment: discrete?.titleAlignment,
+      largeTitleAlignment: discrete?.largeTitleAlignment,
+      minimizationBehavior: discrete?.minimizationBehavior,
       minimizationThreshold: prismLerpDouble(
         a?.minimizationThreshold,
         b?.minimizationThreshold,
         t,
         min: 0,
       ),
-      minimizationRestoration: t < 0.5
-          ? a?.minimizationRestoration
-          : b?.minimizationRestoration,
-      minimizationSafeArea: t < 0.5
-          ? a?.minimizationSafeArea
-          : b?.minimizationSafeArea,
+      minimizationRestoration: discrete?.minimizationRestoration,
+      minimizationSafeArea: discrete?.minimizationSafeArea,
       controlRowHeight: prismLerpDouble(
         a?.controlRowHeight,
         b?.controlRowHeight,
@@ -411,9 +399,7 @@ class PrismNavigationBarStyle with Diagnosticable {
         b?.largeTitleFadeDuration,
         t,
       ),
-      largeTitleFadeCurve: t < 0.5
-          ? a?.largeTitleFadeCurve
-          : b?.largeTitleFadeCurve,
+      largeTitleFadeCurve: discrete?.largeTitleFadeCurve,
       titleCapsule: PrismTitleStyle.lerp(a?.titleCapsule, b?.titleCapsule, t),
     );
   }

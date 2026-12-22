@@ -86,13 +86,12 @@ class PrismPageTransitionStyle with Diagnosticable {
   PrismPageTransitionStyle merge(PrismPageTransitionStyle? other) =>
       other == null
       ? this
-      : PrismPageTransitionStyle(
-          cornerRadius: other.cornerRadius ?? cornerRadius,
-          fallbackCornerRadius:
-              other.fallbackCornerRadius ?? fallbackCornerRadius,
-          shadows: other.shadows ?? shadows,
-          leadingCornersOnly: other.leadingCornersOnly ?? leadingCornersOnly,
-          backGestureWidth: other.backGestureWidth ?? backGestureWidth,
+      : copyWith(
+          cornerRadius: other.cornerRadius,
+          fallbackCornerRadius: other.fallbackCornerRadius,
+          shadows: other.shadows,
+          leadingCornersOnly: other.leadingCornersOnly,
+          backGestureWidth: other.backGestureWidth,
         );
 
   /// Linearly interpolates between [a] and [b].
