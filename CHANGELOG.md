@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- In right-to-left layouts, a tab bar whose shape has different leading and trailing corners clips its minimizing tabs and the glow under a held tab to the glass. Both used to follow the mirrored shape. With a `PrismShape.concentric` shape, the minimizing tabs now follow the container's corners too.
+
 ## 2.6.0
 
 - Add search suggestions to the tab bar's search field: `PrismTabBarSearch(suggestions: PrismSearchSuggestions(...))` floats a scrolling list on frosted Liquid Glass above or below the field, wherever there is more room, while the field is edited. Pass `items` you filter yourself, or use `PrismSearchSuggestions.load` to load them as the user types, with a pause between keystrokes, placeholders, further pages, errors with a retry, and late answers dropped. Rows have a title, subtitle, leading widget and trailing button; `rowBuilder` replaces a row and `PrismSearchSuggestions.custom` the whole content. Style it with `PrismSearchSuggestionsStyle` or `PrismThemeData.searchSuggestions`.

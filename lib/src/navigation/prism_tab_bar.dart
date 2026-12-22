@@ -13,6 +13,7 @@ import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/controls/prism_selection.dart';
 import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
+import 'package:liquid_prism/src/core/prism_container_shape.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
@@ -1060,7 +1061,10 @@ class _PrismTabBarState extends State<PrismTabBar>
     );
     final colors = PrismTheme.colorsOf(context);
     final resolver = PrismColorResolver.of(context);
-    final style = _style.resolve(resolver);
+    final resolved = _style.resolve(resolver);
+    final style = resolved.copyWith(
+      shape: resolved.shape?.resolve(Directionality.of(context)),
+    );
     final selectedAccent =
         style.selectedColor ?? prismAccentForeground(context, calibrated: true);
     final vertical = _vertical;
@@ -1709,8 +1713,8 @@ class _PrismTabBarState extends State<PrismTabBar>
               key: const ValueKey('tab-minimizing-content'),
               child: IgnorePointer(
                 child: ExcludeSemantics(
-                  child: ClipPath(
-                    clipper: _ShapeClipper(style.shape ?? PrismShape.capsule),
+                  child: PrismShapeClip(
+                    shape: style.shape ?? PrismShape.capsule,
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: [
@@ -2194,16 +2198,4 @@ class _PrismTabBarState extends State<PrismTabBar>
       ),
     );
   }
-}
-
-class _ShapeClipper extends CustomClipper<Path> {
-  const new(this.shape);
-
-  final PrismShape shape;
-
-  @override
-  Path getClip(Size size) => shape.path(size);
-
-  @override
-  bool shouldReclip(_ShapeClipper oldClipper) => shape != oldClipper.shape;
 }
