@@ -16,6 +16,7 @@ import 'package:liquid_prism/src/controls/search_metrics.dart';
 import 'package:liquid_prism/src/controls/search_suggestions_overlay.dart';
 import 'package:liquid_prism/src/controls/search_suggestions_panel.dart';
 import 'package:liquid_prism/src/controls/search_token_chip.dart';
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/prism_container_shape.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
@@ -84,12 +85,7 @@ class PrismSearchScopes<T extends Object> with Diagnosticable {
     properties
       ..add(DiagnosticsProperty<Map<T, Widget>>('children', children))
       ..add(DiagnosticsProperty<T>('selectedValue', selectedValue))
-      ..add(
-        ObjectFlagProperty<ValueChanged<T>>.has(
-          'onValueChanged',
-          onValueChanged,
-        ),
-      )
+      ..addCallback('onValueChanged', onValueChanged)
       ..add(StringProperty('label', label, defaultValue: null));
   }
 
@@ -270,42 +266,17 @@ class PrismSearchField extends StatefulWidget {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(
-        DiagnosticsProperty<TextEditingController>(
-          'controller',
-          controller,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<FocusNode>(
-          'focusNode',
-          focusNode,
-          defaultValue: null,
-        ),
-      )
+      ..addOptional('controller', controller)
+      ..addOptional('focusNode', focusNode)
       ..add(StringProperty('placeholder', placeholder, defaultValue: null))
       ..add(StringProperty('clearLabel', clearLabel, defaultValue: null))
       ..add(StringProperty('cancelLabel', cancelLabel, defaultValue: null))
-      ..add(
-        ObjectFlagProperty<ValueChanged<String>>.has('onChanged', onChanged),
-      )
-      ..add(
-        ObjectFlagProperty<ValueChanged<String>>.has(
-          'onSubmitted',
-          onSubmitted,
-        ),
-      )
-      ..add(ObjectFlagProperty<VoidCallback>.has('onCancel', onCancel))
+      ..addCallback('onChanged', onChanged)
+      ..addCallback('onSubmitted', onSubmitted)
+      ..addCallback('onCancel', onCancel)
       ..add(FlagProperty('enabled', value: enabled, ifFalse: 'disabled'))
       ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
-      ..add(
-        DiagnosticsProperty<PrismSearchStyle>(
-          'style',
-          style,
-          defaultValue: null,
-        ),
-      )
+      ..addOptional('style', style)
       ..add(
         DiagnosticsProperty<TextInputType>(
           'keyboardType',
@@ -356,44 +327,15 @@ class PrismSearchField extends StatefulWidget {
           defaultValue: TextAlign.start,
         ),
       )
-      ..add(ObjectFlagProperty<VoidCallback>.has('onTap', onTap))
-      ..add(
-        ObjectFlagProperty<VoidCallback>.has(
-          'onEditingComplete',
-          onEditingComplete,
-        ),
-      )
-      ..add(ObjectFlagProperty<VoidCallback>.has('onCleared', onCleared))
-      ..add(
-        ObjectFlagProperty<ValueChanged<bool>>.has(
-          'onFocusChange',
-          onFocusChange,
-        ),
-      )
-      ..add(
-        ObjectFlagProperty<TapRegionCallback>.has('onTapOutside', onTapOutside),
-      )
+      ..addCallback('onTap', onTap)
+      ..addCallback('onEditingComplete', onEditingComplete)
+      ..addCallback('onCleared', onCleared)
+      ..addCallback('onFocusChange', onFocusChange)
+      ..addCallback('onTapOutside', onTapOutside)
       ..add(DiagnosticsProperty<Object>('groupId', groupId))
-      ..add(
-        DiagnosticsProperty<PrismSearchSuggestions<Object>>(
-          'suggestions',
-          suggestions,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<PrismSearchScopes<Object>>(
-          'scopes',
-          scopes,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        ObjectFlagProperty<ValueChanged<PrismSearchToken<Object>>>.has(
-          'onTokenRemoved',
-          onTokenRemoved,
-        ),
-      )
+      ..addOptional('suggestions', suggestions)
+      ..addOptional('scopes', scopes)
+      ..addCallback('onTokenRemoved', onTokenRemoved)
       ..add(FlagProperty('minimized', value: minimized, ifTrue: 'minimized'))
       ..add(
         DiagnosticsProperty<EdgeInsets>(

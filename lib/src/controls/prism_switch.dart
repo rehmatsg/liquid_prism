@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/control_interaction.dart';
 import 'package:liquid_prism/src/controls/control_material.dart';
 import 'package:liquid_prism/src/controls/prism_switch_style.dart';
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
@@ -203,44 +204,16 @@ class PrismSwitch extends StatelessWidget {
           showName: true,
         ),
       )
-      ..add(ObjectFlagProperty<ValueChanged<bool>>.has('onChanged', onChanged))
+      ..addCallback('onChanged', onChanged)
       ..add(StringProperty('label', label, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<PrismSwitchStyle>(
-          'style',
-          style,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        ObjectFlagProperty<ValueChanged<bool>>.has(
-          'onChangeStart',
-          onChangeStart,
-        ),
-      )
-      ..add(
-        ObjectFlagProperty<ValueChanged<bool>>.has('onChangeEnd', onChangeEnd),
-      )
-      ..add(
-        DiagnosticsProperty<FocusNode>(
-          'focusNode',
-          focusNode,
-          defaultValue: null,
-        ),
-      )
-      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
-      ..add(
-        ObjectFlagProperty<ValueChanged<bool>>.has(
-          'onFocusChange',
-          onFocusChange,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<MouseCursor>(
-          'mouseCursor',
-          mouseCursor,
-          defaultValue: null,
-        ),
+      ..addOptional('style', style)
+      ..addCallback('onChangeStart', onChangeStart)
+      ..addCallback('onChangeEnd', onChangeEnd)
+      ..addFocusProperties(
+        focusNode: focusNode,
+        autofocus: autofocus,
+        onFocusChange: onFocusChange,
+        mouseCursor: mouseCursor,
       );
   }
 }

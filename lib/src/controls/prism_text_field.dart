@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:liquid_prism/src/controls/prism_form.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/controls/prism_text_field_style.dart';
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart'
@@ -181,47 +182,16 @@ class PrismTextField extends StatefulWidget {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(
-        DiagnosticsProperty<TextEditingController>(
-          'controller',
-          controller,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<FocusNode>(
-          'focusNode',
-          focusNode,
-          defaultValue: null,
-        ),
-      )
+      ..addOptional('controller', controller)
+      ..addOptional('focusNode', focusNode)
       ..add(StringProperty('placeholder', placeholder, defaultValue: null))
       ..add(StringProperty('label', label, defaultValue: null))
-      ..add(
-        ObjectFlagProperty<ValueChanged<String>>.has('onChanged', onChanged),
-      )
-      ..add(
-        ObjectFlagProperty<ValueChanged<String>>.has(
-          'onSubmitted',
-          onSubmitted,
-        ),
-      )
-      ..add(
-        ObjectFlagProperty<VoidCallback>.has(
-          'onEditingComplete',
-          onEditingComplete,
-        ),
-      )
-      ..add(ObjectFlagProperty<VoidCallback>.has('onTap', onTap))
-      ..add(
-        ObjectFlagProperty<TapRegionCallback>.has('onTapOutside', onTapOutside),
-      )
-      ..add(
-        ObjectFlagProperty<ValueChanged<bool>>.has(
-          'onFocusChange',
-          onFocusChange,
-        ),
-      )
+      ..addCallback('onChanged', onChanged)
+      ..addCallback('onSubmitted', onSubmitted)
+      ..addCallback('onEditingComplete', onEditingComplete)
+      ..addCallback('onTap', onTap)
+      ..addCallback('onTapOutside', onTapOutside)
+      ..addCallback('onFocusChange', onFocusChange)
       ..add(FlagProperty('enabled', value: enabled, ifFalse: 'disabled'))
       ..add(FlagProperty('readOnly', value: readOnly, ifTrue: 'readOnly'))
       ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
@@ -231,13 +201,7 @@ class PrismTextField extends StatefulWidget {
       ..add(IntProperty('maxLines', maxLines, defaultValue: null))
       ..add(IntProperty('minLines', minLines, defaultValue: null))
       ..add(IntProperty('maxLength', maxLength, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<TextInputType>(
-          'keyboardType',
-          keyboardType,
-          defaultValue: null,
-        ),
-      )
+      ..addOptional('keyboardType', keyboardType)
       ..add(
         EnumProperty<TextInputAction>(
           'textInputAction',
@@ -302,12 +266,7 @@ class PrismTextField extends StatefulWidget {
           defaultValue: null,
         ),
       )
-      ..add(
-        ObjectFlagProperty<EditableTextContextMenuBuilder>.has(
-          'contextMenuBuilder',
-          contextMenuBuilder,
-        ),
-      )
+      ..addCallback('contextMenuBuilder', contextMenuBuilder)
       ..add(
         DiagnosticsProperty<EdgeInsets>(
           'scrollPadding',
@@ -315,13 +274,7 @@ class PrismTextField extends StatefulWidget {
           defaultValue: const EdgeInsets.all(20),
         ),
       )
-      ..add(
-        DiagnosticsProperty<PrismTextFieldStyle>(
-          'style',
-          style,
-          defaultValue: null,
-        ),
-      );
+      ..addOptional('style', style);
   }
 }
 

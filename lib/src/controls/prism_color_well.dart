@@ -3,11 +3,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-
 import 'package:liquid_prism/src/controls/color_picker_bridge.dart';
 import 'package:liquid_prism/src/controls/control_material.dart';
 import 'package:liquid_prism/src/controls/prism_color_well_style.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/menu/menu_anchor.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
@@ -106,38 +106,15 @@ class PrismColorWell extends StatefulWidget {
       )
       ..add(StringProperty('title', title, defaultValue: null))
       ..add(StringProperty('label', label, defaultValue: null))
-      ..add(ObjectFlagProperty<ValueChanged<Color>>.has('onChanged', onChanged))
-      ..add(
-        ObjectFlagProperty<ValueChanged<Color>>.has('onChangeEnd', onChangeEnd),
-      )
-      ..add(ObjectFlagProperty<VoidCallback>.has('onFallback', onFallback))
-      ..add(
-        DiagnosticsProperty<PrismColorWellStyle>(
-          'style',
-          style,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<FocusNode>(
-          'focusNode',
-          focusNode,
-          defaultValue: null,
-        ),
-      )
-      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
-      ..add(
-        ObjectFlagProperty<ValueChanged<bool>>.has(
-          'onFocusChange',
-          onFocusChange,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<MouseCursor>(
-          'mouseCursor',
-          mouseCursor,
-          defaultValue: null,
-        ),
+      ..addCallback('onChanged', onChanged)
+      ..addCallback('onChangeEnd', onChangeEnd)
+      ..addCallback('onFallback', onFallback)
+      ..addOptional('style', style)
+      ..addFocusProperties(
+        focusNode: focusNode,
+        autofocus: autofocus,
+        onFocusChange: onFocusChange,
+        mouseCursor: mouseCursor,
       );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
@@ -112,13 +113,8 @@ class PrismPressable extends StatefulWidget {
       ..add(StringProperty('label', label))
       ..add(StringProperty('semanticValue', semanticValue, defaultValue: null))
       ..add(FlagProperty('selected', value: selected, ifTrue: 'selected'))
-      ..add(DiagnosticsProperty<bool>('toggled', toggled, defaultValue: null))
-      ..add(
-        ObjectFlagProperty<FutureOr<void> Function()>.has(
-          'onPressed',
-          onPressed,
-        ),
-      );
+      ..addOptional('toggled', toggled)
+      ..addCallback('onPressed', onPressed);
   }
 }
 

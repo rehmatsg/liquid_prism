@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/control_interaction.dart';
 import 'package:liquid_prism/src/controls/control_material.dart';
 import 'package:liquid_prism/src/controls/prism_slider_style.dart';
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
@@ -425,27 +426,9 @@ class PrismSlider extends StatelessWidget {
       ..add(DiagnosticsProperty<double>('min', min, defaultValue: 0))
       ..add(DiagnosticsProperty<double>('max', max, defaultValue: 1))
       ..add(IntProperty('divisions', divisions, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<double>(
-          'neutralValue',
-          neutralValue,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'enabledMin',
-          enabledMin,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'enabledMax',
-          enabledMax,
-          defaultValue: null,
-        ),
-      )
+      ..addOptional('neutralValue', neutralValue)
+      ..addOptional('enabledMin', enabledMin)
+      ..addOptional('enabledMax', enabledMax)
       ..add(
         IterableProperty<PrismSliderTick>('ticks', ticks, defaultValue: null),
       )
@@ -456,55 +439,17 @@ class PrismSlider extends StatelessWidget {
           ifTrue: 'snapsToTicks',
         ),
       )
-      ..add(
-        ObjectFlagProperty<ValueChanged<double>>.has('onChanged', onChanged),
-      )
-      ..add(
-        ObjectFlagProperty<ValueChanged<double>>.has(
-          'onChangeStart',
-          onChangeStart,
-        ),
-      )
-      ..add(
-        ObjectFlagProperty<ValueChanged<double>>.has(
-          'onChangeEnd',
-          onChangeEnd,
-        ),
-      )
+      ..addCallback('onChanged', onChanged)
+      ..addCallback('onChangeStart', onChangeStart)
+      ..addCallback('onChangeEnd', onChangeEnd)
       ..add(StringProperty('label', label, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<PrismSliderStyle>(
-          'style',
-          style,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        ObjectFlagProperty<String Function(double value)>.has(
-          'semanticFormatterCallback',
-          semanticFormatterCallback,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<FocusNode>(
-          'focusNode',
-          focusNode,
-          defaultValue: null,
-        ),
-      )
-      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
-      ..add(
-        ObjectFlagProperty<ValueChanged<bool>>.has(
-          'onFocusChange',
-          onFocusChange,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<MouseCursor>(
-          'mouseCursor',
-          mouseCursor,
-          defaultValue: null,
-        ),
+      ..addOptional('style', style)
+      ..addCallback('semanticFormatterCallback', semanticFormatterCallback)
+      ..addFocusProperties(
+        focusNode: focusNode,
+        autofocus: autofocus,
+        onFocusChange: onFocusChange,
+        mouseCursor: mouseCursor,
       );
   }
 }

@@ -7,6 +7,7 @@ import 'package:liquid_prism/src/controls/control_lens.dart';
 import 'package:liquid_prism/src/controls/control_material.dart';
 import 'package:liquid_prism/src/controls/prism_segmented_style.dart';
 import 'package:liquid_prism/src/controls/prism_selection.dart';
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
@@ -423,44 +424,16 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
     super.debugFillProperties(properties);
     properties
       ..add(DiagnosticsProperty<T>('selectedValue', selectedValue))
-      ..add(
-        ObjectFlagProperty<ValueChanged<T>>.has(
-          'onValueChanged',
-          onValueChanged,
-        ),
-      )
+      ..addCallback('onValueChanged', onValueChanged)
       ..add(StringProperty('label', label, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<PrismSegmentedStyle>(
-          'style',
-          style,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        ObjectFlagProperty<ValueChanged<T>>.has('onChangeStart', onChangeStart),
-      )
-      ..add(ObjectFlagProperty<ValueChanged<T>>.has('onChangeEnd', onChangeEnd))
-      ..add(
-        DiagnosticsProperty<FocusNode>(
-          'focusNode',
-          focusNode,
-          defaultValue: null,
-        ),
-      )
-      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
-      ..add(
-        ObjectFlagProperty<ValueChanged<bool>>.has(
-          'onFocusChange',
-          onFocusChange,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<MouseCursor>(
-          'mouseCursor',
-          mouseCursor,
-          defaultValue: null,
-        ),
+      ..addOptional('style', style)
+      ..addCallback('onChangeStart', onChangeStart)
+      ..addCallback('onChangeEnd', onChangeEnd)
+      ..addFocusProperties(
+        focusNode: focusNode,
+        autofocus: autofocus,
+        onFocusChange: onFocusChange,
+        mouseCursor: mouseCursor,
       );
   }
 }

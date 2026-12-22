@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 
@@ -108,7 +109,7 @@ class PrismStretch extends StatefulWidget {
       ..add(DiagnosticsProperty<PrismStretchPhysics>('physics', physics))
       ..add(DiagnosticsProperty<AlignmentGeometry>('alignment', alignment))
       ..add(FlagProperty('enabled', value: enabled, ifFalse: 'disabled'))
-      ..add(DiagnosticsProperty<Offset>('drag', drag, defaultValue: null));
+      ..addOptional('drag', drag);
   }
 }
 

@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-
 import 'package:liquid_prism/src/controls/prism_search_controller.dart';
 import 'package:liquid_prism/src/controls/prism_search_state.dart';
 import 'package:liquid_prism/src/controls/prism_search_suggestions_style.dart';
 import 'package:liquid_prism/src/controls/search_suggestions_panel.dart';
+import 'package:liquid_prism/src/core/diagnostics.dart';
 
 /// A trailing button in a suggestion's row.
 ///
@@ -106,23 +106,11 @@ class PrismSearchSuggestion with Diagnosticable {
     properties
       ..add(StringProperty('title', title))
       ..add(StringProperty('subtitle', subtitle, defaultValue: null))
-      ..add(DiagnosticsProperty<Widget>('leading', leading, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<PrismSearchSuggestionAction>(
-          'trailing',
-          trailing,
-          defaultValue: null,
-        ),
-      )
+      ..addOptional('leading', leading)
+      ..addOptional('trailing', trailing)
       ..add(StringProperty('completion', completion, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<PrismSearchToken<Object>>(
-          'token',
-          token,
-          defaultValue: null,
-        ),
-      )
-      ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed));
+      ..addOptional('token', token)
+      ..addCallback('onPressed', onPressed);
   }
 
   @override
@@ -172,7 +160,7 @@ class PrismSearchSuggestionsRequest with Diagnosticable {
     properties
       ..add(StringProperty('query', query))
       ..add(IterableProperty<PrismSearchToken<Object>>('tokens', tokens))
-      ..add(DiagnosticsProperty<Object>('cursor', cursor, defaultValue: null));
+      ..addOptional('cursor', cursor);
   }
 
   @override
@@ -207,7 +195,7 @@ class PrismSearchSuggestionsPage<T extends Object> with Diagnosticable {
     super.debugFillProperties(properties);
     properties
       ..add(IterableProperty<T>('items', items))
-      ..add(DiagnosticsProperty<Object>('next', next, defaultValue: null));
+      ..addOptional('next', next);
   }
 
   @override
@@ -422,41 +410,24 @@ class PrismSearchSuggestions<T extends Object> with Diagnosticable {
     super.debugFillProperties(properties);
     properties
       ..add(IterableProperty<T>('items', items, defaultValue: null))
-      ..add(
-        ObjectFlagProperty<PrismSearchSuggestionsLoader<T>>.has('load', load),
-      )
+      ..addCallback('load', load)
       ..add(DiagnosticsProperty<Duration>('debounce', debounce))
-      ..add(
-        DiagnosticsProperty<Listenable>('refresh', refresh, defaultValue: null),
-      )
-      ..add(ObjectFlagProperty<Function>.has('itemBuilder', itemBuilder))
-      ..add(ObjectFlagProperty<Function>.has('rowBuilder', rowBuilder))
+      ..addOptional('refresh', refresh)
+      ..addCallback('itemBuilder', itemBuilder)
+      ..addCallback('rowBuilder', rowBuilder)
       ..add(FlagProperty('isLoading', value: isLoading, ifTrue: 'loading'))
-      ..add(DiagnosticsProperty<Object>('error', error, defaultValue: null))
-      ..add(ObjectFlagProperty<VoidCallback>.has('onRetry', onRetry))
-      ..add(ObjectFlagProperty<VoidCallback>.has('onLoadMore', onLoadMore))
-      ..add(ObjectFlagProperty<ValueChanged<T>>.has('onSelected', onSelected))
+      ..addOptional('error', error)
+      ..addCallback('onRetry', onRetry)
+      ..addCallback('onLoadMore', onLoadMore)
+      ..addCallback('onSelected', onSelected)
       ..add(FlagProperty('submits', value: submits, ifFalse: 'fills only'))
-      ..add(DiagnosticsProperty<Widget>('header', header, defaultValue: null))
-      ..add(
-        ObjectFlagProperty<WidgetBuilder>.has('loadingBuilder', loadingBuilder),
-      )
-      ..add(ObjectFlagProperty<WidgetBuilder>.has('emptyBuilder', emptyBuilder))
-      ..add(ObjectFlagProperty<Function>.has('errorBuilder', errorBuilder))
+      ..addOptional('header', header)
+      ..addCallback('loadingBuilder', loadingBuilder)
+      ..addCallback('emptyBuilder', emptyBuilder)
+      ..addCallback('errorBuilder', errorBuilder)
       ..add(FlagProperty('glass', value: glass, ifFalse: 'no glass'))
-      ..add(
-        ObjectFlagProperty<PrismSearchSuggestionsBuilder>.has(
-          'builder',
-          builder,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<PrismSearchSuggestionsStyle>(
-          'style',
-          style,
-          defaultValue: null,
-        ),
-      );
+      ..addCallback('builder', builder)
+      ..addOptional('style', style);
   }
 
   @override
