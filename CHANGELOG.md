@@ -6,6 +6,8 @@
 
 - Add the same `suggestions` to `PrismSearchField`. They open under the field, or above it when little room is left below, in the page's overlay. Tapping elsewhere ends editing.
 
+- Add `PrismSearchBar`, a page's search field as in native apps: a plain fill under the large title that turns to Liquid Glass when it sticks at the top or is tapped, which also brings in the cancel button. Pass it as a scaffold's `accessory`. On a page without an inline title and bar buttons it sticks right under the status bar. Set the plain fill with `PrismSearchStyle.restingColor`.
+
 - Add `PrismSearchState`: a page under a scaffold with `tabBarSearch` can read whether search is open or edited, its text and where the field is, and can fill or close it.
 
 - The tab bar's search field moves sideways gradually as the keyboard lifts it. It used to jump from its resting width to its raised one within a frame or two, most visibly on an open iPhone Duo.

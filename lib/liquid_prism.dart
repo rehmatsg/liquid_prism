@@ -36,6 +36,7 @@ export 'src/controls/prism_form.dart'
         PrismSliverFormSection,
         PrismTextFormField;
 export 'src/controls/prism_form_style.dart' show PrismFormStyle;
+export 'src/controls/prism_search_bar.dart' show PrismSearchBar;
 export 'src/controls/prism_search_controller.dart'
     show PrismSearchController, PrismSearchToken;
 export 'src/controls/prism_search_field.dart'

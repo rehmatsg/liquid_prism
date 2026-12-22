@@ -45,6 +45,7 @@ class PrismSearchStyle with Diagnosticable {
     this.glass,
     this.optics,
     this.blur,
+    this.restingColor,
     this.focusSpring,
     this.cancelSpring,
     this.scopeSpacing,
@@ -138,6 +139,9 @@ class PrismSearchStyle with Diagnosticable {
   /// Backdrop frost sigma override in logical pixels.
   final double? blur;
 
+  /// Fill of a field at rest in a `PrismSearchBar`, before it turns to glass.
+  final Color? restingColor;
+
   /// Spring driving field focus resize.
   final PrismSpring? focusSpring;
 
@@ -178,6 +182,7 @@ class PrismSearchStyle with Diagnosticable {
     PrismGlass? glass,
     PrismOptics? optics,
     double? blur,
+    Color? restingColor,
     PrismSpring? focusSpring,
     PrismSpring? cancelSpring,
     double? scopeSpacing,
@@ -205,6 +210,7 @@ class PrismSearchStyle with Diagnosticable {
     glass: glass ?? this.glass,
     optics: optics ?? this.optics,
     blur: blur ?? this.blur,
+    restingColor: restingColor ?? this.restingColor,
     focusSpring: focusSpring ?? this.focusSpring,
     cancelSpring: cancelSpring ?? this.cancelSpring,
     scopeSpacing: scopeSpacing ?? this.scopeSpacing,
@@ -239,6 +245,7 @@ class PrismSearchStyle with Diagnosticable {
           glass: other.glass ?? glass,
           optics: other.optics ?? optics,
           blur: other.blur ?? blur,
+          restingColor: other.restingColor ?? restingColor,
           focusSpring: other.focusSpring ?? focusSpring,
           cancelSpring: other.cancelSpring ?? cancelSpring,
           scopeSpacing: other.scopeSpacing ?? scopeSpacing,
@@ -312,6 +319,12 @@ class PrismSearchStyle with Diagnosticable {
       glass: PrismGlass.lerp(a?.glass, b?.glass, t),
       optics: PrismOptics.lerp(a?.optics, b?.optics, t),
       blur: prismLerpDouble(a?.blur, b?.blur, t, min: 0, max: prismMaxBlur),
+      restingColor: prismLerpWhenSet(
+        a?.restingColor,
+        b?.restingColor,
+        t,
+        Color.lerp,
+      ),
       focusSpring: PrismSpring.lerp(a?.focusSpring, b?.focusSpring, t),
       cancelSpring: PrismSpring.lerp(a?.cancelSpring, b?.cancelSpring, t),
       scopeSpacing: prismLerpDouble(
@@ -379,6 +392,7 @@ class PrismSearchStyle with Diagnosticable {
         ),
       )
       ..add(ColorProperty('iconColor', iconColor, defaultValue: null))
+      ..add(ColorProperty('restingColor', restingColor, defaultValue: null))
       ..add(ColorProperty('cursorColor', cursorColor, defaultValue: null))
       ..add(ColorProperty('clearColor', clearColor, defaultValue: null))
       ..add(
@@ -487,6 +501,7 @@ class PrismSearchStyle with Diagnosticable {
           other.glass == glass &&
           other.optics == optics &&
           other.blur == blur &&
+          other.restingColor == restingColor &&
           other.focusSpring == focusSpring &&
           other.cancelSpring == cancelSpring &&
           other.scopeSpacing == scopeSpacing &&
@@ -516,6 +531,7 @@ class PrismSearchStyle with Diagnosticable {
     glass,
     optics,
     blur,
+    restingColor,
     focusSpring,
     cancelSpring,
     scopeSpacing,

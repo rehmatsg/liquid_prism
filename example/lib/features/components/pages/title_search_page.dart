@@ -20,8 +20,6 @@ class TitleSearchPage extends StatefulWidget {
 }
 
 class _TitleSearchPageState extends State<TitleSearchPage> {
-  static const double _fieldHeight = 44;
-
   var _typed = '';
   var _searched = '';
 
@@ -38,21 +36,23 @@ class _TitleSearchPageState extends State<TitleSearchPage> {
         titleAlignment: PrismTitleAlignment.leading,
         minimizationBehavior: PrismMinimizationBehavior.never,
       ),
-      title: PrismSearchField(
-        key: const ValueKey('title-search-field'),
-        placeholder: 'Components and APIs',
-        autocorrect: false,
-        style: const PrismSearchStyle(height: _fieldHeight),
-        onChanged: (text) => setState(() => _typed = text),
-        onSubmitted: _search,
-        onCleared: () => _search(''),
-        suggestions: PrismSearchSuggestions<ComponentEntry>(
-          items: _typed.trim().isEmpty ? const [] : searchCatalogue(_typed),
-          itemBuilder: (context, entry) => PrismSearchSuggestion(
-            title: entry.title,
-            subtitle: entry.summary,
-            leading: Icon(entry.icon),
-            trailing: const PrismSearchSuggestionAction.fill(),
+      title: PrismSearchBar(
+        padding: EdgeInsets.zero,
+        field: PrismSearchField(
+          key: const ValueKey('title-search-field'),
+          placeholder: 'Components and APIs',
+          autocorrect: false,
+          onChanged: (text) => setState(() => _typed = text),
+          onSubmitted: _search,
+          onCleared: () => _search(''),
+          suggestions: PrismSearchSuggestions<ComponentEntry>(
+            items: _typed.trim().isEmpty ? const [] : searchCatalogue(_typed),
+            itemBuilder: (context, entry) => PrismSearchSuggestion(
+              title: entry.title,
+              subtitle: entry.summary,
+              leading: Icon(entry.icon),
+              trailing: const PrismSearchSuggestionAction.fill(),
+            ),
           ),
         ),
       ),

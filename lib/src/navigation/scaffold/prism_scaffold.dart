@@ -7,11 +7,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/controls/prism_search_bar.dart';
 import 'package:liquid_prism/src/controls/prism_search_field.dart';
 import 'package:liquid_prism/src/controls/prism_search_state.dart';
 import 'package:liquid_prism/src/controls/prism_search_style.dart';
 import 'package:liquid_prism/src/controls/prism_text_field.dart'
     show editorFontSize, editorLinePadding;
+import 'package:liquid_prism/src/controls/search_bar_scope.dart';
 import 'package:liquid_prism/src/controls/search_metrics.dart';
 import 'package:liquid_prism/src/controls/search_suggestions_panel.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
@@ -2320,6 +2322,16 @@ class _PrismScaffoldState extends State<PrismScaffold>
         prismToolbarHasContent(barLeading) ||
         prismToolbarHasContent(barActions);
 
+    final searchRow =
+        _page.accessory is PrismSearchBar &&
+        inlineTitle == null &&
+        leading == null &&
+        _page.trailing == null &&
+        sidebarTabs == null &&
+        !prismToolbarHasContent(content) &&
+        !prismToolbarHasContent(barLeading) &&
+        !prismToolbarHasContent(barActions);
+
     final hasChrome =
         inlineTitle != null ||
         expandedTitle != null ||
@@ -2385,7 +2397,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
         iOS: PrismPlatform.isIOS,
         topBar: topBar,
         accessoryHeight: _page.accessory?.preferredSize.height ?? 0,
-        titleRowHeight: titleRowHeight,
+        titleRowHeight: searchRow ? 0 : titleRowHeight,
         controlRowHeight: controlRowHeight,
         contentSpacing:
             navigation.contentSpacing ??
@@ -2931,7 +2943,18 @@ class _PrismScaffoldState extends State<PrismScaffold>
         child: Stack(
           children: [
             Positioned.fill(
-              child: _searchScope(applies: searchApplies, child: layout),
+              child: SearchBarPin(
+                offset: _layoutOffset,
+                sticksAt: expandedTitle == null
+                    ? 0
+                    : extent + barFrameClearance,
+                gutter: NavigationBarRow.gutterOf(
+                  navigation,
+                  system,
+                  sheet: widget.sheet,
+                ),
+                child: _searchScope(applies: searchApplies, child: layout),
+              ),
             ),
             Positioned(
               top: 0,

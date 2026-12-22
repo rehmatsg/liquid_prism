@@ -110,6 +110,40 @@ it in a bounded slot: `Expanded` puts the button at the slot's end, and an
 `PrismLocalizations.searchButtonLabel`. Hide neighbouring toolbar items from
 `onFocusChange` if search should take the whole bar.
 
+### Search bar
+
+```dart
+PrismScaffold(
+  largeTitle: const Text('Search'),
+  accessory: PrismSearchBar(
+    field: PrismSearchField(
+      controller: query,
+      placeholder: 'Artists, songs and more',
+      onSubmitted: search,
+    ),
+  ),
+  slivers: results,
+)
+```
+
+`PrismSearchBar` is a page's search field as native apps have it. At rest it is
+a plain fill that scrolls with the large title, lined up with it. It turns to
+glass once the title is gone and content scrolls under it, and while it is
+edited, when the cancel button comes in beside it; cancelling puts the plain
+field back.
+
+- Without an inline `title`, a leading widget and bar buttons, the page has no
+  bar row: the bar sticks under the status bar. Otherwise it sticks under the
+  row, with the inline title over it.
+- It is 44 points tall, or as tall as the field's `PrismSearchStyle.height`.
+  Text grows inside that height. Scopes need more room, so put a field with
+  `scopes` in the page instead.
+- As a scaffold's `title`, with `padding: EdgeInsets.zero`, the field takes the
+  title's place and turns to glass as soon as the page scrolls. Name the page
+  for the back menu with `historyTitle`.
+- `PrismSearchStyle.restingColor` sets the plain fill, tertiary system fill by
+  default.
+
 ### Search suggestions
 
 ```dart
