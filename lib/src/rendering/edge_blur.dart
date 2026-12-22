@@ -391,11 +391,7 @@ class _RenderEdgeBlur extends RenderProxyBox {
   @override
   void detach() {
     _contentLayer.layer?.blur = null;
-    _fadeLayer.layer?.blur = null;
-    for (final handle in _passLayers) {
-      handle.layer?.blur = null;
-    }
-    for (final handle in _hazeLayers) {
+    for (final handle in [_fadeLayer, ..._passLayers, ..._hazeLayers]) {
       handle.layer?.blur = null;
     }
     super.detach();
@@ -413,21 +409,27 @@ class _RenderEdgeBlur extends RenderProxyBox {
     _contentLayer.layer?.blur = null;
     _contentLayer.layer = null;
     _inputClipLayer.layer = null;
-    _fadeLayer.layer?.blur = null;
-    _fadeLayer.layer = null;
+    _release(_fadeLayer);
     _releaseHazes(from: 0);
+    _releasePasses();
+  }
+
+  static void _release(LayerHandle<_EdgeEffectLayer> handle) {
+    handle.layer?.blur = null;
+    handle.layer = null;
+  }
+
+  void _releasePasses() {
     for (var pass = 0; pass < 2; pass++) {
       _stripClipLayers[pass].layer = null;
-      _passLayers[pass].layer?.blur = null;
-      _passLayers[pass].layer = null;
+      _release(_passLayers[pass]);
     }
   }
 
   void _releaseHazes({required int from}) {
     for (var i = from; i < _hazeLayers.length; i++) {
       _hazeClipLayers[i].layer = null;
-      _hazeLayers[i].layer?.blur = null;
-      _hazeLayers[i].layer = null;
+      _release(_hazeLayers[i]);
     }
   }
 
@@ -474,11 +476,7 @@ class _RenderEdgeBlur extends RenderProxyBox {
         );
       }
     } else {
-      for (var pass = 0; pass < 2; pass++) {
-        _stripClipLayers[pass].layer = null;
-        _passLayers[pass].layer?.blur = null;
-        _passLayers[pass].layer = null;
-      }
+      _releasePasses();
     }
     var hazes = 0;
     for (final spec in _hazes) {
@@ -515,8 +513,7 @@ class _RenderEdgeBlur extends RenderProxyBox {
         ..offset = offset;
       context.pushLayer(fade, (_, _) {}, offset);
     } else {
-      _fadeLayer.layer?.blur = null;
-      _fadeLayer.layer = null;
+      _release(_fadeLayer);
     }
   }
 
@@ -529,28 +526,15 @@ class _RenderEdgeBlur extends RenderProxyBox {
   }
 
   Rect _stripRect(PrismEdgeBlurStrip spec) {
-    final width = size.width;
-    final height = size.height;
+    final Size(:width, :height) = size;
+    final extent = spec.extent
+        .clamp(0, spec.edge.isHorizontal ? height : width)
+        .toDouble();
     return switch (spec.edge) {
-      PrismEdge.top => Rect.fromLTWH(0, 0, width, spec.extent.clamp(0, height)),
-      PrismEdge.bottom => Rect.fromLTWH(
-        0,
-        height - spec.extent.clamp(0, height),
-        width,
-        spec.extent.clamp(0, height),
-      ),
-      PrismEdge.left => Rect.fromLTWH(
-        0,
-        0,
-        spec.extent.clamp(0, width),
-        height,
-      ),
-      PrismEdge.right => Rect.fromLTWH(
-        width - spec.extent.clamp(0, width),
-        0,
-        spec.extent.clamp(0, width),
-        height,
-      ),
+      PrismEdge.top => Rect.fromLTWH(0, 0, width, extent),
+      PrismEdge.bottom => Rect.fromLTWH(0, height - extent, width, extent),
+      PrismEdge.left => Rect.fromLTWH(0, 0, extent, height),
+      PrismEdge.right => Rect.fromLTWH(width - extent, 0, extent, height),
     };
   }
 
@@ -615,32 +599,12 @@ class _RenderEdgeBlur extends RenderProxyBox {
   static const double _fadeBleed = 1;
 
   static Rect _overhang(Rect strip, PrismEdge edge) {
-    const bleed = _fadeBleed;
+    final Rect(:left, :top, :right, :bottom) = strip.inflate(_fadeBleed);
     return switch (edge) {
-      PrismEdge.top => Rect.fromLTRB(
-        strip.left - bleed,
-        strip.top - bleed,
-        strip.right + bleed,
-        strip.bottom,
-      ),
-      PrismEdge.bottom => Rect.fromLTRB(
-        strip.left - bleed,
-        strip.top,
-        strip.right + bleed,
-        strip.bottom + bleed,
-      ),
-      PrismEdge.left => Rect.fromLTRB(
-        strip.left - bleed,
-        strip.top - bleed,
-        strip.right,
-        strip.bottom + bleed,
-      ),
-      PrismEdge.right => Rect.fromLTRB(
-        strip.left,
-        strip.top - bleed,
-        strip.right + bleed,
-        strip.bottom + bleed,
-      ),
+      PrismEdge.top => Rect.fromLTRB(left, top, right, strip.bottom),
+      PrismEdge.bottom => Rect.fromLTRB(left, strip.top, right, bottom),
+      PrismEdge.left => Rect.fromLTRB(left, top, strip.right, bottom),
+      PrismEdge.right => Rect.fromLTRB(strip.left, top, right, bottom),
     };
   }
 
@@ -812,51 +776,72 @@ class _EdgeContentLayer extends ContainerLayer {
   }
 }
 
-class _EdgePassLayer extends ContainerLayer {
-  new(this.pass);
-
-  final int pass;
+/// An effect the edges draw over the content, inside its ancestors' clips.
+abstract class _EdgeEffectLayer extends ContainerLayer {
   _RenderEdgeBlur? blur;
 
-  final _filter = LayerHandle<BackdropFilterLayer>(BackdropFilterLayer());
-  BackdropFilterLayer get filter => _filter.layer!;
+  bool drawsFor(_RenderEdgeBlur owner) => true;
+
+  void addEffect(ui.SceneBuilder builder, _RenderEdgeBlur owner);
 
   @override
   bool get alwaysNeedsAddToScene => true;
+
+  @override
+  void addToScene(ui.SceneBuilder builder) {
+    final owner = blur;
+    if (owner == null || !owner.attached || !drawsFor(owner)) return;
+    final clip = compositedAncestorClip(this);
+    if (clip != null) builder.pushClipPath(clip);
+    addEffect(builder, owner);
+    if (clip != null) builder.pop();
+  }
+}
+
+abstract class _EdgeBackdropLayer extends _EdgeEffectLayer {
+  final _filter = LayerHandle<BackdropFilterLayer>(BackdropFilterLayer());
+  BackdropFilterLayer get filter => _filter.layer!;
+
+  ui.ImageFilter filterFor(_RenderEdgeBlur owner);
+
+  @override
+  void addEffect(ui.SceneBuilder builder, _RenderEdgeBlur owner) {
+    filter.filter = filterFor(owner);
+    addChildrenToScene(builder);
+  }
 
   @override
   void dispose() {
     _filter.layer = null;
     super.dispose();
   }
-
-  @override
-  void addToScene(ui.SceneBuilder builder) {
-    final owner = blur;
-    if (owner == null || !owner.attached) return;
-    if (owner._isolated && owner.hasChild) return;
-    filter
-      ..filter = owner._screenFrameFilter(pass)
-      ..backdropKey = null;
-    final clip = compositedAncestorClip(this);
-    if (clip != null) builder.pushClipPath(clip);
-    addChildrenToScene(builder);
-    if (clip != null) builder.pop();
-  }
 }
 
-class _EdgeHazeLayer extends ContainerLayer {
-  _RenderEdgeBlur? blur;
+class _EdgePassLayer extends _EdgeBackdropLayer {
+  new(this.pass);
+
+  final int pass;
+
+  @override
+  bool drawsFor(_RenderEdgeBlur owner) => !owner._isolated || !owner.hasChild;
+
+  @override
+  ui.ImageFilter filterFor(_RenderEdgeBlur owner) =>
+      owner._screenFrameFilter(pass);
+}
+
+class _EdgeHazeLayer extends _EdgeBackdropLayer {
   double sigma = 0;
 
   Rect bounds = Rect.zero;
 
-  final _filter = LayerHandle<BackdropFilterLayer>(BackdropFilterLayer());
-  BackdropFilterLayer get filter => _filter.layer!;
-
   ({double sigma, Rect bounds, ui.ImageFilter filter})? _cached;
 
-  ui.ImageFilter _blurFilter() {
+  @override
+  bool drawsFor(_RenderEdgeBlur owner) => !owner._isolated;
+
+  @override
+  ui.ImageFilter filterFor(_RenderEdgeBlur owner) {
     final cached = _cached;
     if (cached != null && cached.sigma == sigma && cached.bounds == bounds) {
       return cached.filter;
@@ -870,45 +855,12 @@ class _EdgeHazeLayer extends ContainerLayer {
     _cached = (sigma: sigma, bounds: bounds, filter: filter);
     return filter;
   }
-
-  @override
-  bool get alwaysNeedsAddToScene => true;
-
-  @override
-  void dispose() {
-    _filter.layer = null;
-    super.dispose();
-  }
-
-  @override
-  void addToScene(ui.SceneBuilder builder) {
-    final owner = blur;
-    if (owner == null || !owner.attached) return;
-    if (owner._isolated) return;
-    filter
-      ..filter = _blurFilter()
-      ..backdropKey = null;
-    final clip = compositedAncestorClip(this);
-    if (clip != null) builder.pushClipPath(clip);
-    addChildrenToScene(builder);
-    if (clip != null) builder.pop();
-  }
 }
 
-class _EdgeFadeLayer extends ContainerLayer {
-  _RenderEdgeBlur? blur;
+class _EdgeFadeLayer extends _EdgeEffectLayer {
   Offset offset = Offset.zero;
 
   @override
-  bool get alwaysNeedsAddToScene => true;
-
-  @override
-  void addToScene(ui.SceneBuilder builder) {
-    final owner = blur;
-    if (owner == null || !owner.attached) return;
-    final clip = compositedAncestorClip(this);
-    if (clip != null) builder.pushClipPath(clip);
-    builder.addPicture(Offset.zero, owner._fadeFor(offset));
-    if (clip != null) builder.pop();
-  }
+  void addEffect(ui.SceneBuilder builder, _RenderEdgeBlur owner) =>
+      builder.addPicture(Offset.zero, owner._fadeFor(offset));
 }
