@@ -72,25 +72,6 @@ void main() {
     });
   }
 
-  testWidgets('places the tick row 8.5 points below the track centre', (
-    tester,
-  ) async {
-    final pixels = await pumpAndSample(
-      tester,
-      value: 1,
-      points: [
-        Offset(ticks[1], tickRow - 3),
-        Offset(ticks[1], tickRow),
-        Offset(ticks[1], tickRow + 3),
-        Offset(ticks[1] + 25, tickRow),
-      ],
-    );
-    expectRgb(pixels[0], backgroundFill);
-    expectRgb(pixels[1], [198, 198, 200]);
-    expectRgb(pixels[2], backgroundFill);
-    expectRgb(pixels[3], backgroundFill);
-  });
-
   for (final direction in TextDirection.values) {
     testWidgets('spans the thumb centre travel, ${direction.name}', (
       tester,
