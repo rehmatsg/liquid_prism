@@ -161,12 +161,20 @@ class SearchSuggestionsConstraints extends BoxConstraints {
 
 @internal
 class SearchSuggestionsPanel<T extends Object> extends StatefulWidget {
-  const new({super.key, required this.suggestions, required this.host});
+  const new({
+    super.key,
+    required this.suggestions,
+    required this.host,
+    this.onGone,
+  });
 
   static const double defaultGap = 8;
 
   final PrismSearchSuggestions<T> suggestions;
   final SearchSuggestionsHost host;
+
+  /// Called when editing has ended and nothing of the panel is left to see.
+  final VoidCallback? onGone;
 
   @override
   State<SearchSuggestionsPanel<T>> createState() =>
@@ -290,6 +298,7 @@ class _SearchSuggestionsPanelState<T extends Object>
   void _unrolled(AnimationStatus status) {
     if (!_opened && !_unroll.isAnimating && _shown != null && mounted) {
       setState(() => _shown = null);
+      if (!_editing) widget.onGone?.call();
     }
   }
 
@@ -309,6 +318,7 @@ class _SearchSuggestionsPanelState<T extends Object>
       _wait.forward(from: 0);
     } else {
       _wait.stop();
+      if (_shown == null) widget.onGone?.call();
     }
     if (active) scheduleMicrotask(() => _query(immediately: true));
     _changed();
