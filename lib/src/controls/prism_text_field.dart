@@ -278,65 +278,30 @@ class PrismTextField extends StatefulWidget {
   }
 }
 
-class _PrismTextFieldState extends State<PrismTextField> {
-  final _ownedController = TextEditingController();
-  final _ownedFocus = FocusNode(debugLabel: 'Prism text field');
-  late bool _reportedFocus;
-
-  TextEditingController get _controller =>
-      widget.controller ?? _ownedController;
-  FocusNode get _node => widget.focusNode ?? _ownedFocus;
+class _PrismTextFieldState extends State<PrismTextField>
+    with EditorResources<PrismTextField> {
+  @override
+  EditorInputs inputsOf(PrismTextField widget) => (
+    controller: widget.controller,
+    focusNode: widget.focusNode,
+    enabled: widget.enabled,
+  );
 
   @override
-  void initState() {
-    super.initState();
-    _controller.addListener(_changed);
-    _node.addListener(_focusChanged);
-    _reportedFocus = _node.hasFocus;
-  }
-
-  @override
-  void didUpdateWidget(PrismTextField old) {
-    super.didUpdateWidget(old);
-    if (old.controller != widget.controller) {
-      final previous = (old.controller ?? _ownedController)
-        ..removeListener(_changed);
-      if (widget.controller == null) _ownedController.value = previous.value;
-      _controller.addListener(_changed);
-    }
-    if (old.focusNode != widget.focusNode) {
-      (old.focusNode ?? _ownedFocus).removeListener(_focusChanged);
-      _node.addListener(_focusChanged);
-      _reportedFocus = _node.hasFocus;
-    }
-    if (!widget.enabled) _node.unfocus();
-  }
-
-  void _changed() {
+  void editorChanged() {
     if (mounted) setState(() {});
   }
 
-  void _focusChanged() {
-    if (mounted) setState(() {});
-    final focused = _node.hasFocus;
-    if (focused == _reportedFocus) return;
-    _reportedFocus = focused;
-    widget.onFocusChange?.call(focused);
-  }
+  @override
+  void focusNodeChanged() => editorChanged();
+
+  @override
+  void focusChanged(bool focused) => widget.onFocusChange?.call(focused);
 
   void _clear() {
-    if (_controller.text.isEmpty) return;
-    _controller.clear();
+    if (editor.text.isEmpty) return;
+    editor.clear();
     widget.onChanged?.call('');
-  }
-
-  @override
-  void dispose() {
-    _controller.removeListener(_changed);
-    _node.removeListener(_focusChanged);
-    _ownedController.dispose();
-    _ownedFocus.dispose();
-    super.dispose();
   }
 
   @override
@@ -359,8 +324,8 @@ class _PrismTextFieldState extends State<PrismTextField> {
         widget.enabled &&
             !widget.readOnly &&
             (appearance.showClearButton ?? false) &&
-            _node.hasFocus &&
-            _controller.text.isNotEmpty
+            focusNode.hasFocus &&
+            editor.text.isNotEmpty
         ? PrismPressable(
             label:
                 widget.clearLabel ??
@@ -379,9 +344,9 @@ class _PrismTextFieldState extends State<PrismTextField> {
             ),
           )
         : null;
-    final editor = CupertinoTextField(
-      controller: _controller,
-      focusNode: _node,
+    final input = CupertinoTextField(
+      controller: editor,
+      focusNode: focusNode,
       enabled: widget.enabled,
       readOnly: widget.readOnly,
       autofocus: widget.autofocus,
@@ -427,10 +392,8 @@ class _PrismTextFieldState extends State<PrismTextField> {
     );
     final field = Semantics(
       container: true,
-      label:
-          widget.label ??
-          (_controller.text.isEmpty ? null : widget.placeholder),
-      child: editor,
+      label: widget.label ?? (editor.text.isEmpty ? null : widget.placeholder),
+      child: input,
     );
     if (plain) {
       return form == null || form.inRow ? field : PrismFormRow(child: field);
@@ -438,7 +401,7 @@ class _PrismTextFieldState extends State<PrismTextField> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       excludeFromSemantics: true,
-      onTap: widget.enabled ? _node.requestFocus : null,
+      onTap: widget.enabled ? focusNode.requestFocus : null,
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: height),
         child: ChromeMaterial(
@@ -454,6 +417,86 @@ class _PrismTextFieldState extends State<PrismTextField> {
         ),
       ),
     );
+  }
+}
+
+/// What an editor widget may borrow from its caller.
+@internal
+typedef EditorInputs = ({
+  TextEditingController? controller,
+  FocusNode? focusNode,
+  bool enabled,
+});
+
+/// Owns the controller and focus node an editor's caller does not lend it, and
+/// listens to the ones in use.
+@internal
+mixin EditorResources<T extends StatefulWidget> on State<T> {
+  final _ownedEditor = TextEditingController();
+  final _ownedFocusNode = FocusNode(debugLabel: '$T');
+  late bool _reportedFocus;
+
+  EditorInputs inputsOf(T widget);
+
+  /// The text, selection or tokens of [editor] changed.
+  void editorChanged();
+
+  /// [focusNode] notified, whether or not it gained or lost focus.
+  void focusNodeChanged();
+
+  /// The editor gained or lost focus.
+  void focusChanged(bool focused);
+
+  /// Another controller took over; an owned one starts from the old value.
+  void editorReplaced() {}
+
+  TextEditingController get editor =>
+      inputsOf(widget).controller ?? _ownedEditor;
+  FocusNode get focusNode => inputsOf(widget).focusNode ?? _ownedFocusNode;
+
+  void _focusNodeChanged() {
+    focusNodeChanged();
+    final focused = focusNode.hasFocus;
+    if (focused == _reportedFocus) return;
+    _reportedFocus = focused;
+    focusChanged(focused);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    editor.addListener(editorChanged);
+    focusNode.addListener(_focusNodeChanged);
+    _reportedFocus = focusNode.hasFocus;
+  }
+
+  @override
+  void didUpdateWidget(T oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final old = inputsOf(oldWidget);
+    final inputs = inputsOf(widget);
+    if (old.controller != inputs.controller) {
+      final previous = (old.controller ?? _ownedEditor)
+        ..removeListener(editorChanged);
+      if (inputs.controller == null) _ownedEditor.value = previous.value;
+      editor.addListener(editorChanged);
+      editorReplaced();
+    }
+    if (old.focusNode != inputs.focusNode) {
+      (old.focusNode ?? _ownedFocusNode).removeListener(_focusNodeChanged);
+      focusNode.addListener(_focusNodeChanged);
+      _reportedFocus = focusNode.hasFocus;
+    }
+    if (!inputs.enabled) focusNode.unfocus();
+  }
+
+  @override
+  void dispose() {
+    editor.removeListener(editorChanged);
+    focusNode.removeListener(_focusNodeChanged);
+    _ownedEditor.dispose();
+    _ownedFocusNode.dispose();
+    super.dispose();
   }
 }
 

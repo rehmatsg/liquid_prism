@@ -347,15 +347,8 @@ class PrismSearchField extends StatefulWidget {
   }
 }
 
-Widget? _defaultSuffix(BuildContext context, Widget? clearButton) =>
-    clearButton;
-
-Widget _plainField(BuildContext context, Widget field) => field;
-
 class _PrismSearchFieldState extends State<PrismSearchField>
-    with TickerProviderStateMixin {
-  final _ownedController = TextEditingController();
-  final _ownedFocus = FocusNode(debugLabel: 'Prism search');
+    with TickerProviderStateMixin, EditorResources<PrismSearchField> {
   final _suggestionKeys = SearchSuggestionsKeys();
   final _suggestionsPlace = SearchSuggestionsPlace();
   double _openWidth = 0;
@@ -364,19 +357,22 @@ class _PrismSearchFieldState extends State<PrismSearchField>
   late final _expand = RetargetablePrismSpring(vsync: this);
   late final _collapse = ReverseAnimation(_expand);
   late final _deleteAction = _DeleteTokenAction(this);
-  late TextEditingValue _lastValue;
+  late String _lastText;
   late List<PrismSearchToken<Object>> _lastTokens;
-  late bool _reportedFocus;
 
   /// Whether a field in a search bar is searching, with or without focus.
   bool _engaged = false;
   int? _selectedToken;
   bool? _expandedTarget;
 
-  TextEditingController get _controller =>
-      widget.controller ?? _ownedController;
-  FocusNode get _node => widget.focusNode ?? _ownedFocus;
-  List<PrismSearchToken<Object>> get _tokens => switch (_controller) {
+  @override
+  EditorInputs inputsOf(PrismSearchField widget) => (
+    controller: widget.controller,
+    focusNode: widget.focusNode,
+    enabled: widget.enabled,
+  );
+
+  List<PrismSearchToken<Object>> get _tokens => switch (editor) {
     PrismSearchController(:final tokens) => tokens,
     _ => const [],
   };
@@ -385,15 +381,15 @@ class _PrismSearchFieldState extends State<PrismSearchField>
         widget.style,
       );
   bool get _editable => widget.enabled && !widget.readOnly;
-  bool get _searching => _node.hasFocus || _engaged;
+  bool get _searching => focusNode.hasFocus || _engaged;
 
   void _updateEngaged() {
     final bar = SearchBarGlass.maybeOf(context);
     final engaged =
         bar != null &&
         widget.enabled &&
-        (_node.hasFocus ||
-            (_engaged && (_controller.text.isNotEmpty || _tokens.isNotEmpty)));
+        (focusNode.hasFocus ||
+            (_engaged && (editor.text.isNotEmpty || _tokens.isNotEmpty)));
     if (engaged == _engaged) return;
     _engaged = engaged;
     bar?.onEngaged(engaged);
@@ -402,12 +398,12 @@ class _PrismSearchFieldState extends State<PrismSearchField>
 
   bool get _expanded =>
       !widget.minimized ||
-      _node.hasFocus ||
-      _controller.text.isNotEmpty ||
+      focusNode.hasFocus ||
+      editor.text.isNotEmpty ||
       _tokens.isNotEmpty ||
       _appearance.cancelVisibility == PrismSearchCancelVisibility.always;
   bool get _caretAtStart {
-    final selection = _controller.selection;
+    final selection = editor.selection;
     return selection.isCollapsed && selection.baseOffset <= 0;
   }
 
@@ -427,12 +423,8 @@ class _PrismSearchFieldState extends State<PrismSearchField>
   @override
   void initState() {
     super.initState();
-    _controller.addListener(_textChanged);
-    _node.addListener(_nodeChanged);
-    _reportedFocus = _node.hasFocus;
-    _focus.value = _reveal.value = _node.hasFocus ? 1 : 0;
-    _lastValue = _controller.value;
-    _lastTokens = _tokens;
+    _focus.value = _reveal.value = focusNode.hasFocus ? 1 : 0;
+    _rememberEditor();
   }
 
   @override
@@ -445,47 +437,43 @@ class _PrismSearchFieldState extends State<PrismSearchField>
   @override
   void didUpdateWidget(PrismSearchField old) {
     super.didUpdateWidget(old);
-    if (old.controller != widget.controller) {
-      final previous = (old.controller ?? _ownedController)
-        ..removeListener(_textChanged);
-      if (widget.controller == null) _ownedController.value = previous.value;
-      _controller.addListener(_textChanged);
-      _selectedToken = null;
-      _lastValue = _controller.value;
-      _lastTokens = _tokens;
-    }
-    if (old.focusNode != widget.focusNode) {
-      (old.focusNode ?? _ownedFocus).removeListener(_nodeChanged);
-      _node.addListener(_nodeChanged);
-      _reportedFocus = _node.hasFocus;
-    }
-    if (!widget.enabled) _node.unfocus();
     _updateEngaged();
     _focusChanged();
   }
 
-  void _textChanged() {
-    final value = _controller.value;
-    final tokens = _tokens;
-    if (value.text != _lastValue.text ||
-        !listEquals(tokens, _lastTokens) ||
+  void _rememberEditor() {
+    _lastText = editor.text;
+    _lastTokens = _tokens;
+  }
+
+  @override
+  void editorReplaced() {
+    _selectedToken = null;
+    _rememberEditor();
+  }
+
+  @override
+  void editorChanged() {
+    if (editor.text != _lastText ||
+        !listEquals(_tokens, _lastTokens) ||
         !_caretAtStart) {
       _selectedToken = null;
     }
-    _lastValue = value;
-    _lastTokens = tokens;
+    _rememberEditor();
     if (!mounted) return;
     _updateEngaged();
     _expansionChanged();
     setState(() {});
   }
 
-  void _nodeChanged() {
+  @override
+  void focusNodeChanged() {
     _updateEngaged();
     _focusChanged();
-    final focused = _node.hasFocus;
-    if (focused == _reportedFocus) return;
-    _reportedFocus = focused;
+  }
+
+  @override
+  void focusChanged(bool focused) {
     if (!focused && _selectedToken != null) {
       setState(() => _selectedToken = null);
     }
@@ -508,22 +496,21 @@ class _PrismSearchFieldState extends State<PrismSearchField>
   void _focusChanged() {
     final focused = widget.enabled && _searching;
     final immediate = prismReducedMotionOf(context);
-    final focusSpring = _focusSpring;
-    springPrism(_focus, focused ? 1 : 0, focusSpring, immediate: immediate);
+    springPrism(_focus, focused ? 1 : 0, _focusSpring, immediate: immediate);
     springPrism(
       _reveal,
       focused ? 1 : 0,
-      focused ? _cancelSpring : focusSpring,
+      focused ? _cancelSpring : _focusSpring,
       immediate: immediate,
     );
     _expansionChanged();
   }
 
   void _clear() {
-    final text = _controller.text;
+    final text = editor.text;
     final tokens = _tokens;
     if (text.isEmpty && tokens.isEmpty) return;
-    _controller.clear();
+    editor.clear();
     if (text.isNotEmpty) widget.onChanged?.call('');
     if (widget.onTokenRemoved case final removed?) tokens.forEach(removed);
     widget.onCleared?.call();
@@ -531,7 +518,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
 
   void _cancel() {
     _clear();
-    _node.unfocus();
+    focusNode.unfocus();
     widget.onCancel?.call();
   }
 
@@ -547,25 +534,21 @@ class _PrismSearchFieldState extends State<PrismSearchField>
   }
 
   void _removeToken(int index) {
-    final token = (_controller as PrismSearchController).removeTokenAt(index);
+    final token = (editor as PrismSearchController).removeTokenAt(index);
     widget.onTokenRemoved?.call(token);
   }
 
   void _selectToken(int index) {
-    _controller.selection = const TextSelection.collapsed(offset: 0);
+    editor.selection = const TextSelection.collapsed(offset: 0);
     setState(() => _selectedToken = index);
-    _node.requestFocus();
+    focusNode.requestFocus();
   }
 
   @override
   void dispose() {
-    _controller.removeListener(_textChanged);
-    _node.removeListener(_nodeChanged);
     _focus.dispose();
     _reveal.dispose();
     _expand.dispose();
-    _ownedController.dispose();
-    _ownedFocus.dispose();
     super.dispose();
   }
 
@@ -619,17 +602,15 @@ class _PrismSearchFieldState extends State<PrismSearchField>
       textStyle: appearance.textStyle,
       height: SearchBarGlass.maybeOf(context)?.height ?? appearance.height,
     );
-    final capsule = (widget.fieldBuilder ?? _plainField)(
-      context,
-      _capsule(appearance, style, height),
-    );
+    final field = _capsule(appearance, style, height);
+    final capsule = widget.fieldBuilder?.call(context, field) ?? field;
     final localizations = PrismLocalizations.of(context);
     final scopes = widget.scopes;
     return SearchSuggestionsOverlay(
       suggestions: widget.suggestions,
       host: SearchSuggestionsHost(
-        controller: _controller,
-        focusNode: _node,
+        controller: editor,
+        focusNode: focusNode,
         keys: _suggestionKeys,
         place: _suggestionsPlace,
         open: _editable,
@@ -798,7 +779,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                                   label: localizations.searchButtonLabel,
                                   icon: const Icon(CupertinoIcons.search),
                                   onPressed: widget.enabled
-                                      ? _node.requestFocus
+                                      ? focusNode.requestFocus
                                       : null,
                                 ),
                               ),
@@ -873,7 +854,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
     final clearButton =
         widget.enabled &&
             appearance.showClearButton != false &&
-            (_controller.text.isNotEmpty || tokens.isNotEmpty)
+            (editor.text.isNotEmpty || tokens.isNotEmpty)
         ? PrismPressable(
             label: widget.clearLabel ?? localizations.clearSearchButtonLabel,
             onPressed: _clear,
@@ -918,8 +899,8 @@ class _PrismSearchFieldState extends State<PrismSearchField>
             builder: (context, box) => Actions(
               actions: {DeleteCharacterIntent: _deleteAction},
               child: CupertinoTextField(
-                controller: _controller,
-                focusNode: _node,
+                controller: editor,
+                focusNode: focusNode,
                 enabled: widget.enabled,
                 autofocus: widget.autofocus,
                 keyboardType: widget.keyboardType,
@@ -935,7 +916,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                     widget.onTapOutside ??
                     (widget.suggestions == null
                         ? null
-                        : (_) => _node.unfocus()),
+                        : (_) => focusNode.unfocus()),
                 groupId: widget.groupId,
                 scrollPadding: prismScrollPadding(
                   context,
@@ -975,10 +956,10 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                       ),
                 suffix:
                     widget.suffix ??
-                    (widget.suffixBuilder ?? _defaultSuffix)(
-                      context,
-                      clearButton,
-                    ),
+                    switch (widget.suffixBuilder) {
+                      final builder? => builder(context, clearButton),
+                      null => clearButton,
+                    },
               ),
             ),
           ),
@@ -989,7 +970,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       excludeFromSemantics: true,
-      onTap: widget.enabled ? _node.requestFocus : null,
+      onTap: widget.enabled ? focusNode.requestFocus : null,
       child: bar == null
           ? _material(appearance, height, content)
           : Stack(
