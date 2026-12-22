@@ -8,6 +8,7 @@ import 'package:liquid_prism/src/controls/prism_button_style.dart';
 import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_elements.dart';
+import 'package:liquid_prism/src/navigation/label_width.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_style.dart';
 import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
@@ -458,15 +459,10 @@ List<PrismToolbarContent> prismToolbarOverflow(
       case PrismToolbarGroup(:final items) when items.any(folds):
         folded.addAll(items.where(folds));
         result.add(
-          PrismToolbarGroup(
-            key: entry.key,
-            style: entry.style,
-            placement: entry.placement,
-            items: [
-              for (final item in items)
-                if (!folds(item)) item,
-            ],
-          ),
+          _withItems(entry, [
+            for (final item in items)
+              if (!folds(item)) item,
+          ]),
         );
       default:
         result.add(entry);
@@ -486,18 +482,35 @@ List<PrismToolbarContent> prismToolbarOverflow(
   );
   if (result.lastOrNull case final PrismToolbarGroup group
       when joins && group.items.isNotEmpty && !group.items.last.standsAlone) {
-    result.last = PrismToolbarGroup(
-      key: group.key,
-      style: group.style,
-      placement: group.placement,
-      items: [...group.items, more],
-    );
+    result.last = _withItems(group, [...group.items, more]);
     return result;
   }
   return [...result, more];
 }
 
+PrismToolbarGroup _withItems(
+  PrismToolbarGroup group,
+  List<PrismToolbarItem> items,
+) => PrismToolbarGroup(
+  key: group.key,
+  style: group.style,
+  placement: group.placement,
+  items: items,
+);
+
 const _overflowKey = ValueKey<Type>(_OverflowGlyph);
+
+/// Every item of [content] in order, inside a group or not.
+@internal
+Iterable<PrismToolbarItem> prismToolbarItemsOf(
+  List<PrismToolbarContent> content,
+) => content.expand(
+  (entry) => switch (entry) {
+    PrismToolbarItem() => [entry],
+    PrismToolbarGroup(:final items) => items,
+    PrismToolbarSpacer() => const [],
+  },
+);
 
 /// Items in the order they fold when room runs out.
 ///
@@ -509,14 +522,9 @@ List<PrismToolbarItem> prismToolbarFoldOrder(
   List<PrismToolbarContent> content,
 ) {
   final items =
-      [
-          for (final entry in content)
-            ...switch (entry) {
-              PrismToolbarItem() => [entry],
-              PrismToolbarGroup(:final items) => items,
-              PrismToolbarSpacer() => const <PrismToolbarItem>[],
-            },
-        ].indexed.where((entry) => entry.$2.overflow.priority != null).toList()
+      prismToolbarItemsOf(content).indexed
+          .where((entry) => entry.$2.overflow.priority != null)
+          .toList()
         ..sort((a, b) {
           final order = a.$2.overflow.priority!.compareTo(
             b.$2.overflow.priority!,
@@ -710,9 +718,7 @@ class PrismCloseGlyph extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PrismToolbarFlightSymbol(
     child:
-        (PrismTheme.of(context).toolbar ?? const PrismToolbarStyle())
-            .merge(style)
-            .closeIcon ??
+        prismToolbarAppearance(context, style).closeIcon ??
         const Icon(CupertinoIcons.xmark),
   );
 }
@@ -725,6 +731,22 @@ TextStyle prismToolbarTextStyle(
   context,
   const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
 ).merge(style.textStyle);
+
+/// Sizes of a capsule in [style], native ones for [size] where it has none.
+@internal
+({double height, double inset, double spacing}) prismToolbarCapsuleSizes(
+  PrismToolbarStyle style, {
+  PrismToolbarSize? size,
+}) {
+  final navigation = (size ?? style.size) == PrismToolbarSize.navigation;
+  return (
+    height:
+        style.height ??
+        (navigation ? prismNavigationToolbarHeight : prismBottomToolbarHeight),
+    inset: style.inset ?? (navigation ? 4 : 5),
+    spacing: style.spacing ?? (navigation ? 16 : 14),
+  );
+}
 
 /// Main-axis extent of a shared glyph item and the minimum of a label item.
 @internal
@@ -746,18 +768,15 @@ double prismToolbarItemExtent(
         ? math.max<double>(height - inset * 2, 0)
         : prismToolbarItemExtentMin;
   }
-  final painter = TextPainter(
-    text: TextSpan(
-      text: item.label,
-      style: prismToolbarTextStyle(context, style),
-    ),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-    maxLines: 1,
-  )..layout();
-  final width = math.max<double>(prismToolbarItemExtentMin, painter.width + 16);
-  painter.dispose();
-  return width;
+  return math.max<double>(
+    prismToolbarItemExtentMin,
+    prismLabelWidth(
+          context,
+          item.label,
+          prismToolbarTextStyle(context, style),
+        ) +
+        16,
+  );
 }
 
 bool _isVertical(PrismToolbarContent entry) => switch (entry) {
@@ -811,25 +830,19 @@ List<PrismToolbarContent> prismBottomToolbarContent(
 }
 
 @internal
-int prismToolbarItemCount(List<PrismToolbarContent> content) => content.fold(
-  0,
-  (count, entry) =>
-      count +
-      switch (entry) {
-        PrismToolbarGroup(:final items) => items.length,
-        PrismToolbarItem() => 1,
-        PrismToolbarSpacer() => 0,
-      },
-);
+int prismToolbarItemCount(List<PrismToolbarContent> content) =>
+    prismToolbarItemsOf(content).length;
 
 @internal
-bool prismToolbarHasContent(List<PrismToolbarContent> content) => content.any(
-  (entry) => switch (entry) {
-    PrismToolbarGroup(:final items) => items.isNotEmpty,
-    PrismToolbarItem() => true,
-    PrismToolbarSpacer() => false,
-  },
-);
+bool prismToolbarHasContent(List<PrismToolbarContent> content) =>
+    prismToolbarItemsOf(content).isNotEmpty;
+
+/// The toolbar theme with [style] merged over it.
+@internal
+PrismToolbarStyle prismToolbarAppearance(
+  BuildContext context,
+  PrismToolbarStyle? style,
+) => (PrismTheme.of(context).toolbar ?? const PrismToolbarStyle()).merge(style);
 
 @internal
 PrismToolbarStyle prismToolbarStyleFor(
