@@ -102,6 +102,28 @@ void main() {
     expect(a, isNot(const PrismToast('B')));
   });
 
+  testWidgets('status kinds are labelled, dismissible and time out', (
+    tester,
+  ) async {
+    final controller = await _mount(tester);
+    const kinds = [
+      PrismToastKind.offline,
+      PrismToastKind.pending,
+      PrismToastKind.secure,
+    ];
+    for (final kind in kinds) {
+      final toast = PrismToast(kind.name, kind: kind);
+      expect(toast.dismissible, isTrue);
+      controller.show(toast);
+    }
+    await tester.pumpAndSettle();
+    for (final kind in kinds) {
+      expect(find.bySemanticsLabel(kind.name), findsOneWidget);
+    }
+    await _elapse(tester, 3);
+    expect(controller.activeCount, 0);
+  });
+
   test('presets compose local styles without sharing callbacks', () {
     const preset = PrismToastPreset(
       kind: PrismToastKind.pending,
