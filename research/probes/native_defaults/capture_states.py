@@ -6,7 +6,11 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from harness import simctl, simulator_container  # noqa: E402
 
 
 def main():
@@ -16,9 +20,6 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-
-    def sim(*parts):
-        return subprocess.check_output(["xcrun", "simctl", *parts], text=True).strip()
 
     names = ["button", "prominent", "off", "on", "slider", "segment", "tab"]
     command = [
@@ -44,24 +45,14 @@ def main():
         seen = set()
         manifest = []
         while process.poll() is None:
-            root = (
-                Path(
-                    sim(
-                        "get_app_container",
-                        args.device,
-                        "dev.prism.dispersionspec",
-                        "data",
-                    )
-                )
-                / "Documents/extracted"
-            )
+            root = simulator_container(args.device, "dev.prism.dispersionspec") / "Documents/extracted"
             for path in root.glob("states-*-touch*.json"):
                 if path in seen or path.stat().st_mtime < started:
                     continue
                 data = json.loads(path.read_text())
                 state = names[int(data["state"].removeprefix("touch")) - 1]
                 identifier = f"{data['run']}-{state}-held"
-                sim(
+                simctl(
                     "io",
                     args.device,
                     "screenshot",
@@ -87,14 +78,7 @@ def main():
                 f"Native state tests failed: {process.returncode}; see {args.out}/xctest.log"
             )
     runner = (
-        Path(
-            sim(
-                "get_app_container",
-                args.device,
-                "dev.prism.dispersionspec.tests.xctrunner",
-                "data",
-            )
-        )
+        simulator_container(args.device, "dev.prism.dispersionspec.tests.xctrunner")
         / "Documents/defaults-gallery"
     )
     for path in runner.glob("*.png"):

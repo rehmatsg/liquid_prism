@@ -5,14 +5,15 @@ usage: simulators.py <out dir> [model name...]
 Writes <out>/<model>.jsonl. The default models cover each distinct iPhone
 window size and safe area the iOS 27.0 runtime supports.
 """
-import concurrent.futures
 import json
 import pathlib
 import subprocess
 import sys
 import threading
 
-RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-27-0"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from harness import run_in_pairs, simctl, throwaway_simulator  # noqa: E402
+
 BUNDLE = "dev.prism.searchroleprobe"
 APP = pathlib.Path(__file__).parent / "build/Build/Products/Debug-iphonesimulator/SearchRoleProbe.app"
 MODELS = [
@@ -23,17 +24,10 @@ MODELS = [
 TIMEOUT = 420
 
 
-def simctl(*args):
-    return subprocess.run(["xcrun", "simctl", *args], check=True, capture_output=True, text=True).stdout.strip()
-
-
 def measure(model, out):
-    types = {d["name"]: d["identifier"] for d in json.loads(simctl("list", "devicetypes", "-j"))["devicetypes"]}
-    device = simctl("create", f"search-probe {model}", types[model], RUNTIME)
     records = 0
     finished = False
-    try:
-        simctl("bootstatus", device, "-b")
+    with throwaway_simulator(f"search-probe {model}", model) as device:
         simctl("install", device, str(APP))
         path = out / (model.replace(" ", "-").replace("(", "").replace(")", "") + ".jsonl")
         process = subprocess.Popen(
@@ -53,21 +47,13 @@ def measure(model, out):
                     break
         timer.cancel()
         process.kill()
-    finally:
-        subprocess.run(["xcrun", "simctl", "shutdown", device], capture_output=True)
-        subprocess.run(["xcrun", "simctl", "delete", device], capture_output=True)
     return f"{model}: {records} records{'' if finished else ' INCOMPLETE'}"
 
 
 def main():
     out = pathlib.Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    models = sys.argv[2:] or MODELS
-    with concurrent.futures.ThreadPoolExecutor(2) as pool:
-        jobs = {pool.submit(measure, model, out): model for model in models}
-        for job in concurrent.futures.as_completed(jobs):
-            error = job.exception()
-            print(f"{jobs[job]}: FAILED {error}" if error else job.result(), flush=True)
+    run_in_pairs({model: lambda model=model: measure(model, out) for model in sys.argv[2:] or MODELS})
 
 
 if __name__ == "__main__":
