@@ -40,6 +40,7 @@ class SearchSuggestionsHost {
     required this.open,
     required this.onChanged,
     required this.onSubmitted,
+    this.groupId = EditableText,
   });
 
   final TextEditingController controller;
@@ -48,6 +49,9 @@ class SearchSuggestionsHost {
   final bool open;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+
+  /// The field's tap region group; taps in the panel are inside it.
+  final Object groupId;
 
   /// Puts [text] in the field as if it had been typed.
   void fill(String text, {required bool submit}) {
@@ -309,7 +313,8 @@ class _SearchSuggestionsPanelState<T extends Object>
       builder: (context, constraints) {
         final above =
             constraints is SearchSuggestionsConstraints && constraints.above;
-        return TextFieldTapRegion(
+        return TapRegion(
+          groupId: _host.groupId,
           child: PrismVisibility(
             visible: content != null,
             onEnd: () {
