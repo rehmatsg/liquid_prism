@@ -705,7 +705,7 @@ void main() {
       final body = tester.getRect(find.byKey(_bodyKey));
       expect(accessory.height, 48);
       expect(accessory.bottom, 768 - 21);
-      expect(accessory.width, 440);
+      expect(accessory.width, 400);
       expect(accessory.center.dx, closeTo(body.center.dx, 200));
       expect(_placement(tester), PrismTabBarAccessoryPlacement.expanded);
       expect(_bodyInset(tester), 768 - accessory.top + 3);

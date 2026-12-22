@@ -603,6 +603,26 @@ void main() {
       expect(titles(await showOverflow(tester)).last, 'R3');
     });
 
+    testWidgets('an open upright Duo spaces its top items for a larger bar', (
+      tester,
+    ) async {
+      PrismTesting.setSystemChrome(
+        const PrismSystemChromeData(
+          occlusions: [
+            PrismReservedRegion(frame: Rect.fromLTWH(525, 0, 144, 82)),
+          ],
+          hasHinge: true,
+        ),
+      );
+      await pumpBars(tester, duoUnfoldedPortrait, [group(8)]);
+      expect(shown(labels(8)), labels(8));
+      final item = tester.getCenter(find.bySemanticsLabel('A4')).dx;
+      final before = tester.getCenter(find.bySemanticsLabel('A3')).dx;
+      expect(item - before, 54);
+      await pumpBars(tester, duoUnfoldedPortrait, [group(9)]);
+      expect(shown(labels(9)), labels(7));
+    });
+
     testWidgets('a rail without tabs uses its whole length', (tester) async {
       const sideways = (
         size: Size(678, 466),

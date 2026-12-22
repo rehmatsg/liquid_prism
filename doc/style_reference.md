@@ -350,9 +350,9 @@ haptics flags. Scaffold titles resolve `navigationBarStyle` above theme
 | `sizing`, `labelPlacement`, `spacing`, `alignment` | Intrinsic / trailing / 8 / center |
 | `minimumSize`, `maximumSize` | Native preset minimum / unbounded visual maximum; hit area at least 44 where possible |
 | `PrismToolbarStyle.textStyle` | 17-point semibold text actions; labels measure their width |
-| `PrismNavigationBarStyle.titleAlignment` | Automatic centers the inline title; explicit leading/trailing remain available |
+| `PrismNavigationBarStyle.titleAlignment` | Automatic centers the inline title, or starts it at the leading edge beside an iPhone Duo rail and with more than one action; explicit leading/trailing remain available |
 | `controlRowHeight`, `contentPadding`, `largeTitleExtent` | 44 for standard bars or 48 for the Duo title row, whose bar frame ends 10 points lower / zero / measured typography |
-| `PrismScaffoldStyle.tabBarMargin`, `tabBarMaxWidth`, `tabBarAlignment` | Bottom 21 at the sides and bottom (native); explicit top/side 12 all around / 440 / center |
+| `PrismScaffoldStyle.tabBarMargin`, `tabBarMaxWidth`, `tabBarAlignment` | Bottom 21 at the sides and bottom (native); explicit top/side 12 all around / 400, unbounded for a landscape phone without an accessory / center |
 | `bottomBarMargin`, `bottomBarMaxWidth`, `bottomBarAlignment` | iOS: 28 from the bottom, 10 above the keyboard (native); 8 above tabs / unbounded / center |
 | `backgroundColor` | `PrismColors.systemBackground`, `#1C1C1E` in dark on an elevated surface such as a sheet; the widget's `backgroundColor` wins; fully transparent paints nothing |
 | `systemOverlayStyle`, `setsSystemOverlayStyle` | Status bar content follows `PrismTheme.brightnessOf` on the outermost scaffold / true |

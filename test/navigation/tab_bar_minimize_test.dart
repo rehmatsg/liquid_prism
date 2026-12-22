@@ -403,7 +403,7 @@ void main() {
         );
       }, variant: iOS);
 
-      testWidgets('the same bar capped at 440: flush with the group', (
+      testWidgets('the same bar capped at 400: flush with the group', (
         tester,
       ) async {
         await pump(
@@ -413,7 +413,7 @@ void main() {
           style: const PrismTabBarStyle(sizing: PrismTabBarSizing.fill),
         );
         final group = _group(tester);
-        expect(group.width, 440);
+        expect(group.width, 400);
         expect(
           _rect(tester, minimizedTabKey),
           Rect.fromLTWH(group.left, 875, 48, 48),

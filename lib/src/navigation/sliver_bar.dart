@@ -319,18 +319,13 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
     );
     final shrink = widget.shrinkOffset.clamp(0.0, _d.titleCollapseExtent);
     final system = PrismSystemChrome.of(context);
-    final regular = switch (system?.horizontalSizeClass) {
-      PrismSizeClass.regular => true,
-      PrismSizeClass.compact => false,
-      null => MediaQuery.sizeOf(context).width >= 700,
-    };
     final titleAlignment = prismDefaultTitleAlignment(
       requested: _d.largeInRow && bar.largeTitle != null
           ? _d.navigation.largeTitleAlignment ?? _d.navigation.titleAlignment
           : _d.navigation.titleAlignment,
       glassTitle: _d.inlineTitle is PrismTitle,
       actions: prismToolbarItemCount(content) + (bar.trailing != null ? 1 : 0),
-      foldedRail: _d.placement.isRail && !regular,
+      rail: _d.placement.isRail,
       sheet: bar.sheet,
     );
     final edgeStyle = PrismScrollEdgeStyle.resolve(

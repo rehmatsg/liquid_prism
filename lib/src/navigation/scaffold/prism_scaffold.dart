@@ -1905,7 +1905,11 @@ class _PrismScaffoldState extends State<PrismScaffold>
             )
           : ScaffoldActions(
               toolbarKey: const ValueKey('top-actions'),
-              size: topControlSize,
+              style: prismToolbarStyleFor(
+                context,
+                topControlSize,
+                duoRow: corner != null,
+              ),
               folding: trailingFolding,
             ),
     );
@@ -2276,7 +2280,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       glassTitle: inlineTitle is PrismTitle,
       actions:
           prismToolbarItemCount(trailing) + (_page.trailing != null ? 1 : 0),
-      foldedRail: rail && !regular,
+      rail: rail,
       sheet: widget.sheet,
     );
     final toasts = widget.toastController ?? _toasts;

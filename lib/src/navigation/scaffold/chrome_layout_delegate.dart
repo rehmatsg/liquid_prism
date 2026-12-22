@@ -257,11 +257,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   static const _compactBottomMargin = 20.0;
   static const double _compactRowInset =
       _compactSideMargin - NavigationBarRow.edge;
-  static const _tabBarMaxWidth = 440.0;
+  static const _tabBarMaxWidth = 400.0;
   static const _compactAccessoryMaxWidth = 640.0;
   static const _tabBarContentGap = 3.0;
   static const _bottomBarGap = 28.0;
   static const _compactBottomBarGap = 22.0;
+  static const _duoBottomBarGap = 24.0;
   static const _bottomBarKeyboardGap = 10.0;
   static const _railGap = 12.0;
   static const _railWidth = 48.0;
@@ -714,6 +715,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
                     ? viewPadding.bottom
                     : compactHeight
                     ? _compactBottomBarGap
+                    : corner != null
+                    ? _duoBottomBarGap
                     : _bottomBarGap);
       if (keyboard <= 0) return resting;
       return math.max(

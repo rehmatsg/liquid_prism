@@ -118,3 +118,21 @@ iPhone width and on the open Duo. In landscape the bar always hugs.
 - The bottom toolbar ends 22 pt above the window's bottom, 28 in portrait.
 - The shut Duo's rail buttons are 44 pt circles, 52 apart in a group, in the
   same column as its 48 pt ones upright.
+
+## iPhone Duo title bar and bottom bars
+
+- With a rail, open or shut, an inline title starts at the window's layout
+  margin (20 pt, or 0 beside a rail on the left, so 84), whatever the actions.
+  A large title is 28 pt in the same row, and content starts at the same
+  height as under an inline title.
+- Open and upright there is no rail: an inline title is centred on the window
+  until actions leave it no room, and a large title has a row of its own.
+- Open and upright the top items are 40 pt circles 16 pt apart in a 48 pt
+  capsule, 4 pt inside it: one item every 56 pt, against 52 in a rail.
+- The bottom toolbar ends 24 pt above the window's bottom there, and the tab
+  bar with its circle is 400 wide.
+
+## A tab bar and a bottom toolbar together
+
+On an iPhone the toolbar is laid out in the tab bar's row and drawn behind its
+glass, where it can barely be seen. Liquid Prism stacks it above the tab bar.

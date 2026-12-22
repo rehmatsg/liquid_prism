@@ -316,13 +316,13 @@ PrismTitleAlignment prismDefaultTitleAlignment({
   required PrismTitleAlignment? requested,
   required bool glassTitle,
   required int actions,
-  required bool foldedRail,
+  required bool rail,
   required bool sheet,
 }) => requested != null && requested != PrismTitleAlignment.automatic
     ? requested
     : glassTitle
     ? PrismTitleAlignment.center
-    : actions > 1 || (foldedRail && !sheet)
+    : actions > 1 || (rail && !sheet)
     ? PrismTitleAlignment.leading
     : PrismTitleAlignment.automatic;
 
