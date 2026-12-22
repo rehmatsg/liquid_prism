@@ -437,8 +437,9 @@ buttons 44 × 58 at a 50 pt pitch, no labels.
 - Search with `.tabViewSearchActivation(.searchTabSelection)`, selected from
   code: the circle is selected and the pill goes to opacity 0, but no keyboard
   and no bottom field appear. The search field stays in the navigation bar row
-  (627, 26, 240 × 44), ending 84 pt from the trailing edge. This differs from
-  the folded posture and from portrait.
+  (627, 26, 240 × 44), ending 84 pt from the trailing edge. Tapping the circle
+  does open the bottom field; see
+  [native bars layout](native_bars_layout.md#search-field-and-close-button).
 - Bottom accessory with a prominent tab: 50, 597, 775 × 48 in the content
   column at the circle's row, `expanded`. Content safe area bottom 72.
 - Minimize by hand (`duo-phone-open-landscape/minimize-hand-light`): two
@@ -457,7 +458,7 @@ buttons 44 × 58 at a 50 pt pitch, no labels.
 | Plain search field | below the title, full width | zero height | navigation bar row, 240 wide | navigation bar row, 240 wide |
 | Minimize | collapses to a 48 pt tab circle, 28 pt from the edge | none (simulator) | collapses to a 48 pt tab circle at the group's leading edge | none (by hand) |
 | Accessory | above the bar, `inline` when minimized | content column, always `expanded` | above the bar at the group's width, `inline` between the circles when minimized | content column, always `expanded` |
-| Search activation selected | bottom field with 8 pt margins, bar hidden | bottom field ending in the rail column, rail stays | bottom field and close button centred, bar hidden | no bottom field; field stays in the navigation bar |
+| Search activation selected | bottom field with 8 pt margins, bar hidden | bottom field ending in the rail column, rail stays | bottom field and close button centred, bar hidden | tapped: bottom field centred, rail stays; from code: field stays in the navigation bar |
 
 ## Minimized circle positions (rule used by Liquid Prism)
 
