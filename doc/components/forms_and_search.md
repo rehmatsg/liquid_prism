@@ -134,7 +134,9 @@ PrismTabBarSearch(
 The list shows while the field is edited and has something to show. It sits
 above the field or below it, wherever there is more room, as wide as the field
 and its close button, clear of the keyboard and an active fold. The best match
-stays at the top either way. Scrolling it keeps the keyboard.
+stays at the top either way. Scrolling it keeps the keyboard. It opens out of the
+field once the field and keyboard have arrived, and fades where it is when
+editing ends.
 
 - `PrismSearchSuggestions(items: ...)` shows items you keep and filter
   yourself. Report your own progress with `isLoading`, `error` and `onRetry`,

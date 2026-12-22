@@ -47,7 +47,7 @@ class PrismSearchSuggestionsStyle with Diagnosticable {
        ),
        assert(spacing == null || spacing >= 0, 'Spacing must be non-negative.');
 
-  /// Glass material of the panel.
+  /// Glass material of the panel; null is the search field's.
   final PrismGlass? glass;
 
   /// Optical overrides for the panel.
@@ -56,7 +56,7 @@ class PrismSearchSuggestionsStyle with Diagnosticable {
   /// Backdrop blur sigma from 0 to 12.
   final double? blur;
 
-  /// Panel contour; null is concentric with the search field.
+  /// Panel contour; null is a rectangle with the field's corner radius.
   final PrismShape? shape;
 
   /// Distance from the field; default 8.
@@ -73,13 +73,15 @@ class PrismSearchSuggestionsStyle with Diagnosticable {
   /// Least height of a row; default 52.
   final double? rowMinHeight;
 
-  /// Padding inside a row; default 16 at the sides and 8 above and below.
+  /// Padding inside a row; default 8 above and below, with
+  /// the leading slot under the field's magnifier.
   final EdgeInsetsGeometry? rowPadding;
 
   /// Width of the leading slot and size of an icon in it; default 24.
   final double? leadingSize;
 
-  /// Distance between the leading widget and the text; default 12.
+  /// Distance between the leading widget and the text; the default starts
+  /// the text under the field's.
   final double? spacing;
 
   /// Title style merged over 17-point primary text.
