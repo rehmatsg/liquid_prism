@@ -35,12 +35,13 @@ import 'package:liquid_prism/src/core/prism_motion.dart';
 /// )
 /// ```
 ///
-/// It can also be a scaffold's `title`, with a [padding] of zero.
+/// A field in the bar itself, as a scaffold's `title`, is a plain
+/// [PrismSearchField]: it is glass throughout, like the buttons beside it.
 ///
 /// {@category Controls}
 class PrismSearchBar extends StatefulWidget implements PreferredSizeWidget {
   /// Creates a bar around [field].
-  new({super.key, required this.field, this.padding})
+  new({super.key, required this.field})
     : assert(
         field.scopes == null,
         'A search bar has a fixed height, without room for scopes.',
@@ -52,15 +53,10 @@ class PrismSearchBar extends StatefulWidget implements PreferredSizeWidget {
   /// The field; its style's height is the bar's.
   final PrismSearchField field;
 
-  /// Space around the field; null lines it up with the page's titles.
-  final EdgeInsetsGeometry? padding;
-
   double get _fieldHeight => field.style?.height ?? defaultHeight;
 
   @override
-  Size get preferredSize => Size.fromHeight(
-    _fieldHeight + (padding?.resolve(TextDirection.ltr).vertical ?? 0),
-  );
+  Size get preferredSize => Size.fromHeight(_fieldHeight);
 
   @override
   State<PrismSearchBar> createState() => _PrismSearchBarState();
@@ -68,15 +64,7 @@ class PrismSearchBar extends StatefulWidget implements PreferredSizeWidget {
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
-    properties
-      ..add(DiagnosticsProperty<PrismSearchField>('field', field))
-      ..add(
-        DiagnosticsProperty<EdgeInsetsGeometry>(
-          'padding',
-          padding,
-          defaultValue: null,
-        ),
-      );
+    properties.add(DiagnosticsProperty<PrismSearchField>('field', field));
   }
 }
 
@@ -148,9 +136,7 @@ class _PrismSearchBarState extends State<PrismSearchBar>
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding:
-          widget.padding ??
-          EdgeInsets.symmetric(horizontal: _pin?.gutter ?? _margin),
+      padding: EdgeInsets.symmetric(horizontal: _pin?.gutter ?? _margin),
       child: SearchBarGlass(
         progress: _glass,
         height: widget._fieldHeight,

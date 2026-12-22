@@ -146,9 +146,9 @@ Motion switches without the travel.
 - It is 44 points tall, or as tall as the field's `PrismSearchStyle.height`.
   Text grows inside that height. Scopes need more room, so put a field with
   `scopes` in the page instead.
-- As a scaffold's `title`, with `padding: EdgeInsets.zero`, the field takes the
-  title's place and turns to glass as soon as the page scrolls. Name the page
-  for the back menu with `historyTitle`.
+- For a field in the bar itself, pass a plain `PrismSearchField` as the
+  scaffold's `title`, with a height of 44. It is glass throughout, like the
+  back button beside it. Name the page for the back menu with `historyTitle`.
 - `PrismSearchStyle.restingColor` sets the plain fill, tertiary system fill by
   default.
 
