@@ -351,14 +351,37 @@ class _RenderSelectionWindow extends RenderProxyBox {
       _lift >= .001 &&
       (_refraction != 0 || _wrapper != 0 || _dispersion > 0);
 
+  Rect _scaledRect(Rect rect) => Rect.fromCenter(
+    center: _origin + (rect.center - _origin) * _scale,
+    width: rect.width * _scale,
+    height: rect.height * _scale,
+  );
+
+  /// The lens over the scaled content.
+  Rect get _contourRect =>
+      _scaledRect(_shape.rect(_lens.size).shift(_lens.topLeft));
+
+  /// Area the filter draws in: this box, and the scaled content and the lens
+  /// where they reach past it.
+  ///
+  /// The filter only writes to the texture its input covers, and measures from
+  /// that texture's corner. Whole points keep the corner on a pixel.
+  Rect get _filterBounds {
+    final box = Offset.zero & size;
+    final bounds = box
+        .expandToInclude(_scaledRect(box))
+        .expandToInclude(_contourRect);
+    return Rect.fromLTRB(
+      bounds.left.floorToDouble(),
+      bounds.top.floorToDouble(),
+      bounds.right.ceilToDouble(),
+      bounds.bottom.ceilToDouble(),
+    );
+  }
+
   ui.ImageFilter _contentFilter(double deviceScale) {
     final uniforms = _uniforms!;
-    final local = _shape.rect(_lens.size).shift(_lens.topLeft);
-    final contour = Rect.fromCenter(
-      center: _origin + (local.center - _origin) * _scale,
-      width: local.width * _scale,
-      height: local.height * _scale,
-    );
+    final contour = _contourRect.shift(-_filterBounds.topLeft);
     final radius = _shape.radius * _scale;
     if (_contourSize != contour.size || _contourRadius != radius) {
       _contourSize = contour.size;
@@ -437,7 +460,7 @@ class _RenderSelectionWindow extends RenderProxyBox {
       lens,
       (context, _) => context.pushLayer(layer, (context, _) {
         context.canvas.drawRect(
-          Offset.zero & size,
+          _filterBounds,
           Paint()
             ..color = const Color(0x00000000)
             ..blendMode = BlendMode.src,

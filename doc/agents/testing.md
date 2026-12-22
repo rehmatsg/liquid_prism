@@ -58,7 +58,7 @@ local copy, and import them, never another `_test.dart` file.
 
 ## Real renderer verification
 
-Headless widget tests exercise the frosted fallback and do not prove GPU shader output. After renderer or shader changes, run the showcase on a real Impeller simulator or device:
+Headless widget tests exercise the frosted fallback and do not prove GPU shader output. `flutter test --enable-impeller` runs shader filters on the host: `(cd example && flutter test --enable-impeller test/content_lens_test.dart)` checks the tab foreground lens's pixels, and is skipped without the flag. After renderer or shader changes, run the showcase on a real Impeller simulator or device:
 
 ```sh
 ./tool/run_example.sh <device-id>

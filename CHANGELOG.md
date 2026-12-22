@@ -18,6 +18,8 @@
 
 - `PrismLocalizations` has four more strings with English defaults: `searchSuggestionsLabel`, `fillSearchSuggestionButtonLabel`, `searchSuggestionsFailedMessage` and `retryButtonLabel`. Only a class that `implements` it, instead of extending it or `PrismDefaultLocalizations`, has to add them.
 
+- A held tab bends its icon and label out to the edge of the pill on every side. The refraction used to stop in a straight line where the pill reaches past the bar's content, most visibly at the top of the first tab on an iPhone Duo's side rail. Segmented controls are fixed too.
+
 ## 2.5.0
 
 - Place the tab bar's search field and close button as iOS does in every window. Above the keyboard they are centred at a share of wide windows instead of a fixed width, stay on one side of a half-folded iPhone Duo, and stop at the camera area. Without the keyboard they sit at the end of the row, past the fold on an open Duo, instead of filling it. The close button is always at the field's trailing end, where a rail on the left used to pull it to the other side.
