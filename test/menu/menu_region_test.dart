@@ -118,9 +118,7 @@ void main() {
     await t.tap(find.text('trigger'));
     await t.pump();
     final menuId = platform.shows.single.menuId;
-    final actionId =
-        ((platform.shows.single.menu['items']! as List).single as Map)['id']
-            as String;
+    final actionId = platform.shownItems.single['id']! as String;
     platform
       ..emit(PrismMenuActionEvent(menuId: menuId, actionId: actionId))
       ..emit(PrismMenuDismissed(menuId: menuId));
@@ -154,9 +152,7 @@ void main() {
     await t.tap(find.text('trigger'));
     await t.pump();
     final menuId = platform.shows.single.menuId;
-    final actionId =
-        ((platform.shows.single.menu['items']! as List).single as Map)['id']
-            as String;
+    final actionId = platform.shownItems.single['id']! as String;
 
     await t.pumpWidget(const SizedBox());
     expect(platform.dismissCalls, 1);
@@ -211,8 +207,7 @@ void main() {
     await t.tap(find.text('second'));
     await t.pump();
     final second = platform.shows.last;
-    final actionId =
-        ((second.menu['items']! as List).single as Map)['id'] as String;
+    final actionId = platform.shownItems.single['id']! as String;
 
     await t.pumpWidget(regions(first: false));
     firstShow.complete(true);
