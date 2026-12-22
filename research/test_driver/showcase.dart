@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter_driver/driver_extension.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
@@ -14,6 +13,8 @@ import 'package:liquid_prism_example/features/components/catalogue.dart';
 import 'package:liquid_prism_example/features/components/pages/refresh_pages.dart';
 import 'package:liquid_prism_example/features/studio/lens_canvas.dart';
 import 'package:liquid_prism_example/showcase_main.dart' as app;
+
+import 'support/fixture.dart';
 
 Element? _find(bool Function(Widget widget) test) {
   Element? found;
@@ -43,16 +44,11 @@ void _selectTab(AppTab tab) {
 }
 
 Future<void> main() async {
-  var last = Offset.zero;
-  final clock = Stopwatch()..start();
+  final pointer = DriverPointer();
   enableFlutterDriverExtension(
     enableTextEntryEmulation: false,
     handler: (message) async {
-      final request = jsonDecode(message!);
-      if (request['op'] == 'vertical-bar') {
-        _scope.settings.verticalBars = request['enabled'] == true;
-        return 'ok';
-      }
+      final request = jsonDecode(message!) as Map<String, dynamic>;
       if (request['op'] == 'system-chrome') {
         final chrome = SystemChromeListener.instance.value.value;
         return jsonEncode({
@@ -139,11 +135,7 @@ Future<void> main() async {
           }
           final box = element.findRenderObject();
           if (box is RenderBox && box.hasSize && box.attached) {
-            final rect = MatrixUtils.transformRect(
-              box.getTransformTo(null),
-              Offset.zero & box.size,
-            );
-            final frame = [rect.left, rect.top, rect.width, rect.height];
+            final frame = screenFrame(box);
             String? name;
             if (widget is PrismSwitch) name = widget.label;
             if (widget is PrismSlider) name = widget.label;
@@ -218,55 +210,7 @@ Future<void> main() async {
           'textScale': textScale,
         });
       }
-      if (request['op'] == 'menu-state') {
-        return jsonEncode({
-          'native': await prismMenus.supportsNativeMenu,
-          'presented': prismMenus.isPresented,
-        });
-      }
-      if (request['op'] == 'text') {
-        void fill(Element element) {
-          final widget = element.widget;
-          if (widget is EditableText && widget.focusNode.hasFocus) {
-            final text = request['text'] as String;
-            widget.controller.value = TextEditingValue(
-              text: text,
-              selection: TextSelection.collapsed(offset: text.length),
-            );
-            widget.onChanged?.call(text);
-          }
-          element.visitChildElements(fill);
-        }
-
-        fill(WidgetsBinding.instance.rootElement!);
-      }
-      if (request['op'] == 'pointer') {
-        final position = Offset(
-          (request['x'] as num).toDouble(),
-          (request['y'] as num).toDouble(),
-        );
-        GestureBinding.instance.handlePointerEvent(switch (request['type']) {
-          'down' => PointerDownEvent(
-            position: position,
-            pointer: 7,
-            buttons: kPrimaryButton,
-            timeStamp: clock.elapsed,
-          ),
-          'move' => PointerMoveEvent(
-            position: position,
-            delta: position - last,
-            pointer: 7,
-            buttons: kPrimaryButton,
-            timeStamp: clock.elapsed,
-          ),
-          _ => PointerUpEvent(
-            position: position,
-            pointer: 7,
-            timeStamp: clock.elapsed,
-          ),
-        });
-        last = position;
-      }
+      if (request['op'] == 'pointer') pointer.handle(request);
       return 'ok';
     },
   );
