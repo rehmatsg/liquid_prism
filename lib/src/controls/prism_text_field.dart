@@ -504,6 +504,13 @@ class _PrismTextFieldState extends State<PrismTextField> {
   }
 }
 
+@internal
+const double editorFontSize = 17;
+
+/// Least height an editor needs around its font size.
+@internal
+const double editorLinePadding = 25;
+
 /// The editor text style over the native default, and the single-line height
 /// that fits it: [height] or the native default, grown for larger text.
 @internal
@@ -513,7 +520,7 @@ class _PrismTextFieldState extends State<PrismTextField> {
   required TextStyle? textStyle,
   required double? height,
 }) {
-  const fontSize = 17.0;
+  const fontSize = editorFontSize;
   final colors = PrismTheme.colorsOf(context);
   final style = prismTextStyle(
     context,
@@ -524,7 +531,10 @@ class _PrismTextFieldState extends State<PrismTextField> {
   ).merge(textStyle);
   final line = MediaQuery.textScalerOf(context)
       .scale(style.fontSize ?? fontSize);
-  return (style: style, height: math.max(height ?? 48.0, line + 27));
+  return (
+    style: style,
+    height: math.max(height ?? 48.0, line + editorLinePadding),
+  );
 }
 
 @internal

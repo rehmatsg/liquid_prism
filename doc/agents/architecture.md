@@ -43,6 +43,10 @@ The large navigation widgets keep their `State` in the widget's own file and mov
 | `navigation/sliver_bar.dart` | The persistent header delegate and the bar it builds |
 | `navigation/sliver_bar_layout.dart` | The bar's slots and layout delegate |
 | `controls/prism_search_field.dart` | `PrismSearchField`, `PrismSearchScopes`, and the field's focus, expansion and token state |
+| `controls/prism_search_state.dart` | `PrismSearchState` and the scope that provides it |
+| `controls/prism_search_suggestions.dart` | `PrismSearchSuggestions` and its item, page and request types |
+| `controls/search_suggestions_session.dart` | The loader: debounce, pages, stale answers, errors |
+| `controls/search_suggestions_panel.dart` | The glass panel, its rows and hardware keys |
 | `controls/search_token_chip.dart` | One search token chip |
 | `controls/search_metrics.dart` | Search field token and text metrics |
 

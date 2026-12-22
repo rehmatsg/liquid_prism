@@ -3,6 +3,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/app/app_scope.dart';
 import 'package:liquid_prism_example/features/chats/chats_tab.dart';
+import 'package:liquid_prism_example/features/chats/search_suggestions.dart';
 import 'package:liquid_prism_example/features/components/catalogue_tab.dart';
 import 'package:liquid_prism_example/features/settings/settings_tab.dart';
 import 'package:liquid_prism_example/features/studio/studio_tab.dart';
@@ -72,6 +73,7 @@ class _ShellState extends State<Shell> {
     for (final tab in AppTab.values) tab: ScrollController(),
   };
   final _query = TextEditingController();
+  final _recents = RecentSearches();
 
   @override
   void dispose() {
@@ -79,6 +81,7 @@ class _ShellState extends State<Shell> {
       controller.dispose();
     }
     _query.dispose();
+    _recents.dispose();
     super.dispose();
   }
 
@@ -173,6 +176,8 @@ class _ShellState extends State<Shell> {
               ? PrismTabBarSearch(
                   controller: _query,
                   placeholder: 'Names and messages',
+                  onSubmitted: _recents.add,
+                  suggestions: chatSuggestions(scope.chats, _recents),
                   style: showcaseSearchStyle,
                 )
               : null,

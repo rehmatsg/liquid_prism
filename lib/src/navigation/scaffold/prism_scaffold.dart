@@ -8,8 +8,12 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_search_field.dart';
+import 'package:liquid_prism/src/controls/prism_search_state.dart';
 import 'package:liquid_prism/src/controls/prism_search_style.dart';
+import 'package:liquid_prism/src/controls/prism_text_field.dart'
+    show editorFontSize, editorLinePadding;
 import 'package:liquid_prism/src/controls/search_metrics.dart';
+import 'package:liquid_prism/src/controls/search_suggestions_panel.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
@@ -696,11 +700,57 @@ class _PrismScaffoldState extends State<PrismScaffold>
   final _ownedSearchFocus = FocusNode(debugLabel: 'Prism tab bar search');
   late final _searchCurve = AnimationController.unbounded(vsync: this);
   late final _searchProgress = TabBarSearchProgress(_searchCurve);
+  final _ownedSearchText = TextEditingController();
+  final _searchKeys = SearchSuggestionsKeys();
+  final _searchFieldRect = ValueNotifier<Rect?>(null);
+  Rect? _searchFieldLaidOut;
   bool _searchOpen = false;
   int? _searchReturn;
 
   FocusNode get _searchFocus =>
       widget.tabBarSearch?.focusNode ?? _ownedSearchFocus;
+
+  TextEditingController get _searchText =>
+      widget.tabBarSearch?.controller ?? _ownedSearchText;
+
+  SearchSuggestionsHost _searchHost({required bool open}) =>
+      SearchSuggestionsHost(
+        controller: _searchText,
+        focusNode: _searchFocus,
+        keys: _searchKeys,
+        open: open,
+        onChanged: (text) => widget.tabBarSearch?.onChanged?.call(text),
+        onSubmitted: (text) => widget.tabBarSearch?.onSubmitted?.call(text),
+      );
+
+  void _reportSearchField(Rect? rect) {
+    if (rect == _searchFieldLaidOut) return;
+    _searchFieldLaidOut = rect;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFieldRect.value = _searchFieldLaidOut;
+    });
+  }
+
+  /// Tells the subtree what search is doing; without a search of its own the
+  /// scaffold passes on an enclosing one's.
+  Widget _searchScope({required bool applies, required Widget child}) =>
+      ListenableBuilder(
+        listenable: Listenable.merge([_searchText, _searchFocus]),
+        child: child,
+        builder: (context, child) => PrismSearchScope(
+          state: applies
+              ? PrismSearchState(
+                  isOpen: _searchOpen,
+                  isFocused: _searchOpen && _searchFocus.hasFocus,
+                  query: _searchText.text,
+                  fieldRect: _searchFieldRect,
+                  onClose: _closeSearch,
+                  onFill: _searchHost(open: _searchOpen).fill,
+                )
+              : PrismSearchState.maybeOf(context),
+          child: child!,
+        ),
+      );
 
   int _trackSearchReturn(PrismTabBar bar, int search) {
     if (bar.selectedIndex != search) return _searchReturn = bar.selectedIndex;
@@ -800,42 +850,53 @@ class _PrismScaffoldState extends State<PrismScaffold>
                           // only while typing reaches it before it goes away.
                           child: TextFieldTapRegion(
                             onTapUpOutside: (_) => _searchFocus.unfocus(),
-                            child: PrismSearchField(
-                              controller: search.controller,
-                              focusNode: _searchFocus,
-                              placeholder: search.placeholder,
-                              onChanged: search.onChanged,
-                              onSubmitted: search.onSubmitted,
-                              prefix: SizedBox(
-                                width:
-                                    SearchMetrics.iconStart +
-                                    fieldIconSize +
-                                    SearchMetrics.iconEnd,
+                            child: MediaQuery.withClampedTextScaling(
+                              maxScaleFactor: math.max(
+                                1,
+                                (height - editorLinePadding) / editorFontSize,
                               ),
-                              style: (search.style ?? const PrismSearchStyle())
-                                  .merge(
-                                    PrismSearchStyle(
-                                      showCancelButton: false,
-                                      showClearButton: shown < 1 ? false : null,
-                                      height: height,
-                                      textStyle: TextStyle(
-                                        color: fade(
-                                          appearance.textStyle?.color ??
-                                              colors.label,
+                              child: PrismSearchField(
+                                controller: _searchText,
+                                focusNode: _searchFocus,
+                                placeholder: search.placeholder,
+                                onChanged: search.onChanged,
+                                onSubmitted: search.onSubmitted,
+                                prefix: SizedBox(
+                                  width:
+                                      SearchMetrics.iconStart +
+                                      fieldIconSize +
+                                      SearchMetrics.iconEnd,
+                                ),
+                                style:
+                                    (search.style ?? const PrismSearchStyle())
+                                        .merge(
+                                          PrismSearchStyle(
+                                            showCancelButton: false,
+                                            showClearButton: shown < 1
+                                                ? false
+                                                : null,
+                                            height: height,
+                                            textStyle: TextStyle(
+                                              color: fade(
+                                                appearance.textStyle?.color ??
+                                                    colors.label,
+                                              ),
+                                            ),
+                                            placeholderStyle: TextStyle(
+                                              color: fade(
+                                                appearance
+                                                        .placeholderStyle
+                                                        ?.color ??
+                                                    colors.secondaryLabel,
+                                              ),
+                                            ),
+                                            cursorColor: fade(
+                                              appearance.cursorColor ??
+                                                  PrismTheme.tintOf(context),
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                      placeholderStyle: TextStyle(
-                                        color: fade(
-                                          appearance.placeholderStyle?.color ??
-                                              colors.secondaryLabel,
-                                        ),
-                                      ),
-                                      cursorColor: fade(
-                                        appearance.cursorColor ??
-                                            PrismTheme.tintOf(context),
-                                      ),
-                                    ),
-                                  ),
+                              ),
                             ),
                           ),
                         ),
@@ -1384,6 +1445,8 @@ class _PrismScaffoldState extends State<PrismScaffold>
     _layoutOffset.dispose();
     _tabBarMinimization.dispose();
     _ownedSearchFocus.dispose();
+    _ownedSearchText.dispose();
+    _searchFieldRect.dispose();
     _scrollRemaining.dispose();
     _bottomBarExtent.dispose();
     WidgetsBinding.instance.removeObserver(_statusBarTap);
@@ -2284,6 +2347,12 @@ class _PrismScaffoldState extends State<PrismScaffold>
       sheet: widget.sheet,
     );
     final toasts = widget.toastController ?? _toasts;
+    if (!searchShown) _reportSearchField(null);
+    final suggestions = searchShown ? widget.tabBarSearch?.suggestions : null;
+    final suggestionsGap =
+        suggestions?.style?.gap ??
+        PrismTheme.of(context).searchSuggestions?.gap ??
+        SearchSuggestionsPanel.defaultGap;
     final layout = CustomMultiChildLayout(
       delegate: _ChromeLayout(
         refreshBoundary: _refreshBoundary,
@@ -2372,6 +2441,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
         fold: prismUprightFold(size, system?.divisions ?? const []),
         compactHeight: compactHeight,
         compactTabBar: compactTabBar,
+        levelFold: prismLevelFold(system?.divisions ?? const []),
+        suggestionsGap: suggestionsGap,
+        onSearchField: _reportSearchField,
         sidebar: sidebar
             ? (sidebarLeft ? AxisDirection.left : AxisDirection.right)
             : null,
@@ -2746,15 +2818,26 @@ class _PrismScaffoldState extends State<PrismScaffold>
               LayoutId(
                 id: _Slot.tabBarSearch,
                 child: PrismGroupMembers(
-                  child: _tabBarSearchField(
-                    search,
-                    active: searchActive,
-                    tab: searchBar.tabs[searchIndex],
-                    tabIconSize: searchIconSize,
-                    tabIconColor: searchIconColor,
-                    closeLeading: rtl,
+                  child: Focus(
+                    canRequestFocus: false,
+                    skipTraversal: true,
+                    includeSemantics: false,
+                    onKeyEvent: _searchKeys.handle,
+                    child: _tabBarSearchField(
+                      search,
+                      active: searchActive,
+                      tab: searchBar.tabs[searchIndex],
+                      tabIconSize: searchIconSize,
+                      tabIconColor: searchIconColor,
+                      closeLeading: rtl,
+                    ),
                   ),
                 ),
+              ),
+            if (suggestions != null)
+              LayoutId(
+                id: _Slot.searchSuggestions,
+                child: suggestions.panel(_searchHost(open: searchActive)),
               ),
             LayoutId(id: _Slot.toasts, child: ToastLayer(toasts)),
             if (overlaySidebar && sidebar)
@@ -2844,7 +2927,9 @@ class _PrismScaffoldState extends State<PrismScaffold>
         mergeRoles: const {PrismRole.toolbar},
         child: Stack(
           children: [
-            Positioned.fill(child: layout),
+            Positioned.fill(
+              child: _searchScope(applies: searchApplies, child: layout),
+            ),
             Positioned(
               top: 0,
               left: 0,
@@ -3060,6 +3145,7 @@ enum _Slot {
   tabBarAccessory,
   tabBar,
   tabBarSearch,
+  searchSuggestions,
   toasts,
 }
 

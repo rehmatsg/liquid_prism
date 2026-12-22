@@ -69,6 +69,15 @@ Rect? prismTopChromeCorner(Size size, Iterable<Rect> occlusions) {
   return null;
 }
 
+/// The active fold that crosses the window from side to side.
+@internal
+Rect? prismLevelFold(Iterable<PrismReservedRegion> divisions) {
+  for (final PrismReservedRegion(:frame, :active) in divisions) {
+    if (active && frame.width > frame.height) return frame;
+  }
+  return null;
+}
+
 /// Whether a window of [size] has the compact height of a landscape phone,
 /// where native bars are shorter.
 @internal

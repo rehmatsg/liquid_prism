@@ -257,6 +257,22 @@ void main() {
       expect(_bodyInset(tester), 327);
     }, variant: iOS);
 
+    testWidgets('larger text grows inside the field’s height', (tester) async {
+      window(tester, iPhone);
+      tester.platformDispatcher.textScaleFactorTestValue = 3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(const _App());
+      await tester.pumpAndSettle();
+      await _open(tester);
+      final editor = find.byType(EditableText);
+      expect(tester.getSize(find.byKey(tabSearchFieldKey)).height, 48);
+      expect(
+        MediaQuery.textScalerOf(tester.element(editor)).scale(17),
+        moreOrLessEquals(23, epsilon: .01),
+      );
+      expect(tester.takeException(), isNull);
+    }, variant: iOS);
+
     testWidgets('the field tracks the keyboard inset while it rises', (
       tester,
     ) async {

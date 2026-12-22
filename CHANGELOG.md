@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Add search suggestions to the tab bar's search field: `PrismTabBarSearch(suggestions: PrismSearchSuggestions(...))` floats a scrolling list on Liquid Glass above or below the field, wherever there is more room, while the field is edited. Pass `items` you filter yourself, or use `PrismSearchSuggestions.load` to load them as the user types, with a pause between keystrokes, placeholders, further pages, errors with a retry, and late answers dropped. Rows have a title, subtitle, leading widget and trailing button; `rowBuilder` replaces a row and `PrismSearchSuggestions.custom` the whole content. Style it with `PrismSearchSuggestionsStyle` or `PrismThemeData.searchSuggestions`.
+
+- Add `PrismSearchState`: a page under a scaffold with `tabBarSearch` can read whether search is open or edited, its text and where the field is, and can fill or close it.
+
+- Text in the tab bar's search field grows with the text size only as far as the field's height holds, as on iOS. Larger sizes used to overflow the field.
+
+- `PrismLocalizations` has four more strings with English defaults: `searchSuggestionsLabel`, `fillSearchSuggestionButtonLabel`, `searchSuggestionsFailedMessage` and `retryButtonLabel`. Only a class that `implements` it, instead of extending it or `PrismDefaultLocalizations`, has to add them.
+
 ## 2.5.0
 
 - Place the tab bar's search field and close button as iOS does in every window. Above the keyboard they are centred at a share of wide windows instead of a fixed width, stay on one side of a half-folded iPhone Duo, and stop at the camera area. Without the keyboard they sit at the end of the row, past the fold on an open Duo, instead of filling it. The close button is always at the field's trailing end, where a rail on the left used to pull it to the other side.

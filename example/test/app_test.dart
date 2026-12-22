@@ -77,7 +77,13 @@ void main() {
       );
       await settle(tester);
       expect(find.byType(ConversationRow), findsOneWidget);
-      expect(find.text('Noor Haddad'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ConversationRow),
+          matching: find.text('Noor Haddad'),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const ValueKey('tab-search-close')));
       tester.view.viewInsets = FakeViewPadding.zero;
       await settle(tester);
@@ -86,6 +92,36 @@ void main() {
       expect(find.byKey(const ValueKey('chats-search')), findsOneWidget);
     });
   }
+
+  testWidgets('the Search tab suggests recent searches, then chats', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(Shell.tabBarKey),
+        matching: find.bySemanticsLabel('Search'),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Remove Dinner'));
+    await settle(tester);
+    expect(find.text('Trail'), findsOneWidget);
+    expect(find.text('Dinner'), findsNothing);
+    final editor = find.descendant(
+      of: find.byKey(const ValueKey('tab-search-field')),
+      matching: find.byType(EditableText),
+    );
+    await tester.enterText(editor, 'noor');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle(tester);
+    final suggestion = find.bySemanticsLabel('Edit search');
+    expect(suggestion, findsOneWidget);
+    await tester.tap(suggestion);
+    await settle(tester);
+    expect(tester.widget<EditableText>(editor).controller.text, 'Noor Haddad');
+  });
 
   testWidgets('with the sidebar the Search tab keeps its own field', (
     tester,

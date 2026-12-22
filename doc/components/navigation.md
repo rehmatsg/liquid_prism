@@ -232,6 +232,21 @@ a `PrismTabRole.search` tab in a `PrismTabBar` (a debug assert checks this).
 - Reduce Motion switches between the states without the travel.
 - Pass a `PrismSearchController` as `controller` for tokens; `style` styles
   the field. Scopes are not offered on the bottom field.
+- `suggestions` floats a list beside the field while it is edited; see
+  [Search suggestions](forms_and_search.md#search-suggestions).
+
+A page under the scaffold, including one in `tabs`, reads the search from
+`PrismSearchState.maybeOf(context)`: `isOpen`, `isFocused`, `query`, and
+`fieldRect`, the bounds of the field and its close button for content you lay
+out yourself. `fill(text, submit: true)` searches for a text and `close()`
+returns to the previous tab.
+
+```dart
+final search = PrismSearchState.maybeOf(context);
+return search != null && search.isOpen && search.query.isEmpty
+    ? const BrowseCategories()
+    : Results(query: search?.query ?? '');
+```
 
 ### Tab bar accessory
 

@@ -7,6 +7,7 @@ import 'package:liquid_prism/src/controls/prism_button_style.dart';
 import 'package:liquid_prism/src/controls/prism_color_well_style.dart';
 import 'package:liquid_prism/src/controls/prism_form_style.dart';
 import 'package:liquid_prism/src/controls/prism_search_style.dart';
+import 'package:liquid_prism/src/controls/prism_search_suggestions_style.dart';
 import 'package:liquid_prism/src/controls/prism_segmented_style.dart';
 import 'package:liquid_prism/src/controls/prism_slider_style.dart';
 import 'package:liquid_prism/src/controls/prism_switch_style.dart';
@@ -75,6 +76,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     this.segmentedControl,
     this.toolbar,
     this.search,
+    this.searchSuggestions,
     this.textField,
     this.form,
     this.toast,
@@ -175,6 +177,9 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
   /// Default search field styling.
   final PrismSearchStyle? search;
 
+  /// Default appearance of search suggestions.
+  final PrismSearchSuggestionsStyle? searchSuggestions;
+
   /// Default text field appearance.
   final PrismTextFieldStyle? textField;
 
@@ -231,6 +236,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     PrismSegmentedStyle? segmentedControl,
     PrismToolbarStyle? toolbar,
     PrismSearchStyle? search,
+    PrismSearchSuggestionsStyle? searchSuggestions,
     PrismTextFieldStyle? textField,
     PrismFormStyle? form,
     PrismToastStyle? toast,
@@ -267,6 +273,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     segmentedControl: segmentedControl ?? this.segmentedControl,
     toolbar: toolbar ?? this.toolbar,
     search: search ?? this.search,
+    searchSuggestions: searchSuggestions ?? this.searchSuggestions,
     textField: textField ?? this.textField,
     form: form ?? this.form,
     toast: toast ?? this.toast,
@@ -312,6 +319,9 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
               other.segmentedControl,
           toolbar: toolbar?.merge(other.toolbar) ?? other.toolbar,
           search: search?.merge(other.search) ?? other.search,
+          searchSuggestions:
+              searchSuggestions?.merge(other.searchSuggestions) ??
+              other.searchSuggestions,
           textField: textField?.merge(other.textField) ?? other.textField,
           form: form?.merge(other.form) ?? other.form,
           toast: toast?.merge(other.toast) ?? other.toast,
@@ -385,6 +395,11 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
       ),
       toolbar: PrismToolbarStyle.lerp(toolbar, other.toolbar, t),
       search: PrismSearchStyle.lerp(search, other.search, t),
+      searchSuggestions: PrismSearchSuggestionsStyle.lerp(
+        searchSuggestions,
+        other.searchSuggestions,
+        t,
+      ),
       textField: PrismTextFieldStyle.lerp(textField, other.textField, t),
       form: PrismFormStyle.lerp(form, other.form, t),
       toast: PrismToastStyle.lerp(toast, other.toast, t),
@@ -538,6 +553,13 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
         ),
       )
       ..add(
+        DiagnosticsProperty<PrismSearchSuggestionsStyle>(
+          'searchSuggestions',
+          searchSuggestions,
+          defaultValue: null,
+        ),
+      )
+      ..add(
         DiagnosticsProperty<PrismTextFieldStyle>(
           'textField',
           textField,
@@ -628,6 +650,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
           other.segmentedControl == segmentedControl &&
           other.toolbar == toolbar &&
           other.search == search &&
+          other.searchSuggestions == searchSuggestions &&
           other.textField == textField &&
           other.form == form &&
           other.toast == toast &&
@@ -666,6 +689,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     segmentedControl,
     toolbar,
     search,
+    searchSuggestions,
     textField,
     form,
     toast,
