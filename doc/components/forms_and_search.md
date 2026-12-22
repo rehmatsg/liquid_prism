@@ -131,13 +131,17 @@ PrismTabBarSearch(
 )
 ```
 
-The list shows while the field is edited and has something to show. It sits
-above the field or below it, wherever there is more room, as wide as the field
-and its close button, or as the field alone where the button is over
-a side rail, clear of the keyboard and an active fold. The best match
-stays at the top either way. Scrolling it keeps the keyboard. It unrolls out of the
-field as the keyboard rises, on the same spring, and folds back into it as the
-keyboard falls.
+`PrismSearchField` takes the same `suggestions`.
+
+The list shows while the field is edited and has something to show, as wide as
+the field and its close button, or as the field alone where the button is over a
+side rail, clear of the keyboard and an active fold. In a
+tab bar search it sits above the field or below it, wherever there is more
+room. A `PrismSearchField` opens it below, in the page's overlay, or above when
+little room is left there; tapping elsewhere ends editing unless you set
+`onTapOutside`. The best match stays at the top either way. Scrolling the list
+keeps the keyboard. It unrolls out of the field as the keyboard rises,
+on the same spring, and folds back into it as the keyboard falls.
 
 - `PrismSearchSuggestions(items: ...)` shows items you keep and filter
   yourself. Report your own progress with `isLoading`, `error` and `onRetry`,
@@ -167,7 +171,8 @@ keyboard. Style it with
 ### Hosting autocomplete
 
 The field owns its glass housing, focus spring, clear and cancel actions. Host
-your own suggestions around it with these hooks:
+your own dropdown around it with these hooks when
+[`suggestions`](#search-suggestions) does not fit:
 
 - `fieldBuilder` wraps the glass capsule, excluding the resting inset and the
   cancel action. Its rect is the anchor for a dropdown: wrap the capsule in a

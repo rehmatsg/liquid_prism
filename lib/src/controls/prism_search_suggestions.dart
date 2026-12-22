@@ -414,8 +414,8 @@ class PrismSearchSuggestions<T extends Object> with Diagnosticable {
 
   /// Builds the panel with the item type this was created with.
   @internal
-  Widget panel(SearchSuggestionsHost host) =>
-      SearchSuggestionsPanel<T>(suggestions: this, host: host);
+  Widget panel(SearchSuggestionsHost host, {VoidCallback? onGone}) =>
+      SearchSuggestionsPanel<T>(suggestions: this, host: host, onGone: onGone);
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

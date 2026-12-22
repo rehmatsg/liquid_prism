@@ -4,6 +4,8 @@
 
 - Add search suggestions to the tab bar's search field: `PrismTabBarSearch(suggestions: PrismSearchSuggestions(...))` floats a scrolling list on frosted Liquid Glass above or below the field, wherever there is more room, while the field is edited. Pass `items` you filter yourself, or use `PrismSearchSuggestions.load` to load them as the user types, with a pause between keystrokes, placeholders, further pages, errors with a retry, and late answers dropped. Rows have a title, subtitle, leading widget and trailing button; `rowBuilder` replaces a row and `PrismSearchSuggestions.custom` the whole content. Style it with `PrismSearchSuggestionsStyle` or `PrismThemeData.searchSuggestions`.
 
+- Add the same `suggestions` to `PrismSearchField`. They open under the field, or above it when little room is left below, in the page's overlay. Tapping elsewhere ends editing.
+
 - Add `PrismSearchState`: a page under a scaffold with `tabBarSearch` can read whether search is open or edited, its text and where the field is, and can fill or close it.
 
 - The tab bar's search field moves sideways gradually as the keyboard lifts it. It used to jump from its resting width to its raised one within a frame or two, most visibly on an open iPhone Duo.

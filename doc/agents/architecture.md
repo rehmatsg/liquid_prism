@@ -46,6 +46,7 @@ The large navigation widgets keep their `State` in the widget's own file and mov
 | `controls/prism_search_state.dart` | `PrismSearchState` and the scope that provides it |
 | `controls/prism_search_suggestions.dart` | `PrismSearchSuggestions` and its item, page and request types |
 | `controls/search_suggestions_session.dart` | The loader: debounce, pages, stale answers, errors |
+| `controls/search_suggestions_overlay.dart` | Hosts a standalone field's panel in the page's overlay |
 | `controls/search_suggestions_panel.dart` | The glass panel, its rows and hardware keys |
 | `controls/search_token_chip.dart` | One search token chip |
 | `controls/search_metrics.dart` | Search field token and text metrics |
