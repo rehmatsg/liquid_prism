@@ -131,6 +131,10 @@ class PrismSliverAppBar extends StatelessWidget {
     );
     final placement = PrismScaffold.placementOf(context) ?? systemPlacement;
     final rail = placement.isRail;
+    final compactHeight = prismCompactHeight(
+      MediaQuery.sizeOf(context),
+      system,
+    );
     final merged =
         (PrismTheme.of(context).navigationBar ??
                 const PrismNavigationBarStyle())
@@ -155,6 +159,8 @@ class PrismSliverAppBar extends StatelessWidget {
       style: merged,
       rail: rail,
       horizontalDuo: horizontalDuo,
+      sheet: sheet,
+      compactHeight: compactHeight,
       customTitle: suppliedTitle is PrismTitle || principal.isNotEmpty,
       menu: titleMenu,
     );
@@ -197,6 +203,7 @@ class PrismSliverAppBar extends StatelessWidget {
       corner: barCorner,
       viewPadding: MediaQuery.paddingOf(context),
       contentPadding: insets,
+      compactRail: rail && compactHeight,
     );
     final bottom = prismBottomToolbarContent(toolbar);
     final accessoryHeight =
@@ -234,7 +241,9 @@ class PrismSliverAppBar extends StatelessWidget {
     final rowSubtitleStyle = largeInRow ? largeSubtitleStyle : subtitleStyle;
     final rowHeight =
         navigation.controlRowHeight ??
-        (rail || horizontalDuo ? 48.0 : PrismScaffold.topBarHeight);
+        ((rail && !compactHeight) || horizontalDuo
+            ? 48.0
+            : PrismScaffold.topBarHeight);
     final titleLine =
         scaler.scale(rowTitleStyle.fontSize!) * (rowTitleStyle.height ?? 1.2);
     final subtitleLine = subtitle == null
