@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -13,8 +12,8 @@ import 'package:liquid_prism/src/rendering/surface.dart';
 
 import '../support/navigation.dart';
 import '../support/view.dart';
-
-const _report = bool.fromEnvironment('PRISM_MOTION_REPORT');
+import 'native_curve.dart';
+import 'tab_bar_harness.dart';
 
 const _minimizeSize = <(double, double)>[
   (0.0316, 0.2789),
@@ -293,48 +292,6 @@ const _pillOut = <(double, double)>[
   (0.2495, 0.0000),
 ];
 
-class _Bar extends StatefulWidget {
-  const new({required this.tabs, super.key});
-
-  final List<PrismTab> tabs;
-
-  @override
-  State<_Bar> createState() => _BarState();
-}
-
-class _BarState extends State<_Bar> {
-  int selected = 0;
-  bool minimized = false;
-
-  void minimize(bool value) => setState(() => minimized = value);
-
-  void select(int index) => setState(() => selected = index);
-
-  @override
-  Widget build(BuildContext context) => PrismTabBar(
-    tabs: widget.tabs,
-    selectedIndex: selected,
-    minimized: minimized,
-    onExpand: () => setState(() => minimized = false),
-    onSelected: (index) => setState(() => selected = index),
-  );
-}
-
-Widget _host(Widget child) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: MediaQuery(
-    data: const MediaQueryData(),
-    child: PrismTheme(
-      child: Center(
-        child: SizedBox(width: 500, height: 500, child: Center(child: child)),
-      ),
-    ),
-  ),
-);
-
-_BarState _bar(WidgetTester tester) =>
-    tester.state<_BarState>(find.byType(_Bar));
-
 Future<List<double>> _sample(
   WidgetTester tester,
   Iterable<double> times,
@@ -350,36 +307,6 @@ Future<List<double>> _sample(
     values.add(read());
   }
   return values;
-}
-
-double _compare(
-  String name,
-  List<(double, double)> native,
-  List<double> prism, {
-  required double tolerance,
-  double scale = 1,
-}) {
-  var worst = 0.0;
-  var at = 0.0;
-  for (var i = 0; i < native.length; i++) {
-    final error = (prism[i] - native[i].$2).abs() * scale;
-    if (error > worst) {
-      worst = error;
-      at = native[i].$1;
-    }
-  }
-  if (_report) {
-    stdout.writeln(
-      '$name: worst ${worst.toStringAsFixed(4)} at '
-      '${(at * 1000).toStringAsFixed(0)} ms (tolerance $tolerance)',
-    );
-  }
-  expect(
-    worst,
-    lessThanOrEqualTo(tolerance),
-    reason: '$name differs from native by $worst at ${at * 1000} ms',
-  );
-  return worst;
 }
 
 Future<void> _startMorph(WidgetTester tester) async {
@@ -520,7 +447,9 @@ void _expectFrames(
 void main() {
   group('minimize and restore follow the native morph', () {
     testWidgets('minimize: size, centre and item fade', (tester) async {
-      await tester.pumpWidget(_host(_Bar(tabs: sizedTabs(prominent: true))));
+      await tester.pumpWidget(
+        tabBarHost(MinimizableBar(tabs: sizedTabs(prominent: true))),
+      );
       final rest = tester.getRect(tabBarHousing());
       final group = tester.getRect(find.byType(PrismTabBar));
       final target = Rect.fromLTWH(group.left + 7, group.top + 7, 48, 48);
@@ -531,7 +460,7 @@ void main() {
         48,
         48,
       );
-      _bar(tester).minimize(true);
+      barState(tester).minimize(true);
       await _startMorph(tester);
       final sizes = <double>[];
       final centres = <double>[];
@@ -550,21 +479,21 @@ void main() {
         expect(trailing.center, circleTarget.center);
         return 0;
       });
-      _compare(
+      compareWithNative(
         'minimize size (pt of the native 312 pt travel)',
         _minimizeSize,
         sizes,
         tolerance: 1.5,
         scale: 312,
       );
-      _compare(
+      compareWithNative(
         'minimize centre (pt of the native 149 pt travel)',
         _minimizeCentre,
         centres,
         tolerance: 1.5,
         scale: 149,
       );
-      _compare(
+      compareWithNative(
         'minimize trailing circle (pt of the native 14 pt travel)',
         _minimizeSize,
         circles,
@@ -582,8 +511,8 @@ void main() {
     testWidgets('minimize: the items cross-fade on the size spring', (
       tester,
     ) async {
-      await tester.pumpWidget(_host(_Bar(tabs: sizedTabs())));
-      _bar(tester).minimize(true);
+      await tester.pumpWidget(tabBarHost(MinimizableBar(tabs: sizedTabs())));
+      barState(tester).minimize(true);
       await _startMorph(tester);
       final opacity = await _sample(
         tester,
@@ -597,7 +526,7 @@ void main() {
           return tester.widget<Opacity>(content.first).opacity;
         },
       );
-      _compare(
+      compareWithNative(
         'minimize item opacity',
         _minimizeItems,
         opacity,
@@ -606,13 +535,15 @@ void main() {
     });
 
     testWidgets('restore: size and centre share one spring', (tester) async {
-      await tester.pumpWidget(_host(_Bar(tabs: sizedTabs(prominent: true))));
+      await tester.pumpWidget(
+        tabBarHost(MinimizableBar(tabs: sizedTabs(prominent: true))),
+      );
       final rest = tester.getRect(tabBarHousing());
       final group = tester.getRect(find.byType(PrismTabBar));
       final target = Rect.fromLTWH(group.left + 7, group.top + 7, 48, 48);
-      _bar(tester).minimize(true);
+      barState(tester).minimize(true);
       await tester.pumpAndSettle();
-      _bar(tester).minimize(false);
+      barState(tester).minimize(false);
       await _startMorph(tester);
       final sizes = <double>[];
       final centres = <double>[];
@@ -628,14 +559,14 @@ void main() {
         );
         return 0;
       });
-      _compare(
+      compareWithNative(
         'restore size (pt of the native 312 pt travel)',
         _restoreSize,
         sizes,
         tolerance: 1,
         scale: 312,
       );
-      _compare(
+      compareWithNative(
         'restore centre (pt of the native 149 pt travel)',
         _restoreCentre,
         centres,
@@ -647,8 +578,8 @@ void main() {
     });
 
     testWidgets('a held press restores without a bounce', (tester) async {
-      await tester.pumpWidget(_host(_Bar(tabs: sizedTabs())));
-      _bar(tester).minimize(true);
+      await tester.pumpWidget(tabBarHost(MinimizableBar(tabs: sizedTabs())));
+      barState(tester).minimize(true);
       await tester.pumpAndSettle();
       double scale() {
         final collapsed = find.byKey(minimizedTabKey);
@@ -670,7 +601,7 @@ void main() {
       );
       await tester.pump();
       final press = await _sample(tester, _press.map((row) => row.$1), scale);
-      _compare('press scale', _press, press, tolerance: .005);
+      compareWithNative('press scale', _press, press, tolerance: .005);
       await tester.pump(const Duration(milliseconds: 400));
       expect(scale(), closeTo(1 + 16 / 48, .001));
       await gesture.up();
@@ -680,7 +611,7 @@ void main() {
         _pressCarry.map((row) => row.$1),
         scale,
       );
-      _compare(
+      compareWithNative(
         'press carried into the restore',
         _pressCarry,
         carry,
@@ -701,7 +632,7 @@ void main() {
       testWidgets('$name: on every frame of minimize and expand', (
         tester,
       ) async {
-        await tester.pumpWidget(_host(_Bar(tabs: tabs)));
+        await tester.pumpWidget(tabBarHost(MinimizableBar(tabs: tabs)));
         final pill = find.byKey(const ValueKey('tab-selection'));
         double opacity() {
           if (pill.evaluate().isEmpty) return 0;
@@ -718,7 +649,7 @@ void main() {
 
         Future<void> frames(bool minimized) async {
           var last = opacity();
-          _bar(tester).minimize(minimized);
+          barState(tester).minimize(minimized);
           for (var i = 0; i < 45; i++) {
             await tester.pump(
               i == 0 ? Duration.zero : const Duration(microseconds: 16667),
@@ -750,7 +681,9 @@ void main() {
   group('prominent tab follows native', () {
     testWidgets('the circle presses and releases on the flex springs and the '
         'pill fades over 0.25 s', (tester) async {
-      await tester.pumpWidget(_host(_Bar(tabs: sizedTabs(prominent: true))));
+      await tester.pumpWidget(
+        tabBarHost(MinimizableBar(tabs: sizedTabs(prominent: true))),
+      );
       double scale() => tester
           .widget<PrismPressFeedback>(
             find
@@ -787,7 +720,7 @@ void main() {
         released.map((row) => row.$1 - release),
         scale,
       );
-      _compare('prominent circle scale', _prominentScale, [
+      compareWithNative('prominent circle scale', _prominentScale, [
         ...held,
         ...after,
       ], tolerance: .02);
@@ -795,7 +728,9 @@ void main() {
       expect(pill, findsNothing);
 
       await tester.pumpWidget(
-        _host(_Bar(key: UniqueKey(), tabs: sizedTabs(prominent: true))),
+        tabBarHost(
+          MinimizableBar(key: UniqueKey(), tabs: sizedTabs(prominent: true)),
+        ),
       );
       await tester.tap(find.byKey(prominentTabKey));
       await tester.pump();
@@ -804,11 +739,13 @@ void main() {
         _pillOut.map((row) => row.$1),
         pillOpacity,
       );
-      _compare('pill fade out', _pillOut, fade, tolerance: .02);
+      compareWithNative('pill fade out', _pillOut, fade, tolerance: .02);
     });
 
     testWidgets('the circle glyph dims while pressed', (tester) async {
-      await tester.pumpWidget(_host(_Bar(tabs: sizedTabs(prominent: true))));
+      await tester.pumpWidget(
+        tabBarHost(MinimizableBar(tabs: sizedTabs(prominent: true))),
+      );
       double glyph() => tester
           .widget<Opacity>(
             find
@@ -1030,11 +967,13 @@ void main() {
     testWidgets('leaving the prominent tab still returns the pill lifted', (
       tester,
     ) async {
-      await tester.pumpWidget(_host(_Bar(tabs: sizedTabs(prominent: true))));
+      await tester.pumpWidget(
+        tabBarHost(MinimizableBar(tabs: sizedTabs(prominent: true))),
+      );
       final rest = pill(tester);
       await tester.tap(find.byKey(prominentTabKey));
       await tester.pumpAndSettle();
-      _bar(tester).select(1);
+      barState(tester).select(1);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 16));
       expect(pill(tester).height, greaterThan(rest.height + 1));

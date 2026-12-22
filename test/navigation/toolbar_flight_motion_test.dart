@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
@@ -9,9 +7,8 @@ import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
 import '../support/navigation.dart';
+import 'native_curve.dart';
 import 'toolbar_flight_harness.dart';
-
-const _report = bool.fromEnvironment('PRISM_MOTION_REPORT');
 
 const _swapHeight = <(double, double)>[
   (0.0000, 1.0000),
@@ -840,34 +837,6 @@ List<double> _read(
   double Function(_Reading reading, double time) value,
 ) => [for (final (time, _) in table) value(readings[time]!, time)];
 
-void _compare(
-  String name,
-  List<(double, double)> native,
-  List<double> prism, {
-  required double tolerance,
-}) {
-  var worst = 0.0;
-  var at = 0.0;
-  for (var i = 0; i < native.length; i++) {
-    final error = (prism[i] - native[i].$2).abs();
-    if (error > worst) {
-      worst = error;
-      at = native[i].$1;
-    }
-  }
-  if (_report) {
-    stdout.writeln(
-      '$name: worst ${worst.toStringAsFixed(4)} at '
-      '${(at * 1000).toStringAsFixed(0)} ms (tolerance $tolerance)',
-    );
-  }
-  expect(
-    worst,
-    lessThanOrEqualTo(tolerance),
-    reason: '$name differs from native by $worst at ${at * 1000} ms',
-  );
-}
-
 void main() {
   testWidgets('swap: the shared capsule bulges and the glyphs cross at 0.2 '
       'scale on their own springs', (tester) async {
@@ -910,13 +879,13 @@ void main() {
     await tester.pumpAndSettle();
     final rest = tester.getSize(find.byType(RawPrismSurface).last);
     final bellRest = tester.getSize(find.byIcon(CupertinoIcons.bell)).width;
-    _compare(
+    compareWithNative(
       'swap capsule height',
       _swapHeight,
       _read(_swapHeight, readings, (r, _) => r['height']! / rest.height),
       tolerance: .03,
     );
-    _compare(
+    compareWithNative(
       'swap capsule width bulge',
       _swapWidth,
       _read(_swapWidth, readings, (r, time) {
@@ -927,25 +896,25 @@ void main() {
       }),
       tolerance: .15,
     );
-    _compare(
+    compareWithNative(
       'swap outgoing glyph scale',
       _swapOutScale,
       _read(_swapOutScale, readings, (r, _) => r['heart']! / heartRest),
       tolerance: .05,
     );
-    _compare(
+    compareWithNative(
       'swap outgoing glyph opacity',
       _swapOutOpacity,
       _read(_swapOutOpacity, readings, (r, _) => r['heartOpacity']!),
       tolerance: .05,
     );
-    _compare(
+    compareWithNative(
       'swap incoming glyph scale',
       _swapInScale,
       _read(_swapInScale, readings, (r, _) => r['bell']! / bellRest),
       tolerance: .05,
     );
-    _compare(
+    compareWithNative(
       'swap incoming glyph opacity',
       _swapInOpacity,
       _read(_swapInOpacity, readings, (r, _) => r['bellOpacity']!),
@@ -980,7 +949,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     final to = tester.getRect(find.byType(RawPrismSurface).last);
-    _compare(
+    compareWithNative(
       'grow capsule centre',
       _growCentre,
       _read(
@@ -991,7 +960,7 @@ void main() {
       ),
       tolerance: .04,
     );
-    _compare(
+    compareWithNative(
       'grow capsule height',
       _growHeight,
       _read(_growHeight, readings, (r, _) => r['height']! / to.height),
@@ -1017,13 +986,13 @@ void main() {
       expect(rect.center.dx, closeTo(rest.center.dx, .01));
       return {'opacity': _glassOpacity(tester, glass), 'height': rect.height};
     });
-    _compare(
+    compareWithNative(
       'drop capsule opacity',
       _dropOpacity,
       _read(_dropOpacity, dropping, (r, _) => r['opacity']!),
       tolerance: .06,
     );
-    _compare(
+    compareWithNative(
       'drop capsule height',
       _dropHeight,
       _read(_dropHeight, dropping, (r, _) => r['height']! / rest.height),
@@ -1048,13 +1017,13 @@ void main() {
       expect(rect.center.dx, closeTo(rest.center.dx, .01));
       return {'opacity': _glassOpacity(tester, glass), 'height': rect.height};
     });
-    _compare(
+    compareWithNative(
       'add capsule opacity',
       _addOpacity,
       _read(_addOpacity, adding, (r, _) => r['opacity']!),
       tolerance: .05,
     );
-    _compare(
+    compareWithNative(
       'add capsule height',
       _addHeight,
       _read(_addHeight, adding, (r, _) => r['height']! / rest.height),
@@ -1076,13 +1045,13 @@ void main() {
     });
     await tester.pumpAndSettle();
     final rest = tester.getSize(find.byType(RawPrismSurface).first).width;
-    _compare(
+    compareWithNative(
       'back button opacity on push',
       _backInOpacity,
       _read(_backInOpacity, appearing, (r, _) => r['opacity']!),
       tolerance: .06,
     );
-    _compare(
+    compareWithNative(
       'back button size on push',
       _backInSize,
       _read(_backInSize, appearing, (r, _) => r['width']! / rest),
@@ -1093,7 +1062,7 @@ void main() {
       final glass = flightGlass(_leading);
       return {'opacity': _glassOpacity(tester, glass)};
     });
-    _compare(
+    compareWithNative(
       'back button opacity on pop',
       _backOutOpacity,
       _read(_backOutOpacity, leaving, (r, _) => r['opacity']!),
@@ -1112,13 +1081,13 @@ void main() {
       final glass = tester.getSize(flightGlass(_leading));
       return {'width': glass.width, 'height': glass.height};
     });
-    _compare(
+    compareWithNative(
       'leading capsule width',
       _leadingWidth,
       _read(_leadingWidth, readings, (r, _) => r['width']! / rest.width),
       tolerance: .02,
     );
-    _compare(
+    compareWithNative(
       'leading capsule height',
       _leadingHeight,
       _read(_leadingHeight, readings, (r, _) => r['height']! / rest.height),
@@ -1158,13 +1127,13 @@ void main() {
         'out': contentPresence(tester, heart),
       };
     });
-    _compare(
+    compareWithNative(
       'reduced incoming opacity',
       _reducedIn,
       _read(_reducedIn, readings, (r, _) => r['in']!),
       tolerance: .1,
     );
-    _compare(
+    compareWithNative(
       'reduced outgoing opacity',
       _reducedOut,
       _read(_reducedOut, readings, (r, _) => r['out']!),
@@ -1517,7 +1486,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     final to = tester.getRect(find.byType(RawPrismSurface).last);
-    _compare(
+    compareWithNative(
       'reduced grow capsule centre',
       _reducedGrowCentre,
       _read(
@@ -1571,25 +1540,25 @@ void main() {
         };
       },
     );
-    _compare(
+    compareWithNative(
       'same bottom glyph out scale',
       _sameOutScale,
       _read(_sameOutScale, readings, (r, _) => r['out']!),
       tolerance: .03,
     );
-    _compare(
+    compareWithNative(
       'same bottom glyph out opacity',
       _sameOutOpacity,
       _read(_sameOutOpacity, readings, (r, _) => r['outOpacity']!),
       tolerance: .06,
     );
-    _compare(
+    compareWithNative(
       'same bottom glyph in scale',
       _sameInScale,
       _read(_sameInScale, readings, (r, _) => r['in']!),
       tolerance: .03,
     );
-    _compare(
+    compareWithNative(
       'same bottom glyph in opacity',
       _sameInOpacity,
       _read(_sameInOpacity, readings, (r, _) => r['inOpacity']!),
@@ -1627,13 +1596,13 @@ void main() {
         return {'width': leading.width, 'height': leading.height};
       },
     );
-    _compare(
+    compareWithNative(
       'bottom swap capsule width',
       _bottomSwapWidth,
       _read(_bottomSwapWidth, readings, (r, _) => r['width']! / rest.width),
       tolerance: .06,
     );
-    _compare(
+    compareWithNative(
       'bottom swap capsule height',
       _bottomSwapHeight,
       _read(_bottomSwapHeight, readings, (r, _) => r['height']! / rest.height),
@@ -1673,13 +1642,13 @@ void main() {
         return {'opacity': _glassOpacity(tester, first), 'size': rect.width};
       },
     );
-    _compare(
+    compareWithNative(
       'bottom drop opacity',
       _bottomDropOpacity,
       _read(_bottomDropOpacity, readings, (r, _) => r['opacity']!),
       tolerance: .06,
     );
-    _compare(
+    compareWithNative(
       'bottom drop size',
       _bottomDropSize,
       _read(_bottomDropSize, readings, (r, _) => r['size']! / rest.width),
