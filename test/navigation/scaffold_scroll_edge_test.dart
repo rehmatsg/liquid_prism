@@ -30,6 +30,27 @@ _Chrome _chrome({
   accessory: accessory,
 );
 
+final _more = PrismToolbarItem(
+  label: 'More',
+  icon: const Icon(CupertinoIcons.ellipsis),
+  onPressed: () {},
+);
+
+const _tall = [SliverToBoxAdapter(child: SizedBox(height: 2000))];
+
+/// Mounts a fresh page and scrolls it far enough for its full edge effect.
+Future<void> _pumpScrolled(
+  WidgetTester tester,
+  Widget Function(ScrollController controller) page,
+) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  final controller = ScrollController();
+  addTearDown(controller.dispose);
+  await tester.pumpWidget(CupertinoApp(home: page(controller)));
+  controller.jumpTo(100);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   accessoryTests();
   Widget app({
@@ -67,13 +88,7 @@ void main() {
         preferredSize: Size.fromHeight(36),
         child: SizedBox(key: accessoryKey, height: 36),
       );
-      final action = [
-        PrismToolbarItem(
-          label: 'More',
-          icon: const Icon(CupertinoIcons.ellipsis),
-          onPressed: () {},
-        ),
-      ];
+      final action = [_more];
       const glassTitle = PrismTitle(child: Text('Company'));
 
       for (final (name, full, page) in <(String, bool, _Chrome)>[
@@ -101,29 +116,21 @@ void main() {
           _chrome(title: glassTitle, toolbar: action, accessory: accessory),
         ),
       ]) {
-        await tester.pumpWidget(const SizedBox.shrink());
-        final controller = ScrollController();
-        addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          CupertinoApp(
-            home: PrismScaffold(
-              title: page.title,
-              leading: page.leading,
-              trailing: page.trailing,
-              toolbar: page.toolbar,
-              accessory: page.accessory,
-              scrollEdgeStyle: const PrismScrollEdgeStyle(
-                variant: PrismScrollEdgeVariant.hard,
-              ),
-              scrollController: controller,
-              slivers: const [
-                SliverToBoxAdapter(child: SizedBox(height: 2000)),
-              ],
+        await _pumpScrolled(
+          tester,
+          (controller) => PrismScaffold(
+            title: page.title,
+            leading: page.leading,
+            trailing: page.trailing,
+            toolbar: page.toolbar,
+            accessory: page.accessory,
+            scrollEdgeStyle: const PrismScrollEdgeStyle(
+              variant: PrismScrollEdgeVariant.hard,
             ),
+            scrollController: controller,
+            slivers: _tall,
           ),
         );
-        controller.jumpTo(100);
-        await tester.pumpAndSettle();
         final blur = find.byType(PrismEdgeBlur);
         expect(blur, findsOneWidget, reason: name);
         final spec = tester.widget<PrismEdgeBlur>(blur).edges.single;
@@ -152,29 +159,18 @@ void main() {
     'above it, keeps its capsule inside the edge',
     (tester) async {
       window(tester, duo);
-      final controller = ScrollController();
-      addTearDown(controller.dispose);
-      await tester.pumpWidget(
-        CupertinoApp(
-          home: PrismScaffold(
-            navigationBarStyle: const PrismNavigationBarStyle(
-              minimizationBehavior: PrismMinimizationBehavior.never,
-            ),
-            title: const PrismTitle(child: Text('Company')),
-            toolbar: [
-              PrismToolbarItem(
-                label: 'More',
-                icon: const Icon(CupertinoIcons.ellipsis),
-                onPressed: () {},
-              ),
-            ],
-            scrollController: controller,
-            slivers: const [SliverToBoxAdapter(child: SizedBox(height: 2000))],
+      await _pumpScrolled(
+        tester,
+        (controller) => PrismScaffold(
+          navigationBarStyle: const PrismNavigationBarStyle(
+            minimizationBehavior: PrismMinimizationBehavior.never,
           ),
+          title: const PrismTitle(child: Text('Company')),
+          toolbar: [_more],
+          scrollController: controller,
+          slivers: _tall,
         ),
       );
-      controller.jumpTo(100);
-      await tester.pumpAndSettle();
       final blur = find.byType(PrismEdgeBlur);
       expect(blur, findsOneWidget);
       expect(
@@ -265,22 +261,14 @@ void main() {
         ('glass', const PrismTitle(child: Text('Company'))),
         ('text', const Text('Company')),
       ]) {
-        await tester.pumpWidget(const SizedBox.shrink());
-        final controller = ScrollController();
-        addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          CupertinoApp(
-            home: PrismScaffold(
-              title: title,
-              scrollController: controller,
-              slivers: const [
-                SliverToBoxAdapter(child: SizedBox(height: 2000)),
-              ],
-            ),
+        await _pumpScrolled(
+          tester,
+          (controller) => PrismScaffold(
+            title: title,
+            scrollController: controller,
+            slivers: _tall,
           ),
         );
-        controller.jumpTo(100);
-        await tester.pumpAndSettle();
         expect(
           tester.getRect(find.byType(PrismEdgeBlur)).bottom,
           name == 'glass'
@@ -302,28 +290,15 @@ void main() {
             size: const Size(402, 874),
             padding: FakeViewPadding(top: top, bottom: 34),
           ));
-          final controller = ScrollController();
-          addTearDown(controller.dispose);
-          await tester.pumpWidget(
-            CupertinoApp(
-              home: PrismScaffold(
-                title: titled ? const Text('Page') : null,
-                toolbar: [
-                  PrismToolbarItem(
-                    label: 'More',
-                    icon: const Icon(CupertinoIcons.ellipsis),
-                    onPressed: () {},
-                  ),
-                ],
-                scrollController: controller,
-                slivers: const [
-                  SliverToBoxAdapter(child: SizedBox(height: 2000)),
-                ],
-              ),
+          await _pumpScrolled(
+            tester,
+            (controller) => PrismScaffold(
+              title: titled ? const Text('Page') : null,
+              toolbar: [_more],
+              scrollController: controller,
+              slivers: _tall,
             ),
           );
-          controller.jumpTo(100);
-          await tester.pumpAndSettle();
           final blur = find.byType(PrismEdgeBlur);
           final reason = 'status bar $top, titled $titled';
           if (titled) {
@@ -353,25 +328,14 @@ void main() {
         null,
         dynamicIsland: const Rect.fromLTWH(138.5, 14, 125, 36.5),
       );
-      final controller = ScrollController();
-      addTearDown(controller.dispose);
-      await tester.pumpWidget(
-        CupertinoApp(
-          home: PrismScaffold(
-            toolbar: [
-              PrismToolbarItem(
-                label: 'More',
-                icon: const Icon(CupertinoIcons.ellipsis),
-                onPressed: () {},
-              ),
-            ],
-            scrollController: controller,
-            slivers: const [SliverToBoxAdapter(child: SizedBox(height: 2000))],
-          ),
+      await _pumpScrolled(
+        tester,
+        (controller) => PrismScaffold(
+          toolbar: [_more],
+          scrollController: controller,
+          slivers: _tall,
         ),
       );
-      controller.jumpTo(100);
-      await tester.pumpAndSettle();
       final blur = find.byType(PrismEdgeBlur);
       expect(tester.getRect(blur).bottom, 50.5 + 14);
 
@@ -399,28 +363,22 @@ void main() {
   testWidgets('sheets keep only the full edge', (tester) async {
     phone(tester);
     for (final titled in [true, false]) {
-      await tester.pumpWidget(const SizedBox.shrink());
-      final controller = ScrollController();
-      addTearDown(controller.dispose);
-      await tester.pumpWidget(
-        CupertinoApp(
-          home: PrismScaffold(
-            sheet: true,
-            title: titled ? const Text('Sheet') : null,
-            toolbar: [
-              PrismToolbarItem(
-                label: 'Done',
-                icon: const Icon(CupertinoIcons.check_mark),
-                onPressed: () {},
-              ),
-            ],
-            scrollController: controller,
-            slivers: const [SliverToBoxAdapter(child: SizedBox(height: 2000))],
-          ),
+      await _pumpScrolled(
+        tester,
+        (controller) => PrismScaffold(
+          sheet: true,
+          title: titled ? const Text('Sheet') : null,
+          toolbar: [
+            PrismToolbarItem(
+              label: 'Done',
+              icon: const Icon(CupertinoIcons.check_mark),
+              onPressed: () {},
+            ),
+          ],
+          scrollController: controller,
+          slivers: _tall,
         ),
       );
-      controller.jumpTo(100);
-      await tester.pumpAndSettle();
       expect(
         find.byType(PrismEdgeBlur),
         titled ? findsOneWidget : findsNothing,
