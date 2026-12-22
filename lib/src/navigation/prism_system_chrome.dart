@@ -236,6 +236,14 @@ class PrismSystemChromeData with Diagnosticable {
   );
 }
 
+/// Whether [a] and [b] are one fold, reported by two sources.
+@internal
+bool prismSameFold(Rect a, Rect b) =>
+    (a.left - b.left).abs() < 0.5 &&
+    (a.top - b.top).abs() < 0.5 &&
+    (a.right - b.right).abs() < 0.5 &&
+    (a.bottom - b.bottom).abs() < 0.5;
+
 /// Decodes a system chrome event, or returns null when unsupported.
 @internal
 PrismSystemChromeData? systemChromeFromWire(Map<Object?, Object?> map) {
@@ -375,15 +383,7 @@ class PrismSystemChrome extends StatelessWidget {
   static List<Rect> activeFoldsOf(BuildContext context) {
     final folds = <Rect>[];
     void addUnique(Rect rect) {
-      for (final existing in folds) {
-        if ((existing.left - rect.left).abs() < 0.5 &&
-            (existing.top - rect.top).abs() < 0.5 &&
-            (existing.right - rect.right).abs() < 0.5 &&
-            (existing.bottom - rect.bottom).abs() < 0.5) {
-          return;
-        }
-      }
-      folds.add(rect);
+      if (!folds.any((fold) => prismSameFold(fold, rect))) folds.add(rect);
     }
 
     final features = MediaQuery.maybeDisplayFeaturesOf(context);
@@ -412,12 +412,7 @@ class PrismSystemChrome extends StatelessWidget {
   /// Both [folds] and [area] must be in the same logical coordinate space.
   static List<Rect> verticalFoldsAcross(List<Rect> folds, Rect area) => [
     for (final fold in folds)
-      if (fold.height > fold.width &&
-          fold.right > area.left &&
-          fold.left < area.right &&
-          fold.bottom > area.top &&
-          fold.top < area.bottom)
-        fold,
+      if (fold.height > fold.width && fold.overlaps(area)) fold,
   ];
 
   /// Returns the nearest scope containing system chrome metrics.
@@ -528,6 +523,20 @@ class SystemChromeScope extends InheritedWidget {
     this.displayCornerRadius,
     this.isolated = false,
   });
+
+  /// Builds with the chrome of the scope around [context], or with the live
+  /// report outside one.
+  static Widget watch(
+    BuildContext context,
+    Widget Function(BuildContext context, PrismSystemChromeData? chrome)
+    builder,
+  ) => switch (PrismSystemChrome.scopeOf(context)) {
+    final scope? => builder(context, scope.chrome),
+    null => ValueListenableBuilder(
+      valueListenable: PrismSystemChrome.listenable,
+      builder: (context, chrome, _) => builder(context, chrome),
+    ),
+  };
 
   static Widget publish(
     BuildContext context, {
@@ -707,7 +716,6 @@ class SystemChromeListener {
     } on PlatformException {
       return;
     }
-    if (epoch != _epoch) return;
     _subscription = PrismSystemChromePlatform.instance.chromeEvents.listen((
       event,
     ) {
@@ -716,13 +724,31 @@ class SystemChromeListener {
         _hingeAngle.value = (event['hingeAngle'] as num?)?.toDouble();
       }
       if (!event.containsKey('supported')) return;
-      _value.value = systemChromeFromWire(event);
-      _glassTintAmount.value = (event['glassTintAmount'] as num?)?.toDouble();
-      _reduceTransparency.value = event['reduceTransparency'] == true;
-      _island.value = _rect(event['island']);
-      _notch.value = _rect(event['notch']);
-      _displayCornerRadius.value = _borderRadius(event['displayCornerRadius']);
+      _publish(
+        systemChromeFromWire(event),
+        glassTintAmount: (event['glassTintAmount'] as num?)?.toDouble(),
+        reduceTransparency: event['reduceTransparency'] == true,
+        island: _rect(event['island']),
+        notch: _rect(event['notch']),
+        displayCornerRadius: _borderRadius(event['displayCornerRadius']),
+      );
     }, onError: (Object _) {});
+  }
+
+  void _publish(
+    PrismSystemChromeData? data, {
+    double? glassTintAmount,
+    bool reduceTransparency = false,
+    Rect? island,
+    Rect? notch,
+    BorderRadius? displayCornerRadius,
+  }) {
+    _value.value = data;
+    _glassTintAmount.value = glassTintAmount;
+    _reduceTransparency.value = reduceTransparency;
+    _island.value = island;
+    _notch.value = notch;
+    _displayCornerRadius.value = displayCornerRadius;
   }
 
   /// Reports system chrome and device settings in place of the plugin.
@@ -735,12 +761,13 @@ class SystemChromeListener {
     BorderRadius? displayCornerRadius,
   }) {
     _detach();
-    _value.value = data;
-    _reduceTransparency.value = reduceTransparency;
-    _glassTintAmount.value = glassTintAmount;
-    _island.value = island;
-    _notch.value = null;
-    _displayCornerRadius.value = displayCornerRadius;
+    _publish(
+      data,
+      glassTintAmount: glassTintAmount,
+      reduceTransparency: reduceTransparency,
+      island: island,
+      displayCornerRadius: displayCornerRadius,
+    );
     _hingeAngle.value = hingeAngle;
   }
 
@@ -763,12 +790,7 @@ class SystemChromeListener {
     _epoch++;
     final cancellation = _subscription?.cancel();
     _subscription = null;
-    _value.value = null;
-    _glassTintAmount.value = null;
-    _reduceTransparency.value = false;
-    _island.value = null;
-    _notch.value = null;
-    _displayCornerRadius.value = null;
+    _publish(null);
     _hingeAngle.value = null;
     _platformVersion.value = null;
     await cancellation;
