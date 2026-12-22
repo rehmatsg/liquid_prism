@@ -1729,10 +1729,18 @@ class _PrismScaffoldState extends State<PrismScaffold>
             style: prismToolbarStyleFor(context, PrismToolbarSize.navigation),
           );
     final fadesTitle = _page.largeTitle == null && _page.header == null;
+    final controlsHoldRow =
+        (!rail && leading != null) ||
+        _page.trailing != null ||
+        sidebarTabs != null ||
+        (!rail && prismToolbarHasContent(trailingSplit.vertical)) ||
+        prismToolbarHasContent(barLeading) ||
+        prismToolbarHasContent(barActions);
     final titleShown = suppliedTitle != null;
     final titleChanged = _titleShown != titleShown;
     final titleSnaps =
         _titleShown == null ||
+        !controlsHoldRow ||
         !fadesTitle ||
         _barSwitched ||
         prismReducedMotionOf(context);
@@ -2246,14 +2254,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
     }
 
     final topBar =
-        inlineTitle != null ||
-        expandedTitle != null ||
-        (!rail && leading != null) ||
-        _page.trailing != null ||
-        sidebarTabs != null ||
-        (!rail && prismToolbarHasContent(content)) ||
-        prismToolbarHasContent(barLeading) ||
-        prismToolbarHasContent(barActions);
+        inlineTitle != null || expandedTitle != null || controlsHoldRow;
 
     final hasChrome =
         inlineTitle != null ||

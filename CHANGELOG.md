@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A title that is taken away with nothing else in the bar leaves together with its row, in one frame. The row used to stay until the title had faded out, so what is under the bar, such as a search field that replaces the title, showed too low and then jumped up. A title beside bar buttons still fades.
+
 ## 2.5.0
 
 - Place the tab bar's search field and close button as iOS does in every window. Above the keyboard they are centred at a share of wide windows instead of a fixed width, stay on one side of a half-folded iPhone Duo, and stop at the camera area. Without the keyboard they sit at the end of the row, past the fold on an open Duo, instead of filling it. The close button is always at the field's trailing end, where a rail on the left used to pull it to the other side.

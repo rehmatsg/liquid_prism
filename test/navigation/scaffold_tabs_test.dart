@@ -404,6 +404,13 @@ void main() {
           valueListenable: titled,
           builder: (context, shown, _) => PrismScaffold(
             title: shown ? const Text('Inbox') : null,
+            toolbar: [
+              PrismToolbarItem(
+                label: 'Edit',
+                icon: const Icon(CupertinoIcons.pencil),
+                onPressed: () {},
+              ),
+            ],
             body: const SizedBox.expand(),
           ),
         ),
