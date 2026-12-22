@@ -1,16 +1,12 @@
 """Version bookkeeping for releases, against a throwaway checkout."""
 
-import contextlib
-import importlib.util
-import io
 from pathlib import Path
 import tempfile
 import unittest
 
-SOURCE = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location('release', SOURCE / 'tool/release.py')
-release = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(release)
+from support import capture, load_tool
+
+release = load_tool('release')
 
 
 class ReleaseTest(unittest.TestCase):
@@ -33,10 +29,8 @@ class ReleaseTest(unittest.TestCase):
         return (self.root / name).read_text()
 
     def run_main(self, *argv):
-        out, err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = release.main(list(argv), root=self.root)
-        return code, out.getvalue().strip(), err.getvalue().strip()
+        code, out, err = capture(release.main, list(argv), root=self.root)
+        return code, out.strip(), err.strip()
 
     def test_check_accepts_agreeing_versions_and_matching_tag(self):
         self.assertEqual(self.run_main('check', '--tag', 'v0.1.0'), (0, '0.1.0', ''))

@@ -1,18 +1,13 @@
 """Relative links in published Markdown, against a throwaway git checkout."""
 
-import contextlib
-import importlib.util
-import io
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 
-SOURCE = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location(
-    'check_doc_links', SOURCE / 'tool/check_doc_links.py')
-check_doc_links = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(check_doc_links)
+from support import capture, load_tool
+
+check_doc_links = load_tool('check_doc_links')
 
 
 class DocLinksTest(unittest.TestCase):
@@ -66,11 +61,10 @@ class DocLinksTest(unittest.TestCase):
             ('README.md', '../elsewhere.md'),
             ('README.md', 'doc/agents/README.md'),
         ])
-        errors = io.StringIO()
-        with contextlib.redirect_stderr(errors):
-            self.assertEqual(check_doc_links.main(self.root), 1)
+        code, _, errors = capture(check_doc_links.main, self.root)
+        self.assertEqual(code, 1)
         self.assertIn('README.md: doc/missing.md is not in the published package',
-                      errors.getvalue())
+                      errors)
 
     def test_accepts_fragments_that_name_headings_or_html_anchors(self):
         self.write('doc/guide.md', '\n'.join([
@@ -102,11 +96,10 @@ class DocLinksTest(unittest.TestCase):
             ('README.md', 'doc/guide.md#fenced'),
             ('doc/guide.md', '#gone'),
         ])
-        errors = io.StringIO()
-        with contextlib.redirect_stderr(errors):
-            self.assertEqual(check_doc_links.main(self.root), 1)
+        code, _, errors = capture(check_doc_links.main, self.root)
+        self.assertEqual(code, 1)
         self.assertIn('doc/guide.md: #gone names no heading or anchor',
-                      errors.getvalue())
+                      errors)
 
 
 if __name__ == '__main__':
