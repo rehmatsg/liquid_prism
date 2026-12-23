@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/lerp.dart';
 
 /// Geometry overrides for color wells.
@@ -65,13 +66,9 @@ class PrismColorWellStyle with Diagnosticable {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(DiagnosticsProperty<double>('size', size, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<double>('ringWidth', ringWidth, defaultValue: null),
-      )
-      ..add(
-        DiagnosticsProperty<double>('ringGap', ringGap, defaultValue: null),
-      );
+      ..addOptional('size', size)
+      ..addOptional('ringWidth', ringWidth)
+      ..addOptional('ringGap', ringGap);
   }
 
   @override

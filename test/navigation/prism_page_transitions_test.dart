@@ -40,6 +40,46 @@ const BorderRadius _kSheetCorners = BorderRadius.all(Radius.circular(28));
   return (radius: radius, hasShadow: hasShadow);
 }
 
+Future<GlobalKey<NavigatorState>> _pumpMaterial(WidgetTester tester) async {
+  PrismTesting.setSystemChrome(null, displayCornerRadius: _kPhoneCorners);
+  final key = GlobalKey<NavigatorState>();
+  await tester.pumpWidget(
+    MaterialApp(
+      navigatorKey: key,
+      theme: ThemeData(
+        platform: TargetPlatform.iOS,
+        pageTransitionsTheme: PrismPageTransitions.defaultTheme,
+      ),
+      home: const Scaffold(body: Text('first')),
+    ),
+  );
+  return key;
+}
+
+Future<GlobalKey<NavigatorState>> _pumpCupertino(
+  WidgetTester tester,
+  String home,
+) async {
+  PrismTesting.setSystemChrome(null, displayCornerRadius: _kPhoneCorners);
+  final key = GlobalKey<NavigatorState>();
+  await tester.pumpWidget(
+    CupertinoApp(
+      navigatorKey: key,
+      home: CupertinoPageScaffold(child: Text(home)),
+    ),
+  );
+  return key;
+}
+
+void _pushMaterial(GlobalKey<NavigatorState> key, String label) => key
+    .currentState!
+    .push(MaterialPageRoute<void>(builder: (_) => Scaffold(body: Text(label))));
+
+Future<void> _swipeBack(WidgetTester tester) async {
+  await tester.dragFrom(const Offset(5, 300), const Offset(700, 0));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   tearDown(PrismTesting.reset);
 
@@ -48,28 +88,13 @@ void main() {
       'rounds leading corners with card shadow while mid-transition and omits '
       'both at rest',
       (tester) async {
-        PrismTesting.setSystemChrome(null, displayCornerRadius: _kPhoneCorners);
-        final key = GlobalKey<NavigatorState>();
-        await tester.pumpWidget(
-          MaterialApp(
-            navigatorKey: key,
-            theme: ThemeData(
-              platform: TargetPlatform.iOS,
-              pageTransitionsTheme: PrismPageTransitions.defaultTheme,
-            ),
-            home: const Scaffold(body: Text('first')),
-          ),
-        );
+        final key = await _pumpMaterial(tester);
         await tester.pumpAndSettle();
 
         expect(_clipStateFor(tester, 'first').radius, isNull);
         expect(_clipStateFor(tester, 'first').hasShadow, isFalse);
 
-        key.currentState!.push(
-          MaterialPageRoute<void>(
-            builder: (_) => const Scaffold(body: Text('second')),
-          ),
-        );
+        _pushMaterial(key, 'second');
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 150));
 
@@ -93,29 +118,13 @@ void main() {
     testWidgets('interactive left-edge back-swipe commits pop on iOS', (
       tester,
     ) async {
-      PrismTesting.setSystemChrome(null, displayCornerRadius: _kPhoneCorners);
-      final key = GlobalKey<NavigatorState>();
-      await tester.pumpWidget(
-        MaterialApp(
-          navigatorKey: key,
-          theme: ThemeData(
-            platform: TargetPlatform.iOS,
-            pageTransitionsTheme: PrismPageTransitions.defaultTheme,
-          ),
-          home: const Scaffold(body: Text('first')),
-        ),
-      );
+      final key = await _pumpMaterial(tester);
 
-      key.currentState!.push(
-        MaterialPageRoute<void>(
-          builder: (_) => const Scaffold(body: Text('second')),
-        ),
-      );
+      _pushMaterial(key, 'second');
       await tester.pumpAndSettle();
       expect(find.text('second'), findsOneWidget);
 
-      await tester.dragFrom(const Offset(5, 300), const Offset(700, 0));
-      await tester.pumpAndSettle();
+      await _swipeBack(tester);
 
       expect(find.text('second'), findsNothing);
       expect(find.text('first'), findsOneWidget);
@@ -124,24 +133,9 @@ void main() {
     testWidgets('short back-swipe cancels and settles back to current route', (
       tester,
     ) async {
-      PrismTesting.setSystemChrome(null, displayCornerRadius: _kPhoneCorners);
-      final key = GlobalKey<NavigatorState>();
-      await tester.pumpWidget(
-        MaterialApp(
-          navigatorKey: key,
-          theme: ThemeData(
-            platform: TargetPlatform.iOS,
-            pageTransitionsTheme: PrismPageTransitions.defaultTheme,
-          ),
-          home: const Scaffold(body: Text('first')),
-        ),
-      );
+      final key = await _pumpMaterial(tester);
 
-      key.currentState!.push(
-        MaterialPageRoute<void>(
-          builder: (_) => const Scaffold(body: Text('second')),
-        ),
-      );
+      _pushMaterial(key, 'second');
       await tester.pumpAndSettle();
 
       final gesture = await tester.startGesture(const Offset(5, 300));
@@ -173,11 +167,7 @@ void main() {
         ),
       );
 
-      key.currentState!.push(
-        MaterialPageRoute<void>(
-          builder: (_) => const Scaffold(body: Text('second')),
-        ),
-      );
+      _pushMaterial(key, 'second');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 150));
 
@@ -198,18 +188,7 @@ void main() {
     });
 
     testWidgets('fullscreen dialogs round all four corners', (tester) async {
-      PrismTesting.setSystemChrome(null, displayCornerRadius: _kPhoneCorners);
-      final key = GlobalKey<NavigatorState>();
-      await tester.pumpWidget(
-        MaterialApp(
-          navigatorKey: key,
-          theme: ThemeData(
-            platform: TargetPlatform.iOS,
-            pageTransitionsTheme: PrismPageTransitions.defaultTheme,
-          ),
-          home: const Scaffold(body: Text('first')),
-        ),
-      );
+      final key = await _pumpMaterial(tester);
 
       key.currentState!.push(
         MaterialPageRoute<void>(
@@ -247,11 +226,7 @@ void main() {
         ),
       );
 
-      key.currentState!.push(
-        MaterialPageRoute<void>(
-          builder: (_) => const Scaffold(body: Text('second')),
-        ),
-      );
+      _pushMaterial(key, 'second');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 120));
 
@@ -268,14 +243,7 @@ void main() {
     testWidgets(
       'PrismPageRoute pushes, clips, and pops via edge-swipe in CupertinoApp',
       (tester) async {
-        PrismTesting.setSystemChrome(null, displayCornerRadius: _kPhoneCorners);
-        final key = GlobalKey<NavigatorState>();
-        await tester.pumpWidget(
-          CupertinoApp(
-            navigatorKey: key,
-            home: const CupertinoPageScaffold(child: Text('home')),
-          ),
-        );
+        final key = await _pumpCupertino(tester, 'home');
 
         key.currentState!.push(
           PrismPageRoute<void>(
@@ -297,8 +265,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(_clipStateFor(tester, 'details').radius, isNull);
 
-        await tester.dragFrom(const Offset(5, 300), const Offset(700, 0));
-        await tester.pumpAndSettle();
+        await _swipeBack(tester);
         expect(find.text('details'), findsNothing);
         expect(find.text('home'), findsOneWidget);
       },
@@ -353,8 +320,7 @@ void main() {
       expect(find.text('second'), findsOneWidget);
       expect(_clipStateFor(tester, 'second').radius, isNull);
 
-      await tester.dragFrom(const Offset(5, 300), const Offset(700, 0));
-      await tester.pumpAndSettle();
+      await _swipeBack(tester);
       expect(find.text('second'), findsNothing);
       expect(find.text('first'), findsOneWidget);
     }, variant: iOS);
@@ -419,8 +385,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.dragFrom(const Offset(5, 300), const Offset(700, 0));
-        await tester.pumpAndSettle();
+        await _swipeBack(tester);
         expect(find.text('cupertino-pushed'), findsNothing);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.android),
@@ -428,6 +393,36 @@ void main() {
   });
 
   group('WidgetsApp & custom routes', () {
+    testWidgets(
+      'PrismPageCornerClip repaints for new shadows, not equal ones',
+      (tester) async {
+        Widget app(double blur) => Directionality(
+          textDirection: TextDirection.ltr,
+          child: PrismPageCornerClip(
+            animation: const AlwaysStoppedAnimation<double>(0.5),
+            secondaryAnimation: const AlwaysStoppedAnimation<double>(0),
+            style: PrismPageTransitionStyle(
+              cornerRadius: _kPhoneCorners,
+              shadows: [BoxShadow(blurRadius: blur)],
+            ),
+            child: const Text('page'),
+          ),
+        );
+        Future<bool> repaints(double blur) async {
+          await tester.pumpWidget(app(blur), phase: EnginePhase.layout);
+          final needed = tester
+              .renderObject(find.byType(PrismPageCornerClip))
+              .debugNeedsPaint;
+          await tester.pump();
+          return needed;
+        }
+
+        await tester.pumpWidget(app(8));
+        expect(await repaints(8), isFalse);
+        expect(await repaints(12), isTrue);
+      },
+    );
+
     testWidgets(
       'PrismPageCornerClip preserves stateful child without a GlobalKey across '
       'displaced and settled states',
@@ -522,14 +517,7 @@ void main() {
     testWidgets(
       'custom route mixing in PrismRouteTransitionMixin transitions cleanly',
       (tester) async {
-        PrismTesting.setSystemChrome(null, displayCornerRadius: _kPhoneCorners);
-        final key = GlobalKey<NavigatorState>();
-        await tester.pumpWidget(
-          CupertinoApp(
-            navigatorKey: key,
-            home: const CupertinoPageScaffold(child: Text('root')),
-          ),
-        );
+        final key = await _pumpCupertino(tester, 'root');
 
         key.currentState!.push(_CustomPrismRoute(child: const Text('mixed')));
         await tester.pump();
@@ -653,14 +641,7 @@ void main() {
     testWidgets(
       'covering sheet delegatedTransition leaves PrismPageCornerClip inactive',
       (tester) async {
-        PrismTesting.setSystemChrome(null, displayCornerRadius: _kPhoneCorners);
-        final key = GlobalKey<NavigatorState>();
-        await tester.pumpWidget(
-          CupertinoApp(
-            navigatorKey: key,
-            home: const CupertinoPageScaffold(child: Text('root')),
-          ),
-        );
+        final key = await _pumpCupertino(tester, 'root');
 
         key.currentState!.push(
           PrismPageRoute<void>(
@@ -689,14 +670,7 @@ void main() {
     testWidgets(
       'programmatic pop plus continued drag finishes dismissing cleanly',
       (tester) async {
-        PrismTesting.setSystemChrome(null, displayCornerRadius: _kPhoneCorners);
-        final key = GlobalKey<NavigatorState>();
-        await tester.pumpWidget(
-          CupertinoApp(
-            navigatorKey: key,
-            home: const CupertinoPageScaffold(child: Text('first')),
-          ),
-        );
+        final key = await _pumpCupertino(tester, 'first');
         key.currentState!.push(
           PrismPageRoute<void>(
             builder: (_) => const CupertinoPageScaffold(child: Text('second')),
@@ -726,14 +700,7 @@ void main() {
     testWidgets(
       'removing a route during settle animation stops user gesture cleanly',
       (tester) async {
-        PrismTesting.setSystemChrome(null, displayCornerRadius: _kPhoneCorners);
-        final key = GlobalKey<NavigatorState>();
-        await tester.pumpWidget(
-          CupertinoApp(
-            navigatorKey: key,
-            home: const CupertinoPageScaffold(child: Text('first')),
-          ),
-        );
+        final key = await _pumpCupertino(tester, 'first');
         final route = PrismPageRoute<void>(
           builder: (_) => const CupertinoPageScaffold(child: Text('second')),
         );

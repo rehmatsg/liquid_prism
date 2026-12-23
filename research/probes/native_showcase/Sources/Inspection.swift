@@ -46,11 +46,8 @@ struct InspectionHost: UIViewRepresentable {
         deinit { timer?.invalidate() }
         func start(_ view: UIView) {
             self.view = view
-            let args = ProcessInfo.processInfo.arguments
-            if let i = args.firstIndex(of: "--motion"), args.count > i + 1 {
-                motion = LensMotionRecorder(host: view, name: args[i + 1])
-            }
-            guard ProcessInfo.processInfo.arguments.contains("--inspect") else { return }
+            if let name = arg("--motion") { motion = LensMotionRecorder(host: view, name: name) }
+            guard flag("--inspect") else { return }
             modified = (try? FileManager.default.attributesOfItem(atPath:
                 documents.appendingPathComponent("command.json").path))?[.modificationDate] as? Date
             timer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in self?.tick() }

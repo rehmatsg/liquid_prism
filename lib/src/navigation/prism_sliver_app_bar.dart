@@ -9,6 +9,7 @@ import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_row.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
 import 'package:liquid_prism/src/navigation/navigation_history.dart';
+import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
@@ -492,9 +493,8 @@ class _MinimizingSliverBar extends StatefulWidget {
 }
 
 class _MinimizingSliverBarState extends State<_MinimizingSliverBar>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ScrollPositionTracking {
   late final _minimization = NavigationBarMinimization(vsync: this);
-  ScrollPosition? _position;
 
   void _configure() => _minimization.configure(
     widget.style,
@@ -504,14 +504,8 @@ class _MinimizingSliverBarState extends State<_MinimizingSliverBar>
 
   @override
   void didChangeDependencies() {
-    super.didChangeDependencies();
     _configure();
-    final position = Scrollable.maybeOf(context)?.position;
-    if (position != _position) {
-      _position?.removeListener(_track);
-      _position = position?..addListener(_track);
-      _track();
-    }
+    super.didChangeDependencies();
   }
 
   @override
@@ -520,16 +514,13 @@ class _MinimizingSliverBarState extends State<_MinimizingSliverBar>
     _configure();
   }
 
-  void _track() {
-    final position = _position;
-    if (position != null && position.hasContentDimensions) {
-      _minimization.update(position);
-    }
+  @override
+  void onScroll(ScrollPosition position) {
+    if (position.hasContentDimensions) _minimization.update(position);
   }
 
   @override
   void dispose() {
-    _position?.removeListener(_track);
     _minimization.dispose();
     super.dispose();
   }

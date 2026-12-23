@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_form_style.dart';
 import 'package:liquid_prism/src/controls/prism_text_field.dart';
 import 'package:liquid_prism/src/controls/prism_text_field_style.dart';
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
@@ -213,9 +214,7 @@ class PrismFormSection extends StatelessWidget {
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
-    properties.add(
-      DiagnosticsProperty<PrismFormStyle>('style', style, defaultValue: null),
-    );
+    properties.addOptional('style', style);
   }
 }
 
@@ -303,9 +302,7 @@ class PrismSliverFormSection extends StatelessWidget {
     super.debugFillProperties(properties);
     properties
       ..add(IntProperty('itemCount', itemCount))
-      ..add(
-        DiagnosticsProperty<PrismFormStyle>('style', style, defaultValue: null),
-      );
+      ..addOptional('style', style);
   }
 }
 
@@ -444,10 +441,8 @@ class PrismFormRow extends StatelessWidget {
     super.debugFillProperties(properties);
     properties
       ..add(StringProperty('error', error, defaultValue: null))
-      ..add(ObjectFlagProperty<VoidCallback>.has('onTap', onTap))
-      ..add(
-        DiagnosticsProperty<PrismFormStyle>('style', style, defaultValue: null),
-      );
+      ..addCallback('onTap', onTap)
+      ..addOptional('style', style);
   }
 }
 
@@ -592,13 +587,7 @@ class PrismTextFormField extends FormField<String> {
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
-    properties.add(
-      DiagnosticsProperty<TextEditingController>(
-        'controller',
-        controller,
-        defaultValue: null,
-      ),
-    );
+    properties.addOptional('controller', controller);
   }
 }
 

@@ -62,7 +62,7 @@ Use a throwaway simulator on the iOS 27.0 runtime, never a shared one.
 ```sh
 xcrun simctl create prism-bars-phone com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-0
 xcrun simctl boot <udid>
-PRISM_SIMULATOR_ID=<udid> research/probes/native_bar_transition_probe/build.sh
+PRISM_SIMULATOR_ID=<udid> research/probes/build.sh research/probes/native_bar_transition_probe
 VIDEO=1 PRISM_SIMULATOR_ID=<udid> research/probes/native_bar_transition_probe/run.sh \
   artifacts/native_bar_transition_probe/part1 "same swap drop" "Push Pop SwipeComplete SwipeHalf SwipeCancel"
 CLASS=TabSectionsTests PRISM_SIMULATOR_ID=<ipad-udid> research/probes/native_bar_transition_probe/run.sh \

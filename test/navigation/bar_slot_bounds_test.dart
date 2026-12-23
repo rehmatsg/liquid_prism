@@ -11,6 +11,13 @@ PrismToolbarItem _item(String label) => PrismToolbarItem(
   onPressed: () {},
 );
 
+const _wideLeading = SizedBox(
+  key: ValueKey('switcher'),
+  width: double.infinity,
+  height: 36,
+);
+const _pill = SizedBox(key: ValueKey('pill'), width: 60, height: 30);
+
 Widget _bar({
   required bool sliver,
   required bool rtl,
@@ -59,16 +66,8 @@ void main() {
             sliver: sliver,
             rtl: rtl,
 
-            leading: const SizedBox(
-              key: ValueKey('switcher'),
-              width: double.infinity,
-              height: 36,
-            ),
-            trailing: const SizedBox(
-              key: ValueKey('pill'),
-              width: 60,
-              height: 30,
-            ),
+            leading: _wideLeading,
+            trailing: _pill,
             toolbar: [_item('Preferences')],
           ),
         );
@@ -95,16 +94,8 @@ void main() {
             style: const PrismNavigationBarStyle(
               contentPadding: EdgeInsets.symmetric(horizontal: 30),
             ),
-            leading: const SizedBox(
-              key: ValueKey('switcher'),
-              width: double.infinity,
-              height: 36,
-            ),
-            trailing: const SizedBox(
-              key: ValueKey('pill'),
-              width: 60,
-              height: 30,
-            ),
+            leading: _wideLeading,
+            trailing: _pill,
           ),
         );
         await tester.pumpAndSettle();

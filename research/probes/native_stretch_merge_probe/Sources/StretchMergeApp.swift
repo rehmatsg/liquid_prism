@@ -15,29 +15,11 @@ struct StretchMergeApp: App {
 }
 
 struct RootScene: View {
-    private var mode: String {
-        let args = ProcessInfo.processInfo.arguments
-        if let i = args.firstIndex(of: "--mode"), i + 1 < args.count {
-            return args[i + 1]
-        }
-        return "stretch"
-    }
+    private var mode: String { arg("--mode") ?? "stretch" }
 
-    private var spacing: CGFloat? {
-        let args = ProcessInfo.processInfo.arguments
-        if let i = args.firstIndex(of: "--spacing"), i + 1 < args.count, let v = Double(args[i + 1]) {
-            return CGFloat(v)
-        }
-        return nil
-    }
+    private var spacing: CGFloat? { arg("--spacing").flatMap(Double.init).map { CGFloat($0) } }
 
-    private var gap: CGFloat {
-        let args = ProcessInfo.processInfo.arguments
-        if let i = args.firstIndex(of: "--gap"), i + 1 < args.count, let v = Double(args[i + 1]) {
-            return CGFloat(v)
-        }
-        return 10
-    }
+    private var gap: CGFloat { arg("--gap").flatMap(Double.init).map { CGFloat($0) } ?? 10 }
 
     var body: some View {
         switch mode {

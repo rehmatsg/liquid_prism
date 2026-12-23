@@ -1,13 +1,5 @@
 import SwiftUI
 
-func arg(_ name: String) -> String? {
-    let a = ProcessInfo.processInfo.arguments
-    guard let i = a.firstIndex(of: name), i + 1 < a.count else { return nil }
-    return a[i + 1]
-}
-
-func flag(_ name: String) -> Bool { ProcessInfo.processInfo.arguments.contains(name) }
-
 struct Backdrop: View {
     var body: some View {
         switch arg("--bg") ?? "stripes" {

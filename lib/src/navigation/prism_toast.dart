@@ -459,7 +459,6 @@ class _PrismToastHostState extends State<PrismToastHost> {
 
   @override
   Widget build(BuildContext context) {
-    final padding = MediaQuery.paddingOf(context);
     final controller = widget.controller ?? _controller;
     return ToastScope(
       controller: controller,
@@ -467,10 +466,7 @@ class _PrismToastHostState extends State<PrismToastHost> {
         fit: StackFit.expand,
         children: [
           widget.child,
-          ToastLayer(
-            controller,
-            insets: _combineInsets(padding, MediaQuery.viewInsetsOf(context)),
-          ),
+          ToastLayer(controller, insets: _systemInsets(context)),
         ],
       ),
     );
@@ -535,10 +531,7 @@ class _PrismToastSafeAreaState extends State<PrismToastSafeArea> {
         ModalRoute.isCurrentOf(context) != false;
     final insets =
         widget.insets?.resolve(Directionality.of(context)) ??
-        _combineInsets(
-          MediaQuery.paddingOf(context),
-          MediaQuery.viewInsetsOf(context),
-        );
+        _systemInsets(context);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final host = controller._layer;

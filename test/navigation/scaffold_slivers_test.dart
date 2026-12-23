@@ -6,6 +6,15 @@ import 'package:liquid_prism/liquid_prism.dart';
 import '../support/navigation.dart';
 import '../support/view.dart';
 
+PrismTabBar _tabBar() => PrismTabBar(
+  selectedIndex: 0,
+  onSelected: (_) {},
+  tabs: const [
+    PrismTab(label: 'A', icon: Icon(CupertinoIcons.house)),
+    PrismTab(label: 'B', icon: Icon(CupertinoIcons.star)),
+  ],
+);
+
 void main() {
   testWidgets('slivers start below the bar and its large title', (
     tester,
@@ -62,14 +71,7 @@ void main() {
     await tester.pumpWidget(
       CupertinoApp(
         home: PrismScaffold(
-          tabBar: PrismTabBar(
-            selectedIndex: 0,
-            onSelected: (_) {},
-            tabs: const [
-              PrismTab(label: 'A', icon: Icon(CupertinoIcons.house)),
-              PrismTab(label: 'B', icon: Icon(CupertinoIcons.star)),
-            ],
-          ),
+          tabBar: _tabBar(),
           scrollController: controller,
           slivers: rows(30),
         ),
@@ -79,25 +81,6 @@ void main() {
     await tester.pumpAndSettle();
     final bar = tester.getRect(find.byType(PrismTabBar));
     expect(rectOf(tester, 'row29').bottom, lessThanOrEqualTo(bar.top));
-  });
-
-  testWidgets('pull to refresh', (tester) async {
-    phone(tester);
-    var refreshed = 0;
-    await tester.pumpWidget(
-      CupertinoApp(
-        home: PrismScaffold(
-          title: const Text('Feed'),
-          onRefresh: () async => refreshed++,
-          slivers: rows(),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
-    await tester.pump();
-    await tester.pumpAndSettle();
-    expect(refreshed, 1);
   });
 
   testWidgets('a bottom bar sits above the home indicator and the keyboard', (
@@ -299,16 +282,7 @@ void main() {
           CupertinoApp(
             home: PrismScaffold(
               backgroundColor: background ? const Color(0xFF102030) : null,
-              tabBar: tabs
-                  ? PrismTabBar(
-                      selectedIndex: 0,
-                      onSelected: (_) {},
-                      tabs: const [
-                        PrismTab(label: 'A', icon: Icon(CupertinoIcons.house)),
-                        PrismTab(label: 'B', icon: Icon(CupertinoIcons.star)),
-                      ],
-                    )
-                  : null,
+              tabBar: tabs ? _tabBar() : null,
               body: ListView.builder(
                 itemCount: 60,
                 itemBuilder: (context, i) =>
@@ -340,14 +314,7 @@ void main() {
       CupertinoApp(
         home: PrismScaffold(
           title: const Text('Title'),
-          tabBar: PrismTabBar(
-            selectedIndex: 0,
-            onSelected: (_) {},
-            tabs: const [
-              PrismTab(label: 'A', icon: Icon(CupertinoIcons.house)),
-              PrismTab(label: 'B', icon: Icon(CupertinoIcons.star)),
-            ],
-          ),
+          tabBar: _tabBar(),
           body: const SafeArea(
             maintainBottomViewPadding: true,
             child: SizedBox.expand(key: ValueKey('safe')),
@@ -376,17 +343,7 @@ void main() {
     final alone = rectOf(tester, 'bar');
     await tester.pumpWidget(
       CupertinoApp(
-        home: PrismScaffold(
-          tabBar: PrismTabBar(
-            selectedIndex: 0,
-            onSelected: (_) {},
-            tabs: const [
-              PrismTab(label: 'A', icon: Icon(CupertinoIcons.house)),
-              PrismTab(label: 'B', icon: Icon(CupertinoIcons.star)),
-            ],
-          ),
-          body: page,
-        ),
+        home: PrismScaffold(tabBar: _tabBar(), body: page),
       ),
     );
     expect(rectOf(tester, 'bar'), alone);

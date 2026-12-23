@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/core/layout_deferral.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
 import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
@@ -330,6 +330,15 @@ class _PrismScrollFadeState extends State<_PrismScrollFade>
     final fadeOpacity =
         style.fadeOpacity ?? PrismScrollEdgeStyle.defaultScrollFadeOpacity;
     final plateau = style.plateau ?? 0;
+    PrismEdgeBlurStrip strip(PrismEdge edge, double extent, double strength) =>
+        PrismEdgeBlurStrip(
+          edge: edge,
+          extent: extent,
+          sigma: sigma * strength,
+          plateau: plateau,
+          fadeColor: style.fadeColor,
+          fadeOpacity: fadeOpacity * strength,
+        );
     return AnimatedBuilder(
       animation: Listenable.merge([_start, _end]),
       builder: (context, child) {
@@ -338,22 +347,12 @@ class _PrismScrollFadeState extends State<_PrismScrollFade>
         return PrismEdgeBlur(
           edges: [
             if (start > 0.001)
-              PrismEdgeBlurStrip(
-                edge: vertical ? PrismEdge.top : PrismEdge.left,
-                extent: extent,
-                sigma: sigma * start,
-                plateau: plateau,
-                fadeColor: style.fadeColor,
-                fadeOpacity: fadeOpacity * start,
-              ),
+              strip(vertical ? PrismEdge.top : PrismEdge.left, extent, start),
             if (end > 0.001)
-              PrismEdgeBlurStrip(
-                edge: vertical ? PrismEdge.bottom : PrismEdge.right,
-                extent: endExtent,
-                sigma: sigma * end,
-                plateau: plateau,
-                fadeColor: style.fadeColor,
-                fadeOpacity: fadeOpacity * end,
+              strip(
+                vertical ? PrismEdge.bottom : PrismEdge.right,
+                endExtent,
+                end,
               ),
           ],
           child: child,
@@ -391,7 +390,7 @@ class ScrollEdgeProgressBuilder extends StatefulWidget {
 
 class _ScrollEdgeProgressBuilderState extends State<ScrollEdgeProgressBuilder> {
   late double _progress = widget.progress();
-  bool _scheduled = false;
+  final _layout = LayoutDeferral();
 
   @override
   void initState() {
@@ -410,20 +409,10 @@ class _ScrollEdgeProgressBuilderState extends State<ScrollEdgeProgressBuilder> {
   }
 
   void _changed() {
+    if (!mounted) return;
     final progress = widget.progress();
     if (progress == _progress) return;
-
-    if (SchedulerBinding.instance.schedulerPhase ==
-        SchedulerPhase.persistentCallbacks) {
-      if (!_scheduled) {
-        _scheduled = true;
-        SchedulerBinding.instance.addPostFrameCallback((_) {
-          _scheduled = false;
-          if (mounted) _changed();
-        });
-      }
-      return;
-    }
+    if (_layout.defers(_changed)) return;
     setState(() => _progress = progress);
   }
 
