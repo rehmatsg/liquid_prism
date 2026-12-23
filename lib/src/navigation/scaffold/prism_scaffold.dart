@@ -373,6 +373,10 @@ class PrismScaffold extends StatefulWidget {
   static const scrollEdgeFadeDuration = Duration(milliseconds: 900);
 
   /// Appearance and timing overrides for scroll edges.
+  ///
+  /// The top edge is soft unless [PrismScrollEdgeStyle.variant] is hard. The
+  /// bottom edge, behind [bottomBar] and bottom [toolbar] items, is drawn only
+  /// where this or the theme sets the variant to soft.
   final PrismScrollEdgeStyle? scrollEdgeStyle;
 
   /// Edges whose navigation effects are suppressed.
@@ -2555,6 +2559,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
               ),
             if (edges &&
                 bottomBar != null &&
+                edgeStyle.variant == PrismScrollEdgeVariant.soft &&
                 !_page.hiddenScrollEdges.contains(PrismEdge.bottom))
               grouped(
                 _Slot.bottomScrollEdge,
@@ -2579,10 +2584,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                       edge: PrismEdge.bottom,
                       progress: progress,
                       color: fill,
-                      style:
-                          (_page.scrollEdgeStyle ??
-                                  const PrismScrollEdgeStyle())
-                              .copyWith(variant: PrismScrollEdgeVariant.soft),
+                      style: _page.scrollEdgeStyle,
                     ),
                   ),
                 ),

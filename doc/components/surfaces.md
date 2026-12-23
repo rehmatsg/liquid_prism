@@ -134,9 +134,7 @@ glass controls refract the blurred, faded content painted beneath them.
 `PrismScaffold` draws this effect under its top bar while the body's
 outermost scroll view is scrolled, fading toward its background (a
 transparent one blurs only). `scrollEdge: false` turns it off and
-`scrollEdgeStyle`, or the theme's `scrollEdge`, tunes it. A scaffold bottom bar
-always uses the soft variant, including when its top edge is hard;
-`scrollEdge: false` disables both edges. The defaults are
+`scrollEdgeStyle`, or the theme's `scrollEdge`, tunes it. The defaults are
 measured from iOS 27's own effect ([spec](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/native_scroll_edge_spec.md)): a
 3-point variable blur and a half-opacity fade held over the top third of the
 strip and falling along a smoothstep over its last 98 points, a 32-point haze
@@ -144,13 +142,26 @@ blended in at half opacity, 50 points of reach below the bar, and a 16-point
 scroll over which it arrives (the reveal is this package's; native shows it as
 soon as content is beneath).
 
-A bottom edge has its own shape, that of SwiftUI's `.soft` style there: the
-blur, fade and haze all build up over the last 120 points of the window,
-reaching up to 44 points above the bar, with no stretch held at full strength.
-Behind a taller bar it stays at the foot of the window, and it rises with the
-keyboard. iOS itself draws no bottom effect until an app
-picks a style; the scaffold always draws the soft one, and
-`hiddenScrollEdges: {PrismEdge.bottom}` takes it away.
+Behind a bottom toolbar or `bottomBar` the scaffold draws nothing by default,
+as iOS does: glass controls soften what is behind them by themselves. A bar
+whose content is not glass, such as a filled button over a line of small print,
+reads better with the effect. Ask for it by naming the soft variant, on the
+page or in the theme:
+
+```dart
+PrismScaffold(
+  scrollEdgeStyle: const PrismScrollEdgeStyle(variant: PrismScrollEdgeVariant.soft),
+  bottomBar: saveButton,
+  body: form,
+)
+```
+
+It has the shape of SwiftUI's `.soft` style there: the blur, fade and haze all
+build up over the last 120 points of the window, reaching up to 44 points above
+the bar, with no stretch held at full strength. Behind a taller bar it stays at
+the foot of the window, and it rises with the keyboard. The bottom has no hard
+variant. Where the theme asks for soft, `hiddenScrollEdges: {PrismEdge.bottom}`
+drops it from one page, and `scrollEdge: false` turns both edges off.
 
 `PrismScrollEdgeVariant.hard` is the effect under a bar with a background, as
 SwiftUI's `.hard` style: it stops at the bar's edge with a one-pixel hairline

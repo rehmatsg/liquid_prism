@@ -133,6 +133,9 @@ void main() {
                   title: const Text('Detail'),
                   scrollController: controller,
                   scrollEdge: edge,
+                  scrollEdgeStyle: const PrismScrollEdgeStyle(
+                    variant: PrismScrollEdgeVariant.soft,
+                  ),
                   bottomBar: const SizedBox(height: 50),
                   slivers: rows(),
                 ),
@@ -165,61 +168,44 @@ void main() {
     );
   }
 
-  testWidgets(
-    'the scaffold bottom edge dissolves even when its top edge is hard',
-    (tester) async {
-      phone(tester);
-      final controller = ScrollController();
-      addTearDown(controller.dispose);
+  testWidgets('a bottom bar takes the bottom edge only where a page or the '
+      'theme asks for the soft one', (tester) async {
+    phone(tester);
+    final bottomEdge = find.byWidgetPredicate(
+      (widget) => widget is PrismScrollEdge && widget.edge == PrismEdge.bottom,
+    );
+    const soft = PrismScrollEdgeStyle(variant: PrismScrollEdgeVariant.soft);
+    const hard = PrismScrollEdgeStyle(variant: PrismScrollEdgeVariant.hard);
+    for (final (page, theme, drawn)
+        in <(PrismScrollEdgeStyle?, PrismScrollEdgeStyle?, bool)>[
+          (null, null, false),
+          (const PrismScrollEdgeStyle(sigma: 2), null, false),
+          (hard, null, false),
+          (soft, null, true),
+          (null, soft, true),
+          (hard, soft, false),
+        ]) {
       await tester.pumpWidget(
         CupertinoApp(
-          home: PrismScaffold(
-            title: const Text('Top'),
-            bottomBar: const SizedBox(height: 50),
-            backgroundColor: const Color(0xff123456),
-            scrollController: controller,
-            scrollEdgeStyle: const PrismScrollEdgeStyle(
-              variant: PrismScrollEdgeVariant.hard,
-              sigma: 3,
-              fadeOpacity: .25,
+          home: PrismTheme(
+            data: PrismThemeData(scrollEdge: theme),
+            child: PrismScaffold(
+              title: const Text('Top'),
+              bottomBar: const SizedBox(height: 50),
+              scrollEdgeStyle: page,
+              slivers: rows(),
             ),
-            slivers: rows(),
           ),
         ),
       );
-      controller.jumpTo(100);
       await tester.pumpAndSettle();
-      Finder edge(PrismEdge side) => find.byWidgetPredicate(
-        (widget) => widget is PrismScrollEdge && widget.edge == side,
-      );
-      final top = tester
-          .widget<PrismEdgeBlur>(
-            find.descendant(
-              of: edge(PrismEdge.top),
-              matching: find.byType(PrismEdgeBlur),
-            ),
-          )
-          .edges
-          .single;
-      final bottomFinder = find.descendant(
-        of: edge(PrismEdge.bottom),
-        matching: find.byType(PrismEdgeBlur),
-      );
-      final bottom = tester.widget<PrismEdgeBlur>(bottomFinder).edges.single;
-      expect(top.fadeFloor, 1);
       expect(
-        bottom.fadeFloor,
-        isNull,
-        reason: 'the bottom fade must dissolve into the page',
+        bottomEdge,
+        drawn ? findsOneWidget : findsNothing,
+        reason: 'page $page, theme $theme',
       );
-      expect(
-        tester.getRect(bottomFinder).top,
-        lessThan(tester.getRect(edge(PrismEdge.bottom)).top),
-      );
-      expect(bottom.sigma, 3);
-      expect(bottom.fadeOpacity, .25);
-    },
-  );
+    }
+  });
 
   testWidgets('the bottom edge stays at the foot of a tall bar and rises '
       'with the keyboard', (tester) async {
@@ -230,6 +216,9 @@ void main() {
         CupertinoApp(
           home: PrismScaffold(
             title: const Text('Top'),
+            scrollEdgeStyle: const PrismScrollEdgeStyle(
+              variant: PrismScrollEdgeVariant.soft,
+            ),
             bottomBar: const SizedBox(key: ValueKey('bar'), height: height),
             slivers: rows(),
           ),
@@ -281,6 +270,9 @@ void main() {
               update = setState;
               return PrismScaffold(
                 title: const Text('Top'),
+                scrollEdgeStyle: const PrismScrollEdgeStyle(
+                  variant: PrismScrollEdgeVariant.soft,
+                ),
                 bottomBar: height == null ? null : SizedBox(height: height),
                 slivers: rows(),
               );

@@ -148,8 +148,8 @@ screenshots agree with the names.
 - With the keyboard up, the view and its 120 pt strip end 40 pt below the
   keyboard's top instead, behind its rounded corners.
 
-Prism always draws the soft effect under a bottom toolbar or `bottomBar`, with
-the same strip and the same place above the keyboard. Fade toward white over
+Prism draws nothing there by default either, and offers the soft effect alone,
+with the same strip and the same place above the keyboard. Fade toward white over
 black content:
 
 | y (pt) | native soft | native hard | Prism |

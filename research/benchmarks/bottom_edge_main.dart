@@ -55,6 +55,9 @@ class _BottomEdgeState extends State<_BottomEdge> {
   @override
   Widget build(BuildContext context) => PrismScaffold(
     title: const Text('Edge'),
+    scrollEdgeStyle: const PrismScrollEdgeStyle(
+      variant: PrismScrollEdgeVariant.soft,
+    ),
     scrollController: _scroll,
     tabBar: _bar == 'tabs'
         ? PrismTabBar(
