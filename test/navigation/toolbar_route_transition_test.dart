@@ -121,6 +121,7 @@ void main() {
       );
       await startFlight(tester);
       await tester.pump(const Duration(milliseconds: 130));
+      expect(glass, findsOneWidget);
       final marks = _flightIcon(CupertinoIcons.checkmark);
       expect(marks, findsNWidgets(2));
       expect(tester.getCenter(marks.first), tester.getCenter(marks.last));
