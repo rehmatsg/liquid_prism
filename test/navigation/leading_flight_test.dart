@@ -4,24 +4,25 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/primitives.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
-import '../support/view.dart';
+import 'toolbar_flight_harness.dart';
 
 const IconData _close = CupertinoIcons.xmark;
 const IconData _back = CupertinoIcons.chevron_back;
-
-PrismToolbarItem _leading() => PrismToolbarItem(
-  label: 'Close',
-  icon: const Icon(_close),
-  placement: PrismToolbarPlacement.topLeading,
-  onPressed: () {},
-);
 
 Widget _page({
   bool leading = false,
   List<PrismToolbarContent> trailing = const [],
 }) => PrismScaffold(
   title: const Text('Page'),
-  toolbar: [if (leading) _leading(), ...trailing],
+  toolbar: [
+    if (leading)
+      toolbarAction(
+        'Close',
+        _close,
+        placement: PrismToolbarPlacement.topLeading,
+      ),
+    ...trailing,
+  ],
   body: const SizedBox.expand(),
 );
 
@@ -38,25 +39,15 @@ Finder _hidden(Finder target) => find.ancestor(
   matching: find.byWidgetPredicate((w) => w is Visibility && !w.visible),
 );
 
-Future<void> _startFlight(WidgetTester tester) async {
-  await tester.pump();
-  await tester.pump();
-}
-
 void main() {
   testWidgets('a leading item and the back button share one capsule', (
     tester,
   ) async {
-    phone(tester);
-    final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      CupertinoApp(navigatorKey: navigator, home: _page(leading: true)),
-    );
-    await tester.pumpAndSettle();
+    final navigator = await openApp(tester, _page(leading: true));
     final resting = tester.getRect(find.byType(RawPrismSurface).first);
 
     Future<void> verify(IconData leaving, IconData arriving) async {
-      await _startFlight(tester);
+      await startFlight(tester);
       for (var frame = 0; frame < 20; frame++) {
         await tester.pump(const Duration(milliseconds: 16));
         final glass = _flyingGlass();
@@ -80,10 +71,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    navigator.currentState!.push<void>(
-      CupertinoPageRoute(builder: (_) => _page()),
-    );
-    await _startFlight(tester);
+    pushPage(navigator, _page());
+    await startFlight(tester);
     await tester.pump(const Duration(milliseconds: 150));
     expect(_flying(_close), findsOneWidget);
     expect(_flying(_back), findsOneWidget);
@@ -98,22 +87,15 @@ void main() {
 
   testWidgets('with no leading item the back button materializes and '
       'dematerializes in place', (tester) async {
-    phone(tester);
-    final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      CupertinoApp(navigatorKey: navigator, home: _page()),
-    );
-    await tester.pumpAndSettle();
-    navigator.currentState!.push<void>(
-      CupertinoPageRoute(builder: (_) => _page()),
-    );
+    final navigator = await openApp(tester, _page());
+    pushPage(navigator, _page());
     await tester.pumpAndSettle();
     final resting = tester.getCenter(find.byIcon(_back));
     navigator.currentState!.pop();
     await tester.pumpAndSettle();
 
     Future<void> verify({required bool appearing}) async {
-      await _startFlight(tester);
+      await startFlight(tester);
       double? last;
       for (var frame = 0; frame < 24; frame++) {
         await tester.pump(const Duration(milliseconds: 16));
@@ -137,9 +119,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    navigator.currentState!.push<void>(
-      CupertinoPageRoute(builder: (_) => _page()),
-    );
+    pushPage(navigator, _page());
     await verify(appearing: true);
     expect(tester.getCenter(find.byIcon(_back)), resting);
     navigator.currentState!.pop();
@@ -151,24 +131,11 @@ void main() {
   testWidgets('dialogs, covers and sheets are never a flight end', (
     tester,
   ) async {
-    phone(tester);
-    final navigator = GlobalKey<NavigatorState>();
-    final star = PrismToolbarGroup(
-      items: [
-        PrismToolbarItem(
-          label: 'Star',
-          icon: const Icon(CupertinoIcons.star),
-          onPressed: () {},
-        ),
-      ],
+    final star = toolbarGroup([('Star', CupertinoIcons.star)]);
+    final navigator = await openApp(
+      tester,
+      _page(leading: true, trailing: [star]),
     );
-    await tester.pumpWidget(
-      CupertinoApp(
-        navigatorKey: navigator,
-        home: _page(leading: true, trailing: [star]),
-      ),
-    );
-    await tester.pumpAndSettle();
     final close = tester.getCenter(find.byIcon(_close));
     final starCenter = tester.getCenter(find.byIcon(CupertinoIcons.star));
     final context = navigator.currentContext!;
@@ -223,12 +190,7 @@ void main() {
   });
 
   testWidgets('a zero-duration route skips the flight', (tester) async {
-    phone(tester);
-    final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      CupertinoApp(navigatorKey: navigator, home: _page(leading: true)),
-    );
-    await tester.pumpAndSettle();
+    final navigator = await openApp(tester, _page(leading: true));
     navigator.currentState!.push<void>(
       PageRouteBuilder(
         transitionDuration: Duration.zero,
@@ -236,14 +198,12 @@ void main() {
         pageBuilder: (_, _, _) => _page(),
       ),
     );
-    await tester.pump();
-    await tester.pump();
+    await startFlight(tester);
     expect(_flyingGlass(), findsNothing);
     expect(find.byIcon(_back), findsOneWidget);
     expect(_hidden(find.byIcon(_back)), findsNothing);
     navigator.currentState!.pop();
-    await tester.pump();
-    await tester.pump();
+    await startFlight(tester);
     expect(_flyingGlass(), findsNothing);
     expect(find.byIcon(_back), findsNothing);
     expect(_hidden(find.byIcon(_close)), findsNothing);
@@ -253,16 +213,9 @@ void main() {
   testWidgets('sibling scaffolds in one route give one leading flight', (
     tester,
   ) async {
-    phone(tester);
-    final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      CupertinoApp(navigatorKey: navigator, home: _page(leading: true)),
-    );
-    await tester.pumpAndSettle();
-    navigator.currentState!.push<void>(
-      CupertinoPageRoute(builder: (_) => Stack(children: [_page(), _page()])),
-    );
-    await _startFlight(tester);
+    final navigator = await openApp(tester, _page(leading: true));
+    pushPage(navigator, Stack(children: [_page(), _page()]));
+    await startFlight(tester);
     await tester.pump(const Duration(milliseconds: 120));
     expect(_flying(_close), findsOneWidget);
     expect(_flying(_back), findsOneWidget);

@@ -1,8 +1,7 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter_driver/flutter_driver.dart';
+import 'support/host.dart';
 
 /// Checks gesture ownership on a running `test_driver/controls.dart` app: the
 /// controls sit in a vertical scroll view, and pointer events go through the
@@ -11,29 +10,14 @@ import 'package:flutter_driver/flutter_driver.dart';
 /// PRISM_GESTURE_OUT save mid-gesture screenshots of the holds.
 Future<void> main() async {
   final simulator = Platform.environment['PRISM_SIMULATOR_ID'];
-  final outPath = Platform.environment['PRISM_GESTURE_OUT'];
-  final out = outPath == null
-      ? null
-      : (Directory(outPath)..createSync(recursive: true));
-  final driver = await FlutterDriver.connect(
-    dartVmServiceUrl: Platform.environment['DART_VM_SERVICE_URL'],
-  );
+  final out = Platform.environment['PRISM_GESTURE_OUT'];
+  if (out != null) Directory(out).createSync(recursive: true);
+  final driver = await connectDriver();
   var failures = 0;
-  Future<Map<String, dynamic>> layout() async =>
-      jsonDecode(await driver.requestData(jsonEncode({'op': 'layout'})))
-          as Map<String, dynamic>;
-  Future<void> wait(int ms) => Future<void>.delayed(Duration(milliseconds: ms));
-  Future<void> event(String type, double x, double y) =>
-      driver.requestData(jsonEncode({'type': type, 'x': x, 'y': y}));
+  Future<Map<String, dynamic>> layout() => driver.requestMap({'op': 'layout'});
   Future<void> screenshot(String name) async {
     if (simulator == null || out == null) return;
-    await Process.run('xcrun', [
-      'simctl',
-      'io',
-      simulator,
-      'screenshot',
-      '${out.path}/$name.png',
-    ]);
+    await Simulator(simulator).screenshot('$out/$name.png');
   }
 
   /// Down, [steps] moves over [ms] to (dx, dy), optional hold, then up.
@@ -46,14 +30,14 @@ Future<void> main() async {
     int steps = 10,
     int holdBefore = 0,
   }) async {
-    await event('down', x, y);
-    if (holdBefore > 0) await wait(holdBefore);
+    await driver.pointer('down', x, y);
+    if (holdBefore > 0) await pause(holdBefore);
     for (var i = 1; i <= steps; i++) {
-      await event('move', x + dx * i / steps, y + dy * i / steps);
-      await wait(ms ~/ steps);
+      await driver.pointer('move', x + dx * i / steps, y + dy * i / steps);
+      await pause(ms ~/ steps);
     }
-    await event('up', x + dx, y + dy);
-    await wait(700);
+    await driver.pointer('up', x + dx, y + dy);
+    await pause(700);
   }
 
   void check(String name, bool ok, Object detail) {
@@ -66,10 +50,10 @@ Future<void> main() async {
     final slider = (l['slider'] as List).cast<num>();
     final y = slider[1] + slider[3] / 2;
     // A track tap near 40% puts the thumb back at a known place.
-    await event('down', slider[0] + 18.5 + 263 * .4, y);
-    await wait(30);
-    await event('up', slider[0] + 18.5 + 263 * .4, y);
-    await wait(700);
+    await driver.pointer('down', slider[0] + 18.5 + 263 * .4, y);
+    await pause(30);
+    await driver.pointer('up', slider[0] + 18.5 + 263 * .4, y);
+    await pause(700);
   }
 
   Future<(double, double, double)> sliderGeometry() async {
@@ -117,13 +101,13 @@ Future<void> main() async {
     final l0 = await layout();
     final slider = (l0['slider'] as List).cast<num>();
     final trackX = slider[0] + 270.0;
-    await event('down', trackX, y);
-    await wait(600);
+    await driver.pointer('down', trackX, y);
+    await pause(600);
     await screenshot('slider-track-hold');
     final held = await layout();
     final heldValue = (held['state']['slider'] as num).toDouble();
-    await event('up', trackX, y);
-    await wait(700);
+    await driver.pointer('up', trackX, y);
+    await pause(700);
     final after = ((await layout())['state']['slider'] as num).toDouble();
     check(
       'slider track hold leaves the value, release jumps',
@@ -131,14 +115,14 @@ Future<void> main() async {
       'held $heldValue, released $after',
     );
     await resetSlider();
-    await event('down', trackX, y);
+    await driver.pointer('down', trackX, y);
     for (var i = 1; i <= 10; i++) {
-      await event('move', trackX, y + 12.0 * i);
-      await wait(16);
+      await driver.pointer('move', trackX, y + 12.0 * i);
+      await pause(16);
     }
     final during = await layout();
-    await event('up', trackX, y + 120);
-    await wait(900);
+    await driver.pointer('up', trackX, y + 120);
+    await pause(900);
     final value = (during['state']['slider'] as num).toDouble();
     check(
       'slider track yields a vertical drag to the scroll view',
@@ -146,14 +130,14 @@ Future<void> main() async {
       'scroll during drag ${scroll(during)}, value $value',
     );
     final (tx, ty, _) = await sliderGeometry();
-    await event('down', tx, ty);
+    await driver.pointer('down', tx, ty);
     for (var i = 1; i <= 10; i++) {
-      await event('move', tx, ty + 12.0 * i);
-      await wait(16);
+      await driver.pointer('move', tx, ty + 12.0 * i);
+      await pause(16);
     }
     final thumbDuring = await layout();
-    await event('up', tx, ty + 120);
-    await wait(700);
+    await driver.pointer('up', tx, ty + 120);
+    await pause(700);
     check(
       'slider thumb keeps a vertical drag from the scroll view',
       scroll(thumbDuring).abs() < .5,
@@ -168,16 +152,16 @@ Future<void> main() async {
     final slot = seg[2] / 3;
     double centre(int i) => (seg[0] + slot * (i + .5)).toDouble();
     // Make First selected.
-    await event('down', centre(0), y);
-    await wait(30);
-    await event('up', centre(0), y);
-    await wait(800);
-    await event('down', centre(2), y);
-    await wait(600);
+    await driver.pointer('down', centre(0), y);
+    await pause(30);
+    await driver.pointer('up', centre(0), y);
+    await pause(800);
+    await driver.pointer('down', centre(2), y);
+    await pause(600);
     await screenshot('segments-unselected-hold');
     final held = await layout();
-    await event('up', centre(2), y);
-    await wait(800);
+    await driver.pointer('up', centre(2), y);
+    await pause(800);
     l = await layout();
     check(
       'segment hold on another option commits on release',

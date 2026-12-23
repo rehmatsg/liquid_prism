@@ -42,15 +42,6 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
   _Heading _heading = _Heading.automatic;
   _Edge _edge = _Edge.soft;
   _Scrolling _scrolling = _Scrolling.automatic;
-  var _accessory = false;
-  var _bottomBar = true;
-  var _twoCapsules = true;
-  var _badges = true;
-  var _refresh = true;
-  var _subtitle = false;
-  var _search = false;
-  var _miniPlayer = false;
-  var _minimizeTabs = false;
   var _segment = 0;
   var _refreshed = 0;
 
@@ -104,7 +95,7 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
       icon: const Icon(CupertinoIcons.tray),
       label: 'Inbox',
       placement: _options.actionPlacement,
-      badge: _badges ? const PrismBadge.count(3) : null,
+      badge: _options.badges ? const PrismBadge.count(3) : null,
       onPressed: () {},
     );
     final content = [
@@ -153,22 +144,46 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
             PrismFormSection(
               header: const Text('Chrome'),
               children: [
-                _toggle('Accessory row', _accessory, (v) => _accessory = v),
-                _toggle('Bottom bar', _bottomBar, (v) => _bottomBar = v),
-                _toggle('Two capsules', _twoCapsules, (v) => _twoCapsules = v),
-                _toggle('Badges', _badges, (v) => _badges = v),
-                _toggle('Pull to refresh', _refresh, (v) => _refresh = v),
-                _toggle('Subtitle', _subtitle, (v) => _subtitle = v),
+                _toggle(
+                  'Accessory row',
+                  _options.accessory,
+                  (v) => _options.accessory = v,
+                ),
+                _toggle(
+                  'Bottom bar',
+                  _options.bottomBar,
+                  (v) => _options.bottomBar = v,
+                ),
+                _toggle(
+                  'Two capsules',
+                  _options.twoCapsules,
+                  (v) => _options.twoCapsules = v,
+                ),
+                _toggle('Badges', _options.badges, (v) => _options.badges = v),
+                _toggle(
+                  'Pull to refresh',
+                  _options.refresh,
+                  (v) => _options.refresh = v,
+                ),
+                _toggle(
+                  'Subtitle',
+                  _options.subtitle,
+                  (v) => _options.subtitle = v,
+                ),
                 if (_options.tabs) ...[
-                  _toggle('Search activation', _search, (v) {
-                    _search = v;
+                  _toggle('Search activation', _options.search, (v) {
+                    _options.search = v;
                     if (_tab > 2) _tab = 0;
                   }),
-                  _toggle('Mini player', _miniPlayer, (v) => _miniPlayer = v),
+                  _toggle(
+                    'Mini player',
+                    _options.miniPlayer,
+                    (v) => _options.miniPlayer = v,
+                  ),
                   _toggle(
                     'Minimize tab bar',
-                    _minimizeTabs,
-                    (v) => _minimizeTabs = v,
+                    _options.minimizeTabs,
+                    (v) => _options.minimizeTabs = v,
                   ),
                 ],
               ],
@@ -199,13 +214,6 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
                 _heading = _Heading.automatic;
                 _edge = _Edge.soft;
                 _scrolling = _Scrolling.automatic;
-                _accessory = false;
-                _bottomBar = true;
-                _twoCapsules = true;
-                _badges = true;
-                _refresh = true;
-                _subtitle = false;
-                _search = false;
               }),
             ),
             Padding(
@@ -260,13 +268,13 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
       trailing: _options.trailing
           ? PrismButton(label: 'Edit', onPressed: () {})
           : null,
-      tabBarSearch: _options.tabs && _search
+      tabBarSearch: _options.tabs && _options.search
           ? const PrismTabBarSearch(placeholder: 'Search the lab')
           : null,
-      tabBarAccessory: _options.tabs && _miniPlayer
+      tabBarAccessory: _options.tabs && _options.miniPlayer
           ? const _MiniPlayer()
           : null,
-      tabBarMinimizeBehavior: _options.tabs && _minimizeTabs
+      tabBarMinimizeBehavior: _options.tabs && _options.minimizeTabs
           ? PrismTabBarMinimizeBehavior.onScrollDown
           : PrismTabBarMinimizeBehavior.never,
       tabBar: _options.tabs
@@ -281,7 +289,7 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
                   label: 'Profile',
                   icon: Icon(CupertinoIcons.person),
                 ),
-                if (_search)
+                if (_options.search)
                   const PrismTab(
                     label: 'Search',
                     icon: Icon(CupertinoIcons.search),
@@ -342,7 +350,9 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
           child: const Text('Scaffold Lab'),
         ),
       },
-      subtitle: _subtitle ? const Text('Every page option, live') : null,
+      subtitle: _options.subtitle
+          ? const Text('Every page option, live')
+          : null,
       largeTitle: (_heading == _Heading.automatic || _heading == _Heading.large)
           ? const Text('Scaffold Lab')
           : null,
@@ -368,7 +378,7 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
               ),
             )
           : null,
-      toolbar: _twoCapsules
+      toolbar: _options.twoCapsules
           ? [
               PrismToolbarGroup(
                 placement: _options.actionPlacement,
@@ -387,7 +397,7 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
             : PrismScrollEdgeVariant.soft,
         colors,
       ),
-      accessory: _accessory
+      accessory: _options.accessory
           ? PreferredSize(
               key: const ValueKey('lab-accessory'),
               preferredSize: Size.fromHeight(
@@ -409,13 +419,13 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
               ),
             )
           : null,
-      onRefresh: _refresh && _options.sliverMode
+      onRefresh: _options.refresh && _options.sliverMode
           ? () async {
               await Future<void>.delayed(const Duration(milliseconds: 900));
               if (mounted) setState(() => _refreshed++);
             }
           : null,
-      bottomBar: _bottomBar
+      bottomBar: _options.bottomBar
           ? Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: PrismButton(

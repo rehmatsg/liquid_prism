@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
@@ -326,8 +327,8 @@ class PrismSegmentedStyle with Diagnosticable {
           defaultValue: null,
         ),
       )
-      ..add(DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null))
-      ..add(DiagnosticsProperty<double>('width', width, defaultValue: null))
+      ..addOptional('glass', glass)
+      ..addOptional('width', width)
       ..add(
         EnumProperty<PrismSegmentedSizing>(
           'sizing',
@@ -335,48 +336,14 @@ class PrismSegmentedStyle with Diagnosticable {
           defaultValue: null,
         ),
       )
-      ..add(
-        DiagnosticsProperty<EdgeInsetsGeometry>(
-          'labelPadding',
-          labelPadding,
-          defaultValue: null,
-        ),
-      )
-      ..add(DiagnosticsProperty<double>('scale', scale, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<double>('hitHeight', hitHeight, defaultValue: null),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'trackHeight',
-          trackHeight,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'thumbHeight',
-          thumbHeight,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'selectionInset',
-          selectionInset,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<Size>('liftInset', liftInset, defaultValue: null),
-      )
-      ..add(
-        DiagnosticsProperty<TextStyle>(
-          'labelStyle',
-          labelStyle,
-          defaultValue: null,
-        ),
-      )
+      ..addOptional('labelPadding', labelPadding)
+      ..addOptional('scale', scale)
+      ..addOptional('hitHeight', hitHeight)
+      ..addOptional('trackHeight', trackHeight)
+      ..addOptional('thumbHeight', thumbHeight)
+      ..addOptional('selectionInset', selectionInset)
+      ..addOptional('liftInset', liftInset)
+      ..addOptional('labelStyle', labelStyle)
       ..add(
         ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
       )
@@ -391,44 +358,12 @@ class PrismSegmentedStyle with Diagnosticable {
           defaultValue: null,
         ),
       )
-      ..add(
-        DiagnosticsProperty<PrismShape>(
-          'trackShape',
-          trackShape,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<PrismLensStyle>('lens', lens, defaultValue: null),
-      )
-      ..add(
-        DiagnosticsProperty<bool>(
-          'refractContent',
-          refractContent,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'contentRefraction',
-          contentRefraction,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'contentDepth',
-          contentDepth,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<PrismControlMotion>(
-          'motion',
-          motion,
-          defaultValue: null,
-        ),
-      );
+      ..addOptional('trackShape', trackShape)
+      ..addOptional('lens', lens)
+      ..addOptional('refractContent', refractContent)
+      ..addOptional('contentRefraction', contentRefraction)
+      ..addOptional('contentDepth', contentDepth)
+      ..addOptional('motion', motion);
   }
 
   @override

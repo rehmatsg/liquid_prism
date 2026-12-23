@@ -16,7 +16,6 @@ its ready flag is set. Use this when UI automation cannot be enabled.
 from __future__ import annotations
 
 import argparse
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -24,17 +23,13 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from analyze import decode  # noqa: E402
-
-BUNDLE = "dev.rehmatsg.liquidPrismExample"
+from harness import device_screenshot, install_on_device, launch_on_device  # noqa: E402
 
 
 def shot(udid: str, path: Path) -> dict | None:
-    done = subprocess.run(
-        ["xcrun", "devicectl", "device", "capture", "screenshot", "--device", udid,
-         "--destination", str(path), "--quiet"], capture_output=True, text=True)
-    if done.returncode != 0 or not path.exists():
+    if not device_screenshot(udid, path):
         return None
     return decode(np.asarray(Image.open(path).convert("RGB")))
 
@@ -54,15 +49,12 @@ def main() -> None:
     shots.mkdir(parents=True, exist_ok=True)
     tmp = Path(args.out) / "tmp.png"
     if args.install:
-        subprocess.run(["xcrun", "devicectl", "device", "install", "app", "--device",
-                        args.udid, args.install], check=True, capture_output=True)
+        install_on_device(args.udid, args.install)
     missing = []
     for amount in args.amounts.split(","):
-        launch = ["xcrun", "devicectl", "device", "process", "launch", "--device", args.udid,
-                  "--terminate-existing", "--", BUNDLE, "-UIViewGlassTintAmount", amount,
-                  "--parity-appearances", args.appearances, "--parity-patterns", args.patterns,
-                  "--parity-layout", args.layout, "--parity-dwell", str(args.dwell)]
-        subprocess.run(launch, check=True, capture_output=True)
+        launch_on_device(args.udid, "-UIViewGlassTintAmount", amount,
+                         "--parity-appearances", args.appearances, "--parity-patterns", args.patterns,
+                         "--parity-layout", args.layout, "--parity-dwell", str(args.dwell))
         seen: set[tuple] = set()
         idle = time.time()
         # Without --parity-live the app stops on its last frame, so the run

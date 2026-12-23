@@ -23,11 +23,7 @@ import SwiftUI
     }
 }
 
-func flag(_ s: String) -> Bool { ProcessInfo.processInfo.arguments.contains(s) }
-func value(_ k: String, _ d: String) -> String {
-    let a = ProcessInfo.processInfo.arguments
-    return a.firstIndex(of: k).map { a[$0 + 1] } ?? d
-}
+func value(_ name: String, _ fallback: String) -> String { arg(name) ?? fallback }
 func run() -> String {
     if flag("--run-name") { return value("--run-name", "defaults") }
     var r = "\(value("--scene", "controls"))-\(value("--pattern", "v"))-\(flag("--light") ? "light" : "dark")"

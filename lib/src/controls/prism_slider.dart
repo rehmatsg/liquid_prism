@@ -5,9 +5,9 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/control_interaction.dart';
 import 'package:liquid_prism/src/controls/control_material.dart';
 import 'package:liquid_prism/src/controls/prism_slider_style.dart';
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
-import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
@@ -152,18 +152,12 @@ class PrismSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = PrismTheme.of(context);
-    final appearance = (theme.slider ?? const PrismSliderStyle())
-        .merge(style)
-        .resolve(PrismColorResolver.of(context));
-    final timing = (theme.controlMotion ?? const PrismControlMotion()).merge(
-      appearance.motion,
-    );
+    final appearance =
+        (PrismTheme.of(context).slider ?? const PrismSliderStyle())
+            .merge(style)
+            .resolve(PrismColorResolver.of(context));
     final scale = appearance.scale ?? 1;
-    final hitHeight = math.max(
-      NativeControl.hitExtent,
-      (appearance.hitHeight ?? NativeControl.hitExtent) * scale,
-    );
+    final hitHeight = NativeControl.hitHeight(appearance.hitHeight, scale);
     final trackHeight = (appearance.trackHeight ?? 6) * scale;
     final desiredThumb =
         (appearance.thumbSize ?? NativeControl.thumbSize) * scale;
@@ -175,13 +169,11 @@ class PrismSlider extends StatelessWidget {
     final colors = PrismTheme.colorsOf(context);
     double fraction(double value) =>
         max == min ? 0 : (value - min) / (max - min);
-    final lower = max > min ? fraction(enabledMin ?? min) : 0.0;
+    final lower = fraction(enabledMin ?? min);
     final upper = max > min ? fraction(enabledMax ?? max) : 1.0;
     bool reachable(double fraction) =>
         _reachable(fraction, lower: lower, upper: upper);
-    final showsTicks =
-        appearance.showTicks ??
-        (ticks != null || NativeControl.sliderShowsTicks);
+    final showsTicks = appearance.showTicks ?? ticks != null;
     final marks = switch ((ticks, divisions)) {
       (final ticks?, _) => [for (final tick in ticks) fraction(tick.value)],
       (null, final divisions?) when showsTicks => [
@@ -213,7 +205,6 @@ class PrismSlider extends StatelessWidget {
     final neutral = neutralValue == null ? 0.0 : fraction(neutralValue!);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final enabled = onChanged != null && max > min;
-    final semanticRange = max == min ? 1 : max - min;
     final trackShape = appearance.trackShape ?? PrismShape.capsule;
     double actual(double fraction) => min + fraction * (max - min);
     Widget slider(double width) {
@@ -244,7 +235,7 @@ class PrismSlider extends StatelessWidget {
           lower: lower,
           upper: upper,
           travel: reach,
-          motion: timing,
+          motion: controlMotionOf(context, appearance.motion),
           label: label,
           focusNode: focusNode,
           autofocus: autofocus,
@@ -255,14 +246,10 @@ class PrismSlider extends StatelessWidget {
               : (v) => semanticFormatterCallback!(actual(v)),
           semanticValue:
               semanticFormatterCallback?.call(value) ??
-              '${((value - min) / semanticRange * 100).round()}%',
-          onChanged: enabled ? (v) => onChanged!(actual(v)) : null,
-          onChangeStart: onChangeStart == null
-              ? null
-              : (v) => onChangeStart!(actual(v)),
-          onChangeEnd: onChangeEnd == null
-              ? null
-              : (v) => onChangeEnd!(actual(v)),
+              '${(fraction(value) * 100).round()}%',
+          onChanged: enabled ? controlCallback(onChanged, actual) : null,
+          onChangeStart: controlCallback(onChangeStart, actual),
+          onChangeEnd: controlCallback(onChangeEnd, actual),
           onEdgeFeedback: controlHaptic(
             context,
             const PrismHapticEvent(
@@ -425,27 +412,9 @@ class PrismSlider extends StatelessWidget {
       ..add(DiagnosticsProperty<double>('min', min, defaultValue: 0))
       ..add(DiagnosticsProperty<double>('max', max, defaultValue: 1))
       ..add(IntProperty('divisions', divisions, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<double>(
-          'neutralValue',
-          neutralValue,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'enabledMin',
-          enabledMin,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'enabledMax',
-          enabledMax,
-          defaultValue: null,
-        ),
-      )
+      ..addOptional('neutralValue', neutralValue)
+      ..addOptional('enabledMin', enabledMin)
+      ..addOptional('enabledMax', enabledMax)
       ..add(
         IterableProperty<PrismSliderTick>('ticks', ticks, defaultValue: null),
       )
@@ -456,55 +425,17 @@ class PrismSlider extends StatelessWidget {
           ifTrue: 'snapsToTicks',
         ),
       )
-      ..add(
-        ObjectFlagProperty<ValueChanged<double>>.has('onChanged', onChanged),
-      )
-      ..add(
-        ObjectFlagProperty<ValueChanged<double>>.has(
-          'onChangeStart',
-          onChangeStart,
-        ),
-      )
-      ..add(
-        ObjectFlagProperty<ValueChanged<double>>.has(
-          'onChangeEnd',
-          onChangeEnd,
-        ),
-      )
+      ..addCallback('onChanged', onChanged)
+      ..addCallback('onChangeStart', onChangeStart)
+      ..addCallback('onChangeEnd', onChangeEnd)
       ..add(StringProperty('label', label, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<PrismSliderStyle>(
-          'style',
-          style,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        ObjectFlagProperty<String Function(double value)>.has(
-          'semanticFormatterCallback',
-          semanticFormatterCallback,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<FocusNode>(
-          'focusNode',
-          focusNode,
-          defaultValue: null,
-        ),
-      )
-      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
-      ..add(
-        ObjectFlagProperty<ValueChanged<bool>>.has(
-          'onFocusChange',
-          onFocusChange,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<MouseCursor>(
-          'mouseCursor',
-          mouseCursor,
-          defaultValue: null,
-        ),
+      ..addOptional('style', style)
+      ..addCallback('semanticFormatterCallback', semanticFormatterCallback)
+      ..addFocusProperties(
+        focusNode: focusNode,
+        autofocus: autofocus,
+        onFocusChange: onFocusChange,
+        mouseCursor: mouseCursor,
       );
   }
 }

@@ -1,5 +1,7 @@
 """Frames raw screenshots in Xcode's simulator device bezels."""
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pymupdf
@@ -20,23 +22,49 @@ def render(pdf: Path, size: tuple[int, int]) -> Image.Image:
     return Image.frombytes("RGBA", (pix.width, pix.height), pix.samples).resize(size)
 
 
-def frame(device: str, shot: Path, out: Path, crop: float | None = None, margin: int = 80) -> None:
+def bezel(device: str, screen: tuple[int, int]) -> tuple[Image.Image, Image.Image, tuple[int, int]]:
+    """The device's bezel for a screen of this size, the screen's mask, and where the screen goes in it."""
     chrome, kind, mask, points, offset = DEVICES[device]
+    scale = screen[0] / points[0]
+    pdf = CHROME / f"{chrome}.devicechrome/Contents/Resources/PhoneComposite.pdf"
+    page = pymupdf.open(pdf)[0]
+    image = render(pdf, (round(page.rect.width * scale), round(page.rect.height * scale)))
+    alpha = render(TYPES / f"{kind}.simdevicetype/Contents/Resources/{mask}.pdf", screen).getchannel("A")
+    return image, alpha, (round(offset[0] * scale), round(offset[1] * scale))
+
+
+def frame(device: str, shot: Path, out: Path, crop: float | None = None, margin: int = 80) -> None:
     screen = Image.open(shot).convert("RGBA")
-    scale = screen.width / points[0]
-    bezel_pdf = CHROME / f"{chrome}.devicechrome/Contents/Resources/PhoneComposite.pdf"
-    page = pymupdf.open(bezel_pdf)[0]
-    size = (round(page.rect.width * scale), round(page.rect.height * scale))
-    bezel = render(bezel_pdf, size)
-    alpha = render(TYPES / f"{kind}.simdevicetype/Contents/Resources/{mask}.pdf", screen.size).getchannel("A")
-    device_image = bezel.copy()
-    device_image.paste(screen, (round(offset[0] * scale), round(offset[1] * scale)), alpha)
+    device_image, alpha, origin = bezel(device, screen.size)
+    device_image.paste(screen, origin, alpha)
     if crop:
         device_image = device_image.crop((0, 0, device_image.width, round(device_image.height * crop)))
     canvas = Image.new("RGBA", (device_image.width + 2 * margin, device_image.height + (margin if crop else 2 * margin)), (0, 0, 0, 0))
     canvas.alpha_composite(device_image, (margin, margin))
     canvas.save(out)
     print(out.name, canvas.size)
+
+
+def frame_video(device: str, frames: Path, out: Path, crop: float | None = None, margin: int = 60, height: int = 1440) -> None:
+    """Frames numbered screenshots in a bezel over white and encodes them."""
+    shots = sorted(frames.glob("*.png"))
+    empty, alpha, origin = bezel(device, Image.open(shots[0]).size)
+    size = empty.size
+    visible = round(size[1] * crop) if crop else size[1]
+    with tempfile.TemporaryDirectory() as work:
+        for index, shot in enumerate(shots):
+            device_image = empty.copy()
+            device_image.paste(Image.open(shot).convert("RGBA"), origin, alpha)
+            canvas = Image.new("RGBA", (size[0] + 2 * margin, visible + (margin if crop else 2 * margin)), (255, 255, 255, 255))
+            canvas.alpha_composite(device_image.crop((0, 0, size[0], visible)), (margin, margin))
+            canvas.convert("RGB").save(Path(work) / f"{index:05d}.png")
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-framerate", "60", "-i", f"{work}/%05d.png",
+             "-vf", f"scale=-2:{height}:flags=lanczos", "-c:v", "libx264", "-preset", "slow", "-crf", "16",
+             "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)],
+            check=True,
+        )
+    print(out.name)
 
 
 if __name__ == "__main__":
@@ -50,35 +78,3 @@ if __name__ == "__main__":
     for name in ("hero-lens", "hero-morph"):
         Image.open(raw / f"{name}.png").convert("RGB").save(out / f"{name}.png")
         print(name)
-
-
-def frame_video(device: str, frames: Path, out: Path, crop: float | None = None, margin: int = 60, height: int = 1440) -> None:
-    """Frames numbered screenshots in a bezel over white and encodes them."""
-    import subprocess
-    import tempfile
-
-    chrome, kind, mask, points, offset = DEVICES[device]
-    shots = sorted(frames.glob("*.png"))
-    first = Image.open(shots[0])
-    scale = first.width / points[0]
-    bezel_pdf = CHROME / f"{chrome}.devicechrome/Contents/Resources/PhoneComposite.pdf"
-    page = pymupdf.open(bezel_pdf)[0]
-    size = (round(page.rect.width * scale), round(page.rect.height * scale))
-    bezel = render(bezel_pdf, size)
-    alpha = render(TYPES / f"{kind}.simdevicetype/Contents/Resources/{mask}.pdf", first.size).getchannel("A")
-    origin = (round(offset[0] * scale), round(offset[1] * scale))
-    visible = round(size[1] * crop) if crop else size[1]
-    with tempfile.TemporaryDirectory() as work:
-        for index, shot in enumerate(shots):
-            device_image = bezel.copy()
-            device_image.paste(Image.open(shot).convert("RGBA"), origin, alpha)
-            canvas = Image.new("RGBA", (size[0] + 2 * margin, visible + (margin if crop else 2 * margin)), (255, 255, 255, 255))
-            canvas.alpha_composite(device_image.crop((0, 0, size[0], visible)), (margin, margin))
-            canvas.convert("RGB").save(Path(work) / f"{index:05d}.png")
-        subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", "-framerate", "60", "-i", f"{work}/%05d.png",
-             "-vf", f"scale=-2:{height}:flags=lanczos", "-c:v", "libx264", "-preset", "slow", "-crf", "16",
-             "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)],
-            check=True,
-        )
-    print(out.name)

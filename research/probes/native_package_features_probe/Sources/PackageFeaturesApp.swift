@@ -4,7 +4,7 @@ import UIKit
 @main
 struct PackageFeaturesApp: App {
     var body: some Scene { WindowGroup {
-        if ProcessInfo.processInfo.arguments.contains("--toolbar") {
+        if flag("--toolbar") {
             ToolbarBadgeScene()
         } else if let background = GlassOutlineScene.background {
             GlassOutlineScene(background: background)
@@ -16,11 +16,7 @@ struct PackageFeaturesApp: App {
 struct Fixture: View {
     @State private var segment = 0
     @State private var selection = 0
-    private var tabCount: Int {
-        let args = ProcessInfo.processInfo.arguments
-        if let i = args.firstIndex(of: "--tabs"), i + 1 < args.count, let n = Int(args[i + 1]) { return n }
-        return 3
-    }
+    private var tabCount: Int { arg("--tabs").flatMap { Int($0) } ?? 3 }
     var body: some View {
         TabView(selection: $selection) {
             NavigationStack {
@@ -70,7 +66,7 @@ struct Fixture: View {
             if tabCount >= 4 { Text("Fourth").tabItem { Image(systemName: "gear") }.badge(42).tag(3) }
             if tabCount >= 5 { Text("Fifth").tabItem { Image(systemName: "magnifyingglass") }.badge(1000).tag(4) }
         }
-        .preferredColorScheme(ProcessInfo.processInfo.arguments.contains("--dark") ? .dark : .light)
+        .preferredColorScheme(flag("--dark") ? .dark : .light)
         .task {
             // Direct view/layer samples during UI-test swipes. These are
             // observations, not a reconstruction of UIKit's animation law.
@@ -181,7 +177,7 @@ func jsonSafe(_ value: Any) -> Any {
 struct ToolbarBadgeScene: View {
     var body: some View {
         ToolbarBadgeFixture()
-            .preferredColorScheme(ProcessInfo.processInfo.arguments.contains("--dark") ? .dark : .light)
+            .preferredColorScheme(flag("--dark") ? .dark : .light)
             .task {
                 for sample in 0..<100 {
                     try? await Task.sleep(for: .milliseconds(100))
@@ -271,11 +267,7 @@ struct ToolbarBadgeFixture: UIViewControllerRepresentable {
 // Modes: subtitleInline, subtitleLarge, subtitleLong, sheetLarge, sheetMedium,
 // sheetMediumIndicator, sheetLargeIndicator, sheetLargeTitle, sheetMediumLargeTitle.
 enum NavProbe {
-    static var mode: String? {
-        let args = ProcessInfo.processInfo.arguments
-        guard let i = args.firstIndex(of: "--nav"), i + 1 < args.count else { return nil }
-        return args[i + 1]
-    }
+    static var mode: String? { arg("--nav") }
     static let longTitle = "Feature Measurements With A Very Long Navigation Title"
     static let longSubtitle = "Amazon Web Services Marketplace Order Details And More"
     static let trackedTexts: Set<String> = ["Feature Measurements", "Amazon", "Sheet Title", longTitle, longSubtitle]
@@ -296,7 +288,7 @@ struct StripeRows: View {
 struct NavProbeScene: View {
     let mode: String
     @State private var presented = false
-    private var dark: Bool { ProcessInfo.processInfo.arguments.contains("--dark") }
+    private var dark: Bool { flag("--dark") }
     var body: some View {
         Group {
             if mode.hasPrefix("sheet") {
@@ -352,11 +344,7 @@ struct NavProbeScene: View {
 // style exists for toolbars or tab bars, so only free-standing glass is shown.
 struct GlassOutlineScene: View {
     let background: String
-    static var background: String? {
-        let args = ProcessInfo.processInfo.arguments
-        guard let i = args.firstIndex(of: "--glass"), i + 1 < args.count else { return nil }
-        return args[i + 1]
-    }
+    static var background: String? { arg("--glass") }
     private var color: Color {
         switch background {
         case "grey": return Color(red: 0xF2 / 255, green: 0xF2 / 255, blue: 0xF7 / 255)

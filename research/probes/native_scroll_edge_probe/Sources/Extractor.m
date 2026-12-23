@@ -1,8 +1,8 @@
 #import "Extractor.h"
+#import "../../shared/FilterInputs.h"
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
 
-static id Safe(id o, NSString *key) { @try { return [o valueForKey:key]; } @catch (NSException *e) { return nil; } }
 static NSURL *OutDir(NSString *sub) {
   NSURL *dir = [[NSFileManager defaultManager] URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
   dir = [dir URLByAppendingPathComponent:sub];

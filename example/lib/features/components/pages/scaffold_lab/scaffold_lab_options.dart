@@ -102,6 +102,33 @@ class ScaffoldLabOptions {
   /// Whether the lab shows a tab bar.
   bool tabs = false;
 
+  /// Whether the lab shows an accessory row under the bar.
+  bool accessory = false;
+
+  /// Whether the lab shows a bottom bar.
+  bool bottomBar = true;
+
+  /// Whether the toolbar actions are split into two capsules.
+  bool twoCapsules = true;
+
+  /// Whether the inbox action shows a badge.
+  bool badges = true;
+
+  /// Whether the lab supports pull to refresh.
+  bool refresh = true;
+
+  /// Whether the lab shows a subtitle.
+  bool subtitle = false;
+
+  /// Whether the tab bar has a search tab.
+  bool search = false;
+
+  /// Whether the tab bar carries a mini player.
+  bool miniPlayer = false;
+
+  /// Whether the tab bar minimizes on scroll.
+  bool minimizeTabs = false;
+
   /// Whether the scaffold resizes around the keyboard.
   bool resize = true;
 

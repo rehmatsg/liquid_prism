@@ -68,7 +68,7 @@ struct BarScene: View {
         .onChange(of: sheet) { _, new in Sampler.shared.mark("sheet", ["shown": new]) }
         .fullScreenCover(isPresented: $cover) { Presented(title: "Cover") { cover = false } }
         .sheet(isPresented: $sheet) { Presented(title: "Sheet") { sheet = false } }
-        .onAppear { if Args.flag("--startB") { path = [1] } }
+        .onAppear { if flag("--startB") { path = [1] } }
     }
     private func present() {
         if scene == "sheet" { sheet = true } else { cover = true }
@@ -120,7 +120,7 @@ struct Page: View {
         }
         .background(PageBackground(page: page))
         .navigationTitle(page == 0 ? "Page A" : "Page B")
-        .navigationBarTitleDisplayMode(Args.flag("--large") ? .large : .inline)
+        .navigationBarTitleDisplayMode(flag("--large") ? .large : .inline)
         .toolbar { PageToolbar(bars: bars) }
         .onAppear { Sampler.shared.mark("appear", ["page": page]) }
         .onDisappear { Sampler.shared.mark("disappear", ["page": page]) }

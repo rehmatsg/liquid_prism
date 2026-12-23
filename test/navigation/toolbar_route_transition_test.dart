@@ -6,16 +6,10 @@ import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
 import '../support/view.dart';
+import 'toolbar_flight_harness.dart';
 
-PrismToolbarGroup _action(String label, IconData symbol) => PrismToolbarGroup(
-  items: [PrismToolbarItem(label: label, icon: Icon(symbol), onPressed: () {})],
-);
-
-Widget _page(List<PrismToolbarContent> toolbar) => PrismScaffold(
-  title: const Text('Page'),
-  toolbar: toolbar,
-  body: const SizedBox.expand(),
-);
+PrismToolbarGroup _action(String label, IconData symbol) =>
+    toolbarGroup([(label, symbol)]);
 
 final Finder _flight = find.byWidgetPredicate(
   (widget) =>
@@ -27,32 +21,17 @@ final Finder _flight = find.byWidgetPredicate(
 Finder _flightIcon(IconData symbol) =>
     find.descendant(of: _flight, matching: find.byIcon(symbol));
 
-void _push(
-  GlobalKey<NavigatorState> navigator,
-  List<PrismToolbarContent> toolbar,
-) {
-  navigator.currentState!.push<void>(
-    CupertinoPageRoute(builder: (_) => _page(toolbar)),
-  );
-}
-
 void main() {
   testWidgets('a push splits from the existing capsule and pop rejoins it', (
     tester,
   ) async {
-    phone(tester);
-    final navigator = GlobalKey<NavigatorState>();
     final more = _action('More', CupertinoIcons.ellipsis);
     final add = _action('Add', CupertinoIcons.plus);
 
-    await tester.pumpWidget(
-      CupertinoApp(navigatorKey: navigator, home: _page([more])),
-    );
-    await tester.pumpAndSettle();
+    final navigator = await openApp(tester, toolbarPage([more]));
     final anchor = tester.getCenter(find.byIcon(CupertinoIcons.ellipsis));
-    _push(navigator, [add, more]);
-    await tester.pump();
-    await tester.pump();
+    pushPage(navigator, toolbarPage([add, more]));
+    await startFlight(tester);
     await tester.pump(const Duration(milliseconds: 100));
 
     final entering = _flightIcon(CupertinoIcons.plus);
@@ -67,8 +46,7 @@ void main() {
     await tester.pumpAndSettle();
 
     navigator.currentState!.pop();
-    await tester.pump();
-    await tester.pump();
+    await startFlight(tester);
     await tester.pump(const Duration(milliseconds: 120));
     final leaving = _flightIcon(CupertinoIcons.plus);
     final split = tester.getCenter(leaving);
@@ -84,23 +62,20 @@ void main() {
 
   testWidgets('a prominent action materializes instead of splitting from or '
       'pairing with glass of another tint', (tester) async {
-    phone(tester);
-    final navigator = GlobalKey<NavigatorState>();
     final more = _action('More', CupertinoIcons.ellipsis);
-    await tester.pumpWidget(
-      CupertinoApp(navigatorKey: navigator, home: _page([more])),
+    final navigator = await openApp(tester, toolbarPage([more]));
+    pushPage(
+      navigator,
+      toolbarPage([
+        PrismToolbarItem(
+          label: 'Done',
+          icon: const Icon(CupertinoIcons.checkmark),
+          prominent: true,
+          onPressed: () {},
+        ),
+      ]),
     );
-    await tester.pumpAndSettle();
-    _push(navigator, [
-      PrismToolbarItem(
-        label: 'Done',
-        icon: const Icon(CupertinoIcons.checkmark),
-        prominent: true,
-        onPressed: () {},
-      ),
-    ]);
-    await tester.pump();
-    await tester.pump();
+    await startFlight(tester);
     await tester.pump(const Duration(milliseconds: 110));
     final entering = _flightIcon(CupertinoIcons.checkmark);
     final early = tester.getCenter(entering);
@@ -117,15 +92,9 @@ void main() {
   testWidgets('one new action materializes at its own position without glass', (
     tester,
   ) async {
-    phone(tester);
-    final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      CupertinoApp(navigatorKey: navigator, home: _page([])),
-    );
-    await tester.pumpAndSettle();
-    _push(navigator, [_action('Add', CupertinoIcons.plus)]);
-    await tester.pump();
-    await tester.pump();
+    final navigator = await openApp(tester, toolbarPage([]));
+    pushPage(navigator, toolbarPage([_action('Add', CupertinoIcons.plus)]));
+    await startFlight(tester);
     await tester.pump(const Duration(milliseconds: 110));
     final entering = _flightIcon(CupertinoIcons.plus);
     final early = tester.getCenter(entering);
@@ -143,16 +112,14 @@ void main() {
   testWidgets('two materializing actions keep separate glass and icon slots', (
     tester,
   ) async {
-    phone(tester);
-    final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      CupertinoApp(navigatorKey: navigator, home: _page([])),
+    final navigator = await openApp(tester, toolbarPage([]));
+    pushPage(
+      navigator,
+      toolbarPage([
+        _action('Add', CupertinoIcons.plus),
+        _action('Star', CupertinoIcons.star),
+      ]),
     );
-    await tester.pumpAndSettle();
-    _push(navigator, [
-      _action('Add', CupertinoIcons.plus),
-      _action('Star', CupertinoIcons.star),
-    ]);
     final group = _flight;
     final glass = find.descendant(
       of: group,
@@ -162,8 +129,7 @@ void main() {
     final star = _flightIcon(CupertinoIcons.star);
 
     Future<void> verifyFrames() async {
-      await tester.pump();
-      await tester.pump();
+      await startFlight(tester);
       Offset? addCenter;
       Offset? starCenter;
       for (final ms in [35, 55, 70]) {
@@ -192,18 +158,12 @@ void main() {
   testWidgets(
     'same-count pages overlap the old and new symbols inside one glass',
     (tester) async {
-      phone(tester);
-      final navigator = GlobalKey<NavigatorState>();
-      await tester.pumpWidget(
-        CupertinoApp(
-          navigatorKey: navigator,
-          home: _page([_action('More', CupertinoIcons.ellipsis)]),
-        ),
+      final navigator = await openApp(
+        tester,
+        toolbarPage([_action('More', CupertinoIcons.ellipsis)]),
       );
-      await tester.pumpAndSettle();
-      _push(navigator, [_action('Star', CupertinoIcons.star)]);
-      await tester.pump();
-      await tester.pump();
+      pushPage(navigator, toolbarPage([_action('Star', CupertinoIcons.star)]));
+      await startFlight(tester);
       await tester.pump(const Duration(milliseconds: 130));
       final old = _flightIcon(CupertinoIcons.ellipsis);
       final next = _flightIcon(CupertinoIcons.star);
@@ -221,16 +181,11 @@ void main() {
   testWidgets('canceling the back swipe returns the original toolbar', (
     tester,
   ) async {
-    phone(tester);
-    final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      CupertinoApp(
-        navigatorKey: navigator,
-        home: _page([_action('More', CupertinoIcons.ellipsis)]),
-      ),
+    final navigator = await openApp(
+      tester,
+      toolbarPage([_action('More', CupertinoIcons.ellipsis)]),
     );
-    await tester.pumpAndSettle();
-    _push(navigator, [_action('Add', CupertinoIcons.plus)]);
+    pushPage(navigator, toolbarPage([_action('Add', CupertinoIcons.plus)]));
     await tester.pumpAndSettle();
 
     final swipe = await tester.startGesture(const Offset(2, 280));
@@ -248,18 +203,12 @@ void main() {
   });
 
   testWidgets('Back anchors a new action on the Duo rail', (tester) async {
-    phone(tester);
-    window(tester, duo);
-    final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      CupertinoApp(navigatorKey: navigator, home: _page([])),
-    );
-    _push(navigator, []);
+    final navigator = await openApp(tester, toolbarPage([]), device: duo);
+    pushPage(navigator, toolbarPage([]));
     await tester.pumpAndSettle();
     final back = tester.getCenter(find.byType(PrismBackButton));
-    _push(navigator, [_action('Add', CupertinoIcons.plus)]);
-    await tester.pump();
-    await tester.pump();
+    pushPage(navigator, toolbarPage([_action('Add', CupertinoIcons.plus)]));
+    await startFlight(tester);
     await tester.pump(const Duration(milliseconds: 90));
     final entering = _flightIcon(CupertinoIcons.plus);
     final early = tester.getCenter(entering);
@@ -285,15 +234,32 @@ void main() {
   testWidgets(
     'a destination toolbar growing mid-flight stays trailing-aligned',
     (tester) async {
-      phone(tester);
-      final navigator = GlobalKey<NavigatorState>();
       final loaded = ValueNotifier<bool>(false);
       addTearDown(loaded.dispose);
 
-      await tester.pumpWidget(
-        CupertinoApp(
-          navigatorKey: navigator,
-          home: _page([
+      final navigator = await openApp(
+        tester,
+        toolbarPage([
+          PrismToolbarItem(
+            label: 'More',
+            icon: const Icon(CupertinoIcons.ellipsis),
+            onPressed: () {},
+          ),
+        ]),
+      );
+      final anchorX = tester.getCenter(find.byIcon(CupertinoIcons.ellipsis)).dx;
+
+      pushPage(
+        navigator,
+        ValueListenableBuilder<bool>(
+          valueListenable: loaded,
+          builder: (context, ready, _) => toolbarPage([
+            if (ready)
+              PrismToolbarItem(
+                label: 'Bookmark',
+                icon: const Icon(CupertinoIcons.bookmark),
+                onPressed: () {},
+              ),
             PrismToolbarItem(
               label: 'More',
               icon: const Icon(CupertinoIcons.ellipsis),
@@ -302,32 +268,8 @@ void main() {
           ]),
         ),
       );
-      await tester.pumpAndSettle();
-      final anchorX = tester.getCenter(find.byIcon(CupertinoIcons.ellipsis)).dx;
 
-      navigator.currentState!.push<void>(
-        CupertinoPageRoute(
-          builder: (_) => ValueListenableBuilder<bool>(
-            valueListenable: loaded,
-            builder: (context, ready, _) => _page([
-              if (ready)
-                PrismToolbarItem(
-                  label: 'Bookmark',
-                  icon: const Icon(CupertinoIcons.bookmark),
-                  onPressed: () {},
-                ),
-              PrismToolbarItem(
-                label: 'More',
-                icon: const Icon(CupertinoIcons.ellipsis),
-                onPressed: () {},
-              ),
-            ]),
-          ),
-        ),
-      );
-
-      await tester.pump();
-      await tester.pump();
+      await startFlight(tester);
       await tester.pump(const Duration(milliseconds: 100));
 
       loaded.value = true;
@@ -357,36 +299,29 @@ void main() {
   testWidgets('explicit PrismBackButton keeps rail flight on folded Duo', (
     tester,
   ) async {
-    phone(tester);
-    window(tester, duo);
-    final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      CupertinoApp(
-        navigatorKey: navigator,
-        home: PrismScaffold(
-          title: const Text('Root'),
-          toolbar: [_action('More', CupertinoIcons.ellipsis)],
-          body: const SizedBox.expand(),
-        ),
+    final navigator = await openApp(
+      tester,
+      PrismScaffold(
+        title: const Text('Root'),
+        toolbar: [_action('More', CupertinoIcons.ellipsis)],
+        body: const SizedBox.expand(),
       ),
+      device: duo,
     );
-    await tester.pumpAndSettle();
 
-    navigator.currentState!.push<void>(
-      CupertinoPageRoute(
-        builder: (_) => PrismScaffold(
-          leading: PrismBackButton(onPressed: () {}),
-          title: const Text('Detail'),
-          toolbar: [
-            _action('Add', CupertinoIcons.plus),
-            _action('More', CupertinoIcons.ellipsis),
-          ],
-          body: const SizedBox.expand(),
-        ),
+    pushPage(
+      navigator,
+      PrismScaffold(
+        leading: PrismBackButton(onPressed: () {}),
+        title: const Text('Detail'),
+        toolbar: [
+          _action('Add', CupertinoIcons.plus),
+          _action('More', CupertinoIcons.ellipsis),
+        ],
+        body: const SizedBox.expand(),
       ),
     );
-    await tester.pump();
-    await tester.pump();
+    await startFlight(tester);
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(
@@ -402,34 +337,27 @@ void main() {
   testWidgets('custom leading on folded Duo still flies rail actions', (
     tester,
   ) async {
-    phone(tester);
-    window(tester, duo);
-    final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      CupertinoApp(
-        navigatorKey: navigator,
-        home: PrismScaffold(
-          leading: const SizedBox(width: 40, height: 40),
-          title: const Text('Root'),
-          toolbar: [_action('More', CupertinoIcons.ellipsis)],
-          body: const SizedBox.expand(),
-        ),
+    final navigator = await openApp(
+      tester,
+      PrismScaffold(
+        leading: const SizedBox(width: 40, height: 40),
+        title: const Text('Root'),
+        toolbar: [_action('More', CupertinoIcons.ellipsis)],
+        body: const SizedBox.expand(),
       ),
+      device: duo,
     );
-    await tester.pumpAndSettle();
 
-    navigator.currentState!.push<void>(
-      CupertinoPageRoute(
-        builder: (_) => PrismScaffold(
-          leading: const SizedBox(width: 40, height: 40),
-          title: const Text('Detail'),
-          toolbar: [_action('Add', CupertinoIcons.plus)],
-          body: const SizedBox.expand(),
-        ),
+    pushPage(
+      navigator,
+      PrismScaffold(
+        leading: const SizedBox(width: 40, height: 40),
+        title: const Text('Detail'),
+        toolbar: [_action('Add', CupertinoIcons.plus)],
+        body: const SizedBox.expand(),
       ),
     );
-    await tester.pump();
-    await tester.pump();
+    await startFlight(tester);
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(
@@ -442,46 +370,39 @@ void main() {
   });
 
   testWidgets('bottom-placed rail actions fly on folded Duo', (tester) async {
-    phone(tester);
-    window(tester, duo);
-    final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      CupertinoApp(
-        navigatorKey: navigator,
-        home: PrismScaffold(
-          title: const Text('Root'),
-          toolbar: [
-            PrismToolbarItem(
-              label: 'Filter',
-              icon: const Icon(CupertinoIcons.slider_horizontal_3),
-              placement: PrismToolbarPlacement.bottom,
-              onPressed: () {},
-            ),
-          ],
-          body: const SizedBox.expand(),
-        ),
+    final navigator = await openApp(
+      tester,
+      PrismScaffold(
+        title: const Text('Root'),
+        toolbar: [
+          PrismToolbarItem(
+            label: 'Filter',
+            icon: const Icon(CupertinoIcons.slider_horizontal_3),
+            placement: PrismToolbarPlacement.bottom,
+            onPressed: () {},
+          ),
+        ],
+        body: const SizedBox.expand(),
       ),
+      device: duo,
     );
-    await tester.pumpAndSettle();
 
-    navigator.currentState!.push<void>(
-      CupertinoPageRoute(
-        builder: (_) => PrismScaffold(
-          title: const Text('Detail'),
-          toolbar: [
-            PrismToolbarItem(
-              label: 'Compose',
-              icon: const Icon(CupertinoIcons.square_pencil),
-              placement: PrismToolbarPlacement.bottom,
-              onPressed: () {},
-            ),
-          ],
-          body: const SizedBox.expand(),
-        ),
+    pushPage(
+      navigator,
+      PrismScaffold(
+        title: const Text('Detail'),
+        toolbar: [
+          PrismToolbarItem(
+            label: 'Compose',
+            icon: const Icon(CupertinoIcons.square_pencil),
+            placement: PrismToolbarPlacement.bottom,
+            onPressed: () {},
+          ),
+        ],
+        body: const SizedBox.expand(),
       ),
     );
-    await tester.pump();
-    await tester.pump();
+    await startFlight(tester);
     await tester.pump(const Duration(milliseconds: 100));
 
     final bottomFlight = find.byKey(

@@ -4,7 +4,7 @@ import SwiftUI
     init() { PrepareNativeInspection() }
     var body: some Scene {
         WindowGroup {
-            ChromeFixture().preferredColorScheme(ProcessInfo.processInfo.arguments.contains("--light") ? .light : .dark)
+            ChromeFixture().preferredColorScheme(flag("--light") ? .light : .dark)
         }
     }
 }
@@ -12,9 +12,9 @@ struct ChromeFixture: View {
     @State private var query = ""
     @State private var searching = false
     @State private var taps = 0
-    var mode: String { ProcessInfo.processInfo.arguments.contains("--light") ? "light" : "dark" }
-    var single: Bool { ProcessInfo.processInfo.arguments.contains("--single") }
-    var search: Bool { ProcessInfo.processInfo.arguments.contains("--search") }
+    var mode: String { flag("--light") ? "light" : "dark" }
+    var single: Bool { flag("--single") }
+    var search: Bool { flag("--search") }
     var body: some View {
         NavigationStack {
             ZStack {

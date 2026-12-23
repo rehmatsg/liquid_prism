@@ -1,13 +1,9 @@
 #import "Extractor.h"
+#import "../../shared/FilterInputs.h"
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
 #import <math.h>
-
-static id Safe(id o, NSString *key) {
-    @try { return [o valueForKey:key]; }
-    @catch (NSException *e) { return nil; }
-}
 
 static id Sanitize(id o) {
     if (!o || o == [NSNull null]) return [NSNull null];
@@ -116,31 +112,10 @@ static id DeepSpecs(id o, int depth) {
     return @{@"class": cls, @"properties": props};
 }
 
-static void Keys(id o, NSMutableSet *keys) {
-    if ([o isKindOfClass:NSString.class] && [o hasPrefix:@"input"]) [keys addObject:o];
-    else if ([o isKindOfClass:NSArray.class]) for (id v in o) Keys(v, keys);
-    else if ([o isKindOfClass:NSDictionary.class]) for (id k in o) { Keys(k, keys); Keys(o[k], keys); }
-}
-
 static NSDictionary *FilterDict(id f) {
-    NSMutableSet *keys = [NSMutableSet new];
-    for (Class c = [f class]; c; c = class_getSuperclass(c)) {
-        unsigned int n = 0;
-        objc_property_t *p = class_copyPropertyList(c, &n);
-        for (unsigned int i = 0; i < n; i++) {
-            NSString *k = @(property_getName(p[i]));
-            if ([k hasPrefix:@"input"]) [keys addObject:k];
-        }
-        free(p);
-    }
-    @try {
-        NSData *d = [NSKeyedArchiver archivedDataWithRootObject:f requiringSecureCoding:NO error:nil];
-        id plist = [NSPropertyListSerialization propertyListWithData:d options:0 format:nil error:nil];
-        Keys(plist, keys);
-    } @catch (NSException *e) {}
     NSMutableDictionary *d = [@{@"class": NSStringFromClass([f class]), @"name": Encode(Safe(f, @"name")), @"description": [f description]} mutableCopy];
     NSMutableDictionary *inputs = [NSMutableDictionary new];
-    for (NSString *k in [[keys allObjects] sortedArrayUsingSelector:@selector(compare:)]) {
+    for (NSString *k in FilterInputKeys(f)) {
         id v = Safe(f, k);
         if (v) inputs[k] = Encode(v);
     }

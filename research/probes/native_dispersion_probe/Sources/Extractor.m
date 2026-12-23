@@ -1,4 +1,5 @@
 #import "Extractor.h"
+#import "../../shared/FilterInputs.h"
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
 #import <math.h>
@@ -7,7 +8,6 @@
 // class properties and the keyed archive) DumpDelay (default 1.0 s) after each
 // touch begins, then writes a marker so the runner can screenshot the held state.
 static NSString *Run; static int TouchCount; static double DumpDelay=1.0;
-static id Safe(id o, NSString *k){ @try { return [o valueForKey:k]; } @catch(NSException *e){ return nil; } }
 static id Enc(id o){
  if(!o) return [NSNull null];
  if([o isKindOfClass:NSNumber.class]){ double x=[o doubleValue]; return isfinite(x)?o:@"nonfinite"; }
@@ -28,17 +28,9 @@ static id Enc(id o){
  if([NSStringFromClass([o class]) containsString:@"CGColor"]){ CGColorRef c=(__bridge CGColorRef)o; size_t n=CGColorGetNumberOfComponents(c); const CGFloat *v=CGColorGetComponents(c); NSMutableArray *a=[NSMutableArray new]; for(size_t i=0;i<n;i++)[a addObject:@(v[i])]; return a; }
  return [o description];
 }
-static void Keys(id o, NSMutableSet *keys){
- if([o isKindOfClass:NSString.class] && [o hasPrefix:@"input"]) [keys addObject:o];
- else if([o isKindOfClass:NSArray.class]) for(id v in o) Keys(v, keys);
- else if([o isKindOfClass:NSDictionary.class]) for(id k in o){ Keys(k, keys); Keys(o[k], keys); }
-}
 static NSDictionary *Filter(id f){
- NSMutableSet *keys=[NSMutableSet new];
- for(Class c=[f class]; c; c=class_getSuperclass(c)){ unsigned n=0; objc_property_t *p=class_copyPropertyList(c,&n); for(unsigned i=0;i<n;i++){ NSString *k=@(property_getName(p[i])); if([k hasPrefix:@"input"])[keys addObject:k]; } free(p); }
- @try { NSData *d=[NSKeyedArchiver archivedDataWithRootObject:f requiringSecureCoding:NO error:nil]; id pl=[NSPropertyListSerialization propertyListWithData:d options:0 format:nil error:nil]; Keys(pl, keys); } @catch(NSException *e){}
  NSMutableDictionary *in=[NSMutableDictionary new];
- for(NSString *k in keys){ id v=Safe(f,k); if(v) in[k]=Enc(v); }
+ for(NSString *k in FilterInputKeys(f)){ id v=Safe(f,k); if(v) in[k]=Enc(v); }
  return @{@"name":Enc(Safe(f,@"name")), @"type":[f description], @"inputs":in};
 }
 static void Walk(CALayer *l, CALayer *win, NSString *path, NSMutableArray *out){

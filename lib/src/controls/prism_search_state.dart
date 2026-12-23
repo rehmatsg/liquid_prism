@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/core/diagnostics.dart';
 
 /// What a search field near [BuildContext] is doing, and ways to drive it.
 ///
@@ -75,8 +76,8 @@ class PrismSearchState with Diagnosticable {
       ..add(FlagProperty('isFocused', value: isFocused, ifTrue: 'focused'))
       ..add(StringProperty('query', query))
       ..add(DiagnosticsProperty<ValueListenable<Rect?>>('fieldRect', fieldRect))
-      ..add(ObjectFlagProperty<VoidCallback>.has('onClose', _onClose))
-      ..add(ObjectFlagProperty<Function>.has('onFill', _onFill));
+      ..addCallback('onClose', _onClose)
+      ..addCallback('onFill', _onFill);
   }
 
   @override

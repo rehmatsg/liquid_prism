@@ -466,7 +466,13 @@ class _FlightPlan {
   ({double at, double frame})? _release;
   bool _cancelled = false;
 
-  bool updateTarget(_Toolbar next) {
+  /// Follows the destination toolbar; returns whether the plan changed.
+  bool syncTarget() {
+    final context = flight.toContext;
+    if (!context.mounted) return false;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+    final next = _captureToolbar(context);
     if (_sameToolbar(to, next)) return false;
     to = next;
     _plan();
@@ -551,29 +557,15 @@ class _FlightPlan {
     );
   }
 
-  Widget _glyph(
-    _Glyph glyph,
-    Rect rect, {
-    required double opacity,
-    double scale = 1,
-  }) => _mark(glyph.child, rect, opacity: opacity, scale: scale);
-
-  Widget _mark(
-    Widget child,
-    Rect rect, {
-    required double opacity,
-    double scale = 1,
-  }) => Positioned.fromRect(
-    rect: rect,
-    child: PrismContentPresence(
-      presence: opacity,
-      blur: 4,
-      child: Transform.scale(
-        scale: scale,
-        child: FittedBox(child: child),
-      ),
-    ),
-  );
+  Widget _mark(Widget child, Rect rect, {required double opacity}) =>
+      Positioned.fromRect(
+        rect: rect,
+        child: PrismContentPresence(
+          presence: opacity,
+          blur: 4,
+          child: FittedBox(child: child),
+        ),
+      );
 
   void _badges(
     List<Widget> marks,
@@ -603,22 +595,15 @@ class _FlightPlan {
         before != null &&
         after != null &&
         before.badge == after.badge) {
-      final size = Size.lerp(before.rect.size, after.rect.size, travelled)!;
       marks.add(
         _mark(
           travelled < .5 ? before.child : after.child,
-          Rect.fromCenter(
-            center: _place(
-              Offset.lerp(
-                before.rect.center - from!.rect.center,
-                after.rect.center - to!.rect.center,
-                travelled,
-              )!,
-              box,
-              target,
-            ),
-            width: size.width,
-            height: size.height,
+          _between(
+            before.rect.shift(-from!.rect.center),
+            after.rect.shift(-to!.rect.center),
+            travelled,
+            box: box,
+            target: target,
           ),
           opacity: 1,
         ),
@@ -646,6 +631,27 @@ class _FlightPlan {
         pair.to != null &&
         pair.from!.symbol == pair.to!.symbol,
   );
+
+  /// A mark both capsules hold, [travelled] of the way from [before] to
+  /// [after], which are relative to their own capsule's centre.
+  static Rect _between(
+    Rect before,
+    Rect after,
+    double travelled, {
+    required Rect box,
+    required Rect target,
+  }) {
+    final size = Size.lerp(before.size, after.size, travelled)!;
+    return Rect.fromCenter(
+      center: _place(
+        Offset.lerp(before.center, after.center, travelled)!,
+        box,
+        target,
+      ),
+      width: size.width,
+      height: size.height,
+    );
+  }
 
   static Offset _place(Offset offset, Rect box, Rect target) =>
       target.center +
@@ -685,7 +691,7 @@ class _FlightPlan {
           );
   }
 
-  List<Widget> frame(double fraction, {bool tail = false}) {
+  Widget frame(double fraction, {bool tail = false}) {
     final release = _release;
     final dragging = flight.interactive && release == null;
     final seconds = _morph(clock());
@@ -728,12 +734,12 @@ class _FlightPlan {
     final pulse = reduced || dragging
         ? 0.0
         : prismNeighbourPulse(seconds, NativeGlassTransition.pulse) * weight;
-    final glyphIn = reduced
-        ? spring(NativeMotion.barReducedIn)
-        : spring(NativeMotion.barGlyphInOpacity);
-    final glyphOut = reduced
-        ? spring(NativeMotion.barReducedOut)
-        : spring(NativeMotion.barGlyphOutOpacity);
+    final glyphIn = spring(
+      reduced ? NativeMotion.barReducedIn : NativeMotion.barGlyphInOpacity,
+    );
+    final glyphOut = spring(
+      reduced ? NativeMotion.barReducedOut : NativeMotion.barGlyphOutOpacity,
+    );
     const swap = NativeMotion.barGlyphSwapScale;
     final growIn = reduced
         ? 1.0
@@ -837,29 +843,24 @@ class _FlightPlan {
             target.width / box.width,
             target.height / box.height,
           );
-          final size =
-              Size.lerp(old.rect.size, next.rect.size, travelled)! * swell;
-          final rect = Rect.fromCenter(
-            center: _place(
-              Offset.lerp(
-                old.rect.center - from.rect.center,
-                next.rect.center - to.rect.center,
-                travelled,
-              )!,
-              box,
-              target,
-            ),
-            width: size.width,
-            height: size.height,
+          final between = _between(
+            old.rect.shift(-from.rect.center),
+            next.rect.shift(-to.rect.center),
+            travelled,
+            box: box,
+            target: target,
           );
+          final rect = _centered(between, between.center, swell);
           if (flight.slot != PrismToolbarFlightSlot.bottom) {
-            glyphs.add(_glyph(travelled < .5 ? old : next, rect, opacity: 1));
+            glyphs.add(
+              _mark((travelled < .5 ? old : next).child, rect, opacity: 1),
+            );
           } else {
             const same = NativeMotion.barSameGlyphScale;
             glyphs
               ..add(
-                _glyph(
-                  old,
+                _mark(
+                  old.child,
                   _centered(
                     rect,
                     rect.center,
@@ -873,8 +874,8 @@ class _FlightPlan {
                 ),
               )
               ..add(
-                _glyph(
-                  next,
+                _mark(
+                  next.child,
                   _centered(
                     rect,
                     rect.center,
@@ -900,29 +901,34 @@ class _FlightPlan {
           );
           glyphs.add(
             moving
-                ? _glyph(
-                    old,
+                ? _mark(
+                    old.child,
                     _centered(old.rect, centre, shrinkOut),
                     opacity: 1 - glyphOut,
                   )
-                : _glyph(old, rect, opacity: content),
+                : _mark(old.child, rect, opacity: content),
           );
         }
         if (next != null) {
           final rect = _project(next.rect, to!.rect, target);
           glyphs.add(
             moving
-                ? _glyph(
-                    next,
+                ? _mark(
+                    next.child,
                     _centered(next.rect, rect.center, growIn),
                     opacity: glyphIn,
                   )
-                : _glyph(next, rect, opacity: content),
+                : _mark(next.child, rect, opacity: content),
           );
         }
       }
     }
-    return [...glass, ...glyphs, ...badges];
+    return SizedBox.expand(
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [...glass, ...glyphs, ...badges],
+      ),
+    );
   }
 }
 
@@ -943,12 +949,8 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
     _syncScheduled = true;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _syncScheduled = false;
-      if (!mounted || _handedOff || !widget.toContext.mounted) return;
-      final box = widget.toContext.findRenderObject();
-      if (box is! RenderBox || !box.attached || !box.hasSize) return;
-      if (_flight.updateTarget(_captureToolbar(widget.toContext))) {
-        setState(() {});
-      }
+      if (!mounted || _handedOff) return;
+      if (_flight.syncTarget()) setState(() {});
     });
   }
 
@@ -1009,27 +1011,22 @@ class _ToolbarFlightState extends State<_ToolbarFlight> {
   Widget build(BuildContext context) => _handedOff
       ? const SizedBox.shrink()
       : _flightChrome(
-          widget,
-          _flight.to,
+          _flight,
           AnimatedBuilder(
             animation: widget.progress,
             builder: (context, _) {
               _scheduleTargetSync();
               final fraction = widget.progress.value.clamp(0.0, 1.0);
               _flight.follow(fraction);
-              return SizedBox.expand(
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: _flight.frame(fraction),
-                ),
-              );
+              return _flight.frame(fraction);
             },
           ),
         );
 }
 
-Widget _flightChrome(_ToolbarFlight flight, _Toolbar to, Widget child) {
-  final materializing = flight.from.isEmpty || to.isEmpty;
+Widget _flightChrome(_FlightPlan plan, Widget child) {
+  final flight = plan.flight;
+  final materializing = flight.from.isEmpty || plan.to.isEmpty;
   return ExcludeSemantics(
     child: PrismTheme(
       data: flight.theme,
@@ -1078,13 +1075,7 @@ class _FlightTailState extends State<_FlightTail>
       widget.onDone();
       return;
     }
-    final toContext = widget.flight.flight.toContext;
-    if (toContext.mounted) {
-      final box = toContext.findRenderObject();
-      if (box is RenderBox && box.attached && box.hasSize) {
-        widget.flight.updateTarget(_captureToolbar(toContext));
-      }
-    }
+    widget.flight.syncTarget();
     setState(() {});
   }
 
@@ -1095,25 +1086,12 @@ class _FlightTailState extends State<_FlightTail>
   }
 
   @override
-  Widget build(BuildContext context) {
-    final flight = widget.flight.flight;
-    final to = widget.flight.to;
-    return Positioned.fromRect(
-      rect: Rect.zero,
-      child: IgnorePointer(
-        child: _flightChrome(
-          flight,
-          to,
-          SizedBox.expand(
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: widget.flight.frame(1, tail: true),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Positioned.fromRect(
+    rect: Rect.zero,
+    child: IgnorePointer(
+      child: _flightChrome(widget.flight, widget.flight.frame(1, tail: true)),
+    ),
+  );
 }
 
 class _FlightCover extends StatefulWidget {
