@@ -1,8 +1,31 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/controls/control_material.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('labels stay centred on the selection in a box shorter than '
+      'the hit height', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: SizedBox(
+            height: 34,
+            child: PrismSegmentedControl<int>(
+              selectedValue: 0,
+              onValueChanged: (_) {},
+              children: const {0: Text('One'), 1: Text('Two')},
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.getCenter(find.text('One')).dy,
+      closeTo(tester.getCenter(find.byType(ControlThumb)).dy, .01),
+    );
+  });
+
   testWidgets('fit labels uses equal widths, grows with '
       'text scale, and respects constraints', (tester) async {
     Future<Size> mount({

@@ -115,7 +115,7 @@ class _PagesDemoState extends State<PagesDemo> {
             LinkRow(
               key: const ValueKey('open-header-page'),
               label: 'Header Page',
-              subtitle: 'A header that scrolls away, sticky tabs, a bottom bar',
+              subtitle: 'A header that scrolls away, pinned tabs, a bottom bar',
               onTap: () => openPage(context, const HeaderPage()),
             ),
             LinkRow(
