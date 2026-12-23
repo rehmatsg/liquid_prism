@@ -5,29 +5,14 @@ import 'package:liquid_prism/src/navigation/toolbar_route_transition.dart';
 import 'package:material_ui/material_ui.dart' show MaterialApp;
 
 import '../support/view.dart';
+import 'toolbar_flight_harness.dart';
 
 final _actions = <PrismToolbarContent>[
-  PrismToolbarGroup(
-    items: [
-      PrismToolbarItem(
-        label: 'Save',
-        icon: const Icon(CupertinoIcons.bookmark),
-        onPressed: () {},
-      ),
-      PrismToolbarItem(
-        label: 'More',
-        icon: const Icon(CupertinoIcons.ellipsis),
-        onPressed: () {},
-      ),
-    ],
-  ),
+  toolbarGroup([
+    ('Save', CupertinoIcons.bookmark),
+    ('More', CupertinoIcons.ellipsis),
+  ]),
 ];
-
-Widget _page(List<PrismToolbarContent> toolbar) => PrismScaffold(
-  title: const Text('Page'),
-  toolbar: toolbar,
-  body: const SizedBox.expand(),
-);
 
 final Finder _flying = find.descendant(
   of: find.byWidgetPredicate(
@@ -39,7 +24,7 @@ final Finder _flying = find.descendant(
 );
 
 Future<double> _restingHeight(WidgetTester tester) async {
-  await tester.pumpWidget(MaterialApp(home: _page(_actions)));
+  await tester.pumpWidget(MaterialApp(home: toolbarPage(_actions)));
   await tester.pumpAndSettle();
   final height = tester.getCenter(find.byIcon(CupertinoIcons.ellipsis)).dy;
   await tester.pumpWidget(const SizedBox());
@@ -52,26 +37,18 @@ Future<GlobalKey<NavigatorState>> _open(
 ) async {
   final navigator = GlobalKey<NavigatorState>();
   await tester.pumpWidget(
-    MaterialApp(navigatorKey: navigator, home: _page(toolbar)),
+    MaterialApp(navigatorKey: navigator, home: toolbarPage(toolbar)),
   );
   await tester.pumpAndSettle();
   return navigator;
 }
-
-void _push(
-  GlobalKey<NavigatorState> navigator,
-  List<PrismToolbarContent> toolbar,
-) => navigator.currentState!.push<void>(
-  CupertinoPageRoute(builder: (_) => _page(toolbar)),
-);
 
 Future<void> _expectLevel(
   WidgetTester tester,
   double height, {
   int frames = 30,
 }) async {
-  await tester.pump();
-  await tester.pump();
+  await startFlight(tester);
   var seen = 0;
   for (var i = 0; i < frames; i++) {
     await tester.pump(const Duration(milliseconds: 16));
@@ -94,12 +71,12 @@ void main() {
     final height = await _restingHeight(tester);
 
     final pushing = await _open(tester, const []);
-    _push(pushing, _actions);
+    pushPage(pushing, toolbarPage(_actions));
     await _expectLevel(tester, height);
     await tester.pumpAndSettle();
 
     final popping = await _open(tester, _actions);
-    _push(popping, const []);
+    pushPage(popping, toolbarPage(const []));
     await _expectLevel(tester, height);
     await tester.pumpAndSettle();
     popping.currentState!.pop();
@@ -115,16 +92,16 @@ void main() {
     final height = await _restingHeight(tester);
 
     final reversed = await _open(tester, const []);
-    _push(reversed, _actions);
+    pushPage(reversed, toolbarPage(_actions));
     await _expectLevel(tester, height, frames: 10);
     reversed.currentState!.pop();
     await _expectLevel(tester, height, frames: 8);
     await tester.pumpAndSettle();
 
     final stacked = await _open(tester, const []);
-    _push(stacked, _actions);
+    pushPage(stacked, toolbarPage(_actions));
     await _expectLevel(tester, height, frames: 10);
-    _push(stacked, _actions);
+    pushPage(stacked, toolbarPage(_actions));
     await _expectLevel(tester, height);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

@@ -7,38 +7,17 @@ import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 
 import '../support/navigation.dart';
-import '../support/view.dart';
+import 'toolbar_flight_harness.dart';
 
 const PrismToolbarFlightSlot _trailing = PrismToolbarFlightSlot.trailing;
 const PrismToolbarFlightSlot _leading = PrismToolbarFlightSlot.leading;
 const double _y = 400;
-
-PrismToolbarItem _item(String label, IconData symbol) =>
-    PrismToolbarItem(label: label, icon: Icon(symbol), onPressed: () {});
-
-PrismToolbarGroup _group(List<(String, IconData)> items) => PrismToolbarGroup(
-  items: [for (final (label, symbol) in items) _item(label, symbol)],
-);
 
 const (String, IconData) _star = ('Star', CupertinoIcons.star);
 const (String, IconData) _heart = ('Heart', CupertinoIcons.heart);
 const (String, IconData) _plus = ('Add', CupertinoIcons.plus);
 const (String, IconData) _list = ('List', CupertinoIcons.list_bullet);
 const (String, IconData) _more = ('More', CupertinoIcons.ellipsis);
-
-Widget _page(List<PrismToolbarContent> toolbar) => PrismScaffold(
-  title: const Text('Page'),
-  toolbar: toolbar,
-  body: const SizedBox.expand(),
-);
-
-Finder _flight(PrismToolbarFlightSlot slot) => find.byKey(ValueKey(slot));
-
-Finder _glass(PrismToolbarFlightSlot slot) =>
-    find.descendant(of: _flight(slot), matching: find.byType(RawPrismSurface));
-
-Finder _icon(PrismToolbarFlightSlot slot, IconData symbol) =>
-    find.descendant(of: _flight(slot), matching: find.byIcon(symbol));
 
 List<Rect> _rects(WidgetTester tester, Finder finder) => [
   for (final element in finder.evaluate())
@@ -62,27 +41,6 @@ _Rest _rest(WidgetTester tester, List<IconData> symbols) {
     capsules: glass,
     back: back.evaluate().isEmpty ? null : tester.getRect(back),
   );
-}
-
-Future<GlobalKey<NavigatorState>> _app(
-  WidgetTester tester,
-  Widget home, {
-  bool reduced = false,
-}) async {
-  phone(tester);
-  final navigator = GlobalKey<NavigatorState>();
-  await tester.pumpWidget(
-    CupertinoApp(
-      navigatorKey: navigator,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
-        child: child!,
-      ),
-      home: home,
-    ),
-  );
-  await tester.pumpAndSettle();
-  return navigator;
 }
 
 double _swipeProgress(WidgetTester tester, GlobalKey<NavigatorState> nav) {
@@ -112,19 +70,18 @@ Future<TestGesture> _drag(WidgetTester tester, double to) async {
 void main() {
   testWidgets('while the finger is down, persisting capsules follow about '
       'half the swipe and nothing else changes', (tester) async {
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
-      _page([
-        _group([_star]),
+      toolbarPage([
+        toolbarGroup([_star]),
       ]),
     );
     final a = _rest(tester, [CupertinoIcons.star]);
-    navigator.currentState!.push<void>(
-      CupertinoPageRoute(
-        builder: (_) => _page([
-          _group([_star, _heart]),
-        ]),
-      ),
+    pushPage(
+      navigator,
+      toolbarPage([
+        toolbarGroup([_star, _heart]),
+      ]),
     );
     await tester.pumpAndSettle();
     final b = _rest(tester, [CupertinoIcons.star, CupertinoIcons.heart]);
@@ -137,7 +94,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
         final p = _swipeProgress(tester, navigator);
         final f = NativeMotion.barSwipeTracking * p;
-        final capsule = tester.getRect(_glass(_trailing));
+        final capsule = tester.getRect(flightGlass(_trailing));
         final expected = Rect.lerp(b.capsules.single, a.capsules.single, f)!;
         expect(capsule.left, closeTo(expected.left, .01));
         expect(capsule.width, closeTo(expected.width, .01));
@@ -145,7 +102,7 @@ void main() {
         if (held != null) expect(capsule, held, reason: 'held at $hold');
         held = capsule;
         for (final symbol in [CupertinoIcons.star, CupertinoIcons.heart]) {
-          final icon = _icon(_trailing, symbol);
+          final icon = flightIcon(_trailing, symbol);
           expect(icon, findsOneWidget);
           expect(contentPresence(tester, icon), 1);
           final rect = tester.getRect(icon);
@@ -160,10 +117,10 @@ void main() {
             reason: 'glyphs ride with the capsule centre',
           );
         }
-        final leaving = _glass(_leading);
+        final leaving = flightGlass(_leading);
         expect(tester.getRect(leaving), back);
         expect(PrismPresence.of(tester.element(leaving)), 1);
-        final chevron = _icon(_leading, CupertinoIcons.chevron_back);
+        final chevron = flightIcon(_leading, CupertinoIcons.chevron_back);
         expect(contentPresence(tester, chevron), 1);
       }
     }
@@ -174,43 +131,45 @@ void main() {
 
   testWidgets('a completed swipe morphs after release from the held geometry '
       'without a jump', (tester) async {
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
-      _page([
-        _group([_star]),
+      toolbarPage([
+        toolbarGroup([_star]),
       ]),
     );
     final a = _rest(tester, [CupertinoIcons.star]);
-    navigator.currentState!.push<void>(
-      CupertinoPageRoute(
-        builder: (_) => _page([
-          _group([_star, _heart]),
-        ]),
-      ),
+    pushPage(
+      navigator,
+      toolbarPage([
+        toolbarGroup([_star, _heart]),
+      ]),
     );
     await tester.pumpAndSettle();
     final b = _rest(tester, [CupertinoIcons.star, CupertinoIcons.heart]);
     final gesture = await _drag(tester, 260);
-    Rect capsule() => tester.getRect(_glass(_trailing));
-    double heart() => _icon(_trailing, CupertinoIcons.heart).evaluate().isEmpty
+    Rect capsule() => tester.getRect(flightGlass(_trailing));
+    double heart() =>
+        flightIcon(_trailing, CupertinoIcons.heart).evaluate().isEmpty
         ? 0
-        : contentPresence(tester, _icon(_trailing, CupertinoIcons.heart));
+        : contentPresence(tester, flightIcon(_trailing, CupertinoIcons.heart));
     var last = capsule();
     var lastHeart = heart();
-    var lastBack = PrismPresence.of(tester.element(_glass(_leading)));
+    var lastBack = PrismPresence.of(tester.element(flightGlass(_leading)));
     await gesture.up();
     var tallest = 0.0;
     var faded = false;
     for (var frame = 0; frame < 70; frame++) {
       await tester.pump(const Duration(microseconds: 16667));
-      if (_flight(_trailing).evaluate().isEmpty) break;
+      if (flightAt(_trailing).evaluate().isEmpty) break;
       final now = capsule();
       expect((now.center - last.center).distance, lessThan(4));
       expect((now.width - last.width).abs(), lessThan(5));
       expect((now.height - last.height).abs(), lessThan(3));
       final opacity = heart();
       expect((opacity - lastHeart).abs(), lessThan(.25));
-      final backOpacity = PrismPresence.of(tester.element(_glass(_leading)));
+      final backOpacity = PrismPresence.of(
+        tester.element(flightGlass(_leading)),
+      );
       expect((backOpacity - lastBack).abs(), lessThan(.25));
       if (frame < 3) {
         expect(opacity, 1, reason: 'the swap waits for the morph to start');
@@ -231,18 +190,17 @@ void main() {
 
   testWidgets('a cancelled swipe returns the capsules with the page and '
       'changes nothing else', (tester) async {
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
-      _page([
-        _group([_star]),
+      toolbarPage([
+        toolbarGroup([_star]),
       ]),
     );
-    navigator.currentState!.push<void>(
-      CupertinoPageRoute(
-        builder: (_) => _page([
-          _group([_star, _heart]),
-        ]),
-      ),
+    pushPage(
+      navigator,
+      toolbarPage([
+        toolbarGroup([_star, _heart]),
+      ]),
     );
     await tester.pumpAndSettle();
     final b = _rest(tester, [CupertinoIcons.star, CupertinoIcons.heart]);
@@ -250,9 +208,9 @@ void main() {
     await gesture.up();
     for (var frame = 0; frame < 40; frame++) {
       await tester.pump(const Duration(microseconds: 16667));
-      if (_flight(_trailing).evaluate().isEmpty) break;
+      if (flightAt(_trailing).evaluate().isEmpty) break;
       final p = _swipeProgress(tester, navigator);
-      final capsule = tester.getRect(_glass(_trailing));
+      final capsule = tester.getRect(flightGlass(_trailing));
       expect(capsule.height, b.capsules.single.height);
       expect(
         capsule.width,
@@ -265,9 +223,9 @@ void main() {
         ),
       );
       for (final symbol in [CupertinoIcons.star, CupertinoIcons.heart]) {
-        expect(contentPresence(tester, _icon(_trailing, symbol)), 1);
+        expect(contentPresence(tester, flightIcon(_trailing, symbol)), 1);
       }
-      expect(PrismPresence.of(tester.element(_glass(_leading))), 1);
+      expect(PrismPresence.of(tester.element(flightGlass(_leading))), 1);
     }
     await tester.pumpAndSettle();
     expect(navigator.currentState!.canPop(), isTrue);
@@ -280,24 +238,23 @@ void main() {
 
   testWidgets('neighbours that end as one capsule approach each other during '
       'the swipe', (tester) async {
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
-      _page([
-        _group([_plus, _list]),
+      toolbarPage([
+        toolbarGroup([_plus, _list]),
       ]),
     );
-    navigator.currentState!.push<void>(
-      CupertinoPageRoute(
-        builder: (_) => _page([
-          _group([_plus, _list]),
-          _group([_more]),
-        ]),
-      ),
+    pushPage(
+      navigator,
+      toolbarPage([
+        toolbarGroup([_plus, _list]),
+        toolbarGroup([_more]),
+      ]),
     );
     await tester.pumpAndSettle();
     final gesture = await _drag(tester, 60);
     double gap() {
-      final rects = _rects(tester, _glass(_trailing))
+      final rects = _rects(tester, flightGlass(_trailing))
         ..sort((a, b) => a.left.compareTo(b.left));
       return rects.last.left - rects.first.right;
     }
@@ -309,11 +266,11 @@ void main() {
     }
     expect(gap(), lessThan(start - 5));
     expect(
-      contentPresence(tester, _icon(_trailing, CupertinoIcons.ellipsis)),
+      contentPresence(tester, flightIcon(_trailing, CupertinoIcons.ellipsis)),
       1,
     );
     expect(
-      tester.widget<PrismGroup>(_flight(_trailing)).spacing,
+      tester.widget<PrismGroup>(flightAt(_trailing)).spacing,
       greaterThan(0),
       reason: 'the group merges the approaching glass',
     );
@@ -324,33 +281,35 @@ void main() {
 
   testWidgets('Reduce Motion keeps the items pinned during the swipe and '
       'cross-fades them after release', (tester) async {
-    final navigator = await _app(
+    final navigator = await openApp(
       tester,
-      _page([
-        _group([_star]),
+      toolbarPage([
+        toolbarGroup([_star]),
       ]),
-      reduced: true,
+      builder: reduceMotion,
     );
-    navigator.currentState!.push<void>(
-      CupertinoPageRoute(
-        builder: (_) => _page([
-          _group([_star, _heart]),
-        ]),
-      ),
+    pushPage(
+      navigator,
+      toolbarPage([
+        toolbarGroup([_star, _heart]),
+      ]),
     );
     await tester.pumpAndSettle();
     final b = _rest(tester, [CupertinoIcons.star, CupertinoIcons.heart]);
     final gesture = await _drag(tester, 260);
-    expect(tester.getRect(_glass(_trailing)), b.capsules.single);
-    expect(contentPresence(tester, _icon(_trailing, CupertinoIcons.heart)), 1);
+    expect(tester.getRect(flightGlass(_trailing)), b.capsules.single);
+    expect(
+      contentPresence(tester, flightIcon(_trailing, CupertinoIcons.heart)),
+      1,
+    );
     await gesture.up();
     final heart = b.glyphs[CupertinoIcons.heart]!;
     for (var frame = 0; frame < 30; frame++) {
       await tester.pump(const Duration(microseconds: 16667));
-      final icon = _icon(_trailing, CupertinoIcons.heart);
+      final icon = flightIcon(_trailing, CupertinoIcons.heart);
       if (icon.evaluate().isEmpty) break;
       expect(tester.getRect(icon).size, heart.size);
-      expect(tester.getRect(_glass(_trailing)).height, 44);
+      expect(tester.getRect(flightGlass(_trailing)).height, 44);
     }
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
