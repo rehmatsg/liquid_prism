@@ -20,6 +20,7 @@ class ControlInteraction extends StatefulWidget {
     required this.positionAt,
     required this.travel,
     required this.springs,
+    required this.motion,
     this.onChangeStart,
     this.onChangeEnd,
     this.onSelectionFeedback,
@@ -34,7 +35,6 @@ class ControlInteraction extends StatefulWidget {
     this.label,
     this.semanticValue,
     this.semanticFormatter,
-    this.motion = const PrismControlMotion(),
     this.focusNode,
     this.autofocus = false,
     this.onFocusChange,
@@ -257,20 +257,23 @@ class _ControlInteractionState extends State<ControlInteraction>
           );
   }
 
-  void _animate(
-    RetargetablePrismSpring controller,
-    double target,
-    SpringDescription spring,
-  ) => springPrism(
-    controller,
+  void _moveTo(double target, SpringDescription spring) =>
+      springPrism(_position, target, spring, immediate: _reduceMotion);
+
+  void _liftTo(double target, SpringDescription spring) => springPrism(
+    _lift,
     target,
     spring,
     immediate: _reduceMotion,
-    precision: identical(controller, _lift)
-        ? _liftPrecision
-        : identical(controller, _deformation)
-        ? _deformationPrecision
-        : null,
+    precision: _liftPrecision,
+  );
+
+  void _relax() => springPrism(
+    _deformation,
+    0,
+    _shapeSpring,
+    immediate: _reduceMotion,
+    precision: _deformationPrecision,
   );
 
   @override
@@ -316,7 +319,7 @@ class _ControlInteractionState extends State<ControlInteraction>
         !acceptedDragUpdate) {
       _cancel();
     }
-    if (!_dragging) _animate(_position, widget.value, _travelSpring);
+    if (!_dragging) _moveTo(widget.value, _travelSpring);
     if (widget.value != oldWidget.value) _settleEdge();
   }
 
@@ -373,11 +376,11 @@ class _ControlInteractionState extends State<ControlInteraction>
         _release = null;
         if (_unliftPending && mounted) {
           _unliftPending = false;
-          _animate(_lift, 0, _releaseSpring);
+          _liftTo(0, _releaseSpring);
         }
       });
     }
-    _animate(_lift, 1, _liftSpring);
+    _liftTo(1, _liftSpring);
   }
 
   void _unlift() {
@@ -385,7 +388,7 @@ class _ControlInteractionState extends State<ControlInteraction>
       _unliftPending = true;
     } else {
       _unliftPending = false;
-      _animate(_lift, 0, _releaseSpring);
+      _liftTo(0, _releaseSpring);
     }
   }
 
@@ -402,11 +405,11 @@ class _ControlInteractionState extends State<ControlInteraction>
     _pointer = null;
     _dragging = false;
     _press(null);
-    _animate(_deformation, 0, _shapeSpring);
+    _relax();
     _release?.cancel();
     _unliftPending = false;
-    _animate(_lift, 0, _releaseSpring);
-    _animate(_position, widget.value, _travelSpring);
+    _liftTo(0, _releaseSpring);
+    _moveTo(widget.value, _travelSpring);
     if (wasDragging) widget.onChangeEnd?.call(widget.value);
   }
 
@@ -433,7 +436,7 @@ class _ControlInteractionState extends State<ControlInteraction>
   void _settle() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_dragging) {
-        _animate(_position, widget.value, _travelSpring);
+        _moveTo(widget.value, _travelSpring);
       }
     });
   }
@@ -444,7 +447,7 @@ class _ControlInteractionState extends State<ControlInteraction>
     _feedbackValue = widget.value;
     _selectionFeedback(target);
     widget.onChangeStart?.call(widget.value);
-    _animate(_position, target, _travelSpring);
+    _moveTo(target, _travelSpring);
     _notify(target);
     widget.onChangeEnd?.call(target);
     _settle();
@@ -488,7 +491,7 @@ class _ControlInteractionState extends State<ControlInteraction>
     if (widget.continuous) {
       _position.value = target;
     } else {
-      _animate(_position, target, _trackingSpring);
+      _moveTo(target, _trackingSpring);
     }
     _selectionFeedback(_candidate);
     if (widget.continuous) _notify(target);
@@ -498,7 +501,7 @@ class _ControlInteractionState extends State<ControlInteraction>
     if (!_dragging || !_enabled) return;
     _dragging = false;
     _flex.stop();
-    _animate(_deformation, 0, _shapeSpring);
+    _relax();
     _pointer = null;
     final target = _quantize(_candidate);
     if (_pressed != null) {
@@ -507,7 +510,7 @@ class _ControlInteractionState extends State<ControlInteraction>
     }
     if (!widget.continuous) _notify(target);
     widget.onChangeEnd?.call(target);
-    _animate(_position, target, _travelSpring);
+    _moveTo(target, _travelSpring);
     _unlift();
     _settle();
   }
@@ -565,9 +568,7 @@ class _ControlInteractionState extends State<ControlInteraction>
       decreasedValue: widget.continuous ? semanticStep(-1) : null,
       onIncrease: widget.continuous && _enabled ? () => advance(1) : null,
       onDecrease: widget.continuous && _enabled ? () => advance(-1) : null,
-      onTap: widget.toggle && _enabled
-          ? () => _activate(1 - widget.value)
-          : null,
+      onTap: widget.toggle && _enabled ? commit : null,
       child: CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.arrowRight): () =>

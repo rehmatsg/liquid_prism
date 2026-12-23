@@ -14,6 +14,9 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+      - path: ../shared/LaunchArguments.swift
+      - path: ../shared/SpecExtractor.m
+      - path: ../shared/FilterInputs.m
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.prism.chromespec
@@ -21,7 +24,7 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         TARGETED_DEVICE_FAMILY: "1"
-        SWIFT_OBJC_BRIDGING_HEADER: Sources/Extractor.h
+        SWIFT_OBJC_BRIDGING_HEADER: ../shared/SpecExtractor.h
   ChromeSpecsTests:
     type: bundle.ui-testing
     platform: iOS

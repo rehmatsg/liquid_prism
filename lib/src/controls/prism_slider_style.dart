@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
@@ -212,56 +213,22 @@ class PrismSliderStyle with Diagnosticable {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(DiagnosticsProperty<double>('width', width, defaultValue: null))
-      ..add(DiagnosticsProperty<double>('scale', scale, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<double>('hitHeight', hitHeight, defaultValue: null),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'trackHeight',
-          trackHeight,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<Size>('thumbSize', thumbSize, defaultValue: null),
-      )
-      ..add(
-        DiagnosticsProperty<double>('heldScale', heldScale, defaultValue: null),
-      )
+      ..addOptional('width', width)
+      ..addOptional('scale', scale)
+      ..addOptional('hitHeight', hitHeight)
+      ..addOptional('trackHeight', trackHeight)
+      ..addOptional('thumbSize', thumbSize)
+      ..addOptional('heldScale', heldScale)
       ..add(ColorProperty('activeColor', activeColor, defaultValue: null))
       ..add(ColorProperty('inactiveColor', inactiveColor, defaultValue: null))
       ..add(ColorProperty('thumbColor', thumbColor, defaultValue: null))
       ..add(ColorProperty('tickColor', tickColor, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<bool>('showTicks', showTicks, defaultValue: null),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'valueLabelSpacing',
-          valueLabelSpacing,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<PrismShape>(
-          'trackShape',
-          trackShape,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<PrismLensStyle>('lens', lens, defaultValue: null),
-      )
-      ..add(DiagnosticsProperty<bool>('haptics', haptics, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<PrismControlMotion>(
-          'motion',
-          motion,
-          defaultValue: null,
-        ),
-      );
+      ..addOptional('showTicks', showTicks)
+      ..addOptional('valueLabelSpacing', valueLabelSpacing)
+      ..addOptional('trackShape', trackShape)
+      ..addOptional('lens', lens)
+      ..addOptional('haptics', haptics)
+      ..addOptional('motion', motion);
   }
 
   @override

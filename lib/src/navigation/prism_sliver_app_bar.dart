@@ -9,6 +9,7 @@ import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_row.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
 import 'package:liquid_prism/src/navigation/navigation_history.dart';
+import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
@@ -131,6 +132,10 @@ class PrismSliverAppBar extends StatelessWidget {
     );
     final placement = PrismScaffold.placementOf(context) ?? systemPlacement;
     final rail = placement.isRail;
+    final compactHeight = prismCompactHeight(
+      MediaQuery.sizeOf(context),
+      system,
+    );
     final merged =
         (PrismTheme.of(context).navigationBar ??
                 const PrismNavigationBarStyle())
@@ -144,10 +149,13 @@ class PrismSliverAppBar extends StatelessWidget {
     final suppliedTitle = principal.isEmpty
         ? title
         : PrismToolbar(content: principal, style: toolbarStyle);
-    final corner = prismTopChromeCorner(MediaQuery.sizeOf(context), [
-      for (final region in system?.occlusions ?? const <PrismReservedRegion>[])
-        if (region.active) region.frame,
-    ]);
+    final corner = rail || sheet
+        ? null
+        : prismTopChromeCorner(MediaQuery.sizeOf(context), [
+            for (final region
+                in system?.occlusions ?? const <PrismReservedRegion>[])
+              if (region.active) region.frame,
+          ]);
     final horizontalDuo = !rail && (systemPlacement.isRail || corner != null);
     final titles = PrismNavigationTitles(
       title: suppliedTitle,
@@ -155,6 +163,8 @@ class PrismSliverAppBar extends StatelessWidget {
       style: merged,
       rail: rail,
       horizontalDuo: horizontalDuo,
+      sheet: sheet,
+      compactHeight: compactHeight,
       customTitle: suppliedTitle is PrismTitle || principal.isNotEmpty,
       menu: titleMenu,
     );
@@ -191,12 +201,12 @@ class PrismSliverAppBar extends StatelessWidget {
     final insets = (navigation.contentPadding ?? EdgeInsets.zero).resolve(
       Directionality.of(context),
     );
-    final barCorner = rail || sheet ? null : corner;
     final top = NavigationBarRow.topOf(
       sheet: sheet,
-      corner: barCorner,
+      corner: corner,
       viewPadding: MediaQuery.paddingOf(context),
       contentPadding: insets,
+      compactRail: rail && compactHeight,
     );
     final bottom = prismBottomToolbarContent(toolbar);
     final accessoryHeight =
@@ -234,7 +244,9 @@ class PrismSliverAppBar extends StatelessWidget {
     final rowSubtitleStyle = largeInRow ? largeSubtitleStyle : subtitleStyle;
     final rowHeight =
         navigation.controlRowHeight ??
-        (rail || horizontalDuo ? 48.0 : PrismScaffold.topBarHeight);
+        ((rail && !compactHeight) || horizontalDuo
+            ? 48.0
+            : PrismScaffold.topBarHeight);
     final titleLine =
         scaler.scale(rowTitleStyle.fontSize!) * (rowTitleStyle.height ?? 1.2);
     final subtitleLine = subtitle == null
@@ -360,7 +372,7 @@ class PrismSliverAppBar extends StatelessWidget {
             titleMenu: titles.menu,
             largeInRow: largeInRow,
             placement: placement,
-            corner: barCorner,
+            corner: corner,
             accessory: barAccessory,
             insets: insets,
             titleStyle: titleStyle,
@@ -481,9 +493,8 @@ class _MinimizingSliverBar extends StatefulWidget {
 }
 
 class _MinimizingSliverBarState extends State<_MinimizingSliverBar>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ScrollPositionTracking {
   late final _minimization = NavigationBarMinimization(vsync: this);
-  ScrollPosition? _position;
 
   void _configure() => _minimization.configure(
     widget.style,
@@ -493,14 +504,8 @@ class _MinimizingSliverBarState extends State<_MinimizingSliverBar>
 
   @override
   void didChangeDependencies() {
-    super.didChangeDependencies();
     _configure();
-    final position = Scrollable.maybeOf(context)?.position;
-    if (position != _position) {
-      _position?.removeListener(_track);
-      _position = position?..addListener(_track);
-      _track();
-    }
+    super.didChangeDependencies();
   }
 
   @override
@@ -509,16 +514,13 @@ class _MinimizingSliverBarState extends State<_MinimizingSliverBar>
     _configure();
   }
 
-  void _track() {
-    final position = _position;
-    if (position != null && position.hasContentDimensions) {
-      _minimization.update(position);
-    }
+  @override
+  void onScroll(ScrollPosition position) {
+    if (position.hasContentDimensions) _minimization.update(position);
   }
 
   @override
   void dispose() {
-    _position?.removeListener(_track);
     _minimization.dispose();
     super.dispose();
   }

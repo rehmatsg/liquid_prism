@@ -9,6 +9,14 @@ EdgeInsets _combineInsets(EdgeInsets a, EdgeInsets b) => EdgeInsets.fromLTRB(
   math.max(a.bottom, b.bottom),
 );
 
+EdgeInsets _systemInsets(BuildContext context) => _combineInsets(
+  MediaQuery.paddingOf(context),
+  MediaQuery.viewInsetsOf(context),
+);
+
+bool _largeText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(16) > 21;
+
 @internal
 class ToastConstraints extends BoxConstraints {
   new(super.size, this.insets) : super.tight();
@@ -47,6 +55,9 @@ class _ToastLayerState extends State<ToastLayer> {
       if (mounted) setState(() => _hidden = hidden);
     });
   }
+
+  PrismToastStyle get _theme =>
+      PrismTheme.of(context).toast ?? const PrismToastStyle();
 
   Iterable<PrismToastHandle> get _active => _queue.where((h) => h.isActive);
 
@@ -94,7 +105,7 @@ class _ToastLayerState extends State<ToastLayer> {
   }
 
   bool _canReplace(PrismToastHandle acting, PrismToast next) {
-    final theme = PrismTheme.of(context).toast ?? const PrismToastStyle();
+    final theme = _theme;
     if (theme.layout == PrismToastLayout.queue && _queue.length > 1) {
       return false;
     }
@@ -158,13 +169,7 @@ class _ToastLayerState extends State<ToastLayer> {
         ...open.reversed.where((h) => !h._toast!._persistent),
       ]) {
         final toast = handle._toast!;
-        final top =
-            (toast.style?.alignment ??
-                    theme.alignment ??
-                    Alignment.bottomCenter)
-                .resolve(direction)
-                .y <
-            0;
+        final top = theme.merge(toast.style)._placement(direction).$1.y < 0;
         final count = counts[top] ?? 0;
         if (count < limit) {
           if (!toast._persistent) timed.add(top);
@@ -177,7 +182,7 @@ class _ToastLayerState extends State<ToastLayer> {
     }
     final depth = <bool, int>{};
     final shapes = <bool, PrismShape>{};
-    final large = MediaQuery.textScalerOf(context).scale(16) > 21;
+    final large = _largeText(context);
     final stacking = layout == PrismToastLayout.stack && !_expanded;
     for (final handle in _queue.reversed.toList()) {
       if (!selected.contains(handle)) {
@@ -225,7 +230,7 @@ class _ToastLayerState extends State<ToastLayer> {
   @override
   Widget build(BuildContext context) {
     if (_queue.isEmpty) return const SizedBox.shrink();
-    final theme = PrismTheme.of(context).toast ?? const PrismToastStyle();
+    final theme = _theme;
     final slots = _slots(theme, Directionality.of(context));
     final reduced = prismReducedMotionOf(context);
     if (theme.layout != PrismToastLayout.stack) _expanded = false;
@@ -326,6 +331,23 @@ extension on PrismToastStyle {
     (alignment ?? Alignment.bottomCenter).resolve(direction),
     (margin ?? const EdgeInsets.all(16)).resolve(direction),
   );
+
+  double get _minHeight => minHeight ?? 48;
+  double get _iconSize => iconSize ?? 24;
+  SpringDescription get _enter =>
+      (enterSpring ??
+              const PrismSpring(
+                response: Duration(milliseconds: 360),
+                bounce: .22,
+              ))
+          .description;
+  SpringDescription get _exit =>
+      (exitSpring ??
+              const PrismSpring(
+                response: Duration(milliseconds: 260),
+                bounce: 0,
+              ))
+          .description;
 }
 
 typedef _ToastAnchor = ({Rect rect, double progress});

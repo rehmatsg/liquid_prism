@@ -10,19 +10,9 @@ import 'package:liquid_prism/src/rendering/surface.dart';
 
 import '../support/navigation.dart';
 import '../support/view.dart';
+import 'toolbar_flight_harness.dart';
 
 const double _y = 400;
-
-PrismToolbarItem _item(
-  String label,
-  IconData symbol, {
-  PrismToolbarPlacement placement = PrismToolbarPlacement.automatic,
-}) => PrismToolbarItem(
-  label: label,
-  icon: Icon(symbol),
-  placement: placement,
-  onPressed: () {},
-);
 
 Widget _page({
   bool leading = false,
@@ -32,16 +22,19 @@ Widget _page({
   title: const Text('Page'),
   toolbar: [
     if (leading)
-      _item(
+      toolbarAction(
         'Close',
         CupertinoIcons.xmark,
         placement: PrismToolbarPlacement.topLeading,
       ),
     PrismToolbarGroup(
-      items: [_item('Star', CupertinoIcons.star), _item('Other', trailing)],
+      items: [
+        toolbarAction('Star', CupertinoIcons.star),
+        toolbarAction('Other', trailing),
+      ],
     ),
     if (bottom)
-      _item(
+      toolbarAction(
         'Files',
         CupertinoIcons.folder,
         placement: PrismToolbarPlacement.bottomLeading,
@@ -54,8 +47,6 @@ final Finder _anyFlight = find.byWidgetPredicate(
   (widget) =>
       widget is PrismGroup && widget.key is ValueKey<PrismToolbarFlightSlot>,
 );
-
-Finder _flight(PrismToolbarFlightSlot slot) => find.byKey(ValueKey(slot));
 
 final Finder _hidden = find.byWidgetPredicate(
   (widget) => widget is Visibility && !widget.visible,
@@ -73,20 +64,6 @@ bool _hiddenIcon(WidgetTester tester, IconData symbol) => find
           .evaluate()
           .isNotEmpty,
     );
-
-Future<GlobalKey<NavigatorState>> _app(
-  WidgetTester tester,
-  Widget home, {
-  TransitionBuilder? builder,
-}) async {
-  phone(tester);
-  final navigator = GlobalKey<NavigatorState>();
-  await tester.pumpWidget(
-    CupertinoApp(navigatorKey: navigator, builder: builder, home: home),
-  );
-  await tester.pumpAndSettle();
-  return navigator;
-}
 
 Future<void> _expectNoFlight(
   WidgetTester tester,
@@ -233,11 +210,11 @@ void main() {
       required bool complete,
       required bool stock,
     }) async {
-      final navigator = await _app(
+      final navigator = await openApp(
         tester,
         PrismScaffold(
           title: const Text('Page'),
-          toolbar: [_item('Star', CupertinoIcons.star)],
+          toolbar: [toolbarAction('Star', CupertinoIcons.star)],
           body: const SizedBox.expand(),
         ),
       );
@@ -253,8 +230,7 @@ void main() {
         route
           ..begin()
           ..position = .95;
-        await tester.pump();
-        await tester.pump();
+        await startFlight(tester);
         for (var value = .9; value > (complete ? .35 : .7); value -= .05) {
           route.position = value;
           await tester.pump(const Duration(milliseconds: 16));
@@ -270,12 +246,12 @@ void main() {
         }
       }
       Finder back() => find.descendant(
-        of: _flight(PrismToolbarFlightSlot.leading),
+        of: flightAt(PrismToolbarFlightSlot.leading),
         matching: find.byType(RawPrismSurface),
       );
       Rect trailing() => tester.getRect(
         find.descendant(
-          of: _flight(PrismToolbarFlightSlot.trailing),
+          of: flightAt(PrismToolbarFlightSlot.trailing),
           matching: find.byType(RawPrismSurface),
         ),
       );
@@ -288,7 +264,7 @@ void main() {
           contentPresence(
             tester,
             find.descendant(
-              of: _flight(PrismToolbarFlightSlot.trailing),
+              of: flightAt(PrismToolbarFlightSlot.trailing),
               matching: find.byIcon(CupertinoIcons.bell),
             ),
           ),
@@ -304,7 +280,7 @@ void main() {
       int? morphed;
       for (var frame = 1; frame <= 30; frame++) {
         await tester.pump(const Duration(microseconds: 16667));
-        if (_flight(PrismToolbarFlightSlot.trailing).evaluate().isEmpty) break;
+        if (flightAt(PrismToolbarFlightSlot.trailing).evaluate().isEmpty) break;
         if (moved == null && trailing() != held) moved = frame;
         if (morphed == null &&
             back().evaluate().isNotEmpty &&
@@ -349,7 +325,7 @@ void main() {
 
   testWidgets('a route that is not a page route never takes part in a flight, '
       'in either direction', (tester) async {
-    final navigator = await _app(tester, _page(leading: true, bottom: true));
+    final navigator = await openApp(tester, _page(leading: true, bottom: true));
     final card = _CardRoute(
       builder: (_) => _page(trailing: CupertinoIcons.bell, bottom: true),
     );
@@ -362,11 +338,7 @@ void main() {
     ]);
     expect(card.opaque, isTrue);
     final bell = tester.getRect(find.byIcon(CupertinoIcons.bell));
-    navigator.currentState!.push<void>(
-      CupertinoPageRoute(
-        builder: (_) => _page(trailing: CupertinoIcons.trash, bottom: true),
-      ),
-    );
+    pushPage(navigator, _page(trailing: CupertinoIcons.trash, bottom: true));
     await _expectNoFlight(tester, [
       CupertinoIcons.bell,
       CupertinoIcons.trash,
@@ -400,17 +372,14 @@ void main() {
         enabled: false,
         child: _page(leading: true, trailing: trailing, bottom: true),
       );
-      final navigator = await _app(tester, page(CupertinoIcons.heart));
+      final navigator = await openApp(tester, page(CupertinoIcons.heart));
       if (rail) {
         tester.view.physicalSize = const Size(466, 678);
         await tester.pump();
       }
       final star = tester.getCenter(find.byIcon(CupertinoIcons.star));
-      navigator.currentState!.push<void>(
-        CupertinoPageRoute(builder: (_) => page(CupertinoIcons.bell)),
-      );
-      await tester.pump();
-      await tester.pump();
+      pushPage(navigator, page(CupertinoIcons.bell));
+      await startFlight(tester);
       await tester.pump(const Duration(milliseconds: 150));
       expect(_anyFlight, findsNothing);
       expect(find.byIcon(CupertinoIcons.star), findsNWidgets(2));
@@ -452,7 +421,7 @@ void main() {
         onGenerateRoute: (_) =>
             CupertinoPageRoute<void>(builder: (_) => _page()),
       );
-      await _app(tester, navigator);
+      await openApp(tester, navigator);
       return inner;
     }
 
@@ -472,10 +441,9 @@ void main() {
     flying.currentState!.push<void>(
       CupertinoPageRoute(builder: (_) => _page(trailing: CupertinoIcons.bell)),
     );
-    await tester.pump();
-    await tester.pump();
+    await startFlight(tester);
     await tester.pump(const Duration(milliseconds: 100));
-    expect(_flight(PrismToolbarFlightSlot.trailing), findsOneWidget);
+    expect(flightAt(PrismToolbarFlightSlot.trailing), findsOneWidget);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
@@ -514,7 +482,7 @@ void main() {
     tester,
   ) async {
     final inFlight = find.descendant(
-      of: _flight(PrismToolbarFlightSlot.trailing),
+      of: flightAt(PrismToolbarFlightSlot.trailing),
       matching: find.byType(PrismBadgeView),
     );
     Widget page(PrismBadge? badge) => PrismScaffold(
@@ -528,7 +496,7 @@ void main() {
               badge: badge,
               onPressed: () {},
             ),
-            _item('Star', CupertinoIcons.star),
+            toolbarAction('Star', CupertinoIcons.star),
           ],
         ),
       ],
@@ -540,18 +508,15 @@ void main() {
       (const PrismBadge.dot(), null, 1),
       (const PrismBadge.count(2), const PrismBadge.count(3), 2),
     ]) {
-      final navigator = await _app(tester, page(badge));
-      navigator.currentState!.push<void>(
-        CupertinoPageRoute(builder: (_) => page(next)),
-      );
-      await tester.pump();
-      await tester.pump();
+      final navigator = await openApp(tester, page(badge));
+      pushPage(navigator, page(next));
+      await startFlight(tester);
       await tester.pump(const Duration(milliseconds: 100));
-      expect(_flight(PrismToolbarFlightSlot.trailing), findsOneWidget);
+      expect(flightAt(PrismToolbarFlightSlot.trailing), findsOneWidget);
       expect(inFlight, findsNWidgets(count), reason: '$badge to $next');
       final mail = tester.getCenter(
         find.descendant(
-          of: _flight(PrismToolbarFlightSlot.trailing),
+          of: flightAt(PrismToolbarFlightSlot.trailing),
           matching: find.byIcon(CupertinoIcons.mail),
         ),
       );
@@ -573,14 +538,14 @@ void main() {
     addTearDown(flyable.dispose);
     final actions = find.byKey(const ValueKey('top-actions'));
     for (final rail in [false, true]) {
-      await _app(
+      await openApp(
         tester,
         ValueListenableBuilder<bool>(
           valueListenable: flyable,
           builder: (context, flies, _) => PrismScaffold(
             title: const Text('Page'),
             toolbar: [
-              _item('Star', CupertinoIcons.star),
+              toolbarAction('Star', CupertinoIcons.star),
               if (!flies)
                 const PrismToolbarItem.custom(
                   axisBehavior: PrismToolbarAxisBehavior.verticalPreferred,

@@ -63,6 +63,14 @@ restart cannot replace a cached shader program.
 | `benchmarks/chrome_main.dart` | `flutter run -t benchmarks/chrome_main.dart` | none |
 | `benchmarks/controls_main.dart` | `flutter run -t benchmarks/controls_main.dart` | none |
 | `benchmarks/composition_main.dart` | `flutter run -t benchmarks/composition_main.dart` | none |
+| `benchmarks/tab_pull_main.dart` | `flutter run -t benchmarks/tab_pull_main.dart`; holds the first tab and pulls it to five poses, four seconds apart | none; compare with `testTabPullSweep` in `probes/native_stretch_merge_probe` |
+| `benchmarks/sheet_title_main.dart` | `flutter run -t benchmarks/sheet_title_main.dart`; opens the scaffold lab page in a sheet for [the sheet spec](specs/native_sheet_spec.md) | none |
+| `benchmarks/device_checks_main.dart` | `research/probes/device_checks/run.py --device <iphone>` ([README](probes/device_checks/README.md)) | `liquid_prism/parity`, `liquid_prism/bench` |
+| `benchmarks/readme_shots_main.dart`, `readme_duo_main.dart`, `readme_demos_main.dart` | README images and clips ([README](probes/readme_shots/README.md)) | none |
+
+Fixtures that show one page start through `runFixture` in
+`benchmarks/fixture_app.dart`. Harnesses that drive the example's showcase find
+its state, tabs and assets through `benchmarks/showcase_handle.dart`.
 
 `bench_main.dart` modes: `none`, `prism`, `prismnoscale`, `prismnoblur`,
 `chrome`, `lge`, `lgeblur`. `DURATION` sets the scripted seconds (default 600)
@@ -93,7 +101,7 @@ output directory variable the script names. Use a fresh output directory.
 
 | Fixture | Host scripts |
 | --- | --- |
-| `test_driver/showcase.dart` (the example's showcase) | `showcase_video.dart`, `showcase_screenshots.dart`, `unified_lens_video.dart`, `switch_tap_video.dart`, `control_refinement_video.dart`, `capture_refresh.dart`, `native_showcase_compare.dart` |
+| `test_driver/showcase.dart` (the example's showcase) | `showcase_screenshots.dart`, `unified_lens_video.dart`, `switch_tap_video.dart`, `capture_refresh.dart`, `native_showcase_compare.dart` |
 | `test_driver/controls.dart` | `controls_video.dart`, `gesture_ownership.dart` |
 | `test_driver/chrome.dart` | `chrome_video.dart` |
 | `test_driver/composition.dart` | `composition_check.dart` |
@@ -106,8 +114,18 @@ For example:
 ```sh
 flutter run -d <simulator> -t test_driver/showcase.dart
 DART_VM_SERVICE_URL=<printed-vm-uri> PRISM_SIMULATOR_ID=<simulator> \
-PRISM_LENS_OUT=<absolute-output-directory> dart test_driver/unified_lens_video.dart
+PRISM_SCREENSHOT_OUT=<absolute-output-directory> dart test_driver/showcase_screenshots.dart
 ```
+
+A new host script connects, records and takes screenshots through
+`test_driver/support/host.dart`; a new fixture answers its requests with the
+helpers in `test_driver/support/fixture.dart`. The scripts use the `simctl` of
+the Xcode that `xcode-select` or `DEVELOPER_DIR` selects.
+
+`unified_lens_video.dart` (except its `tabs` case), `switch_tap_video.dart` and
+several `native_showcase_compare.dart` cases look for pages and labels that the
+example's showcase does not have: they stop with an error or capture the wrong
+page.
 
 `gesture_ownership.dart` prints PASS/FAIL per case and exits non-zero on a
 failure; its native counterpart is `ControlGestureTests` in
@@ -118,6 +136,9 @@ SwiftUI reference from `probes/native_showcase` installed and launched with
 ## Native probes
 
 Each directory under `probes/` documents its own build and capture steps:
+[bar transitions](probes/native_bar_transition_probe/README.md),
+[bars by posture](probes/native_bars_probe/README.md),
+[device checks](probes/device_checks/README.md),
 [glass parity](probes/glass_parity/README.md),
 [GPU benchmark](probes/gpu_bench/README.md),
 [glass stress](probes/stress/README.md),
@@ -127,12 +148,27 @@ Each directory under `probes/` documents its own build and capture steps:
 [edge sampling](probes/native_edge_sampling_probe/README.md),
 [package features](probes/native_package_features_probe/README.md),
 [scroll edge](probes/native_scroll_edge_probe/README.md),
+[music search](probes/native_music_search_probe/README.md),
 [native showcase](probes/native_showcase/README.md),
-[rim contrast](probes/rim_contrast/README.md) and
-[title motion](probes/title_motion_probe/README.md). The XcodeGen probes
-(`native_chrome_probe`, `native_control_probe`, `native_menu_ui_probe`) are
-described in their specs under `specs/`. `native_menu_ui_probe` drives the
-shipped example app, not this one.
+[README images](probes/readme_shots/README.md),
+[rim contrast](probes/rim_contrast/README.md),
+[search role](probes/native_search_role_probe/README.md),
+[tab roles](probes/native_tab_roles_probe/README.md) and
+[title motion](probes/title_motion_probe/README.md). `native_adaptive_glass_probe`,
+`native_chrome_probe`, `native_control_probe`, `native_state_probe` and
+`native_stretch_merge_probe` are described in their specs under `specs/`.
+`native_menu_ui_probe` drives the shipped example app, not this one; its tests
+look for pages of an earlier showcase and fail at the first step.
+
+The probes share these files in `probes/`:
+
+| File | Use |
+| --- | --- |
+| `build.sh <probe>` | Generates, builds and installs an XcodeGen probe on the simulator in `PRISM_SIMULATOR_ID` |
+| `ui_test.sh <probe> <test>...` | Runs UI tests of a probe that `build.sh` built |
+| `build_phone.sh <probe>` | Builds a probe for a phone with `PROBE_TEAM` and `PROBE_BUNDLE`; only for probes whose `project.yml` lists nothing outside `Sources` |
+| `harness.py` | Paths, profile builds, and `simctl` and `devicectl` calls for the Python scripts |
+| `shared/` | Swift and Objective-C sources that a probe lists in its `project.yml`: launch arguments, private filter inputs, and the chrome and control probes' extractor |
 
 Captures, recordings and generated reports stay in the ignored `artifacts/`
 and `_research/` folders at the repository root.

@@ -1,19 +1,17 @@
 import 'dart:convert';
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_driver/driver_extension.dart';
-
-import '../benchmarks/controls_main.dart' as demo;
-
 import 'package:liquid_prism/liquid_prism.dart';
 
+import '../benchmarks/controls_main.dart' as demo;
+import 'support/fixture.dart';
+
 Future<void> main() async {
-  var last = Offset.zero;
-  final clock = Stopwatch()..start();
+  final pointer = DriverPointer();
   enableFlutterDriverExtension(
     handler: (message) async {
-      final request = jsonDecode(message!);
+      final request = jsonDecode(message!) as Map<String, dynamic>;
       if (request['op'] == 'layout') {
         final result = <String, Object>{};
         final state = <String, Object>{};
@@ -40,13 +38,7 @@ Future<void> main() async {
           if (key is ValueKey &&
               ['switch', 'slider', 'segments'].contains(key.value)) {
             final box = element.findRenderObject()! as RenderBox;
-            final rect = box.localToGlobal(Offset.zero) & box.size;
-            result[key.value as String] = [
-              rect.left,
-              rect.top,
-              rect.width,
-              rect.height,
-            ];
+            result[key.value as String] = screenFrame(box);
           }
           element.visitChildElements(visit);
         }
@@ -54,31 +46,7 @@ Future<void> main() async {
         visit(WidgetsBinding.instance.rootElement!);
         return jsonEncode(result);
       }
-      final pos = Offset(
-        (request['x'] as num).toDouble(),
-        (request['y'] as num).toDouble(),
-      );
-      GestureBinding.instance.handlePointerEvent(switch (request['type']) {
-        'down' => PointerDownEvent(
-          position: pos,
-          pointer: 7,
-          buttons: kPrimaryButton,
-          timeStamp: clock.elapsed,
-        ),
-        'move' => PointerMoveEvent(
-          position: pos,
-          delta: pos - last,
-          pointer: 7,
-          buttons: kPrimaryButton,
-          timeStamp: clock.elapsed,
-        ),
-        _ => PointerUpEvent(
-          position: pos,
-          pointer: 7,
-          timeStamp: clock.elapsed,
-        ),
-      });
-      last = pos;
+      pointer.handle(request);
       return 'ok';
     },
   );

@@ -21,23 +21,21 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from harness import MACOS_BINARY, RESEARCH, ROOT, build_profile  # noqa: E402
+
 BENCH = "benchmarks/gpu_bench_main.dart"
-APP = "build/macos/Build/Products/Profile/liquid_prism_research.app/Contents/MacOS/liquid_prism_research"
 
 
 def measure(research: Path, args, build: bool) -> dict[str, float]:
     if not (research / "macos").exists():
         sys.exit(f"{research}/macos is missing: copy research/macos from a current checkout")
     if build:
-        # Edits to included .glsl files do not invalidate the shader build.
-        shutil.rmtree(research / ".dart_tool" / "flutter_build", ignore_errors=True)
-        subprocess.run(["flutter", "build", "macos", "--profile", "-t", BENCH],
-                       cwd=research, check=True, capture_output=True)
+        build_profile("macos", BENCH, research=research, quiet=True)
     env = {**os.environ, "GPU_BENCH_FRAMES": str(args.frames)}
     if args.scenes:
         env["GPU_BENCH_SCENES"] = args.scenes
-    out = subprocess.run([str(research / APP)], env=env, capture_output=True, text=True).stdout
+    out = subprocess.run([str(research / MACOS_BINARY)], env=env, capture_output=True, text=True).stdout
     result = {}
     for line in out.splitlines():
         if line.startswith("GPU_BENCH "):
@@ -55,7 +53,7 @@ def main() -> None:
     p.add_argument("--no-build", action="store_true")
     p.add_argument("--compare", metavar="REF", help="git ref to measure beside the working tree")
     args = p.parse_args()
-    runs = {"working tree": measure(ROOT / "research", args, build=not args.no_build)}
+    runs = {"working tree": measure(RESEARCH, args, build=not args.no_build)}
     if args.compare:
         # Flutter resolves the package by its folder name.
         with tempfile.TemporaryDirectory() as tmp:
@@ -65,7 +63,7 @@ def main() -> None:
             try:
                 # The ref's package must already have the 1.0 Prism API; refs
                 # older than the research app get its pubspec and runner.
-                source, target = ROOT / "research", tree / "research"
+                source, target = RESEARCH, tree / "research"
                 shutil.copy(source / BENCH, target / BENCH)
                 if not (target / "pubspec.yaml").exists():
                     shutil.copy(source / "pubspec.yaml", target / "pubspec.yaml")

@@ -185,21 +185,8 @@ class SearchSuggestionsPanel<T extends Object> extends StatefulWidget {
 class _SearchSuggestionsPanelState<T extends Object>
     extends State<SearchSuggestionsPanel<T>>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  static const double _rowMinHeight = 52;
   static const double _visibleRows = 5.5;
   static const double _loadMoreExtent = 200;
-  static const int _placeholderRows = 4;
-  static const _shape = PrismShape.rect(cornerRadius: 24);
-  static const _padding = EdgeInsets.symmetric(vertical: 6);
-  static const _rowPadding = EdgeInsetsDirectional.fromSTEB(18, 8, 16, 8);
-
-  /// Centres the leading slot under the field's magnifier.
-  static const _leadingRowPadding = EdgeInsetsDirectional.fromSTEB(
-    SearchMetrics.iconStart + (SearchMetrics.iconSize - _leadingSize) / 2,
-    8,
-    16,
-    8,
-  );
 
   /// How long to wait for a keyboard before opening without one.
   static const _keyboardWait = Duration(milliseconds: 350);
@@ -228,7 +215,12 @@ class _SearchSuggestionsPanelState<T extends Object>
   SearchSuggestionsHost get _host => widget.host;
   PrismSearchSuggestions<T> get _suggestions => widget.suggestions;
 
+  /// Whether the session answers, rather than what the app passes in.
+  bool get _loads => _suggestions.load != null;
   List<T> get _items => _suggestions.items ?? _session.items;
+  Object? get _error => _loads ? _session.error : _suggestions.error;
+  bool get _hasMore =>
+      _loads ? _session.hasMore : _suggestions.onLoadMore != null;
 
   bool get _active => _host.open && _host.focusNode.hasFocus;
 
@@ -260,15 +252,15 @@ class _SearchSuggestionsPanelState<T extends Object>
       _detach(old);
       _attach(_host);
     }
-    final loads = _suggestions.load != null;
-    if (loads != (oldWidget.suggestions.load != null)) _session.clear();
+    final loaded = oldWidget.suggestions.load != null;
+    if (_loads != loaded) _session.clear();
     final wasEditing = _editing;
     _focusChanged();
-    if (wasEditing && _editing && loads) {
-      if (oldWidget.suggestions.load == null ||
-          old.controller != _host.controller) {
-        scheduleMicrotask(() => _query(immediately: true));
-      }
+    if (wasEditing &&
+        _editing &&
+        _loads &&
+        (!loaded || old.controller != _host.controller)) {
+      scheduleMicrotask(() => _query(immediately: true));
     }
   }
 
@@ -330,12 +322,12 @@ class _SearchSuggestionsPanelState<T extends Object>
     _highlighted = null;
     if (active) {
       _wait.forward(from: 0);
+      scheduleMicrotask(() => _query(immediately: true));
     } else {
       _wait.stop();
       if (_session.isLoading) _session.forget();
       if (_shown == null) widget.onGone?.call();
     }
-    if (active) scheduleMicrotask(() => _query(immediately: true));
     _changed();
   }
 
@@ -349,7 +341,7 @@ class _SearchSuggestionsPanelState<T extends Object>
   }
 
   void _query({required bool immediately}) {
-    if (!mounted || _suggestions.load == null) return;
+    if (!mounted || !_loads) return;
     final controller = _host.controller;
     _session.search(
       controller.text,
@@ -362,21 +354,14 @@ class _SearchSuggestionsPanelState<T extends Object>
   }
 
   /// What an item says of itself, or null for one only its own row describes.
-  PrismSearchSuggestion? _described(BuildContext context, T item) =>
-      _suggestions.itemBuilder == null &&
-          _suggestions.rowBuilder != null &&
-          item is! PrismSearchSuggestion &&
-          item is! String
-      ? null
-      : _describe(context, item);
-
-  PrismSearchSuggestion _describe(BuildContext context, T item) {
+  PrismSearchSuggestion? _describe(BuildContext context, T item) {
     if (_suggestions.itemBuilder case final builder?) {
       return builder(context, item);
     }
     return switch (item) {
       final PrismSearchSuggestion suggestion => suggestion,
       final String title => PrismSearchSuggestion(title: title),
+      _ when _suggestions.rowBuilder != null => null,
       _ => throw FlutterError(
         'PrismSearchSuggestions<$T> needs an itemBuilder: only strings and '
         'PrismSearchSuggestions describe themselves.',
@@ -385,16 +370,12 @@ class _SearchSuggestionsPanelState<T extends Object>
   }
 
   void _select(T item) {
-    final suggestion = _described(context, item);
-    if (suggestion == null) {
-      _suggestions.onSelected?.call(item);
-      return;
-    }
-    if (suggestion.onPressed case final onPressed?) {
+    final suggestion = _describe(context, item);
+    if (suggestion?.onPressed case final onPressed?) {
       onPressed();
-    } else if (suggestion.token case final token?) {
+    } else if (suggestion?.token case final token?) {
       _host.insertToken(token, submit: _suggestions.submits);
-    } else {
+    } else if (suggestion != null) {
       _host.fill(
         suggestion.completion ?? suggestion.title,
         submit: _suggestions.submits,
@@ -408,8 +389,7 @@ class _SearchSuggestionsPanelState<T extends Object>
         !_active ||
         !_opened ||
         _items.isEmpty ||
-        (_suggestions.load == null ? _suggestions.error : _session.error) !=
-            null ||
+        _error != null ||
         _suggestions.builder != null) {
       return KeyEventResult.ignored;
     }
@@ -450,19 +430,12 @@ class _SearchSuggestionsPanelState<T extends Object>
   }
 
   void _loadMore() {
-    if (_suggestions.load == null) {
-      final count = _items.length;
-      if (_suggestions.isLoading || _askedAt == count) return;
-      _askedAt = count;
-      _suggestions.onLoadMore?.call();
-    } else {
-      _session.loadMore();
-    }
+    if (_loads) return _session.loadMore();
+    final count = _items.length;
+    if (_suggestions.isLoading || _askedAt == count) return;
+    _askedAt = count;
+    _suggestions.onLoadMore?.call();
   }
-
-  bool get _hasMore => _suggestions.load == null
-      ? _suggestions.onLoadMore != null
-      : _session.hasMore;
 
   bool _onMetrics(ScrollMetrics metrics) {
     if (_editing && _hasMore && metrics.extentAfter < _loadMoreExtent) {
@@ -514,8 +487,8 @@ class _SearchSuggestionsPanelState<T extends Object>
                 role: PrismRole.searchField,
                 glass: style.glass,
                 optics: style.optics,
-                blur: style.blur ?? prismMaxBlur,
-                shape: style.shape ?? _shape,
+                blur: style.blur,
+                shape: style.shape,
                 child: ColoredBox(color: style.backgroundColor!, child: panel),
               )
             : FadeTransition(opacity: _unroll.drive(_fade), child: panel);
@@ -550,11 +523,9 @@ class _SearchSuggestionsPanelState<T extends Object>
     if (_suggestions.builder case final builder?) {
       return builder(context, PrismSearchState.of(context));
     }
-    final loads = _suggestions.load != null;
     final items = _items;
-    final error = loads ? _session.error : _suggestions.error;
-    if (error != null) {
-      final retry = loads ? _session.retry : _suggestions.onRetry;
+    if (_error case final error?) {
+      final retry = _loads ? _session.retry : _suggestions.onRetry;
       return _padded(
         style,
         _suggestions.errorBuilder?.call(context, error, retry) ??
@@ -562,13 +533,13 @@ class _SearchSuggestionsPanelState<T extends Object>
       );
     }
     if (items.isEmpty) {
-      final loading = loads ? _session.isLoading : _suggestions.isLoading;
+      final loading = _loads ? _session.isLoading : _suggestions.isLoading;
       if (loading) {
-        if (loads && !_session.isSlow) return null;
+        if (_loads && !_session.isSlow) return null;
         return _padded(
           style,
           _suggestions.loadingBuilder?.call(context) ??
-              _Placeholders(style: style, count: _placeholderRows),
+              _Placeholders(style: style),
         );
       }
       final empty = _suggestions.emptyBuilder;
@@ -578,15 +549,14 @@ class _SearchSuggestionsPanelState<T extends Object>
   }
 
   double _maxHeight(PrismSearchSuggestionsStyle style) =>
-      style.maxHeight ??
-      (style.rowMinHeight ?? _rowMinHeight) * _visibleRows + _padding.top;
+      style.maxHeight ?? style.rowMinHeight! * _visibleRows + _padding.top;
 
   Widget _padded(PrismSearchSuggestionsStyle style, Widget child) =>
       ConstrainedBox(
         constraints: BoxConstraints(maxHeight: _maxHeight(style)),
         child: SingleChildScrollView(
           primary: false,
-          padding: style.padding ?? _padding,
+          padding: style.padding,
           child: child,
         ),
       );
@@ -594,10 +564,8 @@ class _SearchSuggestionsPanelState<T extends Object>
   Widget _list(PrismSearchSuggestionsStyle style, List<T> items) {
     final header = _suggestions.header;
     final lead = header == null ? 0 : 1;
-    final more = _suggestions.load == null
-        ? _suggestions.isLoading
-        : _session.isLoadingMore;
-    final moreFailed = _suggestions.load != null && _session.moreError != null;
+    final more = _loads ? _session.isLoadingMore : _suggestions.isLoading;
+    final moreFailed = _loads && _session.moreError != null;
     final tail = more || moreFailed ? 1 : 0;
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: _maxHeight(style)),
@@ -609,7 +577,7 @@ class _SearchSuggestionsPanelState<T extends Object>
             controller: _scroll,
             child: ListView.builder(
               controller: _scroll,
-              padding: style.padding ?? _padding,
+              padding: style.padding,
               shrinkWrap: true,
               itemCount: lead + items.length + tail,
               itemBuilder: (context, position) {
@@ -647,9 +615,7 @@ class _SearchSuggestionsPanelState<T extends Object>
       style: style,
       highlighted: index == _highlighted,
       separated: index < count - 1,
-      separatorInset: leading == null
-          ? 0
-          : (style.leadingSize ?? _leadingSize) + (style.spacing ?? _spacing),
+      separatorInset: leading == null ? 0 : style.leadingSize! + style.spacing!,
       onPressed: () => _select(item),
       trailing: switch (suggestion?.trailing) {
         null => null,
@@ -712,7 +678,18 @@ class _Unroll extends StatelessWidget {
   );
 }
 
+const double _rowMinHeight = 52;
 const double _leadingSize = 24;
+const _padding = EdgeInsets.symmetric(vertical: 6);
+const _rowPadding = EdgeInsetsDirectional.fromSTEB(18, 8, 16, 8);
+
+/// Centres the leading slot under the field's magnifier.
+const _leadingRowPadding = EdgeInsetsDirectional.fromSTEB(
+  SearchMetrics.iconStart + (SearchMetrics.iconSize - _leadingSize) / 2,
+  8,
+  16,
+  8,
+);
 
 /// Starts the text of a row with a leading widget under the field's text.
 const double _spacing =
@@ -739,6 +716,12 @@ extension on PrismSearchSuggestionsStyle {
       iconColor: colors.secondaryLabel,
       highlightColor: colors.tertiarySystemFill,
       separatorColor: colors.quaternaryLabel,
+      padding: _padding,
+      rowMinHeight: _rowMinHeight,
+      leadingSize: _leadingSize,
+      spacing: _spacing,
+      shape: const PrismShape.rect(cornerRadius: 24),
+      blur: prismMaxBlur,
     ).merge(this);
   }
 }
@@ -751,7 +734,7 @@ class _SuggestionText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = style.leadingSize ?? _leadingSize;
+    final size = style.leadingSize!;
     return Row(
       children: [
         if (suggestion.leading case final leading?) ...[
@@ -764,7 +747,7 @@ class _SuggestionText extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(width: style.spacing ?? _spacing),
+          SizedBox(width: style.spacing),
         ],
         Expanded(
           child: Column(
@@ -844,18 +827,13 @@ class _RowState extends State<_Row> {
     final style = widget.style;
     final padding =
         (style.rowPadding ??
-                (widget.separatorInset > 0
-                    ? _SearchSuggestionsPanelState._leadingRowPadding
-                    : _SearchSuggestionsPanelState._rowPadding))
+                (widget.separatorInset > 0 ? _leadingRowPadding : _rowPadding))
             .resolve(Directionality.of(context));
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final trailing = widget.trailing;
     final lit = _pressed || _hovered || widget.highlighted;
     final content = ConstrainedBox(
-      constraints: BoxConstraints(
-        minHeight:
-            style.rowMinHeight ?? _SearchSuggestionsPanelState._rowMinHeight,
-      ),
+      constraints: BoxConstraints(minHeight: style.rowMinHeight!),
       child: Padding(
         padding: trailing == null
             ? padding
@@ -966,12 +944,9 @@ class _Failure extends StatelessWidget {
     final localizations = PrismLocalizations.of(context);
     final tint = PrismTheme.tintOf(context);
     return ConstrainedBox(
-      constraints: BoxConstraints(
-        minHeight:
-            style.rowMinHeight ?? _SearchSuggestionsPanelState._rowMinHeight,
-      ),
+      constraints: BoxConstraints(minHeight: style.rowMinHeight!),
       child: Padding(
-        padding: style.rowPadding ?? _SearchSuggestionsPanelState._rowPadding,
+        padding: style.rowPadding ?? _rowPadding,
         child: Row(
           children: [
             Icon(
@@ -1015,12 +990,11 @@ class _Failure extends StatelessWidget {
 }
 
 class _Placeholders extends StatelessWidget {
-  const new({required this.style, required this.count});
+  const new({required this.style});
 
   static const _widths = [.52, .7, .44, .62];
 
   final PrismSearchSuggestionsStyle style;
-  final int count;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -1028,18 +1002,15 @@ class _Placeholders extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (var i = 0; i < count; i++)
+        for (final width in _widths)
           SizedBox(
-            height:
-                style.rowMinHeight ??
-                _SearchSuggestionsPanelState._rowMinHeight,
+            height: style.rowMinHeight,
             child: Padding(
-              padding:
-                  style.rowPadding ?? _SearchSuggestionsPanelState._rowPadding,
+              padding: style.rowPadding ?? _rowPadding,
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: FractionallySizedBox(
-                  widthFactor: _widths[i % _widths.length],
+                  widthFactor: width,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: style.highlightColor,

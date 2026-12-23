@@ -65,10 +65,9 @@ struct LargeTitlePage<Content: View>: View {
                 if let target { proxy.scrollTo(target, anchor: .top) }
             }
             .task {
-                let args = ProcessInfo.processInfo.arguments
-                if let i = args.firstIndex(of: "--scroll"), args.count > i + 1 {
+                if let target = arg("--scroll") {
                     try? await Task.sleep(for: .milliseconds(350))
-                    proxy.scrollTo(args[i + 1], anchor: .top)
+                    proxy.scrollTo(target, anchor: .top)
                 }
             }
         }

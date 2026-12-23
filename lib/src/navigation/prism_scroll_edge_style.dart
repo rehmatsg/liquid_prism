@@ -228,22 +228,22 @@ class PrismScrollEdgeStyle with Diagnosticable {
   /// Merges non-null fields from [other] over this style.
   PrismScrollEdgeStyle merge(PrismScrollEdgeStyle? other) => other == null
       ? this
-      : PrismScrollEdgeStyle(
-          variant: other.variant ?? variant,
-          sigma: other.sigma ?? sigma,
-          falloff: other.falloff ?? falloff,
-          extension: other.extension ?? extension,
-          floor: other.floor ?? floor,
-          fadeColor: other.fadeColor ?? fadeColor,
-          fadeOpacity: other.fadeOpacity ?? fadeOpacity,
-          haze: other.haze ?? haze,
-          hazeOpacity: other.hazeOpacity ?? hazeOpacity,
-          hairline: other.hairline ?? hairline,
-          revealExtent: other.revealExtent ?? revealExtent,
-          spring: other.spring ?? spring,
-          extent: other.extent ?? extent,
-          endExtent: other.endExtent ?? endExtent,
-          plateau: other.plateau ?? plateau,
+      : copyWith(
+          variant: other.variant,
+          sigma: other.sigma,
+          falloff: other.falloff,
+          extension: other.extension,
+          floor: other.floor,
+          fadeColor: other.fadeColor,
+          fadeOpacity: other.fadeOpacity,
+          haze: other.haze,
+          hazeOpacity: other.hazeOpacity,
+          hairline: other.hairline,
+          revealExtent: other.revealExtent,
+          spring: other.spring,
+          extent: other.extent,
+          endExtent: other.endExtent,
+          plateau: other.plateau,
         );
 
   /// Linearly interpolates between [a] and [b].
@@ -255,8 +255,9 @@ class PrismScrollEdgeStyle with Diagnosticable {
     if (a == b) return a;
     if (t == 0) return a;
     if (t == 1) return b;
+    final discrete = t < 0.5 ? a : b;
     return PrismScrollEdgeStyle(
-      variant: t < 0.5 ? a?.variant : b?.variant,
+      variant: discrete?.variant,
       sigma: prismLerpDouble(a?.sigma, b?.sigma, t, min: 0),
       falloff: prismLerpDouble(a?.falloff, b?.falloff, t, min: 0),
       extension: prismLerpDouble(a?.extension, b?.extension, t, min: 0),
@@ -277,7 +278,7 @@ class PrismScrollEdgeStyle with Diagnosticable {
         min: 0,
         max: 1,
       ),
-      hairline: t < 0.5 ? a?.hairline : b?.hairline,
+      hairline: discrete?.hairline,
       revealExtent: prismLerpDouble(
         a?.revealExtent,
         b?.revealExtent,
