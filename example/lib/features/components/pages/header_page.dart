@@ -6,7 +6,7 @@ import 'package:liquid_prism_example/shared/hue_row.dart';
 import 'package:liquid_prism_example/shared/page_layout.dart';
 import 'package:liquid_prism_example/shared/symbol_tile.dart';
 
-/// A page demonstrating custom headers and sticky tabs.
+/// A page demonstrating a custom header and tabs under the bar.
 class HeaderPage extends StatefulWidget {
   /// Creates a [HeaderPage].
   const new({super.key});
@@ -54,6 +54,28 @@ class _HeaderPageState extends State<HeaderPage> {
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: colors.blue,
+          ),
+        ),
+      ),
+      accessory: PreferredSize(
+        preferredSize: const Size.fromHeight(56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.page),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PrismSegmentedControl<int>(
+              key: const ValueKey('header-tabs'),
+              selectedValue: _tab,
+              style: const PrismSegmentedStyle(
+                sizing: PrismSegmentedSizing.fitLabels,
+              ),
+              onValueChanged: (v) => setState(() => _tab = v),
+              children: const {
+                0: Text('Overview'),
+                1: Text('Activity'),
+                2: Text('Notes'),
+              },
+            ),
           ),
         ),
       ),
@@ -105,25 +127,6 @@ class _HeaderPageState extends State<HeaderPage> {
         PrismSliverEdgeToEdge(
           sliver: SliverPageColumn(
             slivers: [
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: _StickyTabs(
-                  background: colors.systemGroupedBackground,
-                  child: PrismSegmentedControl<int>(
-                    key: const ValueKey('header-tabs'),
-                    selectedValue: _tab,
-                    style: const PrismSegmentedStyle(
-                      sizing: PrismSegmentedSizing.fitLabels,
-                    ),
-                    onValueChanged: (v) => setState(() => _tab = v),
-                    children: const {
-                      0: Text('Overview'),
-                      1: Text('Activity'),
-                      2: Text('Notes'),
-                    },
-                  ),
-                ),
-              ),
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: Space.page),
                 sliver: SliverList.builder(
@@ -138,37 +141,4 @@ class _HeaderPageState extends State<HeaderPage> {
       ],
     );
   }
-}
-
-class _StickyTabs extends SliverPersistentHeaderDelegate {
-  new({required this.background, required this.child});
-  final Color background;
-  final Widget child;
-
-  @override
-  double get minExtent => 56;
-  @override
-  double get maxExtent => 56;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
-      ColoredBox(
-        color: background,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.page,
-            Space.xs,
-            Space.page,
-            Space.m,
-          ),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: child,
-          ),
-        ),
-      );
-
-  @override
-  bool shouldRebuild(_StickyTabs old) =>
-      old.background != background || old.child != child;
 }
