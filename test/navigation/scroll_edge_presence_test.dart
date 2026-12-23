@@ -133,6 +133,9 @@ void main() {
                   title: const Text('Detail'),
                   scrollController: controller,
                   scrollEdge: edge,
+                  scrollEdgeStyle: const PrismScrollEdgeStyle(
+                    variant: PrismScrollEdgeVariant.soft,
+                  ),
                   bottomBar: const SizedBox(height: 50),
                   slivers: rows(),
                 ),
@@ -165,61 +168,94 @@ void main() {
     );
   }
 
-  testWidgets(
-    'the scaffold bottom edge dissolves even when its top edge is hard',
-    (tester) async {
-      phone(tester);
-      final controller = ScrollController();
-      addTearDown(controller.dispose);
+  testWidgets('a bottom bar takes the bottom edge only where a page or the '
+      'theme asks for the soft one', (tester) async {
+    phone(tester);
+    final bottomEdge = find.byWidgetPredicate(
+      (widget) => widget is PrismScrollEdge && widget.edge == PrismEdge.bottom,
+    );
+    const soft = PrismScrollEdgeStyle(variant: PrismScrollEdgeVariant.soft);
+    const hard = PrismScrollEdgeStyle(variant: PrismScrollEdgeVariant.hard);
+    for (final (page, theme, drawn)
+        in <(PrismScrollEdgeStyle?, PrismScrollEdgeStyle?, bool)>[
+          (null, null, false),
+          (const PrismScrollEdgeStyle(sigma: 2), null, false),
+          (hard, null, false),
+          (soft, null, true),
+          (null, soft, true),
+          (hard, soft, false),
+        ]) {
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: PrismTheme(
+            data: PrismThemeData(scrollEdge: theme),
+            child: PrismScaffold(
+              title: const Text('Top'),
+              bottomBar: const SizedBox(height: 50),
+              scrollEdgeStyle: page,
+              slivers: rows(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        bottomEdge,
+        drawn ? findsOneWidget : findsNothing,
+        reason: 'page $page, theme $theme',
+      );
+    }
+  });
+
+  testWidgets('the bottom edge stays at the foot of a tall bar and rises '
+      'with the keyboard', (tester) async {
+    const height = 240.0;
+    const keyboard = 300.0;
+    Future<Rect> strip() async {
       await tester.pumpWidget(
         CupertinoApp(
           home: PrismScaffold(
             title: const Text('Top'),
-            bottomBar: const SizedBox(height: 50),
-            backgroundColor: const Color(0xff123456),
-            scrollController: controller,
             scrollEdgeStyle: const PrismScrollEdgeStyle(
-              variant: PrismScrollEdgeVariant.hard,
-              sigma: 3,
-              fadeOpacity: .25,
+              variant: PrismScrollEdgeVariant.soft,
             ),
+            bottomBar: const SizedBox(key: ValueKey('bar'), height: height),
             slivers: rows(),
           ),
         ),
       );
-      controller.jumpTo(100);
       await tester.pumpAndSettle();
-      Finder edge(PrismEdge side) => find.byWidgetPredicate(
-        (widget) => widget is PrismScrollEdge && widget.edge == side,
-      );
-      final top = tester
-          .widget<PrismEdgeBlur>(
-            find.descendant(
-              of: edge(PrismEdge.top),
-              matching: find.byType(PrismEdgeBlur),
-            ),
-          )
-          .edges
-          .single;
-      final bottomFinder = find.descendant(
-        of: edge(PrismEdge.bottom),
+      final blur = find.descendant(
+        of: find.byWidgetPredicate(
+          (widget) =>
+              widget is PrismScrollEdge && widget.edge == PrismEdge.bottom,
+        ),
         matching: find.byType(PrismEdgeBlur),
       );
-      final bottom = tester.widget<PrismEdgeBlur>(bottomFinder).edges.single;
-      expect(top.fadeFloor, 1);
-      expect(
-        bottom.fadeFloor,
-        isNull,
-        reason: 'the bottom fade must dissolve into the page',
+      final box = tester.getRect(blur);
+      final extent = tester.widget<PrismEdgeBlur>(blur).edges.single.extent;
+      return Rect.fromLTRB(
+        box.left,
+        box.bottom - extent,
+        box.right,
+        box.bottom,
       );
-      expect(
-        tester.getRect(bottomFinder).top,
-        lessThan(tester.getRect(edge(PrismEdge.bottom)).top),
-      );
-      expect(bottom.sigma, 3);
-      expect(bottom.fadeOpacity, .25);
-    },
-  );
+    }
+
+    double barTop() => tester.getRect(find.byKey(const ValueKey('bar'))).top;
+
+    phone(tester);
+    final resting = await strip();
+    expect(resting.bottom, iPhone.size.height);
+    expect(resting.top, greaterThan(barTop()));
+
+    phone(tester, keyboard: keyboard);
+    final raised = await strip();
+    final keyboardTop = iPhone.size.height - keyboard;
+    expect(raised.height, resting.height);
+    expect(raised.bottom, greaterThan(keyboardTop));
+    expect(raised.top, inInclusiveRange(barTop(), keyboardTop));
+  });
 
   testWidgets(
     "the bottom edge fades out over a collapsing bar's last 16 points",
@@ -234,6 +270,9 @@ void main() {
               update = setState;
               return PrismScaffold(
                 title: const Text('Top'),
+                scrollEdgeStyle: const PrismScrollEdgeStyle(
+                  variant: PrismScrollEdgeVariant.soft,
+                ),
                 bottomBar: height == null ? null : SizedBox(height: height),
                 slivers: rows(),
               );

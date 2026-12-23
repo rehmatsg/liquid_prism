@@ -16,9 +16,13 @@
 
 - A prominent toolbar button morphs with regular ones when pages change. As on iOS, a button that takes the place of another stays one piece of glass while its tint fades, and one that leaves or joins others merges into or splits from them. They used to fade over each other, which left a blurred copy behind.
 
-- `PrismSegmentedControl` keeps its labels centred on the track when it is given less height than its touch area. They used to sit slightly high.
+- Pages draw no blur behind a bottom toolbar or `bottomBar` by default, as on iOS. Ask for it with `scrollEdgeStyle: PrismScrollEdgeStyle(variant: PrismScrollEdgeVariant.soft)`, or the theme's `scrollEdge`: do so where a bar holds text or filled buttons instead of glass.
+
+- The soft bottom blur has the shape of iOS's own. It starts lower and builds up evenly to the window's edge, stays at the foot of the screen behind tall bars, and rises with the keyboard. It used to reuse the top bar's shape.
 
 - The Tab key moves past a `PrismSearchField` to the next control. It used to get stuck, as focus went to the cancel button while that was hiding and came straight back. A cancel button or scopes that hide when the field loses focus are not Tab stops; ones that stay visible still are. It also skips toolbar items and `PrismVisibility` content while they animate away.
+
+- `PrismSegmentedControl` keeps its labels centred on the track when it is given less height than its touch area. They used to sit slightly high.
 
 ## 2.6.0
 

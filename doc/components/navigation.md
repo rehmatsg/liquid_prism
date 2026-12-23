@@ -754,8 +754,9 @@ extent.
 
 `hiddenScrollEdges` drops the scroll edge effect on the edges it names, as
 SwiftUI's `scrollEdgeEffectHidden(_:for:)`: `{PrismEdge.bottom}` for a
-floating selection bar whose glass needs no fade beneath it. `scrollEdge:
-false` still turns both edges off.
+floating selection bar whose glass needs no fade beneath it, in an app whose
+theme asks for the soft bottom edge. `scrollEdge: false` still turns both edges
+off.
 
 ### Glass titles and avatars
 

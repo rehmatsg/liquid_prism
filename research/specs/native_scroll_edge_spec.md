@@ -86,7 +86,7 @@ opacity 0.5, haze 32 at 0.5 masked linearly from 34% (hard constant), hard
 floor 0.25 with the fade held flat and a one-pixel hairline (10% black in
 light, 10% white in dark). The blur-fill opacities (lighten 0.6, darken 0.4, normal 0.25 in light; darken
 0.6, lighten 0.4, normal 0 in dark) are reproduced only as the measured net
-fade toward the background. The `.automatic` style was not measured; the
+fade toward the background. The
 reveal over the first points of scroll is this package's, not native.
 
 ## Edge sampling and width
@@ -121,6 +121,48 @@ against native over 0–120 pt): line 8 pt 0.151 → 0.022, 16 pt 0.150 → 0.02
 edge 0.79 → 0.46. Native keeps lower contrast over its top 30 pt (0.21
 against 0.31): its blur fill's lighten/darken blend, which this package draws
 only as a net fade.
+
+## Bottom edge
+
+Measured on 2026-12-23 with `research/probes/native_scroll_edge_probe/bottom.sh`
+on the iPhone 17 Pro simulator (iOS 27.0, 402 x 874 pt at 3x). The scenes are a
+`ScrollView` or `List` under a two-item or one-item `.bottomBar` toolbar, a tab
+bar or a `.safeAreaBar`, at the top, middle and end of the scroll, in light and
+dark. Each `ScrollEdgeEffectView` names the effect it resolved to, and the
+screenshots agree with the names.
+
+| Style | Top edge | Bottom edge |
+| --- | --- | --- |
+| Not set, or `.automatic` | `thinFilm(floating)`, the hard look | `empty`: nothing is drawn |
+| `.soft` | `soft` | `soft` |
+| `.hard` | `thinFilm(floating)` | `thinFilm(floating)` |
+
+- Without a bottom bar there is no bottom effect view at all. With one, the
+  view covers the bar plus 40 pt: 126 pt for a toolbar, 133 pt for a tab bar.
+- The Settings app keeps its rows sharp under its bottom search field too.
+- The soft bottom effect is a radius 16 blur at opacity 0.5 (0.6 in dark) under
+  a linear mask with no plateau, and the variable blur of the top edge under a
+  smoothstep mask with none either. Both cover the last 120 pt of the window
+  whatever the bar's height: a 174 pt bar has a 214 pt view and the same 120 pt
+  strip.
+- With the keyboard up, the view and its 120 pt strip end 40 pt below the
+  keyboard's top instead, behind its rounded corners.
+
+Prism draws nothing there by default either, and offers the soft effect alone,
+with the same strip and the same place above the keyboard. Fade toward white over
+black content:
+
+| y (pt) | native soft | native hard | Prism |
+| --- | --- | --- | --- |
+| 768 | 0.02 | 0 | 0.01 |
+| 796 | 0.15 | 0.53 | 0.13 |
+| 810 | 0.22 | 0.53 | 0.21 |
+| 824 | 0.31 | 0.53 | 0.29 |
+| 852 | 0.43 | 0.53 | 0.42 |
+| 873 | 0.46 | 0.53 | 0.47 |
+
+The largest difference is 0.027 under a toolbar, 0.024 under the tall bar and
+0.020 above the keyboard.
 
 ## Hard hairline
 

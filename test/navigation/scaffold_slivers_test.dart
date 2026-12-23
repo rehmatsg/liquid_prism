@@ -104,7 +104,6 @@ void main() {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     expect(rectOf(tester, 'bar').bottom, 874 - 34);
-    expect(find.byType(PrismScrollEdge), findsNWidgets(2));
     controller.jumpTo(controller.position.maxScrollExtent);
     await tester.pumpAndSettle();
     expect(

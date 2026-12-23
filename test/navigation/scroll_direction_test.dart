@@ -22,6 +22,9 @@ Widget chat({
     navigationBarStyle: style,
     scrollController: controller,
     onRefresh: onRefresh,
+    scrollEdgeStyle: const PrismScrollEdgeStyle(
+      variant: PrismScrollEdgeVariant.soft,
+    ),
     bottomBar: const SizedBox(height: 50, child: Text('Composer')),
     body: ListView.builder(
       controller: controller,
