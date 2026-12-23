@@ -394,6 +394,36 @@ void main() {
 
   group('WidgetsApp & custom routes', () {
     testWidgets(
+      'PrismPageCornerClip repaints for new shadows, not equal ones',
+      (tester) async {
+        Widget app(double blur) => Directionality(
+          textDirection: TextDirection.ltr,
+          child: PrismPageCornerClip(
+            animation: const AlwaysStoppedAnimation<double>(0.5),
+            secondaryAnimation: const AlwaysStoppedAnimation<double>(0),
+            style: PrismPageTransitionStyle(
+              cornerRadius: _kPhoneCorners,
+              shadows: [BoxShadow(blurRadius: blur)],
+            ),
+            child: const Text('page'),
+          ),
+        );
+        Future<bool> repaints(double blur) async {
+          await tester.pumpWidget(app(blur), phase: EnginePhase.layout);
+          final needed = tester
+              .renderObject(find.byType(PrismPageCornerClip))
+              .debugNeedsPaint;
+          await tester.pump();
+          return needed;
+        }
+
+        await tester.pumpWidget(app(8));
+        expect(await repaints(8), isFalse);
+        expect(await repaints(12), isTrue);
+      },
+    );
+
+    testWidgets(
       'PrismPageCornerClip preserves stateful child without a GlobalKey across '
       'displaced and settled states',
       (tester) async {

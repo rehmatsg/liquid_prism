@@ -171,8 +171,8 @@ class PrismPageCornerClip extends StatelessWidget {
         leadingOnly: clipLeadingOnly,
         clipOnSecondary: clipOnSecondary,
         textDirection: textDirection,
-        shadows: resolved.shadows ?? PrismPageTransitionStyle.defaultShadows,
       ),
+      shadows: resolved.shadows ?? PrismPageTransitionStyle.defaultShadows,
       child: child,
     );
   }
@@ -213,19 +213,24 @@ class PrismPageCornerClip extends StatelessWidget {
 }
 
 class _PrismPageCornerClipRenderWidget extends SingleChildRenderObjectWidget {
-  const new({required this.config, required super.child});
+  const new({
+    required this.config,
+    required this.shadows,
+    required super.child,
+  });
 
   final _ClipConfig config;
+  final List<BoxShadow> shadows;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderPrismPageCornerClip(config);
+      _RenderPrismPageCornerClip(config, shadows);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderPrismPageCornerClip renderObject,
-  ) => renderObject.update(config);
+  ) => renderObject.update(config, shadows);
 }
 
 typedef _ClipConfig = ({
@@ -237,16 +242,19 @@ typedef _ClipConfig = ({
   bool leadingOnly,
   bool clipOnSecondary,
   TextDirection textDirection,
-  List<BoxShadow> shadows,
 });
 
 class _RenderPrismPageCornerClip extends RenderProxyBox {
-  new(this._config);
+  new(this._config, this._shadows);
 
   _ClipConfig _config;
-  void update(_ClipConfig config) {
-    if (_config == config) return;
-    if (!listEquals(_config.shadows, config.shadows)) _clearShadowPainter();
+  List<BoxShadow> _shadows;
+
+  void update(_ClipConfig config, List<BoxShadow> shadows) {
+    final sameShadows = listEquals(_shadows, shadows);
+    if (_config == config && sameShadows) return;
+    if (!sameShadows) _clearShadowPainter();
+    _shadows = shadows;
     if (attached) _unlisten();
     _config = config;
     if (attached) _listen();
@@ -322,8 +330,7 @@ class _RenderPrismPageCornerClip extends RenderProxyBox {
     return _isSquare(radius) ? null : radius;
   }
 
-  bool get hasActiveShadow =>
-      activeCornerRadius != null && _config.shadows.isNotEmpty;
+  bool get hasActiveShadow => activeCornerRadius != null && _shadows.isNotEmpty;
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
@@ -352,13 +359,13 @@ class _RenderPrismPageCornerClip extends RenderProxyBox {
       return;
     }
     final bounds = Offset.zero & size;
-    if (_config.shadows.isNotEmpty) {
+    if (_shadows.isNotEmpty) {
       if (_shadowPainter == null || _shadowPainterRadius != radius) {
         _clearShadowPainter();
         _shadowPainterRadius = radius;
         _shadowPainter = ShapeDecoration(
           shape: RoundedSuperellipseBorder(borderRadius: radius),
-          shadows: _config.shadows,
+          shadows: _shadows,
         ).createBoxPainter(markNeedsPaint);
       }
       _shadowPainter!.paint(
