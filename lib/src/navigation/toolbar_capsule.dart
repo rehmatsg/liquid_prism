@@ -746,29 +746,29 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
         ignoring: entry.leaving,
         child: ExcludeSemantics(
           excluding: entry.leaving,
-          child: ExcludeFocus(
-            excluding: entry.leaving,
-            child: SizedBox(
-              width: vertical ? null : extent * progress,
-              height: vertical ? extent * progress : null,
-              child: OverflowBox(
-                alignment: anchor,
-                minWidth: vertical ? null : 0,
-                maxWidth: vertical ? null : double.infinity,
-                minHeight: vertical ? 0 : null,
-                maxHeight: vertical ? double.infinity : null,
-                child: PrismContentPresence(
-                  presence: progress,
-                  blur: contentBlur,
-                  child: cell,
-                ),
+          child: SizedBox(
+            width: vertical ? null : extent * progress,
+            height: vertical ? extent * progress : null,
+            child: OverflowBox(
+              alignment: anchor,
+              minWidth: vertical ? null : 0,
+              maxWidth: vertical ? null : double.infinity,
+              minHeight: vertical ? 0 : null,
+              maxHeight: vertical ? double.infinity : null,
+              child: PrismContentPresence(
+                presence: progress,
+                blur: contentBlur,
+                child: cell,
               ),
             ),
           ),
         ),
       );
     }
-    return KeyedSubtree(key: entry.key, child: cell);
+    return KeyedSubtree(
+      key: entry.key,
+      child: ExcludeFocus(excluding: entry.leaving, child: cell),
+    );
   }
 }
 

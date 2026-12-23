@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The Tab key moves past a `PrismSearchField` to the next control. It used to get stuck, as focus went to the cancel button while that was hiding and came straight back. A cancel button or scopes that hide when the field loses focus are not Tab stops; ones that stay visible still are. Toolbar items and `PrismVisibility` content no longer take keyboard focus while they animate away.
+- The Tab key moves past a `PrismSearchField` to the next control. It used to get stuck, as focus went to the cancel button while that was hiding and came straight back. A cancel button or scopes that hide when the field loses focus are not Tab stops; ones that stay visible still are. It also skips toolbar items and `PrismVisibility` content while they animate away.
 
 ## 2.6.0
 

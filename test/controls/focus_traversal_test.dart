@@ -249,6 +249,27 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('PrismVisibility gives focus to a control it shows again', (
+    tester,
+  ) async {
+    final node = FocusNode();
+    addTearDown(node.dispose);
+    Widget app({required bool visible}) => _between(
+      PrismVisibility(
+        visible: visible,
+        child: CupertinoTextField(focusNode: node),
+      ),
+    );
+    await tester.pumpWidget(app(visible: true));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(app(visible: false));
+    await tester.pump(_frame);
+    node.requestFocus();
+    await tester.pumpWidget(app(visible: true));
+    await tester.pumpAndSettle();
+    expect(node.hasFocus, isTrue);
+  });
+
   testWidgets('a toolbar item takes no focus while it leaves', (tester) async {
     PrismToolbarItem item(String label) => PrismToolbarItem(
       key: ValueKey(label),
@@ -267,7 +288,6 @@ void main() {
     await _tab(tester);
     expect(_focused(), 'One');
     await tester.pumpWidget(app(all: false));
-    await tester.pump(_frame);
     expect(find.byIcon(CupertinoIcons.add), findsNWidgets(3));
     await _tab(tester);
     expect(_focused(), 'Three');
