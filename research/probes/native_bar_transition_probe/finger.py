@@ -9,27 +9,16 @@ underneath, opacity of the dimming view over the page underneath, x of the
 outgoing and incoming navigation titles' matching views, and the frames of the
 navigation-bar glass capsules (x, width, opacity).
 """
-import json
-import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from analyze import fit_spring
+from analyze import fit_spring, load
 
 
 def main():
     path = sys.argv[1]
     step = float(sys.argv[2]) if len(sys.argv) > 2 else 0.1
-    rows = [json.loads(line) for line in open(path)]
-    frames = rows[1:]
-    meta = {}
-    touches = []
-    for r in frames:
-        for m in r.get("new", []):
-            meta[m["id"]] = m
-        for e in r.get("ev", []):
-            if e["name"] == "touch":
-                touches.append(e)
+    _, frames, meta, events = load(path)
+    touches = [e for e in events if e["name"] == "touch"]
     began = [e for e in touches if e["phase"] == "began"][-1]
     t0 = began["touchTime"]
     swipe = [e for e in touches if e["touchTime"] >= t0]

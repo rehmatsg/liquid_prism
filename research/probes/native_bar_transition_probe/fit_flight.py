@@ -19,9 +19,8 @@ import math
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import analyze  # noqa: E402
-from analyze import load, role, spring, trigger  # noqa: E402
+import analyze
+from analyze import load, role, spring, trigger
 
 DROP = {
     'swap-push': (0.2336, 0.2502),

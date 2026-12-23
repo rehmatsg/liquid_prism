@@ -5,8 +5,11 @@ import argparse
 import itertools
 import json
 from pathlib import Path
-import subprocess
+import sys
 import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from harness import simctl, simulator_container  # noqa: E402
 
 
 def main():
@@ -23,13 +26,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     bundle = "dev.prism.dispersionspec"
 
-    def sim(*command):
-        return subprocess.check_output(["xcrun", "simctl", *command], text=True).strip()
-
-    documents = (
-        Path(sim("get_app_container", args.device, bundle, "data"))
-        / "Documents/extracted"
-    )
+    documents = simulator_container(args.device, bundle) / "Documents/extracted"
     variants = (
         [
             ("slider-min-selected", {"slider": 0}),
@@ -69,7 +66,7 @@ def main():
         path = documents / f"{identifier}-rest.json"
         path.unlink(missing_ok=True)
         started = time.time()
-        sim(
+        simctl(
             "launch",
             "--terminate-running-process",
             args.device,
@@ -100,7 +97,7 @@ def main():
         if abs(data["tintAmount"] - tint) > 1e-6:
             raise ValueError(f"UIKit setting mismatch: {data['tintAmount']} != {tint}")
         time.sleep(0.25)
-        sim(
+        simctl(
             "io",
             args.device,
             "screenshot",

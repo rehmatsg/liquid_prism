@@ -1,15 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_driver/flutter_driver.dart';
+import 'support/host.dart';
 
 Future<void> main() async {
-  final driver = await FlutterDriver.connect(
-    dartVmServiceUrl: Platform.environment['DART_VM_SERVICE_URL'],
-  );
-  final out = Directory(Platform.environment['PRISM_NAVIGATION_OUT']!)
-    ..createSync(recursive: true);
-  final simulator = Platform.environment['PRISM_SIMULATOR_ID']!;
+  final driver = await connectDriver();
+  final out = outputDirectory('PRISM_NAVIGATION_OUT');
+  final simulator = Simulator.fromEnvironment();
   final manifest = <Object?>[];
   final referencePath = Platform.environment['PRISM_NAVIGATION_REFERENCE'];
   final reference = referencePath == null
@@ -33,23 +30,13 @@ Future<void> main() async {
     return inset + 16 - (native['row0'] as List)[1] as double;
   }
 
-  Future<Map<String, dynamic>> request(Map<String, Object?> value) async =>
-      jsonDecode(await driver.requestData(jsonEncode(value)))
-          as Map<String, dynamic>;
   Future<void> capture(String name) async {
-    await Future<void>.delayed(const Duration(milliseconds: 800));
-    final state = await request({'op': 'state'});
+    await pause(800);
+    final state = await driver.requestMap({'op': 'state'});
     if ((state['errors'] as List).isNotEmpty) {
       throw StateError('${state['errors']}');
     }
-    final capture = await Process.run(
-      'xcrun',
-      ['simctl', 'io', simulator, 'screenshot', '${out.path}/$name.png'],
-      environment: {
-        'DEVELOPER_DIR': '/Applications/Xcode.app/Contents/Developer',
-      },
-    );
-    if (capture.exitCode != 0) throw StateError('${capture.stderr}');
+    await simulator.screenshot('${out.path}/$name.png');
     manifest.add({'name': name, ...state});
     stdout.writeln('PASS $name');
   }
@@ -88,7 +75,7 @@ Future<void> main() async {
               'behavior': 'onScrollUp',
             },
           ]) {
-            await request({
+            await driver.request({
               'op': 'configure',
               'sliver': sliver,
               'dark': dark,
@@ -96,18 +83,18 @@ Future<void> main() async {
             });
             final name = '$prefix-${entry['name']}';
             await capture('$name-rest');
-            await request({
+            await driver.request({
               'op': 'scroll',
               'offset': offset(entry, 'down', dark),
             });
             await capture('$name-down');
-            await request({
+            await driver.request({
               'op': 'scroll',
               'offset': offset(entry, 'up', dark),
             });
             await capture('$name-up');
           }
-          await request({
+          await driver.request({
             'op': 'configure',
             'sliver': sliver,
             'dark': dark,
@@ -117,15 +104,13 @@ Future<void> main() async {
           });
           await capture('$prefix-rtl-large-text');
         }
-        await request({'op': 'configure', 'sliver': sliver});
-        await Future<void>.delayed(const Duration(milliseconds: 200));
+        await driver.request({'op': 'configure', 'sliver': sliver});
+        await pause(200);
         for (final transition in ['enter', 'exit']) {
-          final samples = await driver.requestData(
-            jsonEncode({
-              'op': 'trace',
-              'offset': transition == 'enter' ? 100 : 0,
-            }),
-          );
+          final samples = await driver.request({
+            'op': 'trace',
+            'offset': transition == 'enter' ? 100 : 0,
+          });
           File('${out.path}/${sliver ? 'sliver' : 'scaffold'}-$transition.json')
               .writeAsStringSync(samples);
         }

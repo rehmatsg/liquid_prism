@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
@@ -329,65 +330,23 @@ class PrismButtonStyle with Diagnosticable {
           defaultValue: null,
         ),
       )
-      ..add(DiagnosticsProperty<double>('spacing', spacing, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<AlignmentGeometry>(
-          'alignment',
-          alignment,
-          defaultValue: null,
-        ),
-      )
-      ..add(DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<PrismOptics>('optics', optics, defaultValue: null),
-      )
-      ..add(DiagnosticsProperty<double>('blur', blur, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<PrismMotion>('motion', motion, defaultValue: null),
-      )
-      ..add(DiagnosticsProperty<PrismShape>('shape', shape, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<EdgeInsetsGeometry>(
-          'padding',
-          padding,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<Size>(
-          'minimumSize',
-          minimumSize,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<Size>(
-          'maximumSize',
-          maximumSize,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<TextStyle>(
-          'textStyle',
-          textStyle,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>('iconSize', iconSize, defaultValue: null),
-      )
+      ..addOptional('spacing', spacing)
+      ..addOptional('alignment', alignment)
+      ..addOptional('glass', glass)
+      ..addOptional('optics', optics)
+      ..addOptional('blur', blur)
+      ..addOptional('motion', motion)
+      ..addOptional('shape', shape)
+      ..addOptional('padding', padding)
+      ..addOptional('minimumSize', minimumSize)
+      ..addOptional('maximumSize', maximumSize)
+      ..addOptional('textStyle', textStyle)
+      ..addOptional('iconSize', iconSize)
       ..add(
         ColorProperty('foregroundColor', foregroundColor, defaultValue: null),
       )
       ..add(ColorProperty('tintColor', tintColor, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<Widget>(
-          'loadingIndicator',
-          loadingIndicator,
-          defaultValue: null,
-        ),
-      );
+      ..addOptional('loadingIndicator', loadingIndicator);
   }
 
   @override

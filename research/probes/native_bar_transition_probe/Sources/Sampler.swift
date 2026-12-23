@@ -1,16 +1,10 @@
 import SwiftUI
 import UIKit
 
-/// Launch-argument access shared by the scenes.
+/// The launch arguments every scene reads.
 enum Args {
-    static let all = ProcessInfo.processInfo.arguments
-    static func value(_ key: String) -> String? {
-        guard let i = all.firstIndex(of: key), i + 1 < all.count else { return nil }
-        return all[i + 1]
-    }
-    static func flag(_ key: String) -> Bool { all.contains(key) }
-    static var scene: String { value("--scene") ?? "same" }
-    static var run: String { value("--run") ?? "manual" }
+    static var scene: String { arg("--scene") ?? "same" }
+    static var run: String { arg("--run") ?? "manual" }
     static var dark: Bool { flag("--dark") }
 }
 
@@ -70,7 +64,7 @@ final class TouchLogger: UIGestureRecognizer, UIGestureRecognizerDelegate {
         FileManager.default.createFile(atPath: url.path, contents: nil)
         handle = try? FileHandle(forWritingTo: url)
         let header: [String: Any] = ["header": true, "scene": Args.scene, "run": Args.run,
-            "os": ProcessInfo.processInfo.operatingSystemVersionString, "arguments": Args.all,
+            "os": ProcessInfo.processInfo.operatingSystemVersionString, "arguments": ProcessInfo.processInfo.arguments,
             "model": UIDevice.current.model, "machine": ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? "",
             "deviceName": ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? "",
             "reduceMotion": UIAccessibility.isReduceMotionEnabled]

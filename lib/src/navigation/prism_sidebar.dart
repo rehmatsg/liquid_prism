@@ -10,6 +10,7 @@ import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar.dart';
+import 'package:liquid_prism/src/navigation/prism_tab_reselection.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/foreground.dart';
@@ -195,7 +196,9 @@ class PrismSidebar extends StatelessWidget {
     final resolver = PrismColorResolver.of(context);
     void select() {
       if (onSelected == null) return;
-      if (!selected && haptics) {
+      if (selected) {
+        PrismTabReselection.maybeOf(context)?.reselect();
+      } else if (haptics) {
         dispatchPrismHaptic(
           context,
           const PrismHapticEvent(

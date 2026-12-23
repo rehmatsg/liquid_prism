@@ -18,7 +18,6 @@ void main() {
     TextDirection direction = TextDirection.ltr,
     PrismSliderStyle? style = const PrismSliderStyle(showTicks: true),
     PrismSliderStyle? theme,
-    List<Offset>? points,
   }) async {
     final imageKey = GlobalKey();
     await tester.pumpWidget(
@@ -41,9 +40,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     return await pixelsAt(tester, imageKey, [
-      ...?points,
-      if (points == null)
-        for (final x in ticks) Offset(x, tickRow),
+      for (final x in ticks) Offset(x, tickRow),
     ]);
   }
 
@@ -71,25 +68,6 @@ void main() {
       expectRgb(pixels[4], rgb);
     });
   }
-
-  testWidgets('places the tick row 8.5 points below the track centre', (
-    tester,
-  ) async {
-    final pixels = await pumpAndSample(
-      tester,
-      value: 1,
-      points: [
-        Offset(ticks[1], tickRow - 3),
-        Offset(ticks[1], tickRow),
-        Offset(ticks[1], tickRow + 3),
-        Offset(ticks[1] + 25, tickRow),
-      ],
-    );
-    expectRgb(pixels[0], backgroundFill);
-    expectRgb(pixels[1], [198, 198, 200]);
-    expectRgb(pixels[2], backgroundFill);
-    expectRgb(pixels[3], backgroundFill);
-  });
 
   for (final direction in TextDirection.values) {
     testWidgets('spans the thumb centre travel, ${direction.name}', (

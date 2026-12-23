@@ -782,6 +782,16 @@ void main() {
       unawaited(SystemChromeListener.instance.reset());
     }
 
+    Future<void> cornerStatusBar(WidgetTester tester) {
+      window(tester, duoUnfoldedPortrait);
+      return report(tester, {
+        'verticalBarEdge': null,
+        'occlusions': [
+          [535.0, 0.0, 134.0, 82.0],
+        ],
+      });
+    }
+
     testWidgets('external overlays follow native rail and viewport changes', (
       tester,
     ) async {
@@ -1237,16 +1247,7 @@ void main() {
       'beside a corner status bar a title centres in the 48-point control row '
       'of the 58-point bar',
       (tester) async {
-        window(tester, (
-          size: const Size(669, 951),
-          padding: const FakeViewPadding(top: 82, bottom: 34),
-        ));
-        await report(tester, {
-          'verticalBarEdge': null,
-          'occlusions': [
-            [535.0, 0.0, 134.0, 82.0],
-          ],
-        });
+        await cornerStatusBar(tester);
         for (final (mode, size) in [
           (PrismTitleDisplayMode.inline, 17.0),
           (PrismTitleDisplayMode.inlineLarge, 34.0),
@@ -1389,16 +1390,7 @@ void main() {
     }
 
     testWidgets('a corner status bar shares the top bar row', (tester) async {
-      window(tester, (
-        size: const Size(669, 951),
-        padding: const FakeViewPadding(top: 82, bottom: 34),
-      ));
-      await report(tester, {
-        'verticalBarEdge': null,
-        'occlusions': [
-          [535.0, 0.0, 134.0, 82.0],
-        ],
-      });
+      await cornerStatusBar(tester);
       await tester.pumpWidget(const _App());
       await tester.pump();
       final toolbar = tester.getRect(find.byType(PrismToolbar));
@@ -1413,16 +1405,7 @@ void main() {
     testWidgets('a sliver bar keeps its toolbar clear of a corner status bar', (
       tester,
     ) async {
-      window(tester, (
-        size: const Size(669, 951),
-        padding: const FakeViewPadding(top: 82, bottom: 34),
-      ));
-      await report(tester, {
-        'verticalBarEdge': null,
-        'occlusions': [
-          [535.0, 0.0, 134.0, 82.0],
-        ],
-      });
+      await cornerStatusBar(tester);
       await tester.pumpWidget(
         CupertinoApp(
           home: CustomScrollView(
@@ -1450,16 +1433,7 @@ void main() {
     for (final sliver in [false, true]) {
       testWidgets('a trailing widget meets a corner status bar '
           '(${sliver ? 'sliver bar' : 'scaffold'})', (tester) async {
-        window(tester, (
-          size: const Size(669, 951),
-          padding: const FakeViewPadding(top: 82, bottom: 34),
-        ));
-        await report(tester, {
-          'verticalBarEdge': null,
-          'occlusions': [
-            [535.0, 0.0, 134.0, 82.0],
-          ],
-        });
+        await cornerStatusBar(tester);
         const trailing = SizedBox(key: ValueKey('pill'), width: 60, height: 30);
         await tester.pumpWidget(
           CupertinoApp(
@@ -1591,9 +1565,12 @@ void main() {
 
   group('sidebar placement', () {
     Widget app({
-      required ValueChanged<int> onSelected,
+      ValueChanged<int>? onSelected,
       int selected = 0,
       bool reduceMotion = false,
+      Widget? title,
+      Widget? trailing,
+      PrismNavigationBarStyle? navigationBarStyle,
     }) => CupertinoApp(
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
@@ -1601,9 +1578,12 @@ void main() {
       ),
       home: PrismScaffold(
         tabBarPlacement: PrismTabBarPlacement.sidebar,
+        title: title,
+        trailing: trailing,
+        navigationBarStyle: navigationBarStyle,
         tabBar: PrismTabBar(
           selectedIndex: selected,
-          onSelected: onSelected,
+          onSelected: onSelected ?? (_) {},
           tabs: _tabs,
         ),
         body: const SizedBox.expand(key: _body),
@@ -1687,7 +1667,7 @@ void main() {
       tester,
     ) async {
       window(tester, duoUnfolded);
-      await tester.pumpWidget(app(onSelected: (_) {}, reduceMotion: true));
+      await tester.pumpWidget(app(reduceMotion: true));
       await tester.tap(find.bySemanticsLabel('Hide sidebar'));
       await tester.pump();
 
@@ -1733,19 +1713,10 @@ void main() {
     ) async {
       window(tester, duoUnfolded);
       await tester.pumpWidget(
-        CupertinoApp(
-          home: PrismScaffold(
-            tabBarPlacement: PrismTabBarPlacement.sidebar,
-            title: const Text('Inbox'),
-            navigationBarStyle: const PrismNavigationBarStyle(
-              contentPadding: EdgeInsets.only(top: 6),
-            ),
-            tabBar: PrismTabBar(
-              selectedIndex: 0,
-              onSelected: (_) {},
-              tabs: _tabs,
-            ),
-            body: const SizedBox.expand(key: _body),
+        app(
+          title: const Text('Inbox'),
+          navigationBarStyle: const PrismNavigationBarStyle(
+            contentPadding: EdgeInsets.only(top: 6),
           ),
         ),
       );
@@ -1796,19 +1767,10 @@ void main() {
     ) async {
       window(tester, duoUnfolded);
       await tester.pumpWidget(
-        CupertinoApp(
-          home: PrismScaffold(
-            tabBarPlacement: PrismTabBarPlacement.sidebar,
-            title: const Text('Inbox'),
-            navigationBarStyle: const PrismNavigationBarStyle(
-              titleAlignment: PrismTitleAlignment.leading,
-            ),
-            tabBar: PrismTabBar(
-              selectedIndex: 0,
-              onSelected: (_) {},
-              tabs: _tabs,
-            ),
-            body: const SizedBox.expand(key: _body),
+        app(
+          title: const Text('Inbox'),
+          navigationBarStyle: const PrismNavigationBarStyle(
+            titleAlignment: PrismTitleAlignment.leading,
           ),
         ),
       );
@@ -1825,21 +1787,12 @@ void main() {
         padding: const FakeViewPadding(left: 84, bottom: 34),
       ));
       await tester.pumpWidget(
-        CupertinoApp(
-          home: PrismScaffold(
-            tabBarPlacement: PrismTabBarPlacement.sidebar,
-            title: const Text('Inbox'),
-            trailing: const SizedBox(
-              key: ValueKey('pill'),
-              width: 60,
-              height: 30,
-            ),
-            tabBar: PrismTabBar(
-              selectedIndex: 0,
-              onSelected: (_) {},
-              tabs: _tabs,
-            ),
-            body: const SizedBox.expand(key: _body),
+        app(
+          title: const Text('Inbox'),
+          trailing: const SizedBox(
+            key: ValueKey('pill'),
+            width: 60,
+            height: 30,
           ),
         ),
       );
@@ -1857,12 +1810,15 @@ void main() {
 
     testWidgets('keeps the tab bar at compact width', (tester) async {
       window(tester, duo);
-      await tester.pumpWidget(app(onSelected: (_) {}));
+      await tester.pumpWidget(app());
       expect(find.byType(PrismTabBar), findsOneWidget);
       expect(find.bySemanticsLabel('Hide sidebar'), findsNothing);
     });
   });
   group('toolbar in several capsules', () {
+    final capsules = find.byWidgetPredicate(
+      (widget) => widget is RawPrismSurface && widget.role == PrismRole.toolbar,
+    );
     PrismToolbarItem item(String label) => PrismToolbarItem(
       icon: const Icon(CupertinoIcons.star),
       label: label,
@@ -1888,10 +1844,6 @@ void main() {
         ]),
       );
       await tester.pumpAndSettle();
-      final capsules = find.byWidgetPredicate(
-        (widget) =>
-            widget is RawPrismSurface && widget.role == PrismRole.toolbar,
-      );
       expect(capsules, findsNWidgets(2));
       final first = tester.getRect(capsules.first);
       final last = tester.getRect(capsules.last);
@@ -1944,10 +1896,6 @@ void main() {
       window(tester, iPhone);
       await tester.pumpWidget(app([item('Share'), item('More')]));
       await tester.pumpAndSettle();
-      final capsules = find.byWidgetPredicate(
-        (widget) =>
-            widget is RawPrismSurface && widget.role == PrismRole.toolbar,
-      );
       expect(capsules, findsOneWidget);
 
       await tester.pumpWidget(

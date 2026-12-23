@@ -135,15 +135,15 @@ final class PrismTitleStyle with Diagnosticable {
   /// Merges non-null fields from [other] over this style.
   PrismTitleStyle merge(PrismTitleStyle? other) => other == null
       ? this
-      : PrismTitleStyle(
-          avatarSize: other.avatarSize ?? avatarSize,
-          avatarOverlap: other.avatarOverlap ?? avatarOverlap,
-          leadingSize: other.leadingSize ?? leadingSize,
-          leadingCornerRadius: other.leadingCornerRadius ?? leadingCornerRadius,
-          leadingPadding: other.leadingPadding ?? leadingPadding,
-          padding: other.padding ?? padding,
-          minHeight: other.minHeight ?? minHeight,
-          glass: other.glass ?? glass,
+      : copyWith(
+          avatarSize: other.avatarSize,
+          avatarOverlap: other.avatarOverlap,
+          leadingSize: other.leadingSize,
+          leadingCornerRadius: other.leadingCornerRadius,
+          leadingPadding: other.leadingPadding,
+          padding: other.padding,
+          minHeight: other.minHeight,
+          glass: other.glass,
         );
 
   /// Linearly interpolates between [a] and [b].

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -14,7 +13,6 @@ import 'package:liquid_prism/src/navigation/toolbar_stretch.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
-import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 @internal
 const double prismToolbarMergeSpacing = 12;
@@ -106,15 +104,13 @@ class PrismToolbarAnchor extends InheritedWidget {
 }
 
 class _PrismToolbarState extends State<PrismToolbar>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, ToolbarPresences {
   final _segments = <_ToolbarSegment>[];
   bool _synced = false;
   bool _regrouping = false;
 
   PrismToolbarStyle get _appearance =>
-      (PrismTheme.of(context).toolbar ?? const PrismToolbarStyle()).merge(
-        widget.style,
-      );
+      prismToolbarAppearance(context, widget.style);
 
   PrismToolbarStyle _appearanceOf(PrismToolbarContent content) =>
       _appearance.merge(content is PrismToolbarGroup ? content.style : null);
@@ -150,74 +146,50 @@ class _PrismToolbarState extends State<PrismToolbar>
         ),
       );
 
-  List<PrismToolbarContent> get _content => _segmentsOf(widget);
-
   bool _regroups(PrismToolbar previous) {
     final before = _segmentsOf(previous);
-    final after = _content;
-    if ([...before, ...after].any((entry) => entry is! PrismToolbarGroup)) {
+    final after = _segmentsOf(widget);
+    final both = [...before, ...after];
+    if (both.any((entry) => entry is! PrismToolbarGroup) ||
+        prismToolbarItemsOf(both).any(
+          (item) =>
+              item.key == null && (item.child != null || item.label.isEmpty),
+        )) {
       return false;
     }
-    final oldGroups = before.cast<PrismToolbarGroup>();
-    final newGroups = after.cast<PrismToolbarGroup>();
-    if ([...oldGroups, ...newGroups].any(
-      (group) => group.items.any(
-        (item) =>
-            item.key == null && (item.child != null || item.label.isEmpty),
-      ),
-    )) {
-      return false;
-    }
-    List<Key> identities(List<PrismToolbarGroup> groups) => [
-      for (final group in groups)
-        for (final item in group.items) item.identity,
+    List<(Key?, int)> capsules(List<PrismToolbarContent> groups) => [
+      for (final group in groups.cast<PrismToolbarGroup>())
+        (group.key, group.items.length),
     ];
-    return listEquals(identities(oldGroups), identities(newGroups)) &&
-        !listEquals(
-          [for (final group in oldGroups) (group.key, group.items.length)],
-          [for (final group in newGroups) (group.key, group.items.length)],
-        );
+    return listEquals(_identities(before), _identities(after)) &&
+        !listEquals(capsules(before), capsules(after));
   }
+
+  static List<Key> _identities(List<PrismToolbarContent> content) => [
+    for (final item in prismToolbarItemsOf(content)) item.identity,
+  ];
 
   bool _sameSegment(PrismToolbarContent a, PrismToolbarContent b) {
     if (a.key != null || b.key != null) return a.key == b.key;
     return a is PrismToolbarGroup &&
         b is PrismToolbarGroup &&
         a.items.isNotEmpty &&
-        listEquals(
-          [for (final item in a.items) item.identity],
-          [for (final item in b.items) item.identity],
-        );
+        listEquals(_identities([a]), _identities([b]));
   }
 
   _ToolbarSegment _segment(PrismToolbarContent content) {
-    final segment = _ToolbarSegment(
+    late final _ToolbarSegment segment;
+    return segment = _ToolbarSegment(
       content,
-      RetargetablePrismSpring(vsync: this),
+      presenceSpring(
+        leaving: () => segment.retiring,
+        remove: () => _segments.remove(segment),
+      ),
     );
-    segment.spring.addStatusListener((status) {
-      if (!mounted ||
-          (status != AnimationStatus.completed &&
-              status != AnimationStatus.dismissed)) {
-        return;
-      }
-      if (segment.retiring && segment.spring.value <= 0) {
-        scheduleMicrotask(() {
-          if (!mounted || !segment.retiring || !_segments.remove(segment)) {
-            return;
-          }
-          segment.spring.dispose();
-          setState(() {});
-        });
-      } else {
-        setState(() {});
-      }
-    });
-    return segment;
   }
 
   void _sync({required bool animated}) {
-    final content = _content;
+    final content = _segmentsOf(widget);
     final remaining = _segments.toList();
     final matches = List<_ToolbarSegment?>.filled(content.length, null);
     for (var i = 0; i < content.length; i++) {
@@ -362,7 +334,7 @@ class _PrismToolbarState extends State<PrismToolbar>
 
   @override
   Widget build(BuildContext context) {
-    final content = _content;
+    final content = _segmentsOf(widget);
     if (content case [final PrismToolbarGroup group]
         when widget.items != null) {
       return ToolbarCapsule(

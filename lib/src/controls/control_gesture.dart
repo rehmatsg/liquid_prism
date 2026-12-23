@@ -8,7 +8,7 @@ import 'package:flutter/widgets.dart';
 @internal
 class ControlGestureRecognizer extends OneSequenceGestureRecognizer {
   /// Creates the shared control gesture recognizer.
-  new({super.debugOwner, super.supportedDevices});
+  new({super.debugOwner});
 
   /// Main axis used to map drag velocity.
   Axis axis = Axis.horizontal;

@@ -49,12 +49,9 @@ class _InsetBody extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final media = MediaQuery.of(context);
-      final covered = constraints is _BodyConstraints
-          ? constraints.covered
-          : EdgeInsets.zero;
-      final scrollTop = constraints is _BodyConstraints
-          ? math.max(media.padding.top, constraints.scrollTop)
-          : media.padding.top;
+      final body = constraints as _BodyConstraints;
+      final covered = body.covered;
+      final scrollTop = math.max(media.padding.top, body.scrollTop);
       final padding = EdgeInsets.fromLTRB(
         math.max(media.padding.left, covered.left),
         ownsScrollView ? math.max(media.padding.top, covered.top) : scrollTop,

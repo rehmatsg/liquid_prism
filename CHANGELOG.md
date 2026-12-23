@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `PrismTwoPane` keeps both panes on their sides of the fold when it is shorter than a vertical fold is wide, or narrower than a horizontal one is tall. Both panes used to vanish.
+
+- With Reduce Motion on, a `PrismSearchBar` takes its place in the bar at once when tapped, and returns at once when cancelled. It used to slide there on a spring.
+
+- Tapping the selected tab in the sidebar scrolls its page to the top and notifies `PrismTabReselection`, as it does in the tab bar. It used to do nothing.
+
 - In right-to-left layouts, a tab bar whose shape has different leading and trailing corners clips its minimizing tabs and the glow under a held tab to the glass. Both used to follow the mirrored shape. With a `PrismShape.concentric` shape, the minimizing tabs now follow the container's corners too.
 
 ## 2.6.0

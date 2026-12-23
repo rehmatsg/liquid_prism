@@ -11,7 +11,6 @@ its two end states over more than one frame is reported as animated, with when
 it started and settled and how far it travelled; anything else is an instant
 swap. Times are seconds from the touch-up of the tap, in display frames.
 """
-import json
 import sys
 
 from analyze import ancestors, load, role

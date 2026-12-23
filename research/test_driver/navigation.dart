@@ -6,14 +6,11 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart'
     show PrismContentPresence;
 
+import 'support/fixture.dart';
+
 Future<void> main() async {
   final key = GlobalKey<NavigationFixtureState>();
-  final errors = <String>[];
-  final report = FlutterError.onError;
-  FlutterError.onError = (details) {
-    errors.add(details.exceptionAsString());
-    report?.call(details);
-  };
+  final errors = recordFlutterErrors();
   enableFlutterDriverExtension(
     handler: (message) async {
       final request = jsonDecode(message!) as Map<String, dynamic>;
@@ -104,14 +101,10 @@ class NavigationFixtureState extends State<NavigationFixture> {
       final context = key.currentContext;
       if (context == null) return {};
       final box = context.findRenderObject()! as RenderBox;
-      final rect = MatrixUtils.transformRect(
-        box.getTransformTo(null),
-        Offset.zero & box.size,
-      );
       final presence = context
           .findAncestorWidgetOfExactType<PrismContentPresence>();
       return {
-        'frame': [rect.left, rect.top, rect.width, rect.height],
+        'frame': screenFrame(box),
         'opacity': presence?.presence.clamp(0.0, 1.0) ?? 1,
       };
     }
