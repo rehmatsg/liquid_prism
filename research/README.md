@@ -166,7 +166,7 @@ The probes share these files in `probes/`:
 | --- | --- |
 | `build.sh <probe>` | Generates, builds and installs an XcodeGen probe on the simulator in `PRISM_SIMULATOR_ID` |
 | `ui_test.sh <probe> <test>...` | Runs UI tests of a probe that `build.sh` built |
-| `build_phone.sh <probe>` | Builds a probe for a phone with `PROBE_TEAM` and `PROBE_BUNDLE` |
+| `build_phone.sh <probe>` | Builds a probe for a phone with `PROBE_TEAM` and `PROBE_BUNDLE`; only for probes whose `project.yml` lists nothing outside `Sources` |
 | `harness.py` | Paths, profile builds, and `simctl` and `devicectl` calls for the Python scripts |
 | `shared/` | Swift and Objective-C sources that a probe lists in its `project.yml`: launch arguments, private filter inputs, and the chrome and control probes' extractor |
 

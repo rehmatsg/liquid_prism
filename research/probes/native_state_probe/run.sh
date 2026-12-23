@@ -1,5 +1,5 @@
 #!/bin/zsh
-# usage: run.sh <out.png> <app args...>   (build first with ../build.sh)
+# usage: run.sh <out.png> <app args...>   (build first with ../build.sh .)
 U=${PRISM_SIMULATOR_ID:?set PRISM_SIMULATOR_ID}
 out=$1; shift
 xcrun simctl terminate $U dev.prism.stateprobe >/dev/null 2>&1

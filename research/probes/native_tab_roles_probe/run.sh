@@ -1,5 +1,5 @@
 #!/bin/zsh
-# usage: run.sh <out dir> <test name> [app args...]   (build first with ../build.sh)
+# usage: run.sh <out dir> <test name> [app args...]   (build first with ../build.sh .)
 # Runs one XCUITest case with the app args, then copies frames.jsonl and the hierarchy dumps beside its screenshots.
 set -e
 U=${PRISM_SIMULATOR_ID:?set PRISM_SIMULATOR_ID}
