@@ -237,6 +237,36 @@ void main() {
     }, variant: iOS);
   }
 
+  testWidgets('Reduce Motion alone moves a search into the bar and back at '
+      'once', (tester) async {
+    window(tester, iPhone);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(reduceMotion: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(_app(scroll));
+    await tester.pumpAndSettle();
+    final rest = tester.getRect(_field);
+    Future<double> nextFrames() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      return tester.getRect(_field).top;
+    }
+
+    await tester.tap(_field);
+    final lifted = await nextFrames();
+    expect(lifted, lessThan(rest.top));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_field).top, lifted);
+    await tester.tap(
+      find.descendant(of: _field, matching: find.bySemanticsLabel('Cancel')),
+    );
+    expect(await nextFrames(), rest.top);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_field), rest);
+  }, variant: iOS);
+
   testWidgets('larger text stays inside its height', (tester) async {
     window(tester, iPhone);
     tester.platformDispatcher.textScaleFactorTestValue = 3;

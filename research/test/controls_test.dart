@@ -16,7 +16,7 @@ void main() {
         const CupertinoApp(
           home: PrismTheme(
             data: PrismThemeData(brightness: Brightness.dark),
-            child: ControlsDemo(standalone: true),
+            child: ControlsDemo(),
           ),
         ),
       );

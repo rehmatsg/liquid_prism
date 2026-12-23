@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
@@ -237,83 +238,23 @@ class PrismSearchSuggestionsStyle with Diagnosticable {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<PrismOptics>('optics', optics, defaultValue: null),
-      )
-      ..add(DiagnosticsProperty<double>('blur', blur, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<Color>(
-          'backgroundColor',
-          backgroundColor,
-          defaultValue: null,
-        ),
-      )
-      ..add(DiagnosticsProperty<PrismShape>('shape', shape, defaultValue: null))
-      ..add(DiagnosticsProperty<double>('gap', gap, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<double>('maxHeight', maxHeight, defaultValue: null),
-      )
-      ..add(
-        DiagnosticsProperty<EdgeInsetsGeometry>(
-          'padding',
-          padding,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'rowMinHeight',
-          rowMinHeight,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<EdgeInsetsGeometry>(
-          'rowPadding',
-          rowPadding,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'leadingSize',
-          leadingSize,
-          defaultValue: null,
-        ),
-      )
-      ..add(DiagnosticsProperty<double>('spacing', spacing, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<TextStyle>(
-          'titleStyle',
-          titleStyle,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<TextStyle>(
-          'subtitleStyle',
-          subtitleStyle,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<Color>('iconColor', iconColor, defaultValue: null),
-      )
-      ..add(
-        DiagnosticsProperty<Color>(
-          'highlightColor',
-          highlightColor,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<Color>(
-          'separatorColor',
-          separatorColor,
-          defaultValue: null,
-        ),
-      );
+      ..addOptional('glass', glass)
+      ..addOptional('optics', optics)
+      ..addOptional('blur', blur)
+      ..addOptional('backgroundColor', backgroundColor)
+      ..addOptional('shape', shape)
+      ..addOptional('gap', gap)
+      ..addOptional('maxHeight', maxHeight)
+      ..addOptional('padding', padding)
+      ..addOptional('rowMinHeight', rowMinHeight)
+      ..addOptional('rowPadding', rowPadding)
+      ..addOptional('leadingSize', leadingSize)
+      ..addOptional('spacing', spacing)
+      ..addOptional('titleStyle', titleStyle)
+      ..addOptional('subtitleStyle', subtitleStyle)
+      ..addOptional('iconColor', iconColor)
+      ..addOptional('highlightColor', highlightColor)
+      ..addOptional('separatorColor', separatorColor);
   }
 
   @override

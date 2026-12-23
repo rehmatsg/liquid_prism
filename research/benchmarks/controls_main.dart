@@ -1,19 +1,13 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
 import 'controls_demo.dart';
+import 'fixture_app.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Prism.initialize();
-  runApp(
-    const CupertinoApp(
-      debugShowCheckedModeBanner: false,
-      theme: CupertinoThemeData(brightness: Brightness.dark),
-      home: PrismTheme(
-        data: PrismThemeData(brightness: Brightness.dark),
-        child: ControlsDemo(standalone: true),
-      ),
-    ),
-  );
-}
+Future<void> main() => runFixture(
+  const PrismTheme(
+    data: PrismThemeData(brightness: Brightness.dark),
+    child: ControlsDemo(),
+  ),
+  brightness: Brightness.dark,
+);

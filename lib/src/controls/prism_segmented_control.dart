@@ -7,9 +7,9 @@ import 'package:liquid_prism/src/controls/control_lens.dart';
 import 'package:liquid_prism/src/controls/control_material.dart';
 import 'package:liquid_prism/src/controls/prism_segmented_style.dart';
 import 'package:liquid_prism/src/controls/prism_selection.dart';
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
-import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
 import 'package:liquid_prism/src/rendering/tab_content_lens.dart';
@@ -76,9 +76,6 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
     final appearance = (theme.segmentedControl ?? const PrismSegmentedStyle())
         .merge(style)
         .resolve(PrismColorResolver.of(context));
-    final timing = (theme.controlMotion ?? const PrismControlMotion()).merge(
-      appearance.motion,
-    );
     final scale = appearance.scale ?? 1;
     final glass = appearance.variant == PrismSegmentedVariant.glass;
     final fontSize = (glass ? 15.0 : 13.0) * scale;
@@ -86,12 +83,8 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
     var trackHeight = (appearance.trackHeight ?? (glass ? 44 : 32)) * scale;
     var thumbHeight = (appearance.thumbHeight ?? (glass ? 36 : 28)) * scale;
     final inset = (appearance.selectionInset ?? (glass ? 4 : 2)) * scale;
-    var hitHeight = math.max(
-      glass
-          ? math.max(NativeControl.hitExtent, trackHeight)
-          : NativeControl.hitExtent,
-      (appearance.hitHeight ?? NativeControl.hitExtent) * scale,
-    );
+    var hitHeight = NativeControl.hitHeight(appearance.hitHeight, scale);
+    if (glass) hitHeight = math.max(hitHeight, trackHeight);
     final liftInset = (appearance.liftInset ?? const Size(12, 8)) * scale;
     assert(
       liftInset.width >= 0 && liftInset.height >= 0,
@@ -118,6 +111,16 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
     final selectionShape = appearance.lens?.shape ?? PrismShape.capsule;
     int indexAt(double position) =>
         (position * (count - 1)).round().clamp(0, count - 1);
+    T valueAt(double position) => keys[indexAt(position)];
+    TextStyle labelStyle(BuildContext context, FontWeight weight) =>
+        prismTextStyle(
+          context,
+          TextStyle(
+            fontSize: fontSize,
+            fontWeight: weight,
+            letterSpacing: tracking,
+          ),
+        ).merge(appearance.labelStyle);
     var preferredWidth = (appearance.width ?? 300) * scale;
     if (appearance.sizing == PrismSegmentedSizing.fitLabels) {
       final padding =
@@ -127,14 +130,10 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
           scale;
       var widest = 0.0;
       var tallest = 0.0;
-      final base = prismTextStyle(
+      final base = labelStyle(
         context,
-        TextStyle(
-          fontSize: fontSize,
-          fontWeight: glass ? FontWeight.w400 : FontWeight.w500,
-          letterSpacing: tracking,
-        ),
-      ).merge(appearance.labelStyle);
+        glass ? FontWeight.w400 : FontWeight.w500,
+      );
       for (final child in children.values) {
         final measured = _measureLabel(context, child, base);
         assert(
@@ -174,20 +173,14 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
             steps: count - 1,
             travel: slot * (count - 1),
             label: label,
-            motion: timing,
+            motion: controlMotionOf(context, appearance.motion),
             focusNode: focusNode,
             autofocus: autofocus,
             onFocusChange: onFocusChange,
             mouseCursor: mouseCursor,
-            onChanged: onValueChanged == null
-                ? null
-                : (v) => onValueChanged!(keys[indexAt(v)]),
-            onChangeStart: onChangeStart == null
-                ? null
-                : (v) => onChangeStart!(keys[indexAt(v)]),
-            onChangeEnd: onChangeEnd == null
-                ? null
-                : (v) => onChangeEnd!(keys[indexAt(v)]),
+            onChanged: controlCallback(onValueChanged, valueAt),
+            onChangeStart: controlCallback(onChangeStart, valueAt),
+            onChangeEnd: controlCallback(onChangeEnd, valueAt),
             positionAt: (x) =>
                 ((((rtl ? width - x : x) / slot) - .5) / (count - 1)).clamp(
                   0.0,
@@ -310,29 +303,22 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
                             child: Center(
                               child: DefaultTextStyle.merge(
                                 style:
-                                    prismTextStyle(
-                                          context,
-                                          TextStyle(
-                                            fontSize: fontSize,
-                                            fontWeight:
-                                                i == visualSelection && !glass
-                                                ? FontWeight.w500
-                                                : FontWeight.w400,
-                                            letterSpacing: tracking,
-                                          ),
-                                        )
-                                        .merge(appearance.labelStyle)
-                                        .copyWith(
-                                          color:
-                                              appearance.foregroundColor ??
-                                              (i == resting
-                                                  ? selectedForeground
-                                                  : null) ??
-                                              appearance.labelStyle?.color ??
-                                              (enabled && i == resting
-                                                  ? selectedLabel
-                                                  : colors.label),
-                                        ),
+                                    labelStyle(
+                                      context,
+                                      i == visualSelection && !glass
+                                          ? FontWeight.w500
+                                          : FontWeight.w400,
+                                    ).copyWith(
+                                      color:
+                                          appearance.foregroundColor ??
+                                          (i == resting
+                                              ? selectedForeground
+                                              : null) ??
+                                          appearance.labelStyle?.color ??
+                                          (enabled && i == resting
+                                              ? selectedLabel
+                                              : colors.label),
+                                    ),
                                 child: children[keys[i]]!,
                               ),
                             ),
@@ -423,44 +409,16 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
     super.debugFillProperties(properties);
     properties
       ..add(DiagnosticsProperty<T>('selectedValue', selectedValue))
-      ..add(
-        ObjectFlagProperty<ValueChanged<T>>.has(
-          'onValueChanged',
-          onValueChanged,
-        ),
-      )
+      ..addCallback('onValueChanged', onValueChanged)
       ..add(StringProperty('label', label, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<PrismSegmentedStyle>(
-          'style',
-          style,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        ObjectFlagProperty<ValueChanged<T>>.has('onChangeStart', onChangeStart),
-      )
-      ..add(ObjectFlagProperty<ValueChanged<T>>.has('onChangeEnd', onChangeEnd))
-      ..add(
-        DiagnosticsProperty<FocusNode>(
-          'focusNode',
-          focusNode,
-          defaultValue: null,
-        ),
-      )
-      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
-      ..add(
-        ObjectFlagProperty<ValueChanged<bool>>.has(
-          'onFocusChange',
-          onFocusChange,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<MouseCursor>(
-          'mouseCursor',
-          mouseCursor,
-          defaultValue: null,
-        ),
+      ..addOptional('style', style)
+      ..addCallback('onChangeStart', onChangeStart)
+      ..addCallback('onChangeEnd', onChangeEnd)
+      ..addFocusProperties(
+        focusNode: focusNode,
+        autofocus: autofocus,
+        onFocusChange: onFocusChange,
+        mouseCursor: mouseCursor,
       );
   }
 }

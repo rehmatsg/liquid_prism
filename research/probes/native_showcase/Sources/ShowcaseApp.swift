@@ -3,19 +3,17 @@ import SwiftUI
 @main struct NativeShowcaseApp: App {
     @State private var model: ShowcaseModel
     init() {
-        let args = ProcessInfo.processInfo.arguments
         let model = ShowcaseModel()
-        model.dark = args.contains("--dark")
-        if let i = args.firstIndex(of: "--screen"), args.count > i + 1 { model.open(screen: args[i + 1]) }
-        if let i = args.firstIndex(of: "--accent"), args.count > i + 1 { model.accent = args[i + 1] }
+        model.dark = flag("--dark")
+        if let screen = arg("--screen") { model.open(screen: screen) }
+        if let accent = arg("--accent") { model.accent = accent }
         _model = State(initialValue: model)
     }
     var body: some Scene {
         WindowGroup {
             Group {
-                let args = ProcessInfo.processInfo.arguments
-                if let i = args.firstIndex(of: "--tab-labels"), args.count > i + 1 {
-                    TabLayoutProbe(labels: args[i + 1].components(separatedBy: "|"), hideLabels: args.contains("--hide-labels"))
+                if let labels = arg("--tab-labels") {
+                    TabLayoutProbe(labels: labels.components(separatedBy: "|"), hideLabels: flag("--hide-labels"))
                 } else { ShowcaseRoot() }
             }
             .environment(model)

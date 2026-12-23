@@ -9,6 +9,12 @@ import 'package:liquid_prism/testing.dart';
 const _kVerticalFold = Rect.fromLTWH(456, 0, 40, 700);
 const _kHorizontalFold = Rect.fromLTWH(0, 320, 700, 32);
 
+Rect _rect(WidgetTester tester, String key) =>
+    tester.getRect(find.byKey(ValueKey(key)));
+
+Element _element(WidgetTester tester, String key) =>
+    tester.element(find.byKey(ValueKey(key)));
+
 void main() {
   tearDown(PrismTesting.reset);
 
@@ -245,20 +251,11 @@ void main() {
         );
 
         await pump(TextDirection.ltr);
-        expect(
-          tester.getRect(find.byKey(const ValueKey('start'))),
-          const Rect.fromLTWH(0, 0, 456, 700),
-        );
-        expect(
-          tester.getRect(find.byKey(const ValueKey('hinge'))),
-          const Rect.fromLTWH(456, 0, 40, 700),
-        );
-        expect(
-          tester.getRect(find.byKey(const ValueKey('end'))),
-          const Rect.fromLTWH(496, 0, 456, 700),
-        );
-        final startCtx = tester.element(find.byKey(const ValueKey('start')));
-        final endCtx = tester.element(find.byKey(const ValueKey('end')));
+        expect(_rect(tester, 'start'), const Rect.fromLTWH(0, 0, 456, 700));
+        expect(_rect(tester, 'hinge'), const Rect.fromLTWH(456, 0, 40, 700));
+        expect(_rect(tester, 'end'), const Rect.fromLTWH(496, 0, 456, 700));
+        final startCtx = _element(tester, 'start');
+        final endCtx = _element(tester, 'end');
         expect(MediaQuery.paddingOf(startCtx), const EdgeInsets.only(left: 16));
         expect(
           MediaQuery.viewPaddingOf(startCtx),
@@ -273,16 +270,10 @@ void main() {
         expect(MediaQuery.displayFeaturesOf(endCtx), isEmpty);
 
         await pump(TextDirection.rtl);
-        expect(
-          tester.getRect(find.byKey(const ValueKey('start'))),
-          const Rect.fromLTWH(496, 0, 456, 700),
-        );
-        expect(
-          tester.getRect(find.byKey(const ValueKey('end'))),
-          const Rect.fromLTWH(0, 0, 456, 700),
-        );
-        final rtlStartCtx = tester.element(find.byKey(const ValueKey('start')));
-        final rtlEndCtx = tester.element(find.byKey(const ValueKey('end')));
+        expect(_rect(tester, 'start'), const Rect.fromLTWH(496, 0, 456, 700));
+        expect(_rect(tester, 'end'), const Rect.fromLTWH(0, 0, 456, 700));
+        final rtlStartCtx = _element(tester, 'start');
+        final rtlEndCtx = _element(tester, 'end');
         expect(
           MediaQuery.paddingOf(rtlStartCtx),
           const EdgeInsets.only(right: 24),
@@ -329,36 +320,20 @@ void main() {
             );
 
         await pump(VerticalDirection.down);
+        expect(_rect(tester, 'start'), const Rect.fromLTWH(0, 0, 700, 320));
+        expect(_rect(tester, 'end'), const Rect.fromLTWH(0, 352, 700, 348));
         expect(
-          tester.getRect(find.byKey(const ValueKey('start'))),
-          const Rect.fromLTWH(0, 0, 700, 320),
-        );
-        expect(
-          tester.getRect(find.byKey(const ValueKey('end'))),
-          const Rect.fromLTWH(0, 352, 700, 348),
-        );
-        expect(
-          MediaQuery.viewInsetsOf(
-            tester.element(find.byKey(const ValueKey('start'))),
-          ),
+          MediaQuery.viewInsetsOf(_element(tester, 'start')),
           EdgeInsets.zero,
         );
         expect(
-          MediaQuery.viewInsetsOf(
-            tester.element(find.byKey(const ValueKey('end'))),
-          ),
+          MediaQuery.viewInsetsOf(_element(tester, 'end')),
           const EdgeInsets.only(bottom: 240),
         );
 
         await pump(VerticalDirection.up);
-        expect(
-          tester.getRect(find.byKey(const ValueKey('end'))),
-          const Rect.fromLTWH(0, 0, 700, 320),
-        );
-        expect(
-          tester.getRect(find.byKey(const ValueKey('start'))),
-          const Rect.fromLTWH(0, 352, 700, 348),
-        );
+        expect(_rect(tester, 'end'), const Rect.fromLTWH(0, 0, 700, 320));
+        expect(_rect(tester, 'start'), const Rect.fromLTWH(0, 352, 700, 348));
       },
     );
 
@@ -400,14 +375,8 @@ void main() {
         );
         await tester.pump();
 
-        expect(
-          tester.getRect(find.byKey(const ValueKey('top'))),
-          const Rect.fromLTWH(0, 100, 700, 220),
-        );
-        expect(
-          tester.getRect(find.byKey(const ValueKey('bottom'))),
-          const Rect.fromLTWH(0, 352, 700, 348),
-        );
+        expect(_rect(tester, 'top'), const Rect.fromLTWH(0, 100, 700, 220));
+        expect(_rect(tester, 'bottom'), const Rect.fromLTWH(0, 352, 700, 348));
       },
     );
 
@@ -420,6 +389,8 @@ void main() {
           double proportion = 0.35,
           Axis direction = Axis.horizontal,
           PrismTwoPaneAllowedBounds allowed = PrismTwoPaneAllowedBounds.any,
+          TextDirection textDirection = TextDirection.ltr,
+          VerticalDirection verticalDirection = VerticalDirection.down,
           List<DisplayFeature> features = const [],
         }) => tester.pumpWidget(
           MediaQuery(
@@ -431,6 +402,8 @@ void main() {
             child: Directionality(
               textDirection: TextDirection.ltr,
               child: PrismTwoPane(
+                textDirection: textDirection,
+                verticalDirection: verticalDirection,
                 panePriority: priority,
                 paneProportion: proportion,
                 direction: direction,
@@ -443,42 +416,46 @@ void main() {
         );
 
         await pump();
+        expect(_rect(tester, 'start'), const Rect.fromLTWH(0, 0, 280, 600));
+        expect(_rect(tester, 'end'), const Rect.fromLTWH(280, 0, 520, 600));
+
+        await pump(textDirection: TextDirection.rtl);
+        expect(_rect(tester, 'end'), const Rect.fromLTWH(0, 0, 520, 600));
+        expect(_rect(tester, 'start'), const Rect.fromLTWH(520, 0, 280, 600));
         expect(
-          tester.getRect(find.byKey(const ValueKey('start'))),
-          const Rect.fromLTWH(0, 0, 280, 600),
+          MediaQuery.paddingOf(_element(tester, 'end')),
+          const EdgeInsets.only(left: 20),
         );
         expect(
-          tester.getRect(find.byKey(const ValueKey('end'))),
-          const Rect.fromLTWH(280, 0, 520, 600),
+          MediaQuery.paddingOf(_element(tester, 'start')),
+          const EdgeInsets.only(right: 20),
         );
 
         await pump(proportion: 0);
         expect(find.byKey(const ValueKey('start')), findsNothing);
         expect(
-          MediaQuery.paddingOf(
-            tester.element(find.byKey(const ValueKey('end'))),
-          ),
+          MediaQuery.paddingOf(_element(tester, 'end')),
           const EdgeInsets.symmetric(horizontal: 20),
         );
 
         await pump(proportion: 1);
         expect(find.byKey(const ValueKey('end')), findsNothing);
         expect(
-          MediaQuery.paddingOf(
-            tester.element(find.byKey(const ValueKey('start'))),
-          ),
+          MediaQuery.paddingOf(_element(tester, 'start')),
           const EdgeInsets.symmetric(horizontal: 20),
         );
 
         await pump(direction: Axis.vertical, proportion: 0.25);
-        expect(
-          tester.getRect(find.byKey(const ValueKey('start'))),
-          const Rect.fromLTWH(0, 0, 800, 150),
+        expect(_rect(tester, 'start'), const Rect.fromLTWH(0, 0, 800, 150));
+        expect(_rect(tester, 'end'), const Rect.fromLTWH(0, 150, 800, 450));
+
+        await pump(
+          direction: Axis.vertical,
+          proportion: 0.25,
+          verticalDirection: VerticalDirection.up,
         );
-        expect(
-          tester.getRect(find.byKey(const ValueKey('end'))),
-          const Rect.fromLTWH(0, 150, 800, 450),
-        );
+        expect(_rect(tester, 'end'), const Rect.fromLTWH(0, 0, 800, 450));
+        expect(_rect(tester, 'start'), const Rect.fromLTWH(0, 450, 800, 150));
 
         await pump(priority: PrismTwoPanePriority.start);
         expect(find.byKey(const ValueKey('start')), findsOneWidget);
@@ -541,7 +518,7 @@ void main() {
         );
         await tester.pump();
 
-        final pillRect = tester.getRect(find.byKey(const ValueKey('pill')));
+        final pillRect = _rect(tester, 'pill');
         expect(pillRect.left, closeTo(432, 0.01));
 
         await tester.tapAt(const Offset(400, 300));
@@ -654,7 +631,7 @@ void main() {
           ),
         );
 
-        final rect = tester.getRect(find.byKey(const ValueKey('pill')));
+        final rect = _rect(tester, 'pill');
         expect(rect.right, closeTo(408, 0.01));
         expect(rect.left, greaterThanOrEqualTo(0));
       },
@@ -690,10 +667,7 @@ void main() {
           ),
         );
         await tester.pump();
-        expect(
-          tester.getRect(find.byKey(const ValueKey('pill'))).left,
-          closeTo(350, 0.01),
-        );
+        expect(_rect(tester, 'pill').left, closeTo(350, 0.01));
       },
     );
   });

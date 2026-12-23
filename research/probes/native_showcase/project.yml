@@ -10,7 +10,9 @@ targets:
   NativeShowcase:
     type: application
     platform: iOS
-    sources: [Sources]
+    sources:
+      - path: Sources
+      - path: ../shared/LaunchArguments.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rehmat.glassshowcase.native

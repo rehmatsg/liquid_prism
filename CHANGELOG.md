@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- With Reduce Motion on, a `PrismSearchBar` takes its place in the bar at once when tapped, and returns at once when cancelled. It used to slide there on a spring.
+
 - Tapping the selected tab in the sidebar scrolls its page to the top and notifies `PrismTabReselection`, as it does in the tab bar. It used to do nothing.
 
 ## 2.6.0

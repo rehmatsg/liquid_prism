@@ -5,15 +5,14 @@ import SwiftUI
 /// black/white stripes so a screenshot column measures the blur profile, then
 /// solid colour bands so the fade profile reads from a flat tone.
 @main struct ScrollEdgeSpecsApp: App {
-    var body: some Scene { WindowGroup { if arg("--hairline") { HairlineFixture() } else { Fixture() } } }
+    var body: some Scene { WindowGroup { if flag("--hairline") { HairlineFixture() } else { Fixture() } } }
 }
 
-func arg(_ s: String) -> Bool { ProcessInfo.processInfo.arguments.contains(s) }
 
 struct Fixture: View {
-    var styleName: String { arg("--hard") ? "hard" : arg("--auto") ? "automatic" : "soft" }
-    var style: ScrollEdgeEffectStyle { arg("--hard") ? .hard : arg("--auto") ? .automatic : .soft }
-    var mode: String { arg("--light") ? "light" : "dark" }
+    var styleName: String { flag("--hard") ? "hard" : flag("--auto") ? "automatic" : "soft" }
+    var style: ScrollEdgeEffectStyle { flag("--hard") ? .hard : flag("--auto") ? .automatic : .soft }
+    var mode: String { flag("--light") ? "light" : "dark" }
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
@@ -64,9 +63,9 @@ struct Fixture: View {
 /// the edge layers' opacity each frame while it scrolls.
 struct HairlineFixture: View {
     @State var position = ScrollPosition(edge: .top)
-    var mode: String { arg("--light") ? "light" : "dark" }
-    var variant: String { arg("--bottom") ? "accessory" : arg("--bottombar") ? "bottombar" : "top" }
-    var plain: Color { arg("--light") ? .white : .black }
+    var mode: String { flag("--light") ? "light" : "dark" }
+    var variant: String { flag("--bottom") ? "accessory" : flag("--bottombar") ? "bottombar" : "top" }
+    var plain: Color { flag("--light") ? .white : .black }
     func tag(_ s: String) -> String { "h-\(s)-\(variant)-\(mode)" }
     var body: some View {
         NavigationStack {
@@ -84,12 +83,12 @@ struct HairlineFixture: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { Button("More", systemImage: "ellipsis") {} }
-                if arg("--bottombar") {
+                if flag("--bottombar") {
                     ToolbarItem(placement: .bottomBar) { Button("Share", systemImage: "square.and.arrow.up") {} }
                 }
             }
             .safeAreaBar(edge: .bottom) {
-                if arg("--bottom") {
+                if flag("--bottom") {
                     Button("Accessory") {}.buttonStyle(.glass).padding(.vertical, 8)
                 }
             }

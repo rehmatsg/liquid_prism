@@ -4,12 +4,11 @@ import SwiftUI
     var body: some Scene {
         WindowGroup {
             ControlsFixture()
-                .preferredColorScheme(ProcessInfo.processInfo.arguments.contains("--light") ? .light : .dark)
+                .preferredColorScheme(flag("--light") ? .light : .dark)
                 .task {
                     try? await Task.sleep(for: .milliseconds(800))
-                    let args = ProcessInfo.processInfo.arguments
-                    let run = args.firstIndex(of: "--run").map { args[$0 + 1] } ?? "rest"
-                    StartMotionLog(run, ["fixture": "native controls", "appearance": args.contains("--light") ? "light" : "dark", "scroll": args.contains("--scroll") ? "yes" : "no"], run.hasPrefix("gesture-") ? 5 : 14)
+                    let run = arg("--run") ?? "rest"
+                    StartMotionLog(run, ["fixture": "native controls", "appearance": flag("--light") ? "light" : "dark", "scroll": flag("--scroll") ? "yes" : "no"], run.hasPrefix("gesture-") ? 5 : 14)
                 }
         }
     }
@@ -19,7 +18,7 @@ struct ControlsFixture: View {
     @State private var value = 0.4
     @State private var segment = 0
     var body: some View {
-        let scroll = ProcessInfo.processInfo.arguments.contains("--scroll")
+        let scroll = flag("--scroll")
         ZStack {
             LinearGradient(colors: [Color(red:0.05,green:0.55,blue:0.55),Color(red:0.04,green:0.12,blue:0.33),Color(red:0.75,green:0.7,blue:0.05)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
             let content = VStack(alignment: .leading, spacing: 28) {

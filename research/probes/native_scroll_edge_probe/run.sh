@@ -4,15 +4,11 @@
 # images to OUT.
 #   research/probes/native_scroll_edge_probe/run.sh <simulator-udid> <OUT> [testSoftLight ...]
 set -euo pipefail
-UDID=$1; OUT=$(mkdir -p "$2" && cd "$2" && pwd); shift 2
+export PRISM_SIMULATOR_ID=$1; UDID=$1; OUT=$(mkdir -p "$2" && cd "$2" && pwd); shift 2
 cd "$(dirname "$0")"
 TESTS=${@:-testSoftLight testSoftDark testHardLight testAutoLight}
 mkdir -p "$OUT"
-xcodegen generate > /dev/null
-xcodebuild build-for-testing -project ScrollEdgeSpecs.xcodeproj -scheme ScrollEdgeSpecs \
-  -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
-APP=$(find build/Build/Products -name ScrollEdgeSpecs.app -maxdepth 3 | head -1)
-xcrun simctl install "$UDID" "$APP"
+../build.sh .
 DATA=$(xcrun simctl get_app_container "$UDID" dev.prism.scrolledgespec data)
 for t in $TESTS; do
   rm -rf "$DATA/Documents/extracted" "$DATA/Documents/images"
@@ -25,9 +21,7 @@ for t in $TESTS; do
       done
       xcrun simctl io "$UDID" screenshot "$OUT/$t-$state.png" >/dev/null 2>&1 || true
     done ) &
-  xcodebuild test-without-building -project ScrollEdgeSpecs.xcodeproj -scheme ScrollEdgeSpecs \
-    -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
-    -parallel-testing-enabled NO "-only-testing:ScrollEdgeSpecsTests/ScrollEdgeSpecsTests/$t" -quiet || true
+  ../ui_test.sh . "ScrollEdgeSpecsTests/ScrollEdgeSpecsTests/$t" || true
   wait
   DATA=$(xcrun simctl get_app_container "$UDID" dev.prism.scrolledgespec data)
   mkdir -p "$OUT/extracted" "$OUT/images"

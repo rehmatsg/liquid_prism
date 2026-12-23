@@ -275,7 +275,7 @@ Widget prismTitled(
   if (subtitle == null) return title;
   return Column(
     mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: prismTitleCrossAlignment(alignment),
+    crossAxisAlignment: _crossAlignment(alignment),
     children: [
       SizedBox(
         height: subtitleOffset,
@@ -299,7 +299,7 @@ Widget _titled(
   if (subtitle == null) return title;
   return Column(
     mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: prismTitleCrossAlignment(alignment),
+    crossAxisAlignment: _crossAlignment(alignment),
     children: [title, _singleLine(subtitleStyle, subtitle)],
   );
 }
@@ -351,8 +351,7 @@ AlignmentGeometry prismTitleBoxAlignment(PrismTitleAlignment alignment) =>
       _ => AlignmentDirectional.topStart,
     };
 
-@internal
-CrossAxisAlignment prismTitleCrossAlignment(PrismTitleAlignment alignment) =>
+CrossAxisAlignment _crossAlignment(PrismTitleAlignment alignment) =>
     switch (alignment) {
       PrismTitleAlignment.center => CrossAxisAlignment.center,
       PrismTitleAlignment.trailing => CrossAxisAlignment.end,

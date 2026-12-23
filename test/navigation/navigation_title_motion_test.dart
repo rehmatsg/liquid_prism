@@ -14,6 +14,28 @@ double opacityOf(WidgetTester tester, String title) => tester
     )
     .opacity;
 
+Future<ScrollController> _pumpLargeTitle(
+  WidgetTester tester, {
+  required bool sliver,
+  bool reduceMotion = false,
+  PrismNavigationBarStyle style = const PrismNavigationBarStyle(),
+}) async {
+  phone(tester);
+  final scroll = ScrollController();
+  addTearDown(scroll.dispose);
+  await tester.pumpWidget(
+    navigationBarPage(
+      sliver: sliver,
+      scroll: scroll,
+      large: true,
+      reduceMotion: reduceMotion,
+      style: style,
+    ),
+  );
+  await tester.pumpAndSettle();
+  return scroll;
+}
+
 void main() {
   final reference = jsonDecode(
     File('test/fixtures/navigation_title_motion.json').readAsStringSync(),
@@ -21,22 +43,15 @@ void main() {
   for (final sliver in [false, true]) {
     testWidgets('zero reveal distance waits for scroll, '
         'custom fade timing works, sliver $sliver', (tester) async {
-      phone(tester);
-      final scroll = ScrollController();
-      addTearDown(scroll.dispose);
-      await tester.pumpWidget(
-        navigationBarPage(
-          sliver: sliver,
-          scroll: scroll,
-          large: true,
-          style: const PrismNavigationBarStyle(
-            revealExtent: 0,
-            largeTitleFadeDuration: Duration(milliseconds: 400),
-            largeTitleFadeCurve: Curves.linear,
-          ),
+      final scroll = await _pumpLargeTitle(
+        tester,
+        sliver: sliver,
+        style: const PrismNavigationBarStyle(
+          revealExtent: 0,
+          largeTitleFadeDuration: Duration(milliseconds: 400),
+          largeTitleFadeCurve: Curves.linear,
         ),
       );
-      await tester.pumpAndSettle();
       expect(opacityOf(tester, 'Large'), 1);
       expect(opacityOf(tester, 'Inline'), 0);
       scroll.jumpTo(1);
@@ -51,18 +66,7 @@ void main() {
     testWidgets('native title opacity trajectories, sliver $sliver', (
       tester,
     ) async {
-      phone(tester);
-      final scroll = ScrollController();
-      addTearDown(scroll.dispose);
-      await tester.pumpWidget(
-        navigationBarPage(
-          sliver: sliver,
-          scroll: scroll,
-          large: true,
-          style: const PrismNavigationBarStyle(),
-        ),
-      );
-      await tester.pumpAndSettle();
+      final scroll = await _pumpLargeTitle(tester, sliver: sliver);
       for (final direction in ['enter', 'exit']) {
         scroll.jumpTo(direction == 'enter' ? 100 : 0);
         await tester.pump();
@@ -114,18 +118,7 @@ void main() {
     testWidgets(
       'reversal keeps the displayed title continuous, sliver $sliver',
       (tester) async {
-        phone(tester);
-        final scroll = ScrollController();
-        addTearDown(scroll.dispose);
-        await tester.pumpWidget(
-          navigationBarPage(
-            sliver: sliver,
-            scroll: scroll,
-            large: true,
-            style: const PrismNavigationBarStyle(),
-          ),
-        );
-        await tester.pumpAndSettle();
+        final scroll = await _pumpLargeTitle(tester, sliver: sliver);
         scroll.jumpTo(100);
         await tester.pump();
         await tester.pump();
@@ -145,19 +138,11 @@ void main() {
     testWidgets('Reduce Motion swaps titles immediately, sliver $sliver', (
       tester,
     ) async {
-      phone(tester);
-      final scroll = ScrollController();
-      addTearDown(scroll.dispose);
-      await tester.pumpWidget(
-        navigationBarPage(
-          sliver: sliver,
-          scroll: scroll,
-          large: true,
-          reduceMotion: true,
-          style: const PrismNavigationBarStyle(),
-        ),
+      final scroll = await _pumpLargeTitle(
+        tester,
+        sliver: sliver,
+        reduceMotion: true,
       );
-      await tester.pumpAndSettle();
       scroll.jumpTo(100);
       await tester.pump();
       await tester.pump();

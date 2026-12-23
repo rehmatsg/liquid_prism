@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-
 import 'package:liquid_prism/src/controls/prism_segmented_style.dart';
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
@@ -348,21 +348,9 @@ class PrismSearchStyle with Diagnosticable {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(DiagnosticsProperty<double>('height', height, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<double>(
-          'restingInset',
-          restingInset,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<bool>(
-          'showCancelButton',
-          showCancelButton,
-          defaultValue: null,
-        ),
-      )
+      ..addOptional('height', height)
+      ..addOptional('restingInset', restingInset)
+      ..addOptional('showCancelButton', showCancelButton)
       ..add(
         EnumProperty<PrismSearchCancelVisibility>(
           'cancelVisibility',
@@ -370,103 +358,27 @@ class PrismSearchStyle with Diagnosticable {
           defaultValue: null,
         ),
       )
-      ..add(
-        DiagnosticsProperty<bool>(
-          'showClearButton',
-          showClearButton,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<TextStyle>(
-          'textStyle',
-          textStyle,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<TextStyle>(
-          'placeholderStyle',
-          placeholderStyle,
-          defaultValue: null,
-        ),
-      )
+      ..addOptional('showClearButton', showClearButton)
+      ..addOptional('textStyle', textStyle)
+      ..addOptional('placeholderStyle', placeholderStyle)
       ..add(ColorProperty('iconColor', iconColor, defaultValue: null))
       ..add(ColorProperty('restingColor', restingColor, defaultValue: null))
       ..add(ColorProperty('cursorColor', cursorColor, defaultValue: null))
       ..add(ColorProperty('clearColor', clearColor, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<double>('iconSize', iconSize, defaultValue: null),
-      )
-      ..add(
-        DiagnosticsProperty<EdgeInsetsGeometry>(
-          'padding',
-          padding,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<EdgeInsetsGeometry>(
-          'prefixPadding',
-          prefixPadding,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'clearWidth',
-          clearWidth,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'cancelWidth',
-          cancelWidth,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'cancelSpacing',
-          cancelSpacing,
-          defaultValue: null,
-        ),
-      )
-      ..add(DiagnosticsProperty<PrismShape>('shape', shape, defaultValue: null))
-      ..add(DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<PrismOptics>('optics', optics, defaultValue: null),
-      )
-      ..add(DiagnosticsProperty<double>('blur', blur, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<PrismSpring>(
-          'focusSpring',
-          focusSpring,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<PrismSpring>(
-          'cancelSpring',
-          cancelSpring,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'scopeSpacing',
-          scopeSpacing,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<PrismSegmentedStyle>(
-          'scopeStyle',
-          scopeStyle,
-          defaultValue: null,
-        ),
-      )
+      ..addOptional('iconSize', iconSize)
+      ..addOptional('padding', padding)
+      ..addOptional('prefixPadding', prefixPadding)
+      ..addOptional('clearWidth', clearWidth)
+      ..addOptional('cancelWidth', cancelWidth)
+      ..addOptional('cancelSpacing', cancelSpacing)
+      ..addOptional('shape', shape)
+      ..addOptional('glass', glass)
+      ..addOptional('optics', optics)
+      ..addOptional('blur', blur)
+      ..addOptional('focusSpring', focusSpring)
+      ..addOptional('cancelSpring', cancelSpring)
+      ..addOptional('scopeSpacing', scopeSpacing)
+      ..addOptional('scopeStyle', scopeStyle)
       ..add(ColorProperty('tokenColor', tokenColor, defaultValue: null))
       ..add(
         ColorProperty(
