@@ -68,13 +68,11 @@ final class MenuPresentationTests: XCTestCase {
     defer { window.isHidden = true }
 
     let presenter = MenuPresenter()
-    var firstEvents: [MenuLifecycleEvent] = []
     let secondPresented = expectation(description: "second menu presented")
 
     let spec = MenuSpec(children: [.action(MenuAction(id: "a", title: "A"))])
-    presenter.present(spec, at: .point(CGPoint(x: 100, y: 300)), in: host, onAction: { _ in }) {
-      firstEvents.append($0)
-    }
+    presenter.present(
+      spec, at: .point(CGPoint(x: 100, y: 300)), in: host, onAction: { _ in }, onLifecycle: { _ in })
 
     presenter.present(spec, at: .point(CGPoint(x: 200, y: 500)), in: host, onAction: { _ in }) {
       if $0 == .presented { secondPresented.fulfill() }

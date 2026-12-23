@@ -38,18 +38,17 @@ RenderPrismSurface _surface({
     role,
     customOptics: false,
   ).withPresence(presence);
-  return RenderPrismSurface(
-    _program.fragmentShader(),
-    recipe.optics,
-    shape,
-    recipe,
-    frost,
-    bleed,
-    sizedLens,
-    press,
-    pixelRatio,
-    null,
-  )..layout(BoxConstraints.tight(size));
+  return glassSurface(
+    _program,
+    recipe: recipe,
+    shape: shape,
+    size: size,
+    frost: frost,
+    bleed: bleed,
+    sizedLens: sizedLens,
+    press: press,
+    pixelRatio: pixelRatio,
+  );
 }
 
 Matrix4 _at(double x, double y) => Matrix4.translationValues(x, y, 0);

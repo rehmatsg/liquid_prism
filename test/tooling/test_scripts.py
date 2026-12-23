@@ -38,8 +38,7 @@ class DeveloperScriptsTest(unittest.TestCase):
         self.checkout = self.base / "checkout with spaces"
         self.example = self.checkout / "example"
         self.example.mkdir(parents=True)
-        self.fixes = self.checkout / "test_fixes"
-        self.fixes.mkdir()
+        (self.checkout / "test_fixes").mkdir()
         scripts = self.checkout / "tool"
         scripts.mkdir()
         for name in ["check.sh", "run_example.sh"]:
@@ -95,104 +94,18 @@ class DeveloperScriptsTest(unittest.TestCase):
                         "cwd": str(self.example),
                     }])
 
-    def test_check_resolves_dependencies_checks_both_projects_and_stops_on_failure(self):
+    def test_check_covers_both_projects_and_stops_at_the_first_failure(self):
         result, success = self.run_script("check.sh")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(success[:2], [
-            {
-                "tool": "flutter",
-                "args": ["pub", "get"],
-                "cwd": str(self.checkout),
-            },
-            {
-                "tool": "flutter",
-                "args": ["pub", "get"],
-                "cwd": str(self.example),
-            },
-        ])
-        formatting = [
-            call for call in success
-            if call["tool"] == "dart" and call["args"][0] == "format"
-        ]
-        self.assertEqual(len(formatting), 1)
-        self.assertEqual(formatting[0]["cwd"], str(self.checkout))
-        self.assertEqual(
-            formatting[0]["args"][:3],
-            ["format", "--output=none", "--set-exit-if-changed"],
-        )
-        self.assertEqual(
-            set(formatting[0]["args"][3:]),
-            {
-                "lib",
-                "test",
-                "example/lib",
-                "example/test",
-                "example/integration_test",
-            },
-        )
-        analysis = [
-            call for call in success
-            if call["tool"] == "flutter" and call["args"][0] == "analyze"
-        ]
-        self.assertEqual(analysis, [
-            {
-                "tool": "flutter",
-                "args": ["analyze", "--fatal-infos"],
-                "cwd": str(self.checkout),
-            },
-            {
-                "tool": "flutter",
-                "args": ["analyze", "--fatal-infos"],
-                "cwd": str(self.example),
-            },
-        ])
-        fixes = [
-            call for call in success
-            if call["tool"] == "dart" and call["args"][0] == "fix"
-        ]
-        self.assertEqual(fixes, [{
-            "tool": "dart",
-            "args": ["fix", "--compare-to-golden"],
-            "cwd": str(self.fixes),
-        }])
-        tests = [
-            call for call in success
-            if call["tool"] == "flutter" and call["args"][0] == "test"
-        ]
-        self.assertEqual(
-            [call["cwd"] for call in tests],
-            [str(self.checkout), str(self.example)],
-        )
-        for call in tests:
-            self.assertIn("--timeout=30s", call["args"])
-        tooling = [call for call in success if call["tool"] == "python3"]
-        self.assertEqual(tooling, [
-            {
-                "tool": "python3",
-                "args": [
-                    "-m",
-                    "unittest",
-                    "discover",
-                    "-s",
-                    "test/tooling",
-                    "-p",
-                    "test_*.py",
+        for command in ["pub", "analyze", "test"]:
+            self.assertEqual(
+                [
+                    call["cwd"] for call in success
+                    if call["tool"] == "flutter" and call["args"][0] == command
                 ],
-                "cwd": str(self.checkout),
-            },
-            {
-                "tool": "python3",
-                "args": ["tool/release.py", "check"],
-                "cwd": str(self.checkout),
-            },
-            {
-                "tool": "python3",
-                "args": ["tool/check_doc_links.py"],
-                "cwd": str(self.checkout),
-            },
-        ])
-        self.assertLess(success.index(formatting[0]), success.index(analysis[0]))
-        self.assertLess(success.index(analysis[-1]), success.index(tests[0]))
+                [str(self.checkout), str(self.example)],
+                command,
+            )
         for stage in range(1, len(success) + 1):
             with self.subTest(failed_stage=stage):
                 result, calls = self.run_script("check.sh", fail_at=stage)

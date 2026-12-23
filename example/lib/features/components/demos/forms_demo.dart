@@ -3,6 +3,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/form_rows.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// Forms: sections, rows and validated fields.
@@ -80,12 +81,10 @@ class _FormsDemoState extends State<FormsDemo> {
                       ? null
                       : 'That doesn’t look like an email',
                 ),
-                PrismFormRow(
-                  label: const Text('Send Updates'),
-                  trailing: PrismSwitch(
-                    value: _updates,
-                    onChanged: (value) => setState(() => _updates = value),
-                  ),
+                SwitchRow(
+                  label: 'Send Updates',
+                  value: _updates,
+                  onChanged: (value) => setState(() => _updates = value),
                 ),
               ],
             ),

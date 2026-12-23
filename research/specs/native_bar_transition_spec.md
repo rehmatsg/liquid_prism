@@ -316,10 +316,31 @@ and `bottomSwap` push and pop (within one frame). Only colours differ.
   outgoing with the 30 % parallax) and are clipped by the card edge.
 - Presented covers and sheets slide over the bars, which stay unchanged.
 
+## Prominent items
+
+Captured on an iPhone 17 Pro simulator, iOS 27.0 (24A434), with the probe's
+`prom*` scenes and `--plain`, push and pop.
+
+- A prominent (`.glassProminent`) and a regular item morph like two regular
+  ones: one capsule, the usual bulge, and a cross-fade of the symbols, also when
+  both show the same symbol.
+- The tint fades on its own spring, not with the frame: response 0.335 to
+  0.365 s, damping 0.84, in both directions, fitted to the red channel of the
+  glass beside the symbol (rms 0.02 to 0.03). That is the incoming glyph's
+  opacity spring (0.34 s, 0.84).
+- Items with the same id keep their capsule. Otherwise the capsule in the same
+  place turns into the new one, whatever its tint: in `promSwap` the prominent
+  checkmark becomes the ellipsis, and the regular plus beside it shrinks into
+  it.
+- A leaving capsule merges into the one that stays and takes on its tint on the
+  way: a prominent one pales, and a regular one turns blue.
+- The symbol of a capsule that stays while its neighbour leaves blurs out and
+  back in. Prism keeps it sharp.
+
 ## Not measured
 
 - Glyph blur during the scale-in and scale-out (seen in recordings only).
-- Bulge and morph values for text items, tinted or prominent items, menus, and
+- Bulge and morph values for text items, menus, and
   groups of three or more.
 - Large-title motion itself (only the bar items were checked with `--large`).
 - Interactive swipes with a non-zero release velocity (flicks); all swipes here

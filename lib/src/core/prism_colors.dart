@@ -101,109 +101,53 @@ final class PrismColors with Diagnosticable {
       _dark ? const Color(0xFF38383A) : const Color(0xFFC6C6C8);
 
   /// Secondary label color.
-  Color get secondaryLabel => _dark
-      ? const Color.from(
-          alpha: 0.6,
-          red: 235 / 255,
-          green: 235 / 255,
-          blue: 245 / 255,
-        )
-      : const Color.from(
-          alpha: 0.6,
-          red: 60 / 255,
-          green: 60 / 255,
-          blue: 67 / 255,
-        );
+  Color get secondaryLabel => _translucentLabel(.6);
 
   /// Tertiary label color.
-  Color get tertiaryLabel => _dark
+  Color get tertiaryLabel => _translucentLabel(
+    !highContrast
+        ? 0.2980392156862745
+        : _dark
+        ? .549
+        : .698,
+  );
+
+  /// Quaternary label color.
+  Color get quaternaryLabel =>
+      _translucentLabel(_dark ? 0.1568627450980392 : 0.17647058823529413);
+
+  /// Primary system fill color.
+  Color get systemFill => _fill(_dark ? .36 : .2, 120);
+
+  /// Secondary system fill color.
+  Color get secondarySystemFill => _fill(_dark ? .32 : .16, 120);
+
+  /// Tertiary system fill color.
+  Color get tertiarySystemFill => _fill(_dark ? .24 : .12, 118);
+
+  /// Quaternary system fill color.
+  Color get quaternarySystemFill => _dark ? _fill(.18, 118) : _fill(.08, 116);
+
+  Color _translucentLabel(double alpha) => _dark
       ? Color.from(
-          alpha: highContrast ? .549 : 0.2980392156862745,
+          alpha: alpha,
           red: 235 / 255,
           green: 235 / 255,
           blue: 245 / 255,
         )
       : Color.from(
-          alpha: highContrast ? .698 : 0.2980392156862745,
+          alpha: alpha,
           red: 60 / 255,
           green: 60 / 255,
           blue: 67 / 255,
         );
 
-  /// Quaternary label color.
-  Color get quaternaryLabel => _dark
-      ? const Color.from(
-          alpha: 0.1568627450980392,
-          red: 235 / 255,
-          green: 235 / 255,
-          blue: 245 / 255,
-        )
-      : const Color.from(
-          alpha: 0.17647058823529413,
-          red: 60 / 255,
-          green: 60 / 255,
-          blue: 67 / 255,
-        );
-
-  /// Primary system fill color.
-  Color get systemFill => _dark
-      ? const Color.from(
-          alpha: 0.36,
-          red: 120 / 255,
-          green: 120 / 255,
-          blue: 128 / 255,
-        )
-      : const Color.from(
-          alpha: 0.2,
-          red: 120 / 255,
-          green: 120 / 255,
-          blue: 128 / 255,
-        );
-
-  /// Secondary system fill color.
-  Color get secondarySystemFill => _dark
-      ? const Color.from(
-          alpha: 0.32,
-          red: 120 / 255,
-          green: 120 / 255,
-          blue: 128 / 255,
-        )
-      : const Color.from(
-          alpha: 0.16,
-          red: 120 / 255,
-          green: 120 / 255,
-          blue: 128 / 255,
-        );
-
-  /// Tertiary system fill color.
-  Color get tertiarySystemFill => _dark
-      ? const Color.from(
-          alpha: 0.24,
-          red: 118 / 255,
-          green: 118 / 255,
-          blue: 128 / 255,
-        )
-      : const Color.from(
-          alpha: 0.12,
-          red: 118 / 255,
-          green: 118 / 255,
-          blue: 128 / 255,
-        );
-
-  /// Quaternary system fill color.
-  Color get quaternarySystemFill => _dark
-      ? const Color.from(
-          alpha: 0.18,
-          red: 118 / 255,
-          green: 118 / 255,
-          blue: 128 / 255,
-        )
-      : const Color.from(
-          alpha: 0.08,
-          red: 116 / 255,
-          green: 116 / 255,
-          blue: 128 / 255,
-        );
+  static Color _fill(double alpha, int gray) => Color.from(
+    alpha: alpha,
+    red: gray / 255,
+    green: gray / 255,
+    blue: 128 / 255,
+  );
 
   /// Label color for disabled controls.
   Color get disabledLabel => tertiaryLabel;

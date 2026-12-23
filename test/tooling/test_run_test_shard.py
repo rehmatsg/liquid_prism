@@ -1,17 +1,13 @@
 """Bundled Flutter test shard generation and cleanup."""
 
-import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
 from unittest import mock
 
-SOURCE = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location(
-    'run_test_shard', SOURCE / 'tool/run_test_shard.py'
-)
-shard_runner = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(shard_runner)
+from support import load_tool
+
+shard_runner = load_tool('run_test_shard')
 
 
 class RunTestShardTest(unittest.TestCase):

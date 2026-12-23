@@ -4,8 +4,6 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
-import 'package:liquid_prism/src/rendering/recipe.dart';
-import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 import '../support/rendering.dart';
 
@@ -33,26 +31,10 @@ class _Source extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final recipe = PrismRecipe.resolve(
-      PrismGlass.regular,
-      ui.Brightness.light,
-      PrismRole.surface,
-      customOptics: false,
-    );
     return Opacity(
       opacity: 0,
-      child: PrismSurfaceRenderWidget(
-        shader: _program.fragmentShader(),
-        style: recipe.optics,
-        shape: PrismShape.capsule,
-        recipe: recipe,
-        frost: const [],
-        bleed: 0,
-        sizedLens: false,
-        press: 0,
-        held: PrismStretchTransform.identity,
-        geometry: null,
-        presence: null,
+      child: glassWidget(
+        _program.fragmentShader(),
         group: PrismGroupScope.of(context),
         pixelRatio: 1,
         child: SizedBox(key: box, width: 60, height: 48),

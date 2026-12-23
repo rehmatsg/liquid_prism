@@ -10,12 +10,8 @@ import 'support.dart';
 
 void main() {
   for (final (name, size, padding) in [
-    ('phone', phone, const EdgeInsets.only(top: 62, bottom: 34)),
-    (
-      'shut Duo',
-      const Size(466, 678),
-      const EdgeInsets.only(right: 84, bottom: 34),
-    ),
+    ('phone', phone, phonePadding),
+    ('shut Duo', shutDuo, duoPadding),
   ]) {
     testWidgets('$name: search in the title suggests, then lists results', (
       tester,

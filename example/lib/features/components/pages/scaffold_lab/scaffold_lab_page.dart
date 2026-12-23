@@ -46,14 +46,10 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
   var _refreshed = 0;
 
   Widget _toggle(String title, bool value, ValueChanged<bool> onChanged) =>
-      PrismFormRow(
-        label: Text(title),
-        trailing: PrismSwitch(
-          key: ValueKey('lab-$title'),
-          label: title,
-          value: value,
-          onChanged: (v) => setState(() => onChanged(v)),
-        ),
+      LabToggle(
+        label: title,
+        value: value,
+        onChanged: (v) => setState(() => onChanged(v)),
       );
 
   Widget _choice<T extends Object>(
@@ -119,9 +115,7 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
                   _Heading.automatic: 'Automatic',
                   _Heading.large: 'Large',
                   _Heading.inlineLarge: 'Inline large',
-                  if (!_options.bodyMode &&
-                      !_options.sliverAppBar &&
-                      _options.scrollDepth == 0)
+                  if (_options.sliverMode && !_options.sliverAppBar)
                     _Heading.header: 'Header',
                   _Heading.inline: 'Inline',
                 }, (v) => _heading = v),
@@ -196,10 +190,8 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
             ),
             _options.controls(
               () => setState(() {
-                if ((_options.bodyMode ||
-                        _options.sliverAppBar ||
-                        _options.scrollDepth > 0) &&
-                    _heading == _Heading.header) {
+                if (_heading == _Heading.header &&
+                    (!_options.sliverMode || _options.sliverAppBar)) {
                   _heading = _Heading.inline;
                 }
               }),
@@ -229,16 +221,13 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
               child: PrismButton(
                 key: const ValueKey('lab-open-sheet'),
                 label: 'Open the same page in a sheet',
-                onPressed: () =>
-                    Navigator.of(context, rootNavigator: true).push(
-                      ShowcaseSheetRoute.fitted(
-                        context,
-                        scrollableBuilder: (_, controller) => ScaffoldLabPage(
-                          sheet: true,
-                          scrollController: controller,
-                        ),
-                      ),
-                    ),
+                onPressed: () => ShowcaseSheetRoute.open(
+                  context,
+                  scrollableBuilder: (_, controller) => ScaffoldLabPage(
+                    sheet: true,
+                    scrollController: controller,
+                  ),
+                ),
                 child: const Text('Open in a Sheet'),
               ),
             ),
@@ -367,10 +356,7 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
       largeTitle: (_heading == _Heading.automatic || _heading == _Heading.large)
           ? const Text('Scaffold Lab')
           : null,
-      header:
-          !_options.bodyMode &&
-              _options.scrollDepth == 0 &&
-              _heading == _Heading.header
+      header: _options.sliverMode && _heading == _Heading.header
           ? Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
               child: Column(
@@ -433,8 +419,7 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
               ),
             )
           : null,
-      onRefresh:
-          _options.refresh && !_options.bodyMode && _options.scrollDepth == 0
+      onRefresh: _options.refresh && _options.sliverMode
           ? () async {
               await Future<void>.delayed(const Duration(milliseconds: 900));
               if (mounted) setState(() => _refreshed++);
@@ -451,12 +436,12 @@ class _ScaffoldLabPageState extends State<ScaffoldLabPage> {
               ),
             )
           : null,
-      body: _options.bodyMode || _options.scrollDepth > 0
-          ? (_options.scrollDepth > 0
-                ? PageView(children: [_bodyScroll(content)])
-                : _bodyScroll(content))
+      body: _options.scrollDepth > 0
+          ? PageView(children: [_bodyScroll(content)])
+          : _options.bodyMode
+          ? _bodyScroll(content)
           : null,
-      slivers: _options.bodyMode || _options.scrollDepth > 0 ? null : content,
+      slivers: _options.sliverMode ? content : null,
     );
     final preview = _options.sliverAppBar
         ? PrismScaffold(

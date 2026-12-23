@@ -35,8 +35,6 @@ abstract final class PrismShaderCache {
   static ui.FragmentProgram? get batchProgram => _batchProgram;
   static ui.FragmentProgram? get mergeProgram => _mergeProgram;
   static ui.FragmentProgram? get edgeProgram => _edgeProgram;
-  static ui.FragmentProgram? get fillProgram => _fillProgram;
-  static ui.Image? get linearSampler => _linearSampler;
   static ui.FragmentProgram? _program;
   static ui.FragmentProgram? _batchProgram;
   static ui.FragmentProgram? _mergeProgram;
@@ -47,19 +45,14 @@ abstract final class PrismShaderCache {
       <double, ui.ImageFilter>{};
 
   static ui.ImageFilter? fillFilter(double sigma) {
-    final program = _fillProgram;
-    final sampler = _linearSampler;
-    if (program == null || sampler == null) return null;
+    final shader = _fillShader ??= createShader(_fillProgram);
+    if (shader == null) return null;
 
     if (_fillFilters.length > 8 && !_fillFilters.containsKey(sigma)) {
       _fillFilters.clear();
     }
     return _fillFilters[sigma] ??= ui.ImageFilter.compose(
-      outer: ui.ImageFilter.shader(
-        _fillShader ??= program.fragmentShader()
-          ..setImageSampler(0, sampler, filterQuality: ui.FilterQuality.low),
-        filterQuality: ui.FilterQuality.low,
-      ),
+      outer: ui.ImageFilter.shader(shader, filterQuality: ui.FilterQuality.low),
       inner: ui.ImageFilter.blur(
         sigmaX: sigma,
         sigmaY: sigma,
@@ -101,14 +94,7 @@ abstract final class PrismShaderCache {
 
   static Future<void> _load() async {
     try {
-      final recorder = ui.PictureRecorder();
-      ui.Canvas(recorder).drawColor(const Color(0xFFFFFFFF), BlendMode.src);
-      final picture = recorder.endRecording();
-      try {
-        _linearSampler ??= await picture.toImage(1, 1);
-      } finally {
-        picture.dispose();
-      }
+      _linearSampler ??= await createLinearSampler();
       _fillProgram = await ui.FragmentProgram.fromAsset(
         'packages/liquid_prism/shaders/frost_fill.frag',
       );
@@ -153,22 +139,23 @@ abstract final class PrismShaderCache {
     }
   }
 
-  static ui.FragmentShader? createShader() {
-    final sampler = _linearSampler;
-    if (sampler == null) return null;
-    return _program?.fragmentShader()
-      ?..setImageSampler(0, sampler, filterQuality: ui.FilterQuality.low);
+  /// A one-pixel image that gives a shader linear sampling.
+  static Future<ui.Image> createLinearSampler() async {
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder).drawColor(const Color(0xFFFFFFFF), BlendMode.src);
+    final picture = recorder.endRecording();
+    try {
+      return await picture.toImage(1, 1);
+    } finally {
+      picture.dispose();
+    }
   }
 
-  static ui.FragmentShader? createEdgeShader() {
-    final shader = _edgeProgram?.fragmentShader();
-    if (shader != null && _linearSampler != null) {
-      shader.setImageSampler(
-        0,
-        _linearSampler!,
-        filterQuality: ui.FilterQuality.low,
-      );
-    }
-    return shader;
+  /// A shader of [program], or null until it and the sampler have loaded.
+  static ui.FragmentShader? createShader(ui.FragmentProgram? program) {
+    final sampler = _linearSampler;
+    if (sampler == null) return null;
+    return program?.fragmentShader()
+      ?..setImageSampler(0, sampler, filterQuality: ui.FilterQuality.low);
   }
 }

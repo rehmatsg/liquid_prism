@@ -4,6 +4,7 @@ import 'package:liquid_prism/primitives.dart';
 
 import 'package:liquid_prism_example/app/app_settings.dart';
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/format.dart';
 
 /// A row of accent swatches.
 class AccentPicker extends StatelessWidget {
@@ -20,11 +21,9 @@ class AccentPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Space.page,
-        Space.m,
-        Space.page,
-        Space.m,
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.page,
+        vertical: Space.m,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -35,9 +34,7 @@ class AccentPicker extends StatelessWidget {
             children: [
               for (final name in AppSettings.accents)
                 PrismPressable(
-                  label:
-                      'Use ${name[0].toUpperCase()}${name.substring(1)} '
-                      'accent',
+                  label: 'Use ${capitalized(name)} accent',
                   selected: name == selected,
                   onPressed: () => onSelected(name),
                   child: SizedBox.square(

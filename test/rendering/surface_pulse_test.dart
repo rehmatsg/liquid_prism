@@ -6,6 +6,8 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
+import '../support/rendering.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -17,18 +19,7 @@ void main() {
       PrismRole.surface,
       customOptics: false,
     );
-    return RenderPrismSurface(
-      program.fragmentShader(),
-      recipe.optics,
-      PrismShape.capsule,
-      recipe,
-      const [],
-      0,
-      false,
-      0,
-      1,
-      null,
-    )..layout(BoxConstraints.tight(const ui.Size(60, 48)));
+    return glassSurface(program, recipe: recipe, pixelRatio: 1);
   }
 
   double scale(RenderPrismSurface surface) =>

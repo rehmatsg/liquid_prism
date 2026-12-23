@@ -80,17 +80,6 @@ class _ContentLensWindowState extends State<ContentLensWindow> {
   static Future<ui.Image>? _sampler;
   ui.FragmentShader? _shader;
 
-  static Future<ui.Image> _linearSampler() async {
-    final recorder = ui.PictureRecorder();
-    Canvas(recorder).drawColor(const Color(0xFFFFFFFF), BlendMode.src);
-    final picture = recorder.endRecording();
-    try {
-      return await picture.toImage(1, 1);
-    } finally {
-      picture.dispose();
-    }
-  }
-
   @override
   void initState() {
     super.initState();
@@ -102,7 +91,8 @@ class _ContentLensWindowState extends State<ContentLensWindow> {
       final program = await (_program ??= ui.FragmentProgram.fromAsset(
         'packages/liquid_prism/shaders/tab_content.frag',
       ));
-      final sampler = await (_sampler ??= _linearSampler());
+      final sampler = await (_sampler ??=
+          PrismShaderCache.createLinearSampler());
       if (mounted) {
         final shader = program.fragmentShader()
           ..setImageSampler(0, sampler, filterQuality: FilterQuality.low);

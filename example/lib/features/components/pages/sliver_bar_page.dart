@@ -8,10 +8,7 @@ import 'package:liquid_prism_example/shared/page_layout.dart';
 /// A demo of a navigation bar inside a custom scroll view.
 class SliverBarPage extends StatefulWidget {
   /// Creates a [SliverBarPage].
-  const new({super.key, this.scrollEdge = true});
-
-  /// Whether the demo enables the scroll-edge effect.
-  final bool scrollEdge;
+  const new({super.key});
 
   @override
   State<SliverBarPage> createState() => _SliverBarPageState();
@@ -32,7 +29,6 @@ class _SliverBarPageState extends State<SliverBarPage> {
             title: const Text('Library'),
             largeTitle: const Text('Library'),
             backgroundColor: colors.systemGroupedBackground,
-            scrollEdge: widget.scrollEdge,
             toolbar: [
               PrismToolbarGroup(
                 items: [

@@ -88,7 +88,6 @@ class _LensesDemoState extends State<LensesDemo> {
                 label: 'Dispersion',
                 value: _dispersion,
                 max: 3,
-                format: (value) => value.toStringAsFixed(2),
                 onChanged: (value) => setState(() => _dispersion = value),
               ),
               SwitchRow(

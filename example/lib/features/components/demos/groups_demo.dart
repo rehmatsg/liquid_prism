@@ -5,6 +5,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/format.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// Groups: shared passes and liquid merging between nearby glass.
@@ -82,19 +83,20 @@ class _GroupsDemoState extends State<GroupsDemo>
       );
   }
 
-  Widget _orbAt(Offset center, double radius, Color color, IconData icon) =>
-      Positioned(
-        left: center.dx - radius,
-        top: center.dy - radius,
-        child: PrismSurface(
-          glass: PrismGlass.regular.tint(color).interactive(),
-          shape: PrismShape.circle,
-          child: SizedBox.square(
-            dimension: radius * 2,
-            child: Icon(icon, color: onWallpaper, size: radius * .8),
-          ),
-        ),
-      );
+  Widget _orbGlass(double radius, Color color, IconData icon) => PrismSurface(
+    glass: PrismGlass.regular.tint(color).interactive(),
+    shape: PrismShape.circle,
+    child: SizedBox.square(
+      dimension: radius * 2,
+      child: Icon(icon, color: onWallpaper, size: radius * .8),
+    ),
+  );
+
+  Widget _orbAt(Offset center, double radius, Widget child) => Positioned(
+    left: center.dx - radius,
+    top: center.dy - radius,
+    child: child,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -122,19 +124,25 @@ class _GroupsDemoState extends State<GroupsDemo>
                       _orbAt(
                         center + _blue.$1,
                         _blue.$2,
-                        colors.blue,
-                        CupertinoIcons.star_fill,
+                        _orbGlass(
+                          _blue.$2,
+                          colors.blue,
+                          CupertinoIcons.star_fill,
+                        ),
                       ),
                       _orbAt(
                         center + _green.$1,
                         _green.$2,
-                        colors.green,
-                        CupertinoIcons.sparkles,
+                        _orbGlass(
+                          _green.$2,
+                          colors.green,
+                          CupertinoIcons.sparkles,
+                        ),
                       ),
-                      Positioned(
-                        left: orb.dx - _orbRadius,
-                        top: orb.dy - _orbRadius,
-                        child: Semantics(
+                      _orbAt(
+                        orb,
+                        _orbRadius,
+                        Semantics(
                           label: 'Heart',
                           hint: 'Drag near the other glass to merge',
                           child: GestureDetector(
@@ -146,19 +154,10 @@ class _GroupsDemoState extends State<GroupsDemo>
                             ),
                             onPanEnd: (_) => _settle(width),
                             onPanCancel: () => _settle(width),
-                            child: PrismSurface(
-                              glass: PrismGlass.regular
-                                  .tint(colors.pink)
-                                  .interactive(),
-                              shape: PrismShape.circle,
-                              child: const SizedBox.square(
-                                dimension: _orbRadius * 2,
-                                child: Icon(
-                                  CupertinoIcons.heart_fill,
-                                  color: onWallpaper,
-                                  size: 24,
-                                ),
-                              ),
+                            child: _orbGlass(
+                              _orbRadius,
+                              colors.pink,
+                              CupertinoIcons.heart_fill,
                             ),
                           ),
                         ),
@@ -222,7 +221,7 @@ class _GroupsDemoState extends State<GroupsDemo>
               label: 'Merge Spacing',
               value: _spacing,
               max: 60,
-              format: (value) => '${value.round()} pt',
+              format: asPoints,
               onChanged: (value) => setState(() => _spacing = value),
             ),
             SliderRow(
@@ -230,7 +229,7 @@ class _GroupsDemoState extends State<GroupsDemo>
               value: _gap,
               min: -6,
               max: 36,
-              format: (value) => '${value.round()} pt',
+              format: asPoints,
               onChanged: (value) => setState(() => _gap = value),
             ),
           ],

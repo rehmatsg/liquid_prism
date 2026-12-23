@@ -1,12 +1,13 @@
 import UIKit
 
 final class MenuAnchorControl: UIButton {
-  var attachmentUnitPoint: CGPoint?
+  private let attachmentUnitPoint: CGPoint
 
   var onWillPresent: (@MainActor () -> Void)?
   var onWillDismiss: (@MainActor () -> Void)?
 
-  override init(frame: CGRect) {
+  init(frame: CGRect, attachmentUnitPoint: CGPoint) {
+    self.attachmentUnitPoint = attachmentUnitPoint
     super.init(frame: frame)
     showsMenuAsPrimaryAction = true
     isOpaque = false
@@ -19,13 +20,10 @@ final class MenuAnchorControl: UIButton {
   }
 
   override func menuAttachmentPoint(for configuration: UIContextMenuConfiguration) -> CGPoint {
-    if let unit = attachmentUnitPoint {
-      return CGPoint(
-        x: bounds.minX + unit.x * bounds.width,
-        y: bounds.minY + unit.y * bounds.height
-      )
-    }
-    return super.menuAttachmentPoint(for: configuration)
+    CGPoint(
+      x: bounds.minX + attachmentUnitPoint.x * bounds.width,
+      y: bounds.minY + attachmentUnitPoint.y * bounds.height
+    )
   }
 
   override func contextMenuInteraction(

@@ -80,7 +80,5 @@ device capture when phase 2 is built.
 
 ## Not covered
 
-Text items, tinted or prominent items and groups of three or more were not
-measured natively; the existing rule stays (a prominent capsule materializes
-in place and never morphs into glass of another tint). Large-title motion is
-out of scope.
+Text items and groups of three or more were not measured natively. Regular and
+clear glass never pair. Large-title motion is out of scope.

@@ -7,6 +7,7 @@ import 'package:liquid_prism_example/data/wallpapers.dart';
 import 'package:liquid_prism_example/features/chats/conversation_menu.dart';
 import 'package:liquid_prism_example/shared/avatar.dart';
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/form_rows.dart';
 import 'package:liquid_prism_example/shared/page_layout.dart';
 import 'package:liquid_prism_example/shared/symbol_tile.dart';
 
@@ -56,27 +57,23 @@ class ConversationInfo extends StatelessWidget {
           SliverToBoxAdapter(
             child: PrismFormSection(
               children: [
-                PrismFormRow(
+                SwitchRow(
                   leading: SymbolTile(
                     CupertinoIcons.pin_fill,
                     color: colors.orange,
                   ),
-                  label: const Text('Pin'),
-                  trailing: PrismSwitch(
-                    value: conversation.pinned,
-                    onChanged: (_) => chats.togglePinned(conversation),
-                  ),
+                  label: 'Pin',
+                  value: conversation.pinned,
+                  onChanged: (_) => chats.togglePinned(conversation),
                 ),
-                PrismFormRow(
+                SwitchRow(
                   leading: SymbolTile(
                     CupertinoIcons.bell_slash_fill,
                     color: colors.indigo,
                   ),
-                  label: const Text('Mute'),
-                  trailing: PrismSwitch(
-                    value: conversation.muted,
-                    onChanged: (_) => chats.toggleMuted(conversation),
-                  ),
+                  label: 'Mute',
+                  value: conversation.muted,
+                  onChanged: (_) => chats.toggleMuted(conversation),
                 ),
               ],
             ),

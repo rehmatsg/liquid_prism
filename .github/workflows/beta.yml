@@ -13,10 +13,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  package:
-    name: Package on beta
+  beta:
+    name: ${{ matrix.name }} on beta
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Package
+            directory: .
+          - name: Example
+            directory: example
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
@@ -29,23 +40,3 @@ jobs:
       - run: flutter analyze --fatal-infos
       - if: ${{ !cancelled() && steps.pub.outcome == 'success' }}
         run: flutter test --timeout=30s
-
-  example:
-    name: Example on beta
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          channel: beta
-          cache: true
-      - run: flutter --version
-      - id: pub
-        run: flutter pub get
-        working-directory: example
-      - run: flutter analyze --fatal-infos
-        working-directory: example
-      - if: ${{ !cancelled() && steps.pub.outcome == 'success' }}
-        run: flutter test --timeout=30s
-        working-directory: example

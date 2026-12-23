@@ -6,12 +6,11 @@ import 'package:liquid_prism_example/features/chats/animated_conversations.dart'
 import 'package:liquid_prism_example/features/chats/chats_store.dart';
 import 'package:liquid_prism_example/features/chats/conversation_row.dart';
 import 'package:liquid_prism_example/features/chats/pinned_row.dart';
-import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/empty_state.dart';
 import 'package:liquid_prism_example/shared/page_layout.dart';
 
 /// The Chats tab body: pinned conversations and the rest, newest first.
-class ChatList extends StatefulWidget {
+class ChatList extends StatelessWidget {
   /// Creates the list.
   const new({super.key, required this.query, this.controller});
 
@@ -22,19 +21,14 @@ class ChatList extends StatefulWidget {
   final TextEditingController query;
 
   @override
-  State<ChatList> createState() => _ChatListState();
-}
-
-class _ChatListState extends State<ChatList> {
-  @override
   Widget build(BuildContext context) {
     final chats = AppScope.of(context).chats;
     return ListenableBuilder(
-      listenable: Listenable.merge([chats, widget.query]),
+      listenable: Listenable.merge([chats, query]),
       builder: (context, _) {
-        final query = widget.query.text.trim();
-        final searching = query.isNotEmpty;
-        final matches = searching ? chats.search(query) : null;
+        final text = query.text.trim();
+        final searching = text.isNotEmpty;
+        final matches = searching ? chats.search(text) : null;
         final rows = searching ? const <Conversation>[] : chats.recent;
         final pinned = searching ? const <Conversation>[] : chats.pinned;
         final empty = switch (matches) {
@@ -52,7 +46,7 @@ class _ChatListState extends State<ChatList> {
           _ => null,
         };
         return PageScrollView(
-          controller: widget.controller,
+          controller: controller,
           slivers: [
             if (pinned.isNotEmpty)
               SliverToBoxAdapter(child: PinnedRow(conversations: pinned)),
@@ -71,11 +65,7 @@ class _ChatListState extends State<ChatList> {
                   );
                 },
               ),
-            if (empty != null)
-              SliverPadding(
-                padding: const EdgeInsets.only(top: Space.xxl * 2),
-                sliver: SliverToBoxAdapter(child: empty),
-              ),
+            if (empty != null) SliverEmptyState(child: empty),
           ],
         );
       },

@@ -30,6 +30,14 @@ double? prismLerpDouble(
 });
 
 @internal
+Color? prismLerpColor(Color? a, Color? b, double t) =>
+    prismLerpWhenSet(a, b, t, Color.lerp);
+
+@internal
+TextStyle? prismLerpTextStyle(TextStyle? a, TextStyle? b, double t) =>
+    prismLerpWhenSet(a, b, t, TextStyle.lerp);
+
+@internal
 Duration? prismLerpDuration(Duration? a, Duration? b, double t) =>
     prismLerpWhenSet(a, b, t, (a, b, t) {
       final low = a < b ? a : b;
