@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
+import 'package:liquid_prism/src/navigation/tab_lens_halo.dart';
 
 import '../support/navigation.dart';
 import '../support/view.dart';
@@ -66,7 +67,91 @@ Future<void> _release(WidgetTester tester, TestGesture gesture) async {
   await tester.pumpAndSettle();
 }
 
+PaintPattern _clipsCorners({required bool left, required bool right}) =>
+    paints..clipPath(
+      pathMatcher: predicate<Path>((path) {
+        final bounds = path.getBounds();
+        bool cuts(Offset corner, double inset) =>
+            !path.contains(corner + Offset(inset, 2));
+        return cuts(bounds.topLeft, 2) == left &&
+            cuts(bounds.topRight, -2) == right;
+      }, 'cuts the top left corner: $left, the top right one: $right'),
+    );
+
 void main() {
+  group('a shape with uneven corners', () {
+    const style = PrismTabBarStyle(
+      shape: PrismShape.uneven(topLeading: 30, bottomLeading: 30),
+    );
+
+    for (final direction in TextDirection.values) {
+      final ltr = direction == TextDirection.ltr;
+
+      testWidgets('clips the minimizing tabs as the glass, ${direction.name}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          tabBarHost(
+            MinimizableBar(tabs: sizedTabs(), style: style),
+            direction: direction,
+          ),
+        );
+        barState(tester).minimize(true);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 32));
+        expect(
+          find.byKey(const ValueKey('tab-minimizing-content')),
+          _clipsCorners(left: ltr, right: !ltr),
+        );
+      });
+
+      testWidgets('clips a held tab’s halo as the glass, ${direction.name}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          tabBarHost(
+            MinimizableBar(tabs: sizedTabs(), style: style),
+            direction: direction,
+          ),
+        );
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(PrismTabBar)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byWidgetPredicate(
+            (widget) => widget is CustomPaint && widget.painter is LensHalo,
+          ),
+          _clipsCorners(left: ltr, right: !ltr),
+        );
+        await gesture.up();
+        await tester.pumpAndSettle();
+      });
+    }
+  });
+
+  testWidgets('a concentric shape clips the minimizing tabs to the corners '
+      'of its container', (tester) async {
+    await tester.pumpWidget(
+      tabBarHost(
+        PrismContainerShape(
+          shape: const PrismShape.rect(cornerRadius: 30),
+          child: MinimizableBar(
+            tabs: sizedTabs(),
+            style: const PrismTabBarStyle(shape: PrismShape.concentric()),
+          ),
+        ),
+      ),
+    );
+    barState(tester).minimize(true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(
+      find.byKey(const ValueKey('tab-minimizing-content')),
+      _clipsCorners(left: true, right: true),
+    );
+  });
+
   group('geometry', () {
     for (final sizing in PrismTabBarSizing.values) {
       for (final prominent in [false, true]) {
