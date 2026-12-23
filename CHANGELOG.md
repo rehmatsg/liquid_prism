@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Clear glass that merges with regular glass in one `PrismGroup` leaves the page around it untouched. The area beside it used to break into thin bright stripes under an edge blur or other glass over it, and in images made with `toImage`.
+
 - `PrismSliverAppBar` lays its title out as `PrismScaffold` does in short windows and sheets. On a landscape iPhone a large title stays in the bar's row instead of opening the tall one, on a shut iPhone Duo held sideways the content starts 2 points higher, in a sheet beside a side rail the title has the regular size, and in a sheet on an upright open Duo it sits 4 points higher.
 
 - `PrismTwoPane` keeps both panes on their sides of the fold when it is shorter than a vertical fold is wide, or narrower than a horizontal one is tall. Both panes used to vanish.
@@ -15,6 +17,8 @@
 - A prominent toolbar button morphs with regular ones when pages change. As on iOS, a button that takes the place of another stays one piece of glass while its tint fades, and one that leaves or joins others merges into or splits from them. They used to fade over each other, which left a blurred copy behind.
 
 - The soft blur behind a bottom toolbar or `bottomBar` has the shape of iOS's own: it starts lower and builds up evenly to the window's edge. It used to reuse the top bar's shape, so it reached higher and turned strong too soon.
+
+- The Tab key moves past a `PrismSearchField` to the next control. It used to get stuck, as focus went to the cancel button while that was hiding and came straight back. A cancel button or scopes that hide when the field loses focus are not Tab stops; ones that stay visible still are. It also skips toolbar items and `PrismVisibility` content while they animate away.
 
 ## 2.6.0
 
