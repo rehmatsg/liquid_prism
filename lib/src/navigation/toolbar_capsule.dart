@@ -773,7 +773,10 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
         ),
       );
     }
-    return KeyedSubtree(key: entry.key, child: cell);
+    return KeyedSubtree(
+      key: entry.key,
+      child: ExcludeFocus(excluding: entry.leaving, child: cell),
+    );
   }
 }
 

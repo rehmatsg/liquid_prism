@@ -388,19 +388,20 @@ class _PrismSearchFieldState extends State<PrismSearchField>
     final engaged =
         bar != null &&
         widget.enabled &&
-        (focusNode.hasFocus ||
-            (_engaged && (editor.text.isNotEmpty || _tokens.isNotEmpty)));
+        (focusNode.hasFocus || (_engaged && _filled));
     if (engaged == _engaged) return;
     _engaged = engaged;
     bar?.onEngaged(engaged);
     _focusChanged();
   }
 
-  bool get _expanded =>
+  bool get _filled => editor.text.isNotEmpty || _tokens.isNotEmpty;
+
+  bool get _expanded => focusNode.hasFocus || _expandedWithoutFocus;
+
+  bool get _expandedWithoutFocus =>
       !widget.minimized ||
-      focusNode.hasFocus ||
-      editor.text.isNotEmpty ||
-      _tokens.isNotEmpty ||
+      _filled ||
       _appearance.cancelVisibility == PrismSearchCancelVisibility.always;
   bool get _caretAtStart {
     final selection = editor.selection;
@@ -643,6 +644,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
             final cancel = fits ? (pinned ? 1.0 : progress) : 0.0;
             final reveal = fits ? (pinned ? 1.0 : _reveal.value) : 0.0;
             final active = pinned || _searching;
+            final outlastsFocus = pinned || (_engaged && _filled);
             final scoped = pinned ? 1.0 : progress;
             final expansion = _expand.value.clamp(0.0, 1.0);
             final expanded = _expandedTarget ?? true;
@@ -691,6 +693,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                           ),
                           child: _whileActive(
                             active,
+                            outlastsFocus: outlastsFocus,
                             _loneAction(
                               appearance,
                               height: height,
@@ -728,6 +731,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                         materialize: false,
                         child: _whileActive(
                           active,
+                          outlastsFocus: outlastsFocus,
                           scopes._bar(
                             const PrismSegmentedStyle(
                               variant: PrismSegmentedVariant.glass,
@@ -770,17 +774,20 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                             ignoring: expanded,
                             child: ExcludeSemantics(
                               excluding: expanded,
-                              child: PrismPresence(
-                                progress: _collapse,
-                                child: _loneAction(
-                                  appearance,
-                                  height: height,
-                                  width: height,
-                                  label: localizations.searchButtonLabel,
-                                  icon: const Icon(CupertinoIcons.search),
-                                  onPressed: widget.enabled
-                                      ? focusNode.requestFocus
-                                      : null,
+                              child: ExcludeFocus(
+                                excluding: expanded,
+                                child: PrismPresence(
+                                  progress: _collapse,
+                                  child: _loneAction(
+                                    appearance,
+                                    height: height,
+                                    width: height,
+                                    label: localizations.searchButtonLabel,
+                                    icon: const Icon(CupertinoIcons.search),
+                                    onPressed: widget.enabled
+                                        ? focusNode.requestFocus
+                                        : null,
+                                  ),
                                 ),
                               ),
                             ),
@@ -873,7 +880,7 @@ class _PrismSearchFieldState extends State<PrismSearchField>
           )
         : null;
     final leading =
-        widget.prefix ??
+        _affix(widget.prefix) ??
         Padding(
           padding:
               appearance.prefixPadding ??
@@ -954,12 +961,13 @@ class _PrismSearchFieldState extends State<PrismSearchField>
                           ),
                         ],
                       ),
-                suffix:
-                    widget.suffix ??
-                    switch (widget.suffixBuilder) {
-                      final builder? => builder(context, clearButton),
-                      null => clearButton,
-                    },
+                suffix: _affix(
+                  widget.suffix ??
+                      switch (widget.suffixBuilder) {
+                        final builder? => builder(context, clearButton),
+                        null => clearButton,
+                      },
+                ),
               ),
             ),
           ),
@@ -985,13 +993,24 @@ class _PrismSearchFieldState extends State<PrismSearchField>
     );
   }
 
-  Widget _whileActive(bool active, Widget child) => ExcludeSemantics(
+  Widget _whileActive(
+    bool active,
+    Widget child, {
+    required bool outlastsFocus,
+  }) => ExcludeSemantics(
     excluding: !active,
-    child: TapRegion(
-      groupId: widget.groupId,
-      child: IgnorePointer(ignoring: !active, child: child),
+    child: ExcludeFocus(
+      excluding: !outlastsFocus,
+      child: TapRegion(
+        groupId: widget.groupId,
+        child: IgnorePointer(ignoring: !active, child: child),
+      ),
     ),
   );
+
+  Widget? _affix(Widget? child) => child == null
+      ? null
+      : ExcludeFocus(excluding: !_expandedWithoutFocus, child: child);
 
   Widget _loneAction(
     PrismSearchStyle appearance, {

@@ -678,15 +678,18 @@ class _PrismVisibilityState extends State<PrismVisibility>
         ignoring: !widget.visible,
         child: ExcludeSemantics(
           excluding: !widget.visible,
-          child: PrismPresence(
-            progress: _glass ??= _GlassPresence(presence, () => _matched),
-            contentBlur: _style.contentBlur ?? 4,
-            materialize: !_reduceMotion,
-            child: PrismPresenceGeometryScope(
-              geometry: widget.transition == PrismTransition.identity
-                  ? _outer
-                  : this,
-              child: widget.child,
+          child: ExcludeFocusTraversal(
+            excluding: !widget.visible,
+            child: PrismPresence(
+              progress: _glass ??= _GlassPresence(presence, () => _matched),
+              contentBlur: _style.contentBlur ?? 4,
+              materialize: !_reduceMotion,
+              child: PrismPresenceGeometryScope(
+                geometry: widget.transition == PrismTransition.identity
+                    ? _outer
+                    : this,
+                child: widget.child,
+              ),
             ),
           ),
         ),
