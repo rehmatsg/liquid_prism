@@ -96,12 +96,7 @@ class PrismFoldInfo with Diagnosticable {
   /// Returns horizontal folds in [folds] (wider than tall) that cross [area].
   static List<Rect> horizontalFoldsAcross(List<Rect> folds, Rect area) => [
     for (final fold in folds)
-      if (fold.width > fold.height &&
-          fold.bottom > area.top &&
-          fold.top < area.bottom &&
-          fold.right > area.left &&
-          fold.left < area.right)
-        fold,
+      if (fold.width > fold.height && fold.overlaps(area)) fold,
   ];
 
   /// Whether the device reports a physical hinge or fold display feature.
@@ -205,17 +200,10 @@ class PrismFoldBuilder extends StatelessWidget {
   final Widget? child;
 
   @override
-  Widget build(BuildContext context) {
-    if (PrismSystemChrome.scopeOf(context) != null) {
-      return builder(context, PrismFoldInfo.of(context), child);
-    }
-    return ValueListenableBuilder<PrismSystemChromeData?>(
-      valueListenable: PrismSystemChrome.listenable,
-      builder: (context, _, child) =>
-          builder(context, PrismFoldInfo.of(context), child),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) => SystemChromeScope.watch(
+    context,
+    (context, _) => builder(context, PrismFoldInfo.of(context), child),
+  );
 }
 
 /// Rebuilds in response to continuous hinge angle updates (0° closed to 180°
@@ -419,22 +407,23 @@ class _PrismTwoPaneState extends State<PrismTwoPane> {
             final contentOrigin =
                 _globalOrigin + Offset(widget.padding.left, widget.padding.top);
             final fold = _separatingFold(info.folds, contentOrigin, size);
-            if (fold != null) {
-              return _buildAcrossFold(
-                media: media,
-                contentOrigin: contentOrigin,
-                size: size,
-                localFold: fold.local,
-                globalFold: fold.global,
-                textDirection: resolvedTextDirection,
-              );
-            }
-            return _buildUnfolded(
-              media: media,
-              contentOrigin: contentOrigin,
-              size: size,
-              textDirection: resolvedTextDirection,
-            );
+            return fold == null
+                ? _buildUnfolded(
+                    media,
+                    contentOrigin,
+                    size,
+                    resolvedTextDirection,
+                  )
+                : _split(
+                    fold.local.height > fold.local.width
+                        ? Axis.horizontal
+                        : Axis.vertical,
+                    media: media,
+                    contentOrigin: contentOrigin,
+                    size: size,
+                    textDirection: resolvedTextDirection,
+                    fold: fold,
+                  );
           },
         ),
       ),
@@ -486,239 +475,101 @@ class _PrismTwoPaneState extends State<PrismTwoPane> {
     return null;
   }
 
-  Widget _buildAcrossFold({
-    required MediaQueryData? media,
-    required Offset contentOrigin,
-    required Size size,
-    required Rect localFold,
-    required Rect globalFold,
-    required TextDirection textDirection,
-  }) {
-    final isVerticalFold = localFold.height > localFold.width;
-    if (isVerticalFold) {
-      final leftWidth = localFold.left;
-      final hingeWidth = localFold.width;
-      final rightWidth = size.width - localFold.right;
-      final rtl = textDirection == TextDirection.rtl;
-      final leftGlobal = Rect.fromLTWH(
-        contentOrigin.dx,
-        contentOrigin.dy,
-        leftWidth,
-        size.height,
-      );
-      final rightGlobal = Rect.fromLTWH(
-        contentOrigin.dx + localFold.right,
-        contentOrigin.dy,
-        rightWidth,
-        size.height,
-      );
-      final leftPane = _scopePane(
-        media: media,
-        paneGlobal: leftGlobal,
-        excludedFold: globalFold,
-        removeRight: true,
-        child: rtl ? widget.endPane : widget.startPane,
-      );
-      final rightPane = _scopePane(
-        media: media,
-        paneGlobal: rightGlobal,
-        excludedFold: globalFold,
-        removeLeft: true,
-        child: rtl ? widget.startPane : widget.endPane,
-      );
-      return Row(
-        textDirection: TextDirection.ltr,
-        children: <Widget>[
-          SizedBox(
-            key: rtl ? _endKey : _startKey,
-            width: leftWidth,
-            height: size.height,
-            child: leftPane,
-          ),
-          if (hingeWidth > 0)
-            SizedBox(
-              key: _hingeKey,
-              width: hingeWidth,
-              height: size.height,
-              child: widget.hingeChild,
-            ),
-          SizedBox(
-            key: rtl ? _startKey : _endKey,
-            width: rightWidth,
-            height: size.height,
-            child: rightPane,
-          ),
-        ],
-      );
-    }
-
-    final topHeight = localFold.top;
-    final hingeHeight = localFold.height;
-    final bottomHeight = size.height - localFold.bottom;
-    final reversed = widget.verticalDirection == VerticalDirection.up;
-    final topGlobal = Rect.fromLTWH(
-      contentOrigin.dx,
-      contentOrigin.dy,
-      size.width,
-      topHeight,
-    );
-    final bottomGlobal = Rect.fromLTWH(
-      contentOrigin.dx,
-      contentOrigin.dy + localFold.bottom,
-      size.width,
-      bottomHeight,
-    );
-    final topPane = _scopePane(
-      media: media,
-      paneGlobal: topGlobal,
-      excludedFold: globalFold,
-      removeBottom: true,
-      child: reversed ? widget.endPane : widget.startPane,
-    );
-    final bottomPane = _scopePane(
-      media: media,
-      paneGlobal: bottomGlobal,
-      excludedFold: globalFold,
-      removeTop: true,
-      child: reversed ? widget.startPane : widget.endPane,
-    );
-    return Column(
-      children: <Widget>[
-        SizedBox(
-          key: reversed ? _endKey : _startKey,
-          width: size.width,
-          height: topHeight,
-          child: topPane,
-        ),
-        if (hingeHeight > 0)
-          SizedBox(
-            key: _hingeKey,
-            width: size.width,
-            height: hingeHeight,
-            child: widget.hingeChild,
-          ),
-        SizedBox(
-          key: reversed ? _startKey : _endKey,
-          width: size.width,
-          height: bottomHeight,
-          child: bottomPane,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildUnfolded({
-    required MediaQueryData? media,
-    required Offset contentOrigin,
-    required Size size,
-    required TextDirection textDirection,
-  }) {
-    if (widget.panePriority == PrismTwoPanePriority.start ||
-        (widget.panePriority == PrismTwoPanePriority.both &&
-            widget.paneProportion == 1)) {
+  Widget _buildUnfolded(
+    MediaQueryData? media,
+    Offset contentOrigin,
+    Size size,
+    TextDirection textDirection,
+  ) {
+    final proportion = switch (widget.panePriority) {
+      PrismTwoPanePriority.start => 1.0,
+      PrismTwoPanePriority.end => 0.0,
+      PrismTwoPanePriority.both => widget.paneProportion,
+    };
+    if (proportion == 1) {
       return SizedBox.fromSize(
         key: _startKey,
         size: size,
         child: widget.startPane,
       );
     }
-    if (widget.panePriority == PrismTwoPanePriority.end ||
-        (widget.panePriority == PrismTwoPanePriority.both &&
-            widget.paneProportion == 0)) {
+    if (proportion == 0) {
       return SizedBox.fromSize(key: _endKey, size: size, child: widget.endPane);
     }
-    if (widget.direction == Axis.horizontal) {
-      final startWidth = size.width * widget.paneProportion;
-      final endWidth = size.width - startWidth;
-      final rtl = textDirection == TextDirection.rtl;
-      final startGlobal = Rect.fromLTWH(
-        rtl ? contentOrigin.dx + endWidth : contentOrigin.dx,
-        contentOrigin.dy,
-        startWidth,
-        size.height,
-      );
-      final endGlobal = Rect.fromLTWH(
-        rtl ? contentOrigin.dx : contentOrigin.dx + startWidth,
-        contentOrigin.dy,
-        endWidth,
-        size.height,
-      );
-      final start = _scopePane(
-        media: media,
-        paneGlobal: startGlobal,
-        removeLeft: rtl,
-        removeRight: !rtl,
-        child: widget.startPane,
-      );
-      final end = _scopePane(
-        media: media,
-        paneGlobal: endGlobal,
-        removeLeft: !rtl,
-        removeRight: rtl,
-        child: widget.endPane,
-      );
-      return Row(
-        textDirection: textDirection,
-        children: <Widget>[
-          SizedBox(
-            key: _startKey,
-            width: startWidth,
-            height: size.height,
-            child: start,
-          ),
-          SizedBox(
-            key: _endKey,
-            width: endWidth,
-            height: size.height,
-            child: end,
-          ),
-        ],
+    return _split(
+      widget.direction,
+      media: media,
+      contentOrigin: contentOrigin,
+      size: size,
+      textDirection: textDirection,
+    );
+  }
+
+  /// Lays the panes out along [axis], on either side of [fold], or in
+  /// [PrismTwoPane.paneProportion] without one.
+  Widget _split(
+    Axis axis, {
+    required MediaQueryData? media,
+    required Offset contentOrigin,
+    required Size size,
+    required TextDirection textDirection,
+    ({Rect local, Rect global})? fold,
+  }) {
+    final horizontal = axis == Axis.horizontal;
+    final endFirst = horizontal
+        ? textDirection == TextDirection.rtl
+        : widget.verticalDirection == VerticalDirection.up;
+    final extent = horizontal ? size.width : size.height;
+    final double first;
+    final double second;
+    final double last;
+    if (fold case (:final local, global: _)) {
+      first = horizontal ? local.left : local.top;
+      second = horizontal ? local.right : local.bottom;
+      last = extent - second;
+    } else {
+      final start = extent * widget.paneProportion;
+      final end = extent - start;
+      first = second = endFirst ? end : start;
+      last = endFirst ? start : end;
+    }
+    Size sized(double along) =>
+        horizontal ? Size(along, size.height) : Size(size.width, along);
+    Widget pane({required bool leading}) {
+      final start = leading != endFirst;
+      final paneSize = sized(leading ? first : last);
+      final offset = leading ? 0.0 : second;
+      return SizedBox.fromSize(
+        key: start ? _startKey : _endKey,
+        size: paneSize,
+        child: _scopePane(
+          media: media,
+          paneGlobal:
+              contentOrigin +
+                  (horizontal ? Offset(offset, 0) : Offset(0, offset)) &
+              paneSize,
+          excludedFold: fold?.global,
+          removeLeft: horizontal && !leading,
+          removeTop: !horizontal && !leading,
+          removeRight: horizontal && leading,
+          removeBottom: !horizontal && leading,
+          child: start ? widget.startPane : widget.endPane,
+        ),
       );
     }
-    final startHeight = size.height * widget.paneProportion;
-    final endHeight = size.height - startHeight;
-    final up = widget.verticalDirection == VerticalDirection.up;
-    final startGlobal = Rect.fromLTWH(
-      contentOrigin.dx,
-      up ? contentOrigin.dy + endHeight : contentOrigin.dy,
-      size.width,
-      startHeight,
-    );
-    final endGlobal = Rect.fromLTWH(
-      contentOrigin.dx,
-      up ? contentOrigin.dy : contentOrigin.dy + startHeight,
-      size.width,
-      endHeight,
-    );
-    final start = _scopePane(
-      media: media,
-      paneGlobal: startGlobal,
-      removeTop: up,
-      removeBottom: !up,
-      child: widget.startPane,
-    );
-    final end = _scopePane(
-      media: media,
-      paneGlobal: endGlobal,
-      removeTop: !up,
-      removeBottom: up,
-      child: widget.endPane,
-    );
-    return Column(
-      verticalDirection: widget.verticalDirection,
-      children: <Widget>[
-        SizedBox(
-          key: _startKey,
-          width: size.width,
-          height: startHeight,
-          child: start,
-        ),
-        SizedBox(
-          key: _endKey,
-          width: size.width,
-          height: endHeight,
-          child: end,
-        ),
+
+    return Flex(
+      direction: axis,
+      textDirection: TextDirection.ltr,
+      children: [
+        pane(leading: true),
+        if (second > first)
+          SizedBox.fromSize(
+            key: _hingeKey,
+            size: sized(second - first),
+            child: widget.hingeChild,
+          ),
+        pane(leading: false),
       ],
     );
   }
@@ -739,7 +590,7 @@ class _PrismTwoPaneState extends State<PrismTwoPane> {
     if (excludedFold != null && chrome != null && chrome.divisions.isNotEmpty) {
       final remaining = [
         for (final division in chrome.divisions)
-          if (!_sameRect(division.frame, excludedFold) &&
+          if (!prismSameFold(division.frame, excludedFold) &&
               division.frame.overlaps(paneGlobal))
             division,
       ];
@@ -764,12 +615,6 @@ class _PrismTwoPaneState extends State<PrismTwoPane> {
     }
     if (media == null) return result;
     var scoped = media
-        .removePadding(
-          removeLeft: removeLeft,
-          removeTop: removeTop,
-          removeRight: removeRight,
-          removeBottom: removeBottom,
-        )
         .removeViewPadding(
           removeLeft: removeLeft,
           removeTop: removeTop,
@@ -786,7 +631,7 @@ class _PrismTwoPaneState extends State<PrismTwoPane> {
       scoped = scoped.copyWith(
         displayFeatures: <DisplayFeature>[
           for (final feature in scoped.displayFeatures)
-            if (!_sameRect(feature.bounds, excludedFold) &&
+            if (!prismSameFold(feature.bounds, excludedFold) &&
                 feature.bounds.overlaps(paneGlobal))
               feature,
         ],
@@ -794,10 +639,4 @@ class _PrismTwoPaneState extends State<PrismTwoPane> {
     }
     return MediaQuery(data: scoped, child: result);
   }
-
-  static bool _sameRect(Rect a, Rect b) =>
-      (a.left - b.left).abs() < 0.5 &&
-      (a.top - b.top).abs() < 0.5 &&
-      (a.right - b.right).abs() < 0.5 &&
-      (a.bottom - b.bottom).abs() < 0.5;
 }

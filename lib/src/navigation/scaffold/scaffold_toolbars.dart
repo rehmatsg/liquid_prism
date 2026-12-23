@@ -41,14 +41,15 @@ abstract final class ScaffoldToolbars {
       ? prismToolbarSplitByAxis(content)
       : (vertical: content, horizontal: const []);
 
-  /// Folds items until [fits] accepts what [build] makes of them, or there is
-  /// nothing left to fold.
+  /// Folds items until the [length] of what [build] makes of them fits [room],
+  /// or there is nothing left to fold.
   static T _fold<T>(
     List<PrismToolbarContent> content, {
+    required double room,
     required T Function(Set<PrismToolbarItem> fold) build,
-    required bool Function(T folded) fits,
     required double Function(T folded) length,
   }) {
+    bool fits(T folded) => length(folded) <= room + precisionErrorTolerance;
     final unfolded = build(const {});
     if (fits(unfolded)) return unfolded;
     final fold = Set<PrismToolbarItem>.identity();
@@ -89,7 +90,6 @@ abstract final class ScaffoldToolbars {
       _ => 0.0,
     };
     final upper = prismToolbarSplitByAxis(top(const {}, const [])).vertical;
-    final bottomItems = prismToolbarFoldOrder(bottom).reversed.toList();
     double length(
       ({List<PrismToolbarContent> top, List<PrismToolbarContent> bottom}) rail,
     ) {
@@ -104,21 +104,31 @@ abstract final class ScaffoldToolbars {
 
     return _fold(
       [...upper, ...bottom],
+      room: height,
       build: (fold) => prismToolbarHasContent(upper)
           ? (
-              top: prismToolbarSplitByAxis(
-                top(fold, [
-                  for (final item in bottomItems)
-                    if (fold.contains(item)) item,
-                ]),
-              ).vertical,
-              bottom: [for (final entry in bottom) ?_without(entry, fold)],
+              top: prismToolbarSplitByAxis(top(fold, _folded(bottom, fold)))
+                  .vertical,
+              bottom: _kept(bottom, fold),
             )
           : (top: upper, bottom: bottomAlone(fold)),
-      fits: (rail) => length(rail) <= height + precisionErrorTolerance,
       length: length,
     );
   }
+
+  static List<PrismToolbarContent> _kept(
+    List<PrismToolbarContent> content,
+    Set<PrismToolbarItem> fold,
+  ) => [for (final entry in content) ?_without(entry, fold)];
+
+  /// The items of [content] that are in [fold], the last to fold first.
+  static List<PrismToolbarItem> _folded(
+    List<PrismToolbarContent> content,
+    Set<PrismToolbarItem> fold,
+  ) => [
+    for (final item in prismToolbarFoldOrder(content).reversed)
+      if (fold.contains(item)) item,
+  ];
 
   static PrismToolbarContent? _without(
     PrismToolbarContent entry,
@@ -157,8 +167,8 @@ abstract final class ScaffoldToolbars {
         _length(context, content, style, false);
     return _fold(
       folding(const {}),
+      room: width,
       build: folding,
-      fits: (content) => length(content) <= width + precisionErrorTolerance,
       length: length,
     );
   }
@@ -186,40 +196,31 @@ abstract final class ScaffoldToolbars {
           : center + 2 * (math.max(leading, trailing) + gap);
     }
 
-    List<PrismToolbarContent> kept(
-      List<PrismToolbarContent> region,
-      Set<PrismToolbarItem> fold,
-    ) => [for (final entry in region) ?_without(entry, fold)];
     return _fold(
       [...content.leading, ...content.center, ...content.trailing],
+      room: width,
       build: (fold) {
         if (fold.isEmpty) return content;
         List<PrismToolbarContent> ending(
           List<PrismToolbarContent> region,
           List<PrismToolbarContent> before,
         ) => prismToolbarOverflow(
-          kept(region, fold),
+          _kept(region, fold),
           label: label,
           icon: icon,
-          elsewhere: [
-            for (final item in prismToolbarFoldOrder([
-              ...before,
-              ...region,
-            ]).reversed)
-              if (fold.contains(item)) item,
-          ],
+          elsewhere: _folded([...before, ...region], fold),
         );
         final (:leading, :center, :trailing) = content;
         if (trailing.isNotEmpty) {
           return (
-            leading: kept(leading, fold),
-            center: kept(center, fold),
+            leading: _kept(leading, fold),
+            center: _kept(center, fold),
             trailing: ending(trailing, [...leading, ...center]),
           );
         }
         return center.isNotEmpty
             ? (
-                leading: kept(leading, fold),
+                leading: _kept(leading, fold),
                 center: ending(center, leading),
                 trailing: trailing,
               )
@@ -229,7 +230,6 @@ abstract final class ScaffoldToolbars {
                 trailing: trailing,
               );
       },
-      fits: (bar) => length(bar) <= width + precisionErrorTolerance,
       length: length,
     );
   }
