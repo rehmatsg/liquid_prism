@@ -1,5 +1,3 @@
-import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
@@ -34,13 +32,8 @@ void main() {
   });
 
   for (final (name, size, padding, risen) in [
-    ('phone', phone, const EdgeInsets.only(top: 62, bottom: 34), 490.0),
-    (
-      'folded rail',
-      const Size(466, 678),
-      const EdgeInsets.only(right: 84, bottom: 34),
-      318.0,
-    ),
+    ('phone', phone, phonePadding, 490.0),
+    ('folded rail', shutDuo, duoPadding, 318.0),
   ]) {
     testWidgets('$name: the Search tab opens a field above the keyboard that '
         'searches chats', (tester) async {
@@ -240,11 +233,7 @@ void main() {
   });
 
   testWidgets('a foldable rail keeps content beside it', (tester) async {
-    await pumpApp(
-      tester,
-      size: const Size(466, 678),
-      padding: const EdgeInsets.only(right: 84, bottom: 34),
-    );
+    await pumpApp(tester, size: shutDuo, padding: duoPadding);
     final tabs = tester.getRect(find.byKey(Shell.tabBarKey));
     expect(tabs.left, greaterThanOrEqualTo(466 - 84));
     final search = tester.getRect(find.byType(PrismSearchField).first);
@@ -255,11 +244,7 @@ void main() {
   testWidgets('Duo tab switches replace the rail toolbar on one frame', (
     tester,
   ) async {
-    await pumpApp(
-      tester,
-      size: const Size(466, 678),
-      padding: const EdgeInsets.only(right: 84, bottom: 34),
-    );
+    await pumpApp(tester, size: shutDuo, padding: duoPadding);
     final bar = find.byKey(Shell.tabBarKey);
     final filter = find.byIcon(
       CupertinoIcons.line_horizontal_3_decrease_circle,
@@ -306,11 +291,7 @@ void main() {
   testWidgets('landscape Settings uses the pane beside the rail', (
     tester,
   ) async {
-    await pumpApp(
-      tester,
-      size: const Size(951, 669),
-      padding: const EdgeInsets.only(right: 84, bottom: 34),
-    );
+    await pumpApp(tester, size: duo, padding: duoPadding);
     await openTab(tester, 'Settings');
 
     expect(find.byKey(Shell.tabBarKey), findsOneWidget);
@@ -324,18 +305,8 @@ void main() {
   testWidgets('a half-open fold keeps the page column off the hinge', (
     tester,
   ) async {
-    tester.view.displayFeatures = const [
-      DisplayFeature(
-        bounds: Rect.fromLTWH(455.5, 0, 40, 669),
-        type: DisplayFeatureType.fold,
-        state: DisplayFeatureState.postureHalfOpened,
-      ),
-    ];
-    await pumpApp(
-      tester,
-      size: const Size(951, 669),
-      padding: const EdgeInsets.only(right: 84, bottom: 34),
-    );
+    tester.view.displayFeatures = [halfOpen(duoHinge)];
+    await pumpApp(tester, size: duo, padding: duoPadding);
     await openTab(tester, 'Settings');
     final section = tester.getRect(find.byType(PrismFormSection).first);
     expect(

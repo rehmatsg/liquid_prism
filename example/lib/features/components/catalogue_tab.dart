@@ -3,12 +3,10 @@ import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/app/tab_page.dart';
 import 'package:liquid_prism_example/features/components/catalogue.dart';
-import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/features/components/catalogue_search.dart';
 import 'package:liquid_prism_example/shared/empty_state.dart';
-import 'package:liquid_prism_example/shared/form_rows.dart';
 import 'package:liquid_prism_example/shared/page_layout.dart';
 import 'package:liquid_prism_example/shared/search.dart';
-import 'package:liquid_prism_example/shared/symbol_tile.dart';
 
 /// The Components tab: every public component, searchable.
 TabPage catalogueTab(
@@ -29,19 +27,8 @@ TabPage catalogueTab(
   body: CatalogueList(controller: controller, query: query),
 );
 
-/// Opens the catalogue page for [entry].
-void openEntry(BuildContext context, ComponentEntry entry) {
-  FocusManager.instance.primaryFocus?.unfocus();
-  Navigator.of(context).push<void>(
-    PrismPageRoute(
-      settings: RouteSettings(name: '/components/${entry.id}'),
-      builder: entry.builder,
-    ),
-  );
-}
-
 /// The searchable list of catalogue pages, grouped by section.
-class CatalogueList extends StatefulWidget {
+class CatalogueList extends StatelessWidget {
   /// Creates the list.
   const new({super.key, required this.query, this.controller});
 
@@ -55,63 +42,46 @@ class CatalogueList extends StatefulWidget {
   static const ValueKey<String> searchKey = ValueKey('components-search');
 
   @override
-  State<CatalogueList> createState() => _CatalogueListState();
-}
-
-class _CatalogueListState extends State<CatalogueList> {
-  @override
-  Widget build(BuildContext context) {
-    final colors = PrismColors.of(context);
-    return ListenableBuilder(
-      listenable: widget.query,
-      builder: (context, _) {
-        final query = widget.query.text.trim();
-        final found = searchCatalogue(query);
-        Widget row(ComponentEntry entry) => Semantics(
-          identifier: 'catalogue-${entry.id}',
-          child: LinkRow(
-            key: ValueKey('catalogue-${entry.id}'),
-            leading: SymbolTile(entry.icon, color: entry.color(colors)),
-            label: entry.title,
-            subtitle: entry.summary,
-            onTap: () => openEntry(context, entry),
-          ),
-        );
-        return PageScrollView(
-          controller: widget.controller,
-          slivers: [
-            if (found.isEmpty)
-              SliverPadding(
-                padding: const EdgeInsets.only(top: Space.xxl * 2),
-                sliver: SliverToBoxAdapter(
-                  child: EmptyState(
-                    icon: CupertinoIcons.search,
-                    title: 'No Components',
-                    message:
-                        'Nothing matches “${query.trim()}”. Try a '
-                        'name like “slider” or an API like “PrismGroup”.',
-                  ),
-                ),
-              )
-            else
-              SliverList.list(
-                children: [
-                  if (query.isNotEmpty)
-                    PrismFormSection(children: found.map(row).toList())
-                  else
-                    for (final group in ComponentGroup.values)
-                      PrismFormSection(
-                        header: Text(group.title),
-                        children: [
-                          for (final entry in found)
-                            if (entry.group == group) row(entry),
-                        ],
-                      ),
-                ],
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: query,
+    builder: (context, _) {
+      final text = query.text.trim();
+      final found = searchCatalogue(text);
+      Widget row(ComponentEntry entry) => Semantics(
+        identifier: 'catalogue-${entry.id}',
+        child: EntryRow(key: ValueKey('catalogue-${entry.id}'), entry: entry),
+      );
+      return PageScrollView(
+        controller: controller,
+        slivers: [
+          if (found.isEmpty)
+            SliverEmptyState(
+              child: EmptyState(
+                icon: CupertinoIcons.search,
+                title: 'No Components',
+                message:
+                    'Nothing matches “$text”. Try a '
+                    'name like “slider” or an API like “PrismGroup”.',
               ),
-          ],
-        );
-      },
-    );
-  }
+            )
+          else
+            SliverList.list(
+              children: [
+                if (text.isNotEmpty)
+                  PrismFormSection(children: found.map(row).toList())
+                else
+                  for (final group in ComponentGroup.values)
+                    PrismFormSection(
+                      header: Text(group.title),
+                      children: [
+                        for (final entry in found)
+                          if (entry.group == group) row(entry),
+                      ],
+                    ),
+              ],
+            ),
+        ],
+      );
+    },
+  );
 }

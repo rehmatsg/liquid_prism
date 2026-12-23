@@ -6,6 +6,7 @@ import 'package:liquid_prism_example/data/wallpapers.dart';
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/format.dart';
 
 /// Scroll edges: a bar's soft or hard edge, scroll fades and the primitive.
 class ScrollEdgesDemo extends StatefulWidget {
@@ -56,16 +57,9 @@ class _ScrollEdgesDemoState extends State<ScrollEdgesDemo> {
                 itemBuilder: (context, index) => Container(
                   margin: const EdgeInsets.only(bottom: Space.s),
                   padding: const EdgeInsets.all(Space.l),
-                  decoration: ShapeDecoration(
-                    color: HSLColor.fromAHSL(
-                      1,
-                      (index * 23) % 360,
-                      .7,
-                      .6,
-                    ).toColor(),
-                    shape: RoundedSuperellipseBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                  decoration: continuousBox(
+                    HSLColor.fromAHSL(1, (index * 23) % 360, .7, .6).toColor(),
+                    14,
                   ),
                   child: Text(
                     'Row ${index + 1} stays sharp until it meets the bar',
@@ -160,7 +154,7 @@ class _ScrollEdgesDemoState extends State<ScrollEdgesDemo> {
             label: 'Blur',
             value: _sigma,
             max: 12,
-            format: (value) => value.toStringAsFixed(1),
+            format: asTenths,
             onChanged: (value) => setState(() => _sigma = value),
           ),
         ],

@@ -8,6 +8,7 @@ import 'package:liquid_prism_example/data/wallpapers.dart';
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/format.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// Interactive messages, actions, progress and async results.
@@ -534,7 +535,7 @@ class _ToastsDemoState extends State<ToastsDemo> {
             min: 16,
             max: 30,
             divisions: 14,
-            format: (v) => '${v.round()} pt',
+            format: asPoints,
             onChanged: (value) => setState(() => _iconSize = value),
           ),
           ChoiceRow(
@@ -592,7 +593,7 @@ class _ToastsDemoState extends State<ToastsDemo> {
             min: 1,
             max: 8,
             divisions: 7,
-            format: (v) => v.round().toString(),
+            format: asWhole,
             onChanged: (v) => setState(() => _limit = v.round()),
           ),
           SliderRow(
@@ -601,7 +602,7 @@ class _ToastsDemoState extends State<ToastsDemo> {
             min: 4,
             max: 24,
             divisions: 10,
-            format: (v) => '${v.round()} pt',
+            format: asPoints,
             onChanged: (v) => setState(() => _gap = v),
           ),
         ],

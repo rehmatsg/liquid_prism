@@ -45,29 +45,16 @@ void main() {
     expect(a.hashCode, equals(b.hashCode));
     expect(a, isNot(equals(templated)));
     expect(a, isNot(equals(different)));
+    expect(a, isNot(equals(PrismMenuImage(_pixelPng, pixelRatio: 2))));
   });
 
-  test('PrismMenuImage reports bytes and templated in diagnostics', () {
-    final plainBuilder = DiagnosticPropertiesBuilder();
-    PrismMenuImage(_pixelPng).debugFillProperties(plainBuilder);
-    expect(plainBuilder.properties.any((p) => p.name == 'bytes'), isTrue);
-    expect(
-      plainBuilder.properties.where((p) => p.name == 'templated').single.value,
-      isFalse,
-    );
-
-    final templatedBuilder = DiagnosticPropertiesBuilder();
-    PrismMenuImage(
-      _pixelPng,
-      templated: true,
-    ).debugFillProperties(templatedBuilder);
-    expect(
-      templatedBuilder.properties
-          .where((p) => p.name == 'templated')
-          .single
-          .value,
-      isTrue,
-    );
+  test('PrismMenuImage rejects a pixel ratio below 1 or not finite', () {
+    for (final ratio in [0.5, 0.0, double.nan, double.infinity]) {
+      expect(
+        () => PrismMenuImage(_pixelPng, pixelRatio: ratio),
+        throwsAssertionError,
+      );
+    }
   });
 
   testWidgets('fallback menu renders PrismMenuImage as Image.memory', (

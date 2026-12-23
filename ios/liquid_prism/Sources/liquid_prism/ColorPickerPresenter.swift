@@ -10,8 +10,6 @@ final class ColorPickerPresenter: NSObject {
   private var onFinish: (@MainActor (UIColor) -> Void)?
   private var generation = 0
 
-  var isPresented: Bool { currentId != nil }
-
   @discardableResult
   func present(
     _ request: ColorPickerRequest,

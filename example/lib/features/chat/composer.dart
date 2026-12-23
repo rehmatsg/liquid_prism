@@ -161,9 +161,10 @@ class _ComposerState extends State<Composer> {
             context,
             constraints.maxWidth - _control * 3 - _gap * 6,
           );
-          final motion = MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 140);
+          final motion = motionDuration(
+            context,
+            const Duration(milliseconds: 140),
+          );
           return PrismSurface(
             shape: const PrismShape.rect(cornerRadius: _control / 2),
             child: ConstrainedBox(

@@ -1,5 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 
+import 'package:liquid_prism_example/shared/design.dart';
+
 /// A white symbol on a rounded colored square, as in system settings rows.
 class SymbolTile extends StatelessWidget {
   /// Creates a tile; [color] fills it.
@@ -19,12 +21,7 @@ class SymbolTile extends StatelessWidget {
     child: Container(
       width: size,
       height: size,
-      decoration: ShapeDecoration(
-        color: color,
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(size * .27),
-        ),
-      ),
+      decoration: continuousBox(color, size * .27),
       child: Icon(icon, size: size * .58, color: const Color(0xFFFFFFFF)),
     ),
   );

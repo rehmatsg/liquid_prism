@@ -7,6 +7,7 @@ import 'package:liquid_prism_example/data/wallpapers.dart';
 import 'package:liquid_prism_example/features/studio/studio_model.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/format.dart';
 
 /// The Studio's glass controls: a compact dock with the wallpapers, which
 /// expands into every lens and optical setting.
@@ -141,9 +142,10 @@ class _ControlPanelState extends State<ControlPanel>
                       ? 'Hide lens settings'
                       : 'Show lens settings',
                   icon: AnimatedSwitcher(
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 140),
+                    duration: motionDuration(
+                      context,
+                      const Duration(milliseconds: 140),
+                    ),
                     child: Icon(
                       studio.expanded
                           ? CupertinoIcons.chevron_down
@@ -180,8 +182,6 @@ class _Expanded extends StatelessWidget {
     final colors = PrismColors.of(context);
     final optics = studio.optics;
     void set(PrismOptics value) => studio.optics = value;
-    String points(double value) => '${value.round()} pt';
-    String fixed(double value) => value.toStringAsFixed(2);
     return SingleChildScrollView(
       key: const PageStorageKey('studio-lens-settings'),
       padding: const EdgeInsets.only(bottom: Space.m),
@@ -235,7 +235,7 @@ class _Expanded extends StatelessWidget {
             value: studio.size,
             min: StudioModel.minSize,
             max: StudioModel.maxSize,
-            format: points,
+            format: asPoints,
             onChanged: (value) => studio.size = value,
           ),
           SliderRow(
@@ -243,7 +243,7 @@ class _Expanded extends StatelessWidget {
             value: optics.edgeWidth,
             min: 1,
             max: 64,
-            format: points,
+            format: asPoints,
             onChanged: (value) => set(optics.copyWith(edgeWidth: value)),
           ),
           SliderRow(
@@ -251,48 +251,44 @@ class _Expanded extends StatelessWidget {
             label: 'Refraction',
             value: optics.refraction,
             max: 64,
-            format: points,
+            format: asPoints,
             onChanged: (value) => set(optics.copyWith(refraction: value)),
           ),
           SliderRow(
             label: 'Dispersion',
             value: optics.dispersion,
             max: 3,
-            format: fixed,
             onChanged: (value) => set(optics.copyWith(dispersion: value)),
           ),
           SliderRow(
             label: 'Frost',
             value: optics.frost,
             max: 12,
-            format: (value) => value.toStringAsFixed(1),
+            format: asTenths,
             onChanged: (value) => set(optics.copyWith(frost: value)),
           ),
           SliderRow(
             label: 'Light',
             value: optics.light,
             max: 2,
-            format: fixed,
             onChanged: (value) => set(optics.copyWith(light: value)),
           ),
           SliderRow(
             label: 'Reflection',
             value: optics.reflection,
             max: 2,
-            format: fixed,
             onChanged: (value) => set(optics.copyWith(reflection: value)),
           ),
           SliderRow(
             label: 'Reflection Reach',
             value: optics.reflectionReach,
             max: 80,
-            format: points,
+            format: asPoints,
             onChanged: (value) => set(optics.copyWith(reflectionReach: value)),
           ),
           SliderRow(
             label: 'Splay',
             value: optics.splay,
-            format: fixed,
             onChanged: (value) => set(optics.copyWith(splay: value)),
           ),
           SliderRow(
@@ -300,21 +296,19 @@ class _Expanded extends StatelessWidget {
             value: optics.brightness,
             min: -.5,
             max: .5,
-            format: fixed,
             onChanged: (value) => set(optics.copyWith(brightness: value)),
           ),
           SliderRow(
             label: 'Saturation',
             value: optics.saturation,
             max: 2,
-            format: fixed,
             onChanged: (value) => set(optics.copyWith(saturation: value)),
           ),
           SliderRow(
             label: 'Tint',
             value: optics.tint.a,
             max: .5,
-            format: (value) => '${(value * 100).round()}%',
+            format: asPercent,
             onChanged: (value) => set(
               optics.copyWith(
                 tint: const Color(0xFFFFFFFF).withValues(alpha: value),
@@ -392,9 +386,10 @@ class _WallpaperStrip extends StatelessWidget {
               height: Space.tap,
               child: Center(
                 child: AnimatedContainer(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 150),
+                  duration: motionDuration(
+                    context,
+                    const Duration(milliseconds: 150),
+                  ),
                   width: 36,
                   height: 36,
                   padding: const EdgeInsets.all(2),

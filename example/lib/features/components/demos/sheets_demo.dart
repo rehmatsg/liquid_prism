@@ -13,23 +13,16 @@ class SheetsDemo extends StatelessWidget {
   /// Creates the page.
   const new({super.key});
 
-  static void _note(BuildContext context) =>
-      Navigator.of(context, rootNavigator: true).push(
-        ShowcaseSheetRoute.fitted(
-          context,
-          scrollableBuilder: (context, controller) =>
-              _NoteSheet(controller: controller),
-        ),
-      );
+  static void _note(BuildContext context) => ShowcaseSheetRoute.open(
+    context,
+    scrollableBuilder: (_, controller) => _NoteSheet(controller: controller),
+  );
 
-  static void _lab(BuildContext context) =>
-      Navigator.of(context, rootNavigator: true).push(
-        ShowcaseSheetRoute.fitted(
-          context,
-          scrollableBuilder: (context, controller) =>
-              ScaffoldLabPage(sheet: true, scrollController: controller),
-        ),
-      );
+  static void _lab(BuildContext context) => ShowcaseSheetRoute.open(
+    context,
+    scrollableBuilder: (_, controller) =>
+        ScaffoldLabPage(sheet: true, scrollController: controller),
+  );
 
   static void _stretchy(BuildContext context) => showCupertinoModalPopup<void>(
     context: context,

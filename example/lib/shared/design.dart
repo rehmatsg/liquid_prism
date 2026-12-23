@@ -52,24 +52,6 @@ abstract final class Corner {
 
 /// The iOS type ramp, in the app font, without colors.
 abstract final class AppText {
-  /// Large page titles.
-  static const largeTitle = TextStyle(
-    fontFamily: 'CupertinoSystemDisplay',
-    fontSize: 34,
-    fontWeight: FontWeight.w700,
-    letterSpacing: .4,
-    height: 41 / 34,
-  );
-
-  /// Prominent headings inside content.
-  static const title1 = TextStyle(
-    fontFamily: 'CupertinoSystemDisplay',
-    fontSize: 28,
-    fontWeight: FontWeight.w700,
-    letterSpacing: .38,
-    height: 34 / 28,
-  );
-
   /// Section headings inside content.
   static const title2 = TextStyle(
     fontFamily: 'CupertinoSystemDisplay',
@@ -113,14 +95,6 @@ abstract final class AppText {
     height: 24 / 17,
   );
 
-  /// Secondary body text.
-  static const callout = TextStyle(
-    fontFamily: 'CupertinoSystemText',
-    fontSize: 16,
-    letterSpacing: -.31,
-    height: 21 / 16,
-  );
-
   /// Supporting text under titles.
   static const subheadline = TextStyle(
     fontFamily: 'CupertinoSystemText',
@@ -136,15 +110,20 @@ abstract final class AppText {
     letterSpacing: -.08,
     height: 18 / 13,
   );
-
-  /// The smallest legible labels.
-  static const caption = TextStyle(
-    fontFamily: 'CupertinoSystemText',
-    fontSize: 12,
-    letterSpacing: 0,
-    height: 16 / 12,
-  );
 }
+
+/// A [color] fill with continuous corners.
+ShapeDecoration continuousBox(Color color, double cornerRadius) =>
+    ShapeDecoration(
+      color: color,
+      shape: RoundedSuperellipseBorder(
+        borderRadius: BorderRadius.circular(cornerRadius),
+      ),
+    );
+
+/// [duration], or no time at all while Reduce Motion is on.
+Duration motionDuration(BuildContext context, Duration duration) =>
+    MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
 
 /// Surface colors the package palette leaves to the app.
 extension AppColors on PrismColors {

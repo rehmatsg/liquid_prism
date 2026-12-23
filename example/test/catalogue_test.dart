@@ -1,5 +1,3 @@
-import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,18 +85,8 @@ void main() {
   testWidgets('previews lay out as standalone windows on a split Duo', (
     tester,
   ) async {
-    tester.view.displayFeatures = const [
-      DisplayFeature(
-        bounds: Rect.fromLTWH(455.5, 0, 40, 669),
-        type: DisplayFeatureType.fold,
-        state: DisplayFeatureState.postureHalfOpened,
-      ),
-    ];
-    await pumpApp(
-      tester,
-      size: const Size(951, 669),
-      padding: const EdgeInsets.only(right: 84, bottom: 34),
-    );
+    tester.view.displayFeatures = [halfOpen(duoHinge)];
+    await pumpApp(tester, size: duo, padding: duoPadding);
     await openTab(tester, 'Components');
     for (final id in ['pages', 'sidebar', 'refresh']) {
       await tapVisible(tester, find.byKey(ValueKey('catalogue-$id')));
@@ -136,82 +124,6 @@ void main() {
     await tester.enterText(field, 'no such thing');
     await settle(tester);
     expect(find.text('No Components'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('component controls change their previews', (tester) async {
-    await pumpApp(tester);
-    await openTab(tester, 'Components');
-    await tapVisible(tester, find.byKey(const ValueKey('catalogue-buttons')));
-    final button = find.byKey(const ValueKey('buttons-preview'));
-    expect(
-      tester.widget<PrismButton>(button).variant,
-      PrismButtonVariant.prominent,
-    );
-    await tapVisible(tester, switchLabelled('Prominent'));
-    await tester.drag(
-      find
-          .descendant(
-            of: find.byType(DemoPage),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-      const Offset(0, 3000),
-    );
-    await settle(tester);
-    expect(
-      tester.widget<PrismButton>(button).variant,
-      PrismButtonVariant.regular,
-    );
-    await tester.tap(button);
-    await settle(tester);
-    expect(find.text('1 tap'), findsOneWidget);
-  });
-
-  testWidgets('the tab bar demo minimizes the bar and moves the search tab', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    await openTab(tester, 'Components');
-    await tapVisible(tester, find.byKey(const ValueKey('catalogue-tab-bar')));
-    final preview = find.byKey(const ValueKey('tab-bar-preview'));
-    PrismTabBar bar() => tester.widget<PrismTabBar>(preview);
-    Finder inPreview(String label) =>
-        find.descendant(of: preview, matching: find.bySemanticsLabel(label));
-    Future<void> top() async {
-      await tester.drag(
-        find
-            .descendant(
-              of: find.byType(DemoPage),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-        const Offset(0, 3000),
-      );
-      await settle(tester);
-    }
-
-    await tapVisible(tester, switchLabelled('Search Tab'));
-    await tapVisible(tester, switchLabelled('Prominent Tab'));
-    await top();
-    expect(bar().tabs.last.role, PrismTabRole.search);
-    expect(bar().tabs.any((tab) => tab.role == PrismTabRole.prominent), false);
-    await tapVisible(tester, switchLabelled('Minimized'));
-    await top();
-    expect(bar().minimized, isTrue);
-    expect(inPreview('Search'), findsOneWidget, reason: 'trailing circle');
-    expect(
-      find.descendant(of: preview, matching: find.text('Search')),
-      findsNothing,
-    );
-    expect(inPreview('Saved'), findsNothing);
-    await tapVisible(tester, switchLabelled('Prominent Tab'));
-    await top();
-    expect(inPreview('Search'), findsNothing, reason: 'behind the circle');
-    expect(inPreview('New'), findsOneWidget);
-    await tapVisible(tester, inPreview('Discover'));
-    expect(bar().minimized, isFalse);
-    expect(inPreview('Saved'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -51,8 +51,7 @@ public final class MenuPresenter {
     control?.removeFromSuperview()
 
     let (controlFrame, attachment) = anchor.resolvedControl(in: host.bounds)
-    let control = MenuAnchorControl(frame: controlFrame)
-    control.attachmentUnitPoint = attachment
+    let control = MenuAnchorControl(frame: controlFrame, attachmentUnitPoint: attachment)
     actionHandler = onAction
     control.menu = MenuBuilder.menu(from: spec, onAction: onAction)
     let state = PresentationState()

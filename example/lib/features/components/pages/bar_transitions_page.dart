@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/open_page.dart';
 
 /// Pages whose bar items change across a push and a pop.
 ///
@@ -108,26 +109,21 @@ class BarTransitionsPage extends StatelessWidget {
                 key: const ValueKey('bar-transitions-push'),
                 label: 'Push',
                 variant: PrismButtonVariant.prominent,
-                onPressed: () => Navigator.of(context).push<void>(
-                  PrismPageRoute(
-                    builder: (_) => BarTransitionsPage(depth: depth + 1),
-                  ),
-                ),
+                onPressed: () =>
+                    openPage(context, BarTransitionsPage(depth: depth + 1)),
               ),
               for (var index = 0; index < 12; index++)
                 Container(
                   height: 56,
                   margin: const EdgeInsets.only(top: Space.s),
-                  decoration: ShapeDecoration(
-                    color: HSLColor.fromAHSL(
+                  decoration: continuousBox(
+                    HSLColor.fromAHSL(
                       1,
                       (index * 29 + depth * 90) % 360,
                       .6,
                       .62,
                     ).toColor(),
-                    shape: RoundedSuperellipseBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    14,
                   ),
                 ),
             ],

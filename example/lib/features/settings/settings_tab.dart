@@ -10,6 +10,8 @@ import 'package:liquid_prism_example/features/settings/credits_page.dart';
 import 'package:liquid_prism_example/features/settings/liquid_glass_page.dart';
 import 'package:liquid_prism_example/shared/confirm_dialog.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/format.dart';
+import 'package:liquid_prism_example/shared/open_page.dart';
 import 'package:liquid_prism_example/shared/page_layout.dart';
 import 'package:liquid_prism_example/shared/symbol_tile.dart';
 
@@ -84,16 +86,14 @@ class SettingsPage extends StatelessWidget {
                   SliderRow(
                     label: 'Tint Amount',
                     value: tint,
-                    format: (value) => '${(value * 100).round()}%',
+                    format: asPercent,
                     onChanged: (value) => settings.glassTint = value,
                   ),
                 const _DeviceGlassRow(),
                 LinkRow(
                   label: 'Liquid Glass',
                   subtitle: 'The iOS setting, from clear to tinted',
-                  onTap: () => Navigator.of(context).push<void>(
-                    PrismPageRoute(builder: (_) => const LiquidGlassPage()),
-                  ),
+                  onTap: () => openPage(context, const LiquidGlassPage()),
                 ),
               ],
             ),
@@ -185,9 +185,7 @@ class SettingsPage extends StatelessWidget {
                     color: colors.orange,
                   ),
                   label: 'Image Credits',
-                  onTap: () => Navigator.of(context).push<void>(
-                    PrismPageRoute(builder: (_) => const CreditsPage()),
-                  ),
+                  onTap: () => openPage(context, const CreditsPage()),
                 ),
                 PrismFormRow(
                   key: const ValueKey('settings-reset'),
@@ -237,7 +235,7 @@ class _DeviceGlassRow extends StatelessWidget {
               ? 'Reduce Transparency'
               : tint == null
               ? 'Not reported'
-              : '${(tint * 100).round()}%',
+              : asPercent(tint),
         ),
       );
     },

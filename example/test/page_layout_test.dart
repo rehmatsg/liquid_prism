@@ -1,5 +1,3 @@
-import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
@@ -10,22 +8,13 @@ import 'package:liquid_prism_example/shared/page_layout.dart';
 
 import 'support.dart';
 
-const _duo = Size(951, 669);
-const _rail = EdgeInsets.only(right: 84, bottom: 34);
-const _hinge = Rect.fromLTWH(455.5, 0, 40, 669);
-const _fold = DisplayFeature(
-  bounds: _hinge,
-  type: DisplayFeatureType.fold,
-  state: DisplayFeatureState.postureHalfOpened,
-);
-
 void main() {
   group('PageLayout.resolve', () {
     test('a phone fills its safe area in either column', () {
       for (final column in PageColumn.values) {
         final layout = PageLayout.resolve(
           size: phone,
-          insets: const EdgeInsets.only(top: 62, bottom: 34),
+          insets: phonePadding,
           column: column,
         );
         expect(layout.pane, const Rect.fromLTRB(0, 62, 402, 840));
@@ -52,15 +41,15 @@ void main() {
 
     test('a split window keeps to the wider side of the hinge', () {
       final layout = PageLayout.resolve(
-        size: _duo,
-        insets: _rail,
-        displayFeatures: const [_fold],
+        size: duo,
+        insets: duoPadding,
+        displayFeatures: [halfOpen(duoHinge)],
         column: PageColumn.readable,
       );
       expect(layout.bounds, const Rect.fromLTRB(0, 0, 867, 635));
       expect(layout.pane, const Rect.fromLTRB(0, 0, 455.5, 635));
       expect(layout.column, layout.pane);
-      expect(layout.verticalHinge, _hinge);
+      expect(layout.verticalHinge, duoHinge);
       expect(layout.horizontalHinge, isNull);
     });
 
@@ -70,9 +59,9 @@ void main() {
         (TextDirection.rtl, 495.5),
       ]) {
         final layout = PageLayout.resolve(
-          size: _duo,
+          size: duo,
           insets: EdgeInsets.zero,
-          displayFeatures: const [_fold],
+          displayFeatures: [halfOpen(duoHinge)],
           textDirection: direction,
         );
         expect(layout.pane.left, left);
@@ -84,8 +73,8 @@ void main() {
   testWidgets('a component page keeps its column off the hinge', (
     tester,
   ) async {
-    tester.view.displayFeatures = const [_fold];
-    await pumpApp(tester, size: _duo, padding: _rail);
+    tester.view.displayFeatures = [halfOpen(duoHinge)];
+    await pumpApp(tester, size: duo, padding: duoPadding);
     await openTab(tester, 'Components');
     await tapVisible(tester, find.byKey(const ValueKey('catalogue-buttons')));
     final preview = tester.getRect(find.byKey(DemoPage.previewKey));
@@ -100,7 +89,7 @@ void main() {
   testWidgets('page content sees none of the side padding the column used', (
     tester,
   ) async {
-    await pumpApp(tester, size: _duo, padding: _rail);
+    await pumpApp(tester, size: duo, padding: duoPadding);
     await openTab(tester, 'Components');
     await tapVisible(
       tester,
