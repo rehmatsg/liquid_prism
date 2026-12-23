@@ -18,7 +18,6 @@ void main() {
     TextDirection direction = TextDirection.ltr,
     PrismSliderStyle? style = const PrismSliderStyle(showTicks: true),
     PrismSliderStyle? theme,
-    List<Offset>? points,
   }) async {
     final imageKey = GlobalKey();
     await tester.pumpWidget(
@@ -41,9 +40,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     return await pixelsAt(tester, imageKey, [
-      ...?points,
-      if (points == null)
-        for (final x in ticks) Offset(x, tickRow),
+      for (final x in ticks) Offset(x, tickRow),
     ]);
   }
 
