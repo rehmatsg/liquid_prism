@@ -19,6 +19,11 @@ how `TabSection` and `tabViewCustomization` look and behave in a
 | `drop` | trailing star, heart | none |
 | `add` | none | trailing star, heart |
 | `grow` | trailing star | trailing star, heart |
+| `promOne` | trailing prominent checkmark | trailing ellipsis |
+| `promSame` | trailing prominent checkmark | trailing checkmark |
+| `promLeave` | trailing plus, prominent checkmark | trailing plus |
+| `promStay` | trailing plus, prominent checkmark | trailing prominent checkmark |
+| `promSwap` | trailing plus, prominent checkmark | trailing ellipsis |
 | `leading` | leading xmark | system back button |
 | `leadingBoth` | leading xmark, trailing share | back button, trailing share |
 | `bottomSame` | bottom folder, spacer, compose | the same |
@@ -36,7 +41,7 @@ its own `NavigationStack`, whose bars differ as `TabBarCases` in
 menu, principal view, long), leading buttons, trailing actions (single, grouped,
 split into separate glass groups by a fixed spacer, text, prominent) and a
 bottom toolbar. `TabBarsTests` taps Beta and then Alpha (`Switch`), or first
-scrolls Alpha (`SwitchScrolled`). Other flags: `--dark`, `--large` (large titles), `--lockSongs`
+scrolls Alpha (`SwitchScrolled`). Other flags: `--dark`, `--plain` (a flat grey page), `--large` (large titles), `--lockSongs`
 (`customizationBehavior(.disabled)` on one tab), `--reset` (clears the stored
 customization), `--startB`.
 

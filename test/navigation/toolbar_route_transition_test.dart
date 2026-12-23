@@ -60,33 +60,129 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a prominent action materializes instead of splitting from or '
-      'pairing with glass of another tint', (tester) async {
-    final more = _action('More', CupertinoIcons.ellipsis);
-    final navigator = await openApp(tester, toolbarPage([more]));
-    pushPage(
-      navigator,
-      toolbarPage([
-        PrismToolbarItem(
-          label: 'Done',
-          icon: const Icon(CupertinoIcons.checkmark),
-          prominent: true,
-          onPressed: () {},
-        ),
-      ]),
+  group('a prominent action', () {
+    final glass = find.descendant(
+      of: _flight,
+      matching: find.byType(RawPrismSurface),
     );
-    await startFlight(tester);
-    await tester.pump(const Duration(milliseconds: 110));
-    final entering = _flightIcon(CupertinoIcons.checkmark);
-    final early = tester.getCenter(entering);
-    expect(_flightIcon(CupertinoIcons.ellipsis), findsOneWidget);
-    expect(
-      find.descendant(of: _flight, matching: find.byType(RawPrismSurface)),
-      findsNWidgets(2),
+    double tint(WidgetTester tester) =>
+        tester.widget<RawPrismSurface>(glass).glass?.tintColor?.a ?? 0;
+    PrismToolbarItem prominent(IconData symbol) => PrismToolbarItem(
+      label: 'Done',
+      icon: Icon(symbol),
+      prominent: true,
+      onPressed: () {},
     );
-    await tester.pump(const Duration(milliseconds: 110));
-    expect(tester.getCenter(entering).dx, closeTo(early.dx, .1));
-    await tester.pumpAndSettle();
+    Future<List<double>> tints(WidgetTester tester) async {
+      await startFlight(tester);
+      final seen = <double>[];
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 35));
+        expect(glass, findsOneWidget);
+        seen.add(tint(tester));
+      }
+      await tester.pumpAndSettle();
+      return seen;
+    }
+
+    testWidgets('fades its tint in and out inside one morphing glass', (
+      tester,
+    ) async {
+      final navigator = await openApp(
+        tester,
+        toolbarPage([_action('More', CupertinoIcons.ellipsis)]),
+      );
+      pushPage(navigator, toolbarPage([prominent(CupertinoIcons.checkmark)]));
+      final rising = await tints(tester);
+      expect(rising, orderedEquals(rising.toList()..sort()));
+      expect(rising.first, lessThan(.5));
+      expect(rising.last, greaterThan(.9));
+
+      navigator.currentState!.pop();
+      final falling = await tints(tester);
+      expect(
+        falling,
+        orderedEquals(falling.toList()..sort((a, b) => b.compareTo(a))),
+      );
+      expect(falling.first, greaterThan(.5));
+      expect(falling.last, lessThan(.1));
+    });
+
+    testWidgets('cross-fades a symbol it shares with a regular one', (
+      tester,
+    ) async {
+      final navigator = await openApp(
+        tester,
+        toolbarPage([prominent(CupertinoIcons.checkmark)]),
+      );
+      pushPage(
+        navigator,
+        toolbarPage([_action('Done', CupertinoIcons.checkmark)]),
+      );
+      await startFlight(tester);
+      await tester.pump(const Duration(milliseconds: 130));
+      final marks = _flightIcon(CupertinoIcons.checkmark);
+      expect(marks, findsNWidgets(2));
+      expect(tester.getCenter(marks.first), tester.getCenter(marks.last));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('turns into the action that takes its place, not the one of '
+        'its tint', (tester) async {
+      final navigator = await openApp(
+        tester,
+        toolbarPage([
+          _action('Add', CupertinoIcons.plus),
+          prominent(CupertinoIcons.checkmark),
+        ]),
+      );
+      final place = tester.getCenter(find.byIcon(CupertinoIcons.checkmark));
+      pushPage(
+        navigator,
+        toolbarPage([_action('More', CupertinoIcons.ellipsis)]),
+      );
+      await startFlight(tester);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 35));
+        expect(
+          tester.getCenter(_flightIcon(CupertinoIcons.ellipsis)).dx,
+          closeTo(place.dx, .5),
+        );
+      }
+      expect(
+        tester.getCenter(_flightIcon(CupertinoIcons.plus)).dx,
+        greaterThan(place.dx - 50),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    for (final leaves in [true, false]) {
+      testWidgets('merges with the regular action it '
+          '${leaves ? 'leaves beside' : 'takes in'}', (tester) async {
+        final more = _action('More', CupertinoIcons.ellipsis);
+        final done = prominent(CupertinoIcons.checkmark);
+        final navigator = await openApp(
+          tester,
+          toolbarPage(leaves ? [done, more] : [more, done]),
+        );
+        pushPage(navigator, toolbarPage([if (leaves) more else done]));
+        final leaving = _flightIcon(
+          leaves ? CupertinoIcons.checkmark : CupertinoIcons.ellipsis,
+        );
+        final staying = _flightIcon(
+          leaves ? CupertinoIcons.ellipsis : CupertinoIcons.checkmark,
+        );
+        await startFlight(tester);
+        double gap() =>
+            (tester.getCenter(leaving).dx - tester.getCenter(staying).dx).abs();
+        await tester.pump(const Duration(milliseconds: 35));
+        final apart = gap();
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(gap(), lessThan(apart / 2));
+        await tester.pumpAndSettle();
+        expect(leaving, findsNothing);
+      });
+    }
   });
 
   testWidgets('one new action materializes at its own position without glass', (

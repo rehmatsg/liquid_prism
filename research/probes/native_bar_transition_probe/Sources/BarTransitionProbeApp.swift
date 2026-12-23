@@ -22,7 +22,7 @@ struct Root: View {
     }
 }
 
-/// Toolbar layout of one page in a scene.
+/// Toolbar layout of one page in a scene; a leading `*` marks a prominent item.
 struct PageBars {
     var trailing: [String] = []
     var leading: [String] = []
@@ -40,6 +40,11 @@ enum SceneBars {
         case "drop": return PageBars(trailing: a ? ["star", "heart"] : [])
         case "add": return PageBars(trailing: a ? [] : ["star", "heart"])
         case "grow": return PageBars(trailing: a ? ["star"] : ["star", "heart"])
+        case "promOne": return PageBars(trailing: a ? ["*checkmark"] : ["ellipsis"])
+        case "promSame": return PageBars(trailing: a ? ["*checkmark"] : ["checkmark"])
+        case "promLeave": return PageBars(trailing: a ? ["plus", "*checkmark"] : ["plus"])
+        case "promStay": return PageBars(trailing: a ? ["plus", "*checkmark"] : ["*checkmark"])
+        case "promSwap": return PageBars(trailing: a ? ["plus", "*checkmark"] : ["ellipsis"])
         case "leading": return PageBars(trailing: [], leading: a ? ["xmark"] : [])
         case "leadingBoth": return PageBars(trailing: ["square.and.arrow.up"], leading: a ? ["xmark"] : [])
         case "bottomSame": return PageBars(bottom: ["folder", "|", "square.and.pencil"])
@@ -137,7 +142,11 @@ struct PageToolbar: ToolbarContent {
         }
         ForEach(bars.trailing, id: \.self) { name in
             ToolbarItem(id: "trail-\(name)", placement: .topBarTrailing) {
-                Button(name, systemImage: name) {}.accessibilityIdentifier("item-\(name)")
+                if name.hasPrefix("*") {
+                    Button(name, systemImage: String(name.dropFirst())) {}.buttonStyle(.glassProminent)
+                } else {
+                    Button(name, systemImage: name) {}.accessibilityIdentifier("item-\(name)")
+                }
             }
         }
         ForEach(Array(bars.bottom.enumerated()), id: \.offset) { _, name in
@@ -187,7 +196,7 @@ struct Stripes: View {
 struct PageBackground: View {
     let page: Int
     var body: some View {
-        let colors: [Color] = [.pink, .orange, .yellow, .green, .teal, .blue, .purple]
+        let colors: [Color] = flag("--plain") ? [Color(white: 0.92), Color(white: 0.92)] : [.pink, .orange, .yellow, .green, .teal, .blue, .purple]
         LinearGradient(colors: page == 0 ? colors : colors.reversed(), startPoint: .topLeading, endPoint: .bottomTrailing)
             .ignoresSafeArea()
     }
