@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `PrismTwoPane` keeps both panes on their sides of the fold when it is shorter than a vertical fold is wide, or narrower than a horizontal one is tall. Both panes used to vanish.
+
 - With Reduce Motion on, a `PrismSearchBar` takes its place in the bar at once when tapped, and returns at once when cancelled. It used to slide there on a spring.
 
 ## 2.6.0

@@ -415,7 +415,7 @@ class _PrismTwoPaneState extends State<PrismTwoPane> {
                     resolvedTextDirection,
                   )
                 : _split(
-                    fold.local.height > fold.local.width
+                    fold.global.height > fold.global.width
                         ? Axis.horizontal
                         : Axis.vertical,
                     media: media,
