@@ -85,6 +85,7 @@ class _PrismScrollSourceState extends State<PrismScrollSource> {
   _PrismScrollSourceState? _parent;
   final _children = <_PrismScrollSourceState>{};
   ScrollMetrics? _metrics;
+  ScrollPosition? _position;
 
   bool get _active => widget.active && (_parent?._active ?? true);
 
@@ -93,6 +94,13 @@ class _PrismScrollSourceState extends State<PrismScrollSource> {
       if (child.widget.active) return child._drivingMetrics;
     }
     return _metrics;
+  }
+
+  ScrollPosition? get _drivingPosition {
+    for (final child in _children) {
+      if (child.widget.active) return child._drivingPosition;
+    }
+    return _position;
   }
 
   @override
@@ -130,13 +138,21 @@ class _PrismScrollSourceState extends State<PrismScrollSource> {
     super.dispose();
   }
 
-  bool _claim(Notification notification, ScrollMetrics metrics, int depth) {
+  bool _claim(
+    Notification notification,
+    ScrollMetrics metrics,
+    int depth,
+    BuildContext? origin,
+  ) {
     final host = _host;
     if (host == null) return false;
     final claims = host.scaffold._sourceClaims;
     if (claims[notification] != null) return false;
     final drives = depth == host.depth && metrics.axis == Axis.vertical;
-    if (drives) _metrics = metrics.copyWith();
+    if (drives) {
+      _metrics = metrics.copyWith();
+      _position = _scrollPositionOf(origin);
+    }
     claims[notification] = drives && _active;
     return false;
   }
@@ -144,10 +160,13 @@ class _PrismScrollSourceState extends State<PrismScrollSource> {
   @override
   Widget build(BuildContext context) =>
       NotificationListener<ScrollMetricsNotification>(
-        onNotification: (n) => _claim(n, n.metrics, n.depth),
+        onNotification: (n) => _claim(n, n.metrics, n.depth, n.context),
         child: NotificationListener<ScrollNotification>(
-          onNotification: (n) => _claim(n, n.metrics, n.depth),
+          onNotification: (n) => _claim(n, n.metrics, n.depth, n.context),
           child: _ScrollSourceParent(source: this, child: widget.child),
         ),
       );
 }
+
+ScrollPosition? _scrollPositionOf(BuildContext? context) =>
+    context?.findAncestorStateOfType<ScrollableState>()?.position;

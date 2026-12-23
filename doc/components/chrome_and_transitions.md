@@ -73,7 +73,10 @@ measurements](https://github.com/rehmatsg/liquid_prism/blob/main/research/specs/
 The body receives `MediaQuery.padding` that includes the space the chrome
 covers plus 12 points below the top bar's capsules (16 beside a rail or
 sidebar), so scroll views keep content clear while it still shows through the
-glass; see [Content under glass](#content-under-glass). Its `viewPadding` is at
+glass; see [Content under glass](#content-under-glass). When that padding
+changes while the page is scrolled, the scaffold moves the scroll view's offset
+by the same amount so the content stays still on screen; see
+[navigation](navigation.md). Its `viewPadding` is at
 least as large, so `SafeArea(maintainBottomViewPadding: true)` clears the bars too. When the device is partly folded, the fold reaches the body as a
 `MediaQuery.displayFeatures` entry; `DisplayFeatureSubScreen` keeps content out
 of it. Read `PrismScaffold.placementOf(context)` to adapt your own layout.

@@ -450,6 +450,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     final least = searchGap > 0
         ? naturalTop + accessoryHeight + contentSpacing + topDockHeight
         : naturalTop;
+    final restingTop = covered.top;
     covered = covered.copyWith(top: math.max(least, covered.top - lifted));
     final moved = travel * minimized;
     top -= moved;
@@ -860,6 +861,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       ),
     );
     positionChild(_Slot.toasts, Offset.zero);
+    _scaffold._holdContent(restingTop);
     layoutChild(_Slot.body, _BodyConstraints(size, covered, scrollTop));
     positionChild(_Slot.body, Offset.zero);
   }
