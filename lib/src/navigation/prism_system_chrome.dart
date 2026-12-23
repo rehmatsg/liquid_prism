@@ -716,6 +716,7 @@ class SystemChromeListener {
     } on PlatformException {
       return;
     }
+    if (epoch != _epoch) return;
     _subscription = PrismSystemChromePlatform.instance.chromeEvents.listen((
       event,
     ) {
