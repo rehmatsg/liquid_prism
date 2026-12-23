@@ -132,6 +132,10 @@ class PrismSliverAppBar extends StatelessWidget {
     );
     final placement = PrismScaffold.placementOf(context) ?? systemPlacement;
     final rail = placement.isRail;
+    final compactHeight = prismCompactHeight(
+      MediaQuery.sizeOf(context),
+      system,
+    );
     final merged =
         (PrismTheme.of(context).navigationBar ??
                 const PrismNavigationBarStyle())
@@ -145,10 +149,13 @@ class PrismSliverAppBar extends StatelessWidget {
     final suppliedTitle = principal.isEmpty
         ? title
         : PrismToolbar(content: principal, style: toolbarStyle);
-    final corner = prismTopChromeCorner(MediaQuery.sizeOf(context), [
-      for (final region in system?.occlusions ?? const <PrismReservedRegion>[])
-        if (region.active) region.frame,
-    ]);
+    final corner = rail || sheet
+        ? null
+        : prismTopChromeCorner(MediaQuery.sizeOf(context), [
+            for (final region
+                in system?.occlusions ?? const <PrismReservedRegion>[])
+              if (region.active) region.frame,
+          ]);
     final horizontalDuo = !rail && (systemPlacement.isRail || corner != null);
     final titles = PrismNavigationTitles(
       title: suppliedTitle,
@@ -156,6 +163,8 @@ class PrismSliverAppBar extends StatelessWidget {
       style: merged,
       rail: rail,
       horizontalDuo: horizontalDuo,
+      sheet: sheet,
+      compactHeight: compactHeight,
       customTitle: suppliedTitle is PrismTitle || principal.isNotEmpty,
       menu: titleMenu,
     );
@@ -192,12 +201,12 @@ class PrismSliverAppBar extends StatelessWidget {
     final insets = (navigation.contentPadding ?? EdgeInsets.zero).resolve(
       Directionality.of(context),
     );
-    final barCorner = rail || sheet ? null : corner;
     final top = NavigationBarRow.topOf(
       sheet: sheet,
-      corner: barCorner,
+      corner: corner,
       viewPadding: MediaQuery.paddingOf(context),
       contentPadding: insets,
+      compactRail: rail && compactHeight,
     );
     final bottom = prismBottomToolbarContent(toolbar);
     final accessoryHeight =
@@ -235,7 +244,9 @@ class PrismSliverAppBar extends StatelessWidget {
     final rowSubtitleStyle = largeInRow ? largeSubtitleStyle : subtitleStyle;
     final rowHeight =
         navigation.controlRowHeight ??
-        (rail || horizontalDuo ? 48.0 : PrismScaffold.topBarHeight);
+        ((rail && !compactHeight) || horizontalDuo
+            ? 48.0
+            : PrismScaffold.topBarHeight);
     final titleLine =
         scaler.scale(rowTitleStyle.fontSize!) * (rowTitleStyle.height ?? 1.2);
     final subtitleLine = subtitle == null
@@ -361,7 +372,7 @@ class PrismSliverAppBar extends StatelessWidget {
             titleMenu: titles.menu,
             largeInRow: largeInRow,
             placement: placement,
-            corner: barCorner,
+            corner: corner,
             accessory: barAccessory,
             insets: insets,
             titleStyle: titleStyle,
