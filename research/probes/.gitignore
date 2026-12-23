@@ -1,0 +1,3 @@
+# Written by XcodeGen and the build scripts.
+*.xcodeproj/
+/*/build-device/

@@ -4,6 +4,8 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/gestures.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
+import 'fixture_app.dart';
+
 const _poses = [
   Offset.zero,
   Offset(-60, 0),
@@ -12,25 +14,16 @@ const _poses = [
   Offset(-90, -90),
 ];
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Prism.initialize();
-  runApp(const _TabPullApp());
-}
-
-class _TabPullApp extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) => const CupertinoApp(
-    debugShowCheckedModeBanner: false,
-    theme: CupertinoThemeData(brightness: Brightness.dark),
-    home: PrismTheme(
-      data: PrismThemeData(brightness: Brightness.dark),
-      child: _TabPullPage(),
-    ),
-  );
-}
+/// Holds the first tab and pulls it to each pose in turn, four seconds apart,
+/// for comparison with `testTabPullSweep` of
+/// `research/probes/native_stretch_merge_probe`.
+Future<void> main() => runFixture(
+  const PrismTheme(
+    data: PrismThemeData(brightness: Brightness.dark),
+    child: _TabPullPage(),
+  ),
+  brightness: Brightness.dark,
+);
 
 class _TabPullPage extends StatefulWidget {
   const new();

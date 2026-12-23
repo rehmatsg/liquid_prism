@@ -1,42 +1,25 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_driver/flutter_driver.dart';
+import 'support/host.dart';
 
 /// Captures both implementations in matching states on one simulator.
 /// Install/launch NativeShowcase with --inspect, and run showcase.dart first.
 Future<void> main() async {
-  final device = Platform.environment['PRISM_SIMULATOR_ID']!;
-  final out = Directory(Platform.environment['PRISM_COMPARE_OUT']!)
-    ..createSync(recursive: true);
+  final simulator = Simulator.fromEnvironment();
+  final out = outputDirectory('PRISM_COMPARE_OUT');
   const native = 'com.rehmat.glassshowcase.native';
   const flutter = 'dev.rehmatsg.liquidPrismExample';
-  Future<ProcessResult> simctl(List<String> args) async {
-    final result = await Process.run(
-      'xcrun',
-      ['simctl', ...args],
-      environment: {
-        'DEVELOPER_DIR': '/Applications/Xcode.app/Contents/Developer',
-      },
-    );
-    if (result.exitCode != 0) throw StateError('${result.stderr}');
-    return result;
-  }
+  await simulator.launch(flutter);
+  final driver = await connectDriver();
 
-  await simctl(['launch', device, flutter]);
-  final driver = await FlutterDriver.connect(
-    dartVmServiceUrl: Platform.environment['DART_VM_SERVICE_URL'],
-  );
-
-  final container = (await simctl([
+  final container = await simulator.simctl([
     'get_app_container',
-    device,
+    simulator.id,
     native,
     'data',
-  ])).stdout.toString().trim();
+  ]);
   final documents = Directory('$container/Documents');
-  Future<void> pause(int ms) =>
-      Future<void>.delayed(Duration(milliseconds: ms));
   final filter = Platform.environment['PRISM_COMPARE_CASES']?.split(',');
   final screens = [
     'explore',
@@ -84,20 +67,19 @@ Future<void> main() async {
       for (final scenario in cases) {
         final id = scenario['id']! as String;
         if (filter != null && !filter.contains(id)) continue;
-        await simctl(['launch', device, flutter]);
+        await simulator.launch(flutter);
         await pause(300);
-        await driver.requestData(jsonEncode({'op': 'scenario', ...scenario}));
+        await driver.request({'op': 'scenario', ...scenario});
         await pause(1100);
         if (scenario['scroll'] != null) {
-          final response = await driver.requestData(
-            jsonEncode({'op': 'scroll-panel', 'panel': scenario['scroll']}),
-          );
+          final response = await driver.request({
+            'op': 'scroll-panel',
+            'panel': scenario['scroll'],
+          });
           if (response != 'ok') throw StateError('$id: $response');
           await pause(500);
         }
-        final flutterData = await driver.requestData(
-          jsonEncode({'op': 'layout'}),
-        );
+        final flutterData = await driver.request({'op': 'layout'});
         final decoded = jsonDecode(flutterData) as Map<String, dynamic>;
         if (decoded['geometry'] is! Map) {
           throw StateError(
@@ -105,17 +87,12 @@ Future<void> main() async {
           );
         }
         File('${out.path}/$id-flutter.json').writeAsStringSync(flutterData);
-        await simctl([
-          'io',
-          device,
-          'screenshot',
-          '${out.path}/$id-flutter.png',
-        ]);
+        await simulator.screenshot('${out.path}/$id-flutter.png');
 
-        await simctl([
+        await simulator.simctl([
           'launch',
           '--terminate-running-process',
-          device,
+          simulator.id,
           native,
           '--inspect',
         ]);
@@ -131,12 +108,7 @@ Future<void> main() async {
           throw StateError('Native appearance was not applied for $id');
         }
         data.copySync('${out.path}/$id-native.json');
-        await simctl([
-          'io',
-          device,
-          'screenshot',
-          '${out.path}/$id-native.png',
-        ]);
+        await simulator.screenshot('${out.path}/$id-native.png');
         completed.removeWhere((entry) => entry['id'] == id);
         completed.add(scenario);
         stdout.writeln('Captured $id');
@@ -146,7 +118,7 @@ Future<void> main() async {
       }
       // Resume Flutter before the driver's final frame-sync request: iOS
       // suspends the VM service while the native reference is foreground.
-      await simctl(['launch', device, flutter]);
+      await simulator.launch(flutter);
       await pause(300);
     });
   } finally {

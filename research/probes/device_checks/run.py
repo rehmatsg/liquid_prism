@@ -12,19 +12,23 @@ it, launches it once per check with `--check <name>` and saves screenshots as
 from __future__ import annotations
 
 import argparse
-import json
-import shutil
-import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-RESEARCH = ROOT / "research"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from harness import (  # noqa: E402
+    IOS_APP,
+    ROOT,
+    active_display,
+    build_profile,
+    device_screenshot,
+    git,
+    install_on_device,
+    launch_on_device,
+)
+
 TARGET = "benchmarks/device_checks_main.dart"
-BUNDLE_ID = "dev.rehmatsg.liquidPrismExample"
-IOS_APP = RESEARCH / "build/ios/iphoneos/Runner.app"
 
 # Check name -> (seconds until the state is held, screenshots, seconds between them).
 CHECKS = {
@@ -40,28 +44,6 @@ CHECKS = {
 }
 
 
-def devicectl(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["xcrun", "devicectl", *args], capture_output=True, text=True, check=check)
-
-
-def active_display(device: str) -> str | None:
-    """The lit display's id: a folding phone's primary display is the cover, off while open."""
-    with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "displays.json"
-        if devicectl("device", "info", "displays", "--device", device, "--quiet",
-                     "--json-output", str(path), check=False).returncode != 0:
-            return None
-        displays = json.loads(path.read_text()).get("result", {}).get("displays", [])
-    return next((d["uniqueId"] for d in displays if d.get("active")), None)
-
-
-def screenshot(device: str, display: str | None, path: Path) -> bool:
-    done = devicectl("device", "capture", "screenshot", "--device", device,
-                     *(["--display-unique-id", display] if display else []),
-                     "--destination", str(path), "--quiet", check=False)
-    return done.returncode == 0 and path.exists()
-
-
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--device", required=True, help="devicectl identifier of a physical iPhone")
@@ -74,26 +56,23 @@ def main() -> None:
     unknown = [name for name in names if name not in CHECKS]
     if unknown:
         sys.exit(f"unknown checks {unknown}; known: {', '.join(CHECKS)}")
-    sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT,
-                         capture_output=True, text=True, check=True).stdout.strip()
-    out = args.out or ROOT / "artifacts" / "device_checks" / f"{sha}-{time.strftime('%Y%m%d-%H%M%S')}"
+    out = args.out or ROOT / "artifacts" / "device_checks" / (
+        f"{git('rev-parse', '--short', 'HEAD')}-{time.strftime('%Y%m%d-%H%M%S')}"
+    )
     out.mkdir(parents=True, exist_ok=True)
     if not args.no_build:
-        # Edits to included .glsl files do not invalidate the shader build.
-        shutil.rmtree(RESEARCH / ".dart_tool" / "flutter_build", ignore_errors=True)
-        subprocess.run(["flutter", "build", "ios", "--profile", "-t", TARGET], cwd=RESEARCH, check=True)
-    devicectl("device", "install", "app", "--device", args.device, str(IOS_APP))
+        build_profile("ios", TARGET)
+    install_on_device(args.device, IOS_APP)
     display = active_display(args.device)
     appearance = "light" if args.light else "dark"
     failed = []
     for name in names:
         settle, count, gap = CHECKS[name]
-        devicectl("device", "process", "launch", "--device", args.device, "--terminate-existing",
-                  "--", BUNDLE_ID, "--check", name, *(["--light"] if args.light else []))
+        launch_on_device(args.device, "--check", name, *(["--light"] if args.light else []))
         time.sleep(settle)
         for n in range(count):
             path = out / f"{name}-{appearance}-{n}.png"
-            if not screenshot(args.device, display, path):
+            if not device_screenshot(args.device, path, display):
                 failed.append(path.name)
             time.sleep(gap)
         print(f"{name}: {count} screenshot(s)", flush=True)

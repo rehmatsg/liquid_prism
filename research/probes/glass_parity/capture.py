@@ -23,10 +23,19 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-APP = ROOT / "research"
-PROBE = ROOT / "research" / "probes" / "native_dispersion_probe"
-BUNDLE = "dev.rehmatsg.liquidPrismExample"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from harness import (  # noqa: E402
+    BUNDLE_ID,
+    IOS_APP,
+    RESEARCH,
+    ROOT,
+    SIMULATOR_APP,
+    copy_app_data,
+    simctl,
+    simulator_container,
+)
+
+PROBE = RESEARCH / "probes" / "native_dispersion_probe"
 TEAM = "9C3Z7YY9BP"
 
 
@@ -53,22 +62,18 @@ def amounts(args) -> list[str]:
 
 def build(kind: str) -> Path:
     if kind == "sim":
-        run(["flutter", "build", "ios", "--simulator", "-t", "benchmarks/parity_main.dart"], cwd=APP)
-        return APP / "build/ios/iphonesimulator/Runner.app"
-    run(["flutter", "build", "ios", "--release", "-t", "benchmarks/parity_main.dart"], cwd=APP)
-    return APP / "build/ios/iphoneos/Runner.app"
+        run(["flutter", "build", "ios", "--simulator", "-t", "benchmarks/parity_main.dart"], cwd=RESEARCH)
+        return SIMULATOR_APP
+    run(["flutter", "build", "ios", "--release", "-t", "benchmarks/parity_main.dart"], cwd=RESEARCH)
+    return IOS_APP
 
 
 # --------------------------------------------------------------------------
 # Simulator: simctl launch + screenshot, lock-stepped through files.
 
 
-def sim_container(udid: str) -> Path:
-    out = subprocess.run(
-        ["xcrun", "simctl", "get_app_container", udid, BUNDLE, "data"],
-        check=True, text=True, capture_output=True,
-    ).stdout.strip()
-    return Path(out) / "Documents" / "parity"
+def parity_documents(udid: str) -> Path:
+    return simulator_container(udid, BUNDLE_ID) / "Documents" / "parity"
 
 
 def wait_for(path: Path, timeout: float) -> bool:
@@ -84,17 +89,17 @@ def capture_sim(args) -> Path:
     out = out_dir(args, "sim")
     udid = args.udid
     if args.build or args.install:
-        app = build("sim") if args.build else APP / "build/ios/iphonesimulator/Runner.app"
+        app = build("sim") if args.build else SIMULATOR_APP
         run(["xcrun", "simctl", "install", udid, str(app)])
     first = True
     for appearance in args.appearances.split(",") if args.per_appearance else [args.appearances]:
         for amount in amounts(args):
-            subprocess.run(["xcrun", "simctl", "terminate", udid, BUNDLE], capture_output=True)
-            docs = sim_container(udid)
+            simctl("terminate", udid, BUNDLE_ID, check=False)
+            docs = parity_documents(udid)
             # A previous launch's handshake files would be read as this one's.
             for stale in [*docs.glob("ready-*"), *docs.glob("ack-*")]:
                 stale.unlink()
-            launch = ["xcrun", "simctl", "launch", udid, BUNDLE, "--parity-ack",
+            launch = ["xcrun", "simctl", "launch", udid, BUNDLE_ID, "--parity-ack",
                       "--parity-appearances", appearance, "--parity-patterns", args.patterns,
                       "--parity-layout", args.layout] + (["--parity-clean"] if first else [])
             first = False
@@ -120,7 +125,7 @@ def capture_sim(args) -> Path:
                 shutil.copy(f, out / "dumps" / f.name)
             shutil.copy(docs / "log.jsonl", out / "dumps" / f"log-t{amount}.jsonl")
             shutil.copy(docs / "geometry.json", out / "geometry.json")
-    subprocess.run(["xcrun", "simctl", "terminate", udid, BUNDLE], capture_output=True)
+    simctl("terminate", udid, BUNDLE_ID, check=False)
     return out
 
 
@@ -154,7 +159,7 @@ def xcuitest(args, kind: str, device: bool) -> Path:
     out = out_dir(args, kind)
     udid = args.udid
     if device and (args.build or args.install):
-        app = build("device") if args.build else APP / "build/ios/iphoneos/Runner.app"
+        app = build("device") if args.build else IOS_APP
         run(["xcrun", "devicectl", "device", "install", "app", "--device", udid, str(app)])
     run(["xcodegen", "generate", "--spec", "project.yml"], cwd=PROBE, capture_output=True)
     test = {"sweep": "testSweep", "settings": "testSettings", "watch": "testWatch"}[args.mode]
@@ -187,13 +192,12 @@ def xcuitest(args, kind: str, device: bool) -> Path:
     if result.exists():
         export_attachments(result, out)
     if device:
-        subprocess.run(["xcrun", "devicectl", "device", "copy", "from", "--device", udid,
-                        "--domain-type", "appDataContainer", "--domain-identifier", BUNDLE,
-                        "--source", "Documents/parity", "--destination", str(out / "dumps")])
+        if not copy_app_data(udid, "from", "Documents/parity", str(out / "dumps")):
+            print("could not copy the app's dumps")
         if (out / "dumps" / "geometry.json").exists():
             shutil.copy(out / "dumps" / "geometry.json", out / "geometry.json")
     else:
-        docs = sim_container(udid)
+        docs = parity_documents(udid)
         for f in docs.glob("*.json*"):
             if not f.name.startswith(("ready-", "ack-")):
                 shutil.copy(f, out / "dumps" / f.name)
@@ -204,11 +208,10 @@ def xcuitest(args, kind: str, device: bool) -> Path:
 
 
 def live(args) -> None:
-    sim = subprocess.run(["xcrun", "simctl", "list", "devices"], capture_output=True, text=True)
-    if args.udid in sim.stdout:
+    if args.udid in simctl("list", "devices", check=False):
         out = out_dir(args, "live")
-        subprocess.run(["xcrun", "simctl", "terminate", args.udid, BUNDLE], capture_output=True)
-        run(["xcrun", "simctl", "launch", args.udid, BUNDLE, "--parity-live",
+        simctl("terminate", args.udid, BUNDLE_ID, check=False)
+        run(["xcrun", "simctl", "launch", args.udid, BUNDLE_ID, "--parity-live",
              "--parity-appearances", args.appearances, "--parity-patterns", args.patterns])
         print("Move Settings > Appearance > Liquid Glass, return to the app, tap to change "
               "patterns. Enter = screenshot, q = quit.")
@@ -220,7 +223,7 @@ def live(args) -> None:
         print(out)
     else:
         run(["xcrun", "devicectl", "device", "process", "launch", "--device", args.udid,
-             "--terminate-existing", BUNDLE, "--parity-live", "--parity-appearances",
+             "--terminate-existing", BUNDLE_ID, "--parity-live", "--parity-appearances",
              args.appearances, "--parity-patterns", args.patterns])
         print("Launched on the device. For automatic captures use `capture.py device "
               "--mode settings` (or --mode watch).")
