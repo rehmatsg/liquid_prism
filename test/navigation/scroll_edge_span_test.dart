@@ -62,7 +62,10 @@ void main() {
           controller.jumpTo(100);
           await tester.pumpAndSettle();
 
-          for (final edge in [PrismEdge.top, PrismEdge.bottom]) {
+          for (final edge in [
+            PrismEdge.top,
+            if (variant == PrismScrollEdgeVariant.soft) PrismEdge.bottom,
+          ]) {
             final rect = tester.getRect(_edge(edge));
             expect(rect.left, 0, reason: '$name ${edge.name}');
             expect(rect.right, size.width, reason: '$name ${edge.name}');

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/layout_deferral.dart';
@@ -144,15 +146,22 @@ class PrismScrollEdge extends StatelessWidget {
   Widget _blurred(BuildContext context, double strength) {
     final resolved = PrismScrollEdgeStyle.resolve(context, style);
     final hard = resolved.variant == PrismScrollEdgeVariant.hard;
+    final bottom = edge == PrismEdge.bottom;
     final extension =
         resolved.extension ??
-        (hard ? 0 : PrismScrollEdgeStyle.defaultExtension);
+        (hard
+            ? 0
+            : bottom
+            ? PrismScrollEdgeStyle.defaultBottomExtension
+            : PrismScrollEdgeStyle.defaultExtension);
     final floor =
         resolved.floor ?? (hard ? PrismScrollEdgeStyle.defaultHardFloor : 0);
     final falloff =
         resolved.falloff ??
         (hard
             ? PrismScrollEdgeStyle.defaultHardFalloff
+            : bottom
+            ? PrismScrollEdgeStyle.defaultBottomFalloff
             : PrismScrollEdgeStyle.defaultFalloff);
     final sigma =
         resolved.sigma ??
@@ -162,7 +171,7 @@ class PrismScrollEdge extends StatelessWidget {
     final fadeColor = color ?? resolved.fadeColor;
     final opacity =
         resolved.fadeOpacity ??
-        (edge == PrismEdge.bottom
+        (bottom
             ? PrismScrollEdgeStyle.defaultBottomFadeOpacity
             : PrismScrollEdgeStyle.defaultFadeOpacity);
     final haze = resolved.haze ?? PrismScrollEdgeStyle.defaultHaze;
@@ -173,26 +182,30 @@ class PrismScrollEdge extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Positioned(
-          top: edge == PrismEdge.bottom ? -extension : 0,
+          top: bottom ? -extension : 0,
           bottom: edge == PrismEdge.top ? -extension : 0,
           left: edge == PrismEdge.right ? -extension : 0,
           right: edge == PrismEdge.left ? -extension : 0,
           child: IgnorePointer(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final extent = edge.isHorizontal
+                final available = edge.isHorizontal
                     ? constraints.maxHeight
                     : constraints.maxWidth;
+                final extent = bottom && !hard && resolved.extension == null
+                    ? math.min(available, falloff)
+                    : available;
                 if (!extent.isFinite || extent <= 0) {
                   return const SizedBox.shrink();
                 }
+                final plateau = extent <= falloff ? 0.0 : 1 - falloff / extent;
                 return PrismEdgeBlur(
                   edges: [
                     PrismEdgeBlurStrip(
                       edge: edge,
                       extent: extent,
                       sigma: sigma * strength,
-                      plateau: extent <= falloff ? 0 : 1 - falloff / extent,
+                      plateau: plateau,
                       floor: floor,
                       fadeColor: fadeColor,
                       fadeOpacity: opacity * strength,
@@ -201,6 +214,8 @@ class PrismScrollEdge extends StatelessWidget {
                       hazeOpacity: hazeOpacity * strength,
                       hazePlateau: hard
                           ? 1
+                          : bottom
+                          ? plateau
                           : PrismScrollEdgeStyle.defaultHazePlateau,
                     ),
                   ],

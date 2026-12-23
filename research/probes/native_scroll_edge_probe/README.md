@@ -23,3 +23,11 @@ model and presentation opacity, `CAFilter` inputs (mask images and layer
 contents are saved as PNG and sampled down their centre column), gradient
 colors and locations, and UIKit view properties of edge-effect classes. KVC
 on SwiftUI views trips Swift assertions, so only UIKit classes are inspected.
+
+`bottom.sh` captures the bottom edge under a toolbar, tab bar or `.safeAreaBar`
+in every style, next to the same scenes in Prism
+(`research/benchmarks/bottom_edge_main.dart`):
+
+```sh
+PRISM_SIMULATOR_ID=<simulator-udid> research/probes/native_scroll_edge_probe/bottom.sh _research/bottom_edge
+```

@@ -137,9 +137,17 @@ class PrismScrollEdgeStyle with Diagnosticable {
   @internal
   static const double defaultFadeOpacity = .5;
 
+  /// Default soft falloff distance of a bottom edge.
+  @internal
+  static const double defaultBottomFalloff = 120;
+
+  /// Default soft reach of a bottom edge past the bar box.
+  @internal
+  static const double defaultBottomExtension = 44;
+
   /// Default bottom fade opacity.
   @internal
-  static const double defaultBottomFadeOpacity = .45;
+  static const double defaultBottomFadeOpacity = .47;
 
   /// Default heavy haze blur sigma.
   @internal

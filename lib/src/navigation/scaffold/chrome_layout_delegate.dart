@@ -258,6 +258,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   static const _compactBottomBarGap = 22.0;
   static const _duoBottomBarGap = 24.0;
   static const _bottomBarKeyboardGap = 10.0;
+  static const _keyboardEdgeOverlap = 40.0;
   static const _railGap = 12.0;
   static const _railWidth = 48.0;
   static const _railEdge = 24.0;
@@ -814,7 +815,13 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         _place(
           _Slot.bottomScrollEdge,
           Offset(pageLeft, barTop),
-          Size(pageRight - pageLeft, size.height - barTop),
+          Size(
+            pageRight - pageLeft,
+            math.min(
+              size.height - barTop,
+              size.height - keyboard + _keyboardEdgeOverlap - barTop,
+            ),
+          ),
         );
       }
     } else {

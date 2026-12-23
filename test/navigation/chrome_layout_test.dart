@@ -83,6 +83,9 @@ void main() {
           home: PrismScaffold(
             title: const Text('Library'),
             toolbar: toolbar,
+            scrollEdgeStyle: const PrismScrollEdgeStyle(
+              variant: PrismScrollEdgeVariant.soft,
+            ),
             hiddenScrollEdges: hidden ?? const {},
             body: const SizedBox.expand(key: _body),
           ),
