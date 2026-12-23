@@ -67,6 +67,12 @@ def tally(merged):
     return {name: tuple(count) for name, count in counts.items()}
 
 
+def totals(merged):
+    """(covered, total) line counts over every area."""
+    counts = tally(merged).values()
+    return sum(c for c, _ in counts), sum(t for _, t in counts)
+
+
 def percent(covered, total):
     return f'{100 * covered / total:.1f}%' if total else 'n/a'
 
@@ -74,9 +80,7 @@ def percent(covered, total):
 def summary(merged, reports):
     if not merged:
         return '## Line coverage\n\nNo coverage data was found.\n'
-    counts = tally(merged)
-    covered = sum(c for c, _ in counts.values())
-    total = sum(t for _, t in counts.values())
+    covered, total = totals(merged)
     plural = '' if reports == 1 else 's'
     rows = [
         '## Line coverage',
@@ -88,7 +92,7 @@ def summary(merged, reports):
         '| Area | Covered | Lines | Coverage |',
         '|:-|-:|-:|-:|',
     ]
-    for name, (hit, lines) in counts.items():
+    for name, (hit, lines) in tally(merged).items():
         if name == OTHER and not lines:
             continue
         label = 'Other' if name == OTHER else f'`lib/src/{name}`'
@@ -114,9 +118,7 @@ def main(argv=None):
         args.output.write_text(lcov(merged))
     print(summary(merged, len(found)), end='')
     if args.min_coverage is not None:
-        counts = tally(merged)
-        covered = sum(c for c, _ in counts.values())
-        total = sum(t for _, t in counts.values())
+        covered, total = totals(merged)
         if not total:
             print(
                 f'coverage: no coverage data found (required >= {args.min_coverage:.1f}%)',

@@ -1,11 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/menu/menu_engine.dart';
-import 'package:liquid_prism/src/menu/menu_method_channel.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
 import 'package:liquid_prism/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -61,8 +58,7 @@ void main() {
       );
       unawaited(show(menu));
       await t.pump();
-      final items = (platform.shows.single.menu['items']! as List<Object?>)
-          .cast<Map<String, Object?>>();
+      final items = platform.shownItems;
       expect(items.single, {
         'type': 'action',
         'id': startsWith('lm_'),
@@ -99,64 +95,13 @@ void main() {
         ),
       );
       await t.pump();
-      final items = (platform.shows.single.menu['items']! as List<Object?>)
-          .cast<Map<String, Object?>>();
+      final items = platform.shownItems;
       expect(items[0]['icon'], {'kind': 'sfSymbol', 'name': 'trash'});
       expect(items[1].containsKey('icon'), isFalse);
       expect(
         (items[2]['menu']! as Map<String, Object?>).containsKey('image'),
         isFalse,
       );
-    });
-
-    testWidgets('bitmap icons send pixelRatio and compare by value', (t) async {
-      await mount(t);
-      final bytes = Uint8List.fromList([1, 2, 3, 4]);
-      final a = PrismMenuImage(bytes, templated: true, pixelRatio: 2);
-      final b = PrismMenuImage(
-        Uint8List.fromList([1, 2, 3, 4]),
-        templated: true,
-        pixelRatio: 2,
-      );
-      final c = PrismMenuImage(bytes, templated: true, pixelRatio: 3);
-      expect(a, b);
-      expect(a.hashCode, b.hashCode);
-      expect(a, isNot(c));
-      for (final ratio in [0.5, 0.0, double.nan, double.infinity]) {
-        expect(
-          () => PrismMenuImage(bytes, pixelRatio: ratio),
-          throwsAssertionError,
-        );
-      }
-
-      unawaited(
-        show(
-          PrismMenu(
-            children: [
-              PrismMenuAction<Object?>(
-                title: 'Default',
-                icon: PrismMenuImage(bytes),
-              ),
-              PrismMenuAction<Object?>(title: 'Retina', icon: a),
-            ],
-          ),
-        ),
-      );
-      await t.pump();
-      final items = (platform.shows.single.menu['items']! as List<Object?>)
-          .cast<Map<String, Object?>>();
-      expect(items[0]['icon'], {
-        'kind': 'image',
-        'bytes': bytes,
-        'templated': false,
-        'pixelRatio': 1.0,
-      });
-      expect(items[1]['icon'], {
-        'kind': 'image',
-        'bytes': bytes,
-        'templated': true,
-        'pixelRatio': 2.0,
-      });
     });
 
     testWidgets('explicit action id is preserved on the wire', (t) async {
@@ -169,8 +114,7 @@ void main() {
         ),
       );
       await t.pump();
-      final items = (platform.shows.single.menu['items']! as List<Object?>)
-          .cast<Map<String, Object?>>();
+      final items = platform.shownItems;
       expect(items.single['id'], 'save');
     });
 
@@ -194,20 +138,17 @@ void main() {
       );
       unawaited(show(menu));
       await t.pump();
-      final items = (platform.shows.single.menu['items']! as List<Object?>)
-          .cast<Map<String, Object?>>();
+      final items = platform.shownItems;
       expect(items[1], {'type': 'divider'});
       expect(items[2]['type'], 'section');
       final section = items[2]['menu']! as Map<String, Object?>;
-      final sectionItems = section['items']! as List<Object?>;
       expect(section['options'], {'singleSelection': true});
-      expect((sectionItems.single! as Map<String, Object?>)['state'], 'on');
+      expect(itemsOf(section).single['state'], 'on');
       expect(items[3]['type'], 'submenu');
       final submenu = items[3]['menu']! as Map<String, Object?>;
       expect(submenu['title'], 'More');
       expect(submenu['image'], {'kind': 'sfSymbol', 'name': 'ellipsis'});
-      final submenuItems = submenu['items']! as List<Object?>;
-      expect((submenuItems.single! as Map<String, Object?>)['title'], 'C');
+      expect(itemsOf(submenu).single['title'], 'C');
     });
 
     testWidgets('nested actions inside sections join the registry', (t) async {
@@ -228,12 +169,9 @@ void main() {
       final future = show(menu);
       await t.pump();
       final menuId = platform.shows.single.menuId;
-      final items = (platform.shows.single.menu['items']! as List<Object?>)
-          .cast<Map<String, Object?>>();
+      final items = platform.shownItems;
       final section = items.single['menu']! as Map<String, Object?>;
-      final sectionItems = section['items']! as List<Object?>;
-      final nestedId =
-          (sectionItems.single! as Map<String, Object?>)['id']! as String;
+      final nestedId = itemsOf(section).single['id']! as String;
       expect(nestedId, startsWith('lm_'));
       platform.emit(PrismMenuActionEvent(menuId: menuId, actionId: nestedId));
       await t.pump();
@@ -258,8 +196,7 @@ void main() {
         ),
       );
       await t.pump();
-      final items = (platform.shows.single.menu['items']! as List<Object?>)
-          .cast<Map<String, Object?>>();
+      final items = platform.shownItems;
       expect(items.single['type'], 'deferred');
       expect(items.single['id'], startsWith('lm_'));
 
@@ -288,8 +225,7 @@ void main() {
         ),
       );
       await t.pump();
-      final items = (platform.shows.single.menu['items']! as List<Object?>)
-          .cast<Map<String, Object?>>();
+      final items = platform.shownItems;
       expect(items[0]['subtitle'], 'Row');
       expect(items[1].containsKey('subtitle'), isFalse);
       expect((items[2]['menu']! as Map<String, Object?>)['subtitle'], 'Nested');
@@ -374,8 +310,7 @@ void main() {
           ),
         );
         await t.pump();
-        final items = (platform.shows.single.menu['items']! as List<Object?>)
-            .cast<Map<String, Object?>>();
+        final items = platform.shownItems;
         expect(items.single['icon'], {
           'kind': 'sfSymbol',
           'name': 'star.fill',
@@ -476,8 +411,7 @@ void main() {
       final result = show(menu);
       await t.pump();
       final menuId = platform.shows.single.menuId;
-      final items = (platform.shows.single.menu['items']! as List<Object?>)
-          .cast<Map<String, Object?>>();
+      final items = platform.shownItems;
       final secondId = items.last['id']! as String;
 
       platform
@@ -550,10 +484,7 @@ void main() {
       final result = show(menu);
       await t.pump();
       final menuId = platform.shows.single.menuId;
-      final actionId =
-          ((platform.shows.single.menu['items']! as List<Object?>).single!
-                  as Map<String, Object?>)['id']!
-              as String;
+      final actionId = platform.shownItems.single['id']! as String;
       platform
         ..emit(PrismMenuActionEvent(menuId: menuId, actionId: actionId))
         ..emit(PrismMenuActionEvent(menuId: menuId, actionId: actionId));
@@ -582,78 +513,6 @@ void main() {
         platform.nativeMenu = false;
         await PrismMenuEngine.instance.dismiss();
         expect(platform.dismissCalls, 0);
-      },
-    );
-
-    testWidgets(
-      'MethodChannelPrismMenu binds lazily, cleans up on swap, and guards args',
-      (t) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-        addTearDown(() => debugDefaultTargetPlatformOverride = null);
-        const codec = StandardMethodCodec();
-        final messenger = t.binding.defaultBinaryMessenger;
-
-        final channels = MethodChannelPrismMenu();
-        final beforeHandshake = await messenger.handlePlatformMessage(
-          channels.methodChannel.name,
-          codec.encodeMethodCall(
-            const MethodCall('resolveDeferred', {'menuId': 'm', 'id': 'd'}),
-          ),
-          (data) {},
-        );
-        expect(beforeHandshake, isNull);
-
-        messenger.setMockMethodCallHandler(
-          channels.methodChannel,
-          (call) async => <String, Object?>{
-            'capabilities': {'nativeMenu': true},
-          },
-        );
-        addTearDown(
-          () =>
-              messenger.setMockMethodCallHandler(channels.methodChannel, null),
-        );
-
-        PrismMenuPlatform.instance = channels;
-        final resolved = <(String, String)>[];
-        channels.deferredResolver = (menuId, id) async {
-          resolved.add((menuId, id));
-          return const <Object?>[];
-        };
-
-        await channels.handshake('session-1');
-
-        ByteData? invalidReply;
-        await messenger.handlePlatformMessage(
-          channels.methodChannel.name,
-          codec.encodeMethodCall(const MethodCall('resolveDeferred', 'bad')),
-          (data) => invalidReply = data,
-        );
-        expect(codec.decodeEnvelope(invalidReply!), isEmpty);
-        expect(resolved, isEmpty);
-
-        ByteData? validReply;
-        await messenger.handlePlatformMessage(
-          channels.methodChannel.name,
-          codec.encodeMethodCall(
-            const MethodCall('resolveDeferred', {'menuId': 'm1', 'id': 'd1'}),
-          ),
-          (data) => validReply = data,
-        );
-        expect(codec.decodeEnvelope(validReply!), isEmpty);
-        expect(resolved, [('m1', 'd1')]);
-
-        PrismMenuPlatform.instance = FakeMenuBridge();
-        ByteData? afterSwap;
-        await messenger.handlePlatformMessage(
-          channels.methodChannel.name,
-          codec.encodeMethodCall(
-            const MethodCall('resolveDeferred', {'menuId': 'm2', 'id': 'd2'}),
-          ),
-          (data) => afterSwap = data,
-        );
-        expect(afterSwap, isNull);
-        expect(resolved, [('m1', 'd1')]);
       },
     );
   });

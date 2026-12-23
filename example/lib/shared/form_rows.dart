@@ -60,11 +60,9 @@ class ChoiceRow<T extends Object> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      Space.page,
-      Space.m,
-      Space.page,
-      Space.m,
+    padding: const EdgeInsets.symmetric(
+      horizontal: Space.page,
+      vertical: Space.m,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -166,16 +164,18 @@ class SliderRow extends StatelessWidget {
   /// A widget after the track.
   final Widget? maximumValueLabel;
 
-  /// Formats the value shown beside the label.
+  /// Formats the value shown beside the label; two decimals when null.
   final String Function(double value)? format;
 
   /// Visual overrides for the slider.
   final PrismSliderStyle? style;
 
+  String _shown(double value) =>
+      format?.call(value) ?? value.toStringAsFixed(2);
+
   @override
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
-    final shown = format?.call(value) ?? value.toStringAsFixed(2);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         Space.page,
@@ -198,7 +198,7 @@ class SliderRow extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    shown,
+                    _shown(value),
                     style: AppText.body.copyWith(
                       color: colors.secondaryLabel,
                       fontFeatures: const [FontFeature.tabularFigures()],
@@ -221,8 +221,7 @@ class SliderRow extends StatelessWidget {
             snapsToTicks: snapsToTicks,
             minimumValueLabel: minimumValueLabel,
             maximumValueLabel: maximumValueLabel,
-            semanticFormatterCallback: (value) =>
-                format?.call(value) ?? value.toStringAsFixed(2),
+            semanticFormatterCallback: _shown,
             onChanged: onChanged,
             style: style,
           ),
@@ -230,6 +229,32 @@ class SliderRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A form row's title with a smaller line beneath it.
+class TwoLineLabel extends StatelessWidget {
+  /// Creates the label.
+  const new({super.key, required this.title, required this.subtitle});
+
+  /// The first line.
+  final String title;
+
+  /// The line under it.
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(title),
+      Text(
+        subtitle,
+        style: AppText.footnote.copyWith(
+          color: PrismColors.of(context).secondaryLabel,
+        ),
+      ),
+    ],
+  );
 }
 
 /// A form row that opens something, with a chevron.
@@ -262,20 +287,10 @@ class LinkRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PrismFormRow(
     leading: leading,
-    label: subtitle == null
-        ? Text(label)
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label),
-              Text(
-                subtitle!,
-                style: AppText.footnote.copyWith(
-                  color: PrismColors.of(context).secondaryLabel,
-                ),
-              ),
-            ],
-          ),
+    label: switch (subtitle) {
+      null => Text(label),
+      final subtitle => TwoLineLabel(title: label, subtitle: subtitle),
+    },
     onTap: onTap,
     trailing: Row(
       mainAxisSize: MainAxisSize.min,

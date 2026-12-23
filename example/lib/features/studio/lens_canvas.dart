@@ -140,9 +140,7 @@ class _Hint extends StatelessWidget {
   Widget build(BuildContext context) => IgnorePointer(
     child: AnimatedOpacity(
       opacity: visible ? 1 : 0,
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 180),
+      duration: motionDuration(context, const Duration(milliseconds: 180)),
       child: const WallpaperCaption(
         'Drag anywhere to move the lens. Pinch to resize.',
       ),

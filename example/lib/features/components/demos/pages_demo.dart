@@ -9,6 +9,7 @@ import 'package:liquid_prism_example/features/components/pages/search_page.dart'
 import 'package:liquid_prism_example/features/components/pages/sliver_bar_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/open_page.dart';
 
 /// Page layouts: what one scaffold builds, and full pages to explore.
 class PagesDemo extends StatefulWidget {
@@ -24,9 +25,6 @@ class _PagesDemoState extends State<PagesDemo> {
   bool _bottomBar = true;
 
   static const _window = Size(360, 460);
-
-  void _open(Widget page) =>
-      Navigator.of(context).push<void>(PrismPageRoute(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
@@ -68,16 +66,14 @@ class _PagesDemoState extends State<PagesDemo> {
                   itemBuilder: (context, index) => Container(
                     height: 56,
                     margin: const EdgeInsets.only(bottom: Space.s),
-                    decoration: ShapeDecoration(
-                      color: HSLColor.fromAHSL(
+                    decoration: continuousBox(
+                      HSLColor.fromAHSL(
                         1,
                         (index * 29) % 360,
                         .6,
                         .62,
                       ).toColor(),
-                      shape: RoundedSuperellipseBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                      14,
                     ),
                   ),
                 ),
@@ -114,30 +110,30 @@ class _PagesDemoState extends State<PagesDemo> {
               key: const ValueKey('open-scaffold-lab'),
               label: 'Scaffold Lab',
               subtitle: 'Switch every page option live',
-              onTap: () => _open(const ScaffoldLabPage()),
+              onTap: () => openPage(context, const ScaffoldLabPage()),
             ),
             LinkRow(
               key: const ValueKey('open-header-page'),
               label: 'Header Page',
               subtitle: 'A header that scrolls away, sticky tabs, a bottom bar',
-              onTap: () => _open(const HeaderPage()),
+              onTap: () => openPage(context, const HeaderPage()),
             ),
             LinkRow(
               key: const ValueKey('open-sliver-bar'),
               label: 'Sliver App Bar',
               subtitle: 'The bar inside your own CustomScrollView',
-              onTap: () => _open(const SliverBarPage()),
+              onTap: () => openPage(context, const SliverBarPage()),
             ),
             LinkRow(
               key: const ValueKey('open-bar-transitions'),
               label: 'Bar Transitions',
               subtitle: 'Bar items that stay in place across a push',
-              onTap: () => _open(const BarTransitionsPage()),
+              onTap: () => openPage(context, const BarTransitionsPage()),
             ),
             LinkRow(
               label: 'Search Page',
               subtitle: 'A pinned search accessory',
-              onTap: () => _open(const SearchPage()),
+              onTap: () => openPage(context, const SearchPage()),
             ),
           ],
         ),

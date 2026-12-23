@@ -1,16 +1,12 @@
 """Shard lcov merging and the coverage job summary."""
 
-import contextlib
-import importlib.util
-import io
 from pathlib import Path
 import tempfile
 import unittest
 
-SOURCE = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location('coverage_tool', SOURCE / 'tool/coverage.py')
-coverage = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(coverage)
+from support import capture, load_tool
+
+coverage = load_tool('coverage')
 
 SHARD_A = '''SF:lib/src/core/a.dart
 DA:1,3
@@ -45,10 +41,7 @@ class CoverageTest(unittest.TestCase):
         self.b.write_text(SHARD_B)
 
     def run_main(self, *argv):
-        out, err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = coverage.main([str(arg) for arg in argv])
-        return code, out.getvalue(), err.getvalue()
+        return capture(coverage.main, [str(arg) for arg in argv])
 
     def test_a_line_is_covered_when_any_shard_ran_it(self):
         merged = coverage.merge([self.a, self.b])

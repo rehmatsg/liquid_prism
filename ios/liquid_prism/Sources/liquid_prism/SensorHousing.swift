@@ -12,9 +12,7 @@ enum SensorHousing: Equatable {
     else { return nil }
     let screen = scene.screen
     let bounds = screen.bounds
-    guard orientation(of: scene) == .portrait,
-      abs(window.frame.width - bounds.width) < 1,
-      abs(window.frame.height - bounds.height) < 1
+    guard orientation(of: scene) == .portrait, window.frame.size.matches(bounds.size)
     else { return nil }
     let housing =
       exclusionRect(of: screen).map { classify($0, in: bounds) }
@@ -97,5 +95,11 @@ enum SensorHousing: Equatable {
     default:
       return nil
     }
+  }
+}
+
+extension CGSize {
+  func matches(_ other: CGSize) -> Bool {
+    abs(width - other.width) < 1 && abs(height - other.height) < 1
   }
 }

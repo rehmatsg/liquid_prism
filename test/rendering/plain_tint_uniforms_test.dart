@@ -4,8 +4,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
-import 'package:liquid_prism/src/rendering/surface_render.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
+
+import '../support/rendering.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -23,20 +24,12 @@ void main() {
         PrismRole.button,
         customOptics: true,
       );
-      return (RenderPrismSurface(
-        program.fragmentShader(),
-        optics,
-        PrismShape.capsule,
-        recipe,
-        const [],
-        0,
-        false,
-        0,
-        1,
-        null,
-      )..layout(BoxConstraints.tight(const Size(60, 48)))).uniforms(
-        Matrix4.identity(),
-      );
+      return glassSurface(
+        program,
+        recipe: recipe,
+        style: optics,
+        pixelRatio: 1,
+      ).uniforms(Matrix4.identity());
     }
 
     final glasses = [

@@ -5,6 +5,7 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_badge.dart';
+import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
@@ -333,6 +334,57 @@ List<_Pair<T>> _pair<T>(
 
 bool _sameGlass(_Capsule a, _Capsule b) => a.surface.glass == b.surface.glass;
 
+/// Whether one glass can turn into the other by fading its tint.
+bool _sameMaterial(_Capsule a, _Capsule b) =>
+    a.surface.glass?.variant == b.surface.glass?.variant;
+
+bool _shareItem(_Capsule a, _Capsule b) =>
+    a.glyphs.any((old) => b.glyphs.any((next) => old.key == next.key));
+
+/// Pairs capsules that share an item, then the ones nearest to each other.
+List<_Pair<_Capsule>> _pairCapsules(_Toolbar from, _Toolbar to) {
+  final candidates =
+      [
+        for (final before in from)
+          for (final after in to)
+            if (_sameMaterial(before, after))
+              (
+                before: before,
+                after: after,
+                rank: _shareItem(before, after) ? 0 : 1,
+                distance:
+                    (before.rect.center - after.rect.center).distanceSquared,
+              ),
+      ]..sort(
+        (a, b) => a.rank != b.rank
+            ? a.rank.compareTo(b.rank)
+            : a.distance.compareTo(b.distance),
+      );
+  final joined = <_Capsule, _Capsule>{};
+  for (final (:before, :after, rank: _, distance: _) in candidates) {
+    if (joined.containsKey(before) || joined.containsValue(after)) continue;
+    joined[before] = after;
+  }
+  return [
+    for (final before in from) (from: before, to: joined[before]),
+    for (final after in to)
+      if (!joined.containsValue(after)) (from: null, to: after),
+  ];
+}
+
+/// The glass [t] of the way from [a] to [b], whose tints fade through none.
+PrismGlass? _fadeTint(PrismGlass? a, PrismGlass? b, double t) {
+  if (a == null || b == null || a == b) return b;
+  final faded = t.clamp(0.0, 1.0);
+  final (tint, strength) = switch ((a.tintColor, b.tintColor)) {
+    (final before, null) => (before, 1 - faded),
+    (null, final after) => (after, faded),
+    (final before, final after) =>
+      faded < .5 ? (before, 1 - 2 * faded) : (after, 2 * faded - 1),
+  };
+  return b.tint(tint?.withValues(alpha: tint.a * strength));
+}
+
 bool _sameToolbar(_Toolbar a, _Toolbar b) {
   if (a.length != b.length) return false;
   for (var i = 0; i < a.length; i++) {
@@ -373,7 +425,7 @@ int _nearestAnchor(
   final position = moving.rect.center;
   for (var i = 0; i < pairs.length; i++) {
     final capsule = appearing ? pairs[i].from : pairs[i].to;
-    if (capsule == null || !_sameGlass(capsule, moving)) continue;
+    if (capsule == null || !_sameMaterial(capsule, moving)) continue;
     final strength = (capsule.rect.center - position).distanceSquared;
     if (strength < distance) {
       nearest = i;
@@ -480,14 +532,7 @@ class _FlightPlan {
   }
 
   void _plan() {
-    _pairs = _pair(
-      flight.from,
-      to,
-      (a, b) =>
-          _sameGlass(a, b) &&
-          a.glyphs.any((old) => b.glyphs.any((next) => old.key == next.key)),
-      fallback: _sameGlass,
-    );
+    _pairs = _pairCapsules(flight.from, to);
     _anchors = [
       for (final (:from, :to) in _pairs)
         if ((from != null && to != null) || flight.reduced)
@@ -536,7 +581,13 @@ class _FlightPlan {
     return (now - start).inMicroseconds / Duration.microsecondsPerSecond;
   }
 
-  Widget _glass(int index, _Capsule capsule, Rect rect, double amount) {
+  Widget _glass(
+    int index,
+    _Capsule capsule,
+    PrismGlass? glass,
+    Rect rect,
+    double amount,
+  ) {
     final lens = capsule.surface;
     return Positioned.fromRect(
       key: ValueKey(index),
@@ -544,7 +595,7 @@ class _FlightPlan {
       child: PrismPresence(
         progress: AlwaysStoppedAnimation(amount),
         child: RawPrismSurface(
-          glass: lens.glass,
+          glass: glass,
           blur: lens.blur,
           optics: lens.optics,
           shape: lens.shape,
@@ -759,14 +810,18 @@ class _FlightPlan {
       final capsule = (to ?? from)!;
       final appearing = from == null;
       final moving = from != null && to != null;
+      final recolored = moving && !_sameGlass(from, to);
       final box = boxes[index];
       final anchorIndex = _anchors[index];
       final symbols = _symbols(from, to);
       final Rect target;
       final double amount;
       final double content;
+      var material = capsule.surface.glass;
       if (moving) {
-        final changed = !_unchanged(symbols) || from.rect.size != to.rect.size;
+        material = _fadeTint(from.surface.glass, material, glyphIn);
+        final changed =
+            recolored || !_unchanged(symbols) || from.rect.size != to.rect.size;
         target = _pulsing.contains(index)
             ? _centered(box, box.center, 1 + pulse)
             : changed
@@ -798,6 +853,10 @@ class _FlightPlan {
           NativeGlassTransition.matchedScale +
               (1 - NativeGlassTransition.matchedScale) * size,
         );
+        final source = _pairs[anchorIndex];
+        material = appearing
+            ? _fadeTint(source.from!.surface.glass, material, glyphIn)
+            : _fadeTint(material, source.to!.surface.glass, glyphIn);
         amount = (4 * size).clamp(0.0, 1.0);
         content = appearing ? glyphIn : 1 - glyphOut;
       } else {
@@ -820,7 +879,7 @@ class _FlightPlan {
         amount = presence;
         content = presence;
       }
-      glass.add(_glass(index, capsule, target, amount));
+      glass.add(_glass(index, capsule, material, target, amount));
       for (final (from: old, to: next) in symbols) {
         _badges(
           badges,
@@ -851,7 +910,11 @@ class _FlightPlan {
             target: target,
           );
           final rect = _centered(between, between.center, swell);
-          if (flight.slot != PrismToolbarFlightSlot.bottom) {
+          if (recolored) {
+            glyphs
+              ..add(_mark(old.child, rect, opacity: 1 - glyphOut))
+              ..add(_mark(next.child, rect, opacity: glyphIn));
+          } else if (flight.slot != PrismToolbarFlightSlot.bottom) {
             glyphs.add(
               _mark((travelled < .5 ? old : next).child, rect, opacity: 1),
             );

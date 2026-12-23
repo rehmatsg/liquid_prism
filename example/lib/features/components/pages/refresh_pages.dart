@@ -181,29 +181,16 @@ class _PinnedSenders extends StatelessWidget {
             width: 132,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: colors.brightness == Brightness.dark
-                  ? const Color(0xFF1C1C1E)
-                  : const Color(0xFFFFFFFF),
+              color: colors.cell,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
               children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: _tints[index % _tints.length],
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    sender.substring(0, 1),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFFFFFFFF),
-                    ),
-                  ),
+                _SenderDisc(
+                  sender: sender,
+                  tint: _tints[index % _tints.length],
+                  size: 32,
+                  fontSize: 15,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -224,6 +211,36 @@ class _PinnedSenders extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SenderDisc extends StatelessWidget {
+  const new({
+    required this.sender,
+    required this.tint,
+    required this.size,
+    required this.fontSize,
+  });
+
+  final String sender;
+  final Color tint;
+  final double size;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
+    child: Text(
+      sender.substring(0, 1),
+      style: TextStyle(
+        fontSize: fontSize,
+        fontWeight: FontWeight.w600,
+        color: const Color(0xFFFFFFFF),
+      ),
+    ),
+  );
 }
 
 class _MessageRow extends StatelessWidget {
@@ -248,28 +265,13 @@ class _MessageRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: colors.brightness == Brightness.dark
-            ? const Color(0xFF1C1C1E)
-            : const Color(0xFFFFFFFF),
+        color: colors.cell,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
-            child: Text(
-              sender.substring(0, 1),
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFFFFFFFF),
-              ),
-            ),
-          ),
+          _SenderDisc(sender: sender, tint: tint, size: 40, fontSize: 17),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

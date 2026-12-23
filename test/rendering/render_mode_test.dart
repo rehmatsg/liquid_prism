@@ -47,12 +47,7 @@ void main() {
         final program = await ui.FragmentProgram.fromAsset(
           'shaders/glass.frag',
         );
-        final recorder = ui.PictureRecorder();
-        ui.Canvas(recorder).drawColor(const Color(0xFFFFFFFF), BlendMode.src);
-        final picture = recorder.endRecording();
-        final sampler = await picture.toImage(1, 1);
-        picture.dispose();
-        return (program, sampler);
+        return (program, await PrismShaderCache.createLinearSampler());
       }))!;
       PrismShaderCache.debugInstall(program, sampler);
       addTearDown(() {

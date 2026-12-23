@@ -4,6 +4,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/format.dart';
 
 /// Theming: a nested theme that changes tint, frost, bend, typography and
 /// the rendering mode for one subtree.
@@ -92,11 +93,9 @@ class _ThemingDemoState extends State<ThemingDemo> {
           ),
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.page,
-                Space.m,
-                Space.page,
-                Space.m,
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.page,
+                vertical: Space.m,
               ),
               child: Wrap(
                 spacing: Space.s,
@@ -109,7 +108,7 @@ class _ThemingDemoState extends State<ThemingDemo> {
                     'green',
                   ])
                     PrismButton(
-                      label: '${name[0].toUpperCase()}${name.substring(1)}',
+                      label: capitalized(name),
                       size: PrismControlSize.small,
                       selected: _accent == name,
                       onPressed: () => setState(() => _accent = name),
@@ -132,14 +131,14 @@ class _ThemingDemoState extends State<ThemingDemo> {
                 label: 'Frost',
                 value: _blur,
                 max: 12,
-                format: (value) => value.toStringAsFixed(1),
+                format: asTenths,
                 onChanged: (value) => setState(() => _blur = value),
               ),
               SliderRow(
                 label: 'Bend',
                 value: _refraction,
                 max: 64,
-                format: (value) => '${value.round()} pt',
+                format: asPoints,
                 onChanged: (value) => setState(() => _refraction = value),
               ),
             ],

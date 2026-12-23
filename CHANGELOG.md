@@ -12,6 +12,8 @@
 
 - In right-to-left layouts, a tab bar whose shape has different leading and trailing corners clips its minimizing tabs and the glow under a held tab to the glass. Both used to follow the mirrored shape. With a `PrismShape.concentric` shape, the minimizing tabs now follow the container's corners too.
 
+- A prominent toolbar button morphs with regular ones when pages change. As on iOS, a button that takes the place of another stays one piece of glass while its tint fades, and one that leaves or joins others merges into or splits from them. They used to fade over each other, which left a blurred copy behind.
+
 - The Tab key moves past a `PrismSearchField` to the next control. It used to get stuck, as focus went to the cancel button while that was hiding and came straight back. A cancel button or scopes that hide when the field loses focus are not Tab stops; ones that stay visible still are. It also skips toolbar items and `PrismVisibility` content while they animate away.
 
 ## 2.6.0

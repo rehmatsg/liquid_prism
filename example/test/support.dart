@@ -1,3 +1,5 @@
+import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
@@ -12,6 +14,28 @@ final testNow = DateTime(2026, 12, 5, 9, 41);
 
 /// An iPhone-sized window: 402 × 874 points.
 const phone = Size(402, 874);
+
+/// The padding of [phone]: its Dynamic Island and home indicator.
+const phonePadding = EdgeInsets.only(top: 62, bottom: 34);
+
+/// An unfolded iPhone Duo window.
+const duo = Size(951, 669);
+
+/// A shut iPhone Duo window.
+const shutDuo = Size(466, 678);
+
+/// The padding of both Duo windows: the sensor rail and home indicator.
+const duoPadding = EdgeInsets.only(right: 84, bottom: 34);
+
+/// The hinge running down the middle of [duo].
+const duoHinge = Rect.fromLTWH(455.5, 0, 40, 669);
+
+/// A half-open fold covering [bounds].
+DisplayFeature halfOpen(Rect bounds) => DisplayFeature(
+  bounds: bounds,
+  type: DisplayFeatureType.fold,
+  state: DisplayFeatureState.postureHalfOpened,
+);
 
 /// Lays the test window out at [size] points.
 void useWindow(WidgetTester tester, Size size, {EdgeInsets padding = .zero}) {
@@ -33,7 +57,7 @@ void useWindow(WidgetTester tester, Size size, {EdgeInsets padding = .zero}) {
 Future<({AppSettings settings, ChatsStore chats})> pumpApp(
   WidgetTester tester, {
   Size size = phone,
-  EdgeInsets padding = const EdgeInsets.only(top: 62, bottom: 34),
+  EdgeInsets padding = phonePadding,
   Appearance appearance = Appearance.light,
 }) async {
   useWindow(tester, size, padding: padding);

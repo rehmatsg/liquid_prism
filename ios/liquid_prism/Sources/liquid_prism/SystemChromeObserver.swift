@@ -150,13 +150,9 @@ public struct SystemChrome: Equatable, Sendable {
         bottomRight: max(0, bottomRight))
     }
     guard let screen = window.windowScene?.screen else { return nil }
-    let bounds = screen.bounds
-    guard abs(window.frame.width - bounds.width) < 1,
-      abs(window.frame.height - bounds.height) < 1,
-      abs(view.bounds.width - window.bounds.width) < 1,
-      abs(view.bounds.height - window.bounds.height) < 1
+    guard window.frame.size.matches(screen.bounds.size), view.bounds.size.matches(window.bounds.size),
+      let radius = screenCornerRadius(of: screen)
     else { return nil }
-    guard let radius = screenCornerRadius(of: screen) else { return nil }
     return CornerRadii(topLeft: radius, topRight: radius, bottomLeft: radius, bottomRight: radius)
   }
 
@@ -259,12 +255,8 @@ public final class SystemChromeObserver {
       UIAccessibility.reduceTransparencyStatusDidChangeNotification,
       UIApplication.didBecomeActiveNotification,
     ]
-    for name in names.compactMap({ $0 }) {
-      glassObservers.tokens.append(
-        NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
-          [weak self] _ in
-          Task { @MainActor in self?.refresh() }
-        })
+    glassObservers.observe(names.compactMap { $0 }) { [weak self] in
+      Task { @MainActor in self?.refresh() }
     }
   }
 
@@ -363,16 +355,25 @@ public final class SystemChromeObserver {
 }
 
 final class NotificationTokens {
-  var tokens: [NSObjectProtocol] = []
+  private var tokens: [NSObjectProtocol] = []
+
+  var isEmpty: Bool { tokens.isEmpty }
+
+  func observe(_ names: [Notification.Name], perform: @escaping @MainActor () -> Void) {
+    for name in names {
+      tokens.append(
+        NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
+          MainActor.assumeIsolated(perform)
+        })
+    }
+  }
 
   func removeAll() {
     for token in tokens { NotificationCenter.default.removeObserver(token) }
     tokens.removeAll()
   }
 
-  deinit {
-    for token in tokens { NotificationCenter.default.removeObserver(token) }
-  }
+  deinit { removeAll() }
 }
 
 final class SentinelView: UIView {

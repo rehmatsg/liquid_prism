@@ -6,7 +6,6 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/core/prism_container_shape.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart' show PrismCornerRadii;
 import 'package:liquid_prism/src/rendering/contour.dart';
-import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 import '../support/rendering.dart';
@@ -240,12 +239,6 @@ void main() {
     tester,
   ) async {
     final program = await ui.FragmentProgram.fromAsset('shaders/glass.frag');
-    final recipe = PrismRecipe.resolve(
-      PrismGlass.regular,
-      ui.Brightness.light,
-      PrismRole.surface,
-      customOptics: false,
-    );
     final own = PrismContainer();
     const concentric = PrismShape.concentric();
     await tester.pumpWidget(
@@ -260,21 +253,10 @@ void main() {
               PrismContainerBox(
                 container: own,
                 shape: concentric,
-                child: PrismSurfaceRenderWidget(
+                child: glassWidget(
+                  program.fragmentShader(),
                   key: _probe,
-                  shader: program.fragmentShader(),
-                  style: recipe.optics,
                   shape: concentric.bind(own),
-                  recipe: recipe,
-                  frost: const [],
-                  bleed: 0,
-                  sizedLens: false,
-                  press: 0,
-                  held: PrismStretchTransform.identity,
-                  geometry: null,
-                  presence: null,
-                  group: null,
-                  pixelRatio: 3,
                 ),
               ),
             ),

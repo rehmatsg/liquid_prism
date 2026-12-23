@@ -4,7 +4,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
-import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 import '../support/rendering.dart';
 
@@ -15,22 +14,13 @@ List<double> _packet(
   Size size,
   PrismRecipe recipe, {
   double pixelRatio = 3,
-}) {
-  final style = resolveSurfaceOptics(recipe.optics);
-  final surface = RenderPrismSurface(
-    _program.fragmentShader(),
-    style,
-    shape,
-    recipe,
-    const [],
-    0,
-    false,
-    0,
-    pixelRatio,
-    null,
-  )..layout(BoxConstraints.tight(size));
-  return surface.uniforms(Matrix4.translationValues(12, 20, 0));
-}
+}) => glassSurface(
+  _program,
+  recipe: recipe,
+  shape: shape,
+  size: size,
+  pixelRatio: pixelRatio,
+).uniforms(Matrix4.translationValues(12, 20, 0));
 
 const _sizes = [Size(60, 48), Size(160, 80), Size(44, 44), Size(300, 120)];
 

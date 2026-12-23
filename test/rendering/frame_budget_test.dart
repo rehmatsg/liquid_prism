@@ -13,6 +13,8 @@ import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
+import '../support/rendering.dart';
+
 Future<int> _barPaints(Future<void> Function() scroll) async {
   var paints = 0;
   debugOnProfilePaint = (renderObject) {
@@ -233,12 +235,6 @@ void main() {
     ))!;
     final shader = program.fragmentShader();
     addTearDown(shader.dispose);
-    final recipe = PrismRecipe.resolve(
-      PrismGlass.regular,
-      Brightness.light,
-      PrismRole.surface,
-      customOptics: false,
-    );
     Future<RenderPrismSurface> pump(double presence) async {
       await tester.pumpWidget(
         Transform.translate(
@@ -247,23 +243,13 @@ void main() {
             child: SizedBox(
               width: 120,
               height: 44,
-              child: PrismSurfaceRenderWidget(
-                shader: shader,
-                style: recipe.optics,
-                shape: PrismShape.capsule,
-                recipe: recipe.withPresence(presence),
+              child: glassWidget(
+                shader,
+                recipe: plainRecipe.withPresence(presence),
                 frost: [
                   const FrostPass(4).scaled(presence),
                   const FrostPass.fill(12, .5).scaled(presence),
                 ],
-                bleed: 0,
-                sizedLens: false,
-                press: 0,
-                held: PrismStretchTransform.identity,
-                geometry: null,
-                presence: null,
-                group: null,
-                pixelRatio: 3,
               ),
             ),
           ),

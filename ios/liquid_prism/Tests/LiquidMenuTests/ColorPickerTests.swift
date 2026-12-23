@@ -60,7 +60,6 @@ final class ColorPickerTests: XCTestCase {
 
     XCTAssertTrue(presenter.present(request, in: host, onChange: { _ in }, onFinish: { _ in }))
     let picker = try XCTUnwrap(presenter.picker)
-    XCTAssertTrue(presenter.isPresented)
     XCTAssertEqual(presenter.currentId, "lm_test-0001")
     XCTAssertEqual(picker.selectedColor.wireComponents, [0, 0.5, 1, 0.25])
     XCTAssertFalse(picker.supportsAlpha)
@@ -100,7 +99,7 @@ final class ColorPickerTests: XCTestCase {
     presenter.colorPickerViewControllerDidFinish(picker)
     presenter.colorPickerViewControllerDidFinish(picker)
     XCTAssertEqual(finishes, [UIColor.blue.wireComponents])
-    XCTAssertFalse(presenter.isPresented)
+    XCTAssertNil(presenter.currentId)
     XCTAssertNil(presenter.picker)
 
     presenter.colorPickerViewController(picker, didSelect: .green, continuously: true)
@@ -121,11 +120,11 @@ final class ColorPickerTests: XCTestCase {
     )
 
     XCTAssertFalse(presenter.dismiss(pickerId: "lm_other-0002"))
-    XCTAssertTrue(presenter.isPresented)
+    XCTAssertNotNil(presenter.currentId)
     XCTAssertEqual(finishes, 0)
 
     XCTAssertTrue(presenter.dismiss(pickerId: "lm_test-0001"))
-    XCTAssertFalse(presenter.isPresented)
+    XCTAssertNil(presenter.currentId)
     XCTAssertEqual(finishes, 1)
     XCTAssertFalse(presenter.dismiss(pickerId: "lm_test-0001"))
     XCTAssertEqual(finishes, 1)
@@ -178,7 +177,7 @@ final class ColorPickerTests: XCTestCase {
       onFinish: { _ in }
     )
     XCTAssertFalse(accepted)
-    XCTAssertFalse(presenter.isPresented)
+    XCTAssertNil(presenter.currentId)
   }
 
   func testPresentReturnsFalseWhenSynchronousPresentationFails() throws {
@@ -205,7 +204,6 @@ final class ColorPickerTests: XCTestCase {
       onFinish: { _ in finishes += 1 }
     )
     XCTAssertFalse(accepted)
-    XCTAssertFalse(presenter.isPresented)
     XCTAssertNil(presenter.picker)
     XCTAssertNil(presenter.currentId)
     XCTAssertEqual(finishes, 0)

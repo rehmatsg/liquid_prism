@@ -5,6 +5,7 @@ import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/features/components/pages/refresh_pages.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/open_page.dart';
 
 /// Pull to refresh: from a pull or from code, succeeding or failing.
 class RefreshDemo extends StatefulWidget {
@@ -35,9 +36,6 @@ class _RefreshDemoState extends State<RefreshDemo> {
     return true;
   }
 
-  void _open(Widget page) =>
-      Navigator.of(context).push<void>(PrismPageRoute(builder: (_) => page));
-
   @override
   Widget build(BuildContext context) {
     final colors = PrismColors.of(context);
@@ -66,12 +64,7 @@ class _RefreshDemoState extends State<RefreshDemo> {
                     margin: const EdgeInsets.only(bottom: Space.s),
                     padding: const EdgeInsets.symmetric(horizontal: Space.l),
                     alignment: AlignmentDirectional.centerStart,
-                    decoration: ShapeDecoration(
-                      color: colors.cell,
-                      shape: RoundedSuperellipseBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
+                    decoration: continuousBox(colors.cell, 14),
                     child: Text(
                       index == 0 && _count > 0
                           ? 'Refreshed $_count×'
@@ -115,19 +108,20 @@ class _RefreshDemoState extends State<RefreshDemo> {
               key: const ValueKey('open-refresh-feed'),
               label: 'Inbox',
               subtitle: 'Compact or large title, slow and failing refreshes',
-              onTap: () => _open(const RefreshFeedPage()),
+              onTap: () => openPage(context, const RefreshFeedPage()),
             ),
             LinkRow(
               key: const ValueKey('open-refresh-island'),
               label: 'From the Dynamic Island',
               subtitle: 'A large title: the drop leaves the island or notch',
-              onTap: () => _open(const RefreshFeedPage(compact: false)),
+              onTap: () =>
+                  openPage(context, const RefreshFeedPage(compact: false)),
             ),
             LinkRow(
               key: const ValueKey('open-refresh-gallery'),
               label: 'Refresh a Body',
               subtitle: 'Your own scroll view, over dark content',
-              onTap: () => _open(const RefreshGalleryPage()),
+              onTap: () => openPage(context, const RefreshGalleryPage()),
             ),
           ],
         ),

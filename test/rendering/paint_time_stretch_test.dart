@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
-import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 import '../support/rendering.dart';
@@ -30,26 +29,15 @@ class _Glass extends StatelessWidget {
     final geometry = scope == null
         ? null
         : PrismPresenceGeometryScope.of(context);
-    final recipe = PrismRecipe.resolve(
-      PrismGlass.regular,
-      ui.Brightness.light,
-      PrismRole.surface,
-      customOptics: false,
-    ).withPresence(scope?.progress.value.clamp(0.0, 1.0) ?? 1);
-    return PrismSurfaceRenderWidget(
-      shader: _program.fragmentShader(),
-      style: recipe.optics,
-      shape: PrismShape.capsule,
+    final recipe = plainRecipe.withPresence(
+      scope?.progress.value.clamp(0.0, 1.0) ?? 1,
+    );
+    return glassWidget(
+      _program.fragmentShader(),
       recipe: recipe,
-      frost: const [],
-      bleed: 0,
-      sizedLens: false,
-      press: 0,
-      held: PrismStretchTransform.identity,
       geometry: geometry,
       presence: geometry == null ? null : scope?.progress,
       group: grouped ? PrismGroupScope.of(context) : null,
-      pixelRatio: _pixelRatio,
       child: const SizedBox(width: 60, height: 48),
     );
   }

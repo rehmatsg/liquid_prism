@@ -56,3 +56,18 @@ class EmptyState extends StatelessWidget {
     );
   }
 }
+
+/// An [EmptyState] in place of a page's list.
+class SliverEmptyState extends StatelessWidget {
+  /// Creates the sliver around [child].
+  const new({super.key, required this.child});
+
+  /// What to say instead of the list.
+  final EmptyState child;
+
+  @override
+  Widget build(BuildContext context) => SliverPadding(
+    padding: const EdgeInsets.only(top: Space.xxl * 2),
+    sliver: SliverToBoxAdapter(child: child),
+  );
+}

@@ -3,11 +3,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
-import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
+
+import '../support/rendering.dart';
 
 void main() {
   late ui.FragmentProgram program;
@@ -16,27 +16,11 @@ void main() {
   });
 
   Widget glass({Widget? child, PrismGroupData? group}) {
-    final recipe = PrismRecipe.resolve(
-      PrismGlass.regular,
-      ui.Brightness.light,
-      PrismRole.surface,
-      customOptics: false,
-    );
     return SizedBox(
       width: 60,
       height: 40,
-      child: PrismSurfaceRenderWidget(
-        shader: program.fragmentShader(),
-        style: recipe.optics,
-        shape: PrismShape.capsule,
-        recipe: recipe,
-        frost: const [],
-        bleed: 0,
-        sizedLens: false,
-        press: 0,
-        held: PrismStretchTransform.identity,
-        geometry: null,
-        presence: null,
+      child: glassWidget(
+        program.fragmentShader(),
         group: group,
         pixelRatio: 1,
         child: child,

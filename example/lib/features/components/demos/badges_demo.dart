@@ -4,6 +4,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/features/components/pages/inbox_preview.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/format.dart';
 
 /// Badges: counts, overflow, text and dots on tabs and toolbar items.
 class BadgesDemo extends StatefulWidget {
@@ -93,7 +94,7 @@ class _BadgesDemoState extends State<BadgesDemo> {
             value: _count,
             max: 1200,
             divisions: 120,
-            format: (value) => value.round().toString(),
+            format: asWhole,
             onChanged: (value) => setState(() => _count = value),
           ),
           SwitchRow(

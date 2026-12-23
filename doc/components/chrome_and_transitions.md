@@ -333,9 +333,10 @@ after it form their own capsules, in every placement including the rail. It is
 tinted with the theme accent and draws a white glyph, as a prominent
 `PrismButton` does; the theme's `PrismButtonStyle.tintColor` and
 `foregroundColor`, then the toolbar style's `glass` tint and `foregroundColor`,
-then the item's `foregroundColor` override them. A prominent capsule never
-grows out of, merges with or morphs into glass of another tint, on the page or
-across a route transition; it materializes in place instead. An item with
+then the item's `foregroundColor` override them. On the page, a prominent
+capsule never grows out of, merges with or morphs into glass of another tint;
+it materializes in place instead. Across a route transition it does, and its
+tint fades as it moves. An item with
 `role: PrismButtonRole.close` and no icon shows the close glyph, a
 `destructive` one draws the system red (white on a red capsule when
 prominent), and `cancel` keeps the regular look. A confirm item with a text

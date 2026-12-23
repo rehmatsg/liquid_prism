@@ -10,6 +10,7 @@ import 'package:liquid_prism/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/view.dart';
+import 'fake_platform.dart';
 
 void main() {
   const codec = StandardMethodCodec();
@@ -71,6 +72,16 @@ void main() {
         _ => null,
       };
     });
+  }
+
+  Future<Object?> invokeFromNative(String method, Object? args) async {
+    ByteData? response;
+    await messenger.handlePlatformMessage(
+      channel.methodChannel.name,
+      codec.encodeMethodCall(MethodCall(method, args)),
+      (data) => response = data,
+    );
+    return response == null ? null : codec.decodeEnvelope(response!);
   }
 
   Map<Object?, Object?> argumentsOf(String method) =>
@@ -229,17 +240,6 @@ void main() {
   testWidgets(
     'native resolveDeferred calls load the deferred children of the open menu',
     (tester) async {
-      Future<Object?> invokeFromNative(String method, Object? args) async {
-        ByteData? response;
-        await messenger.handlePlatformMessage(
-          channel.methodChannel.name,
-          codec.encodeMethodCall(MethodCall(method, args)),
-          (data) => response = data,
-        );
-        if (response == null) return null;
-        return codec.decodeEnvelope(response!);
-      }
-
       mockNative();
       final context = await pumpHost(tester);
       unawaited(
@@ -285,6 +285,32 @@ void main() {
         isEmpty,
       );
       expect(await invokeFromNative('unhandledMethod', null), isNull);
+    },
+    variant: iOS,
+  );
+
+  testWidgets(
+    'the native call handler binds with the handshake, guards its arguments '
+    'and unbinds when the platform is replaced',
+    (tester) async {
+      const request = {'menuId': 'm', 'id': 'd'};
+      expect(await invokeFromNative('resolveDeferred', request), isNull);
+
+      mockNative();
+      final resolved = <(String, String)>[];
+      channel.deferredResolver = (menuId, id) async {
+        resolved.add((menuId, id));
+        return const <Object?>[];
+      };
+      await channel.handshake('session-1');
+      expect(await invokeFromNative('resolveDeferred', 'bad'), isEmpty);
+      expect(resolved, isEmpty);
+      expect(await invokeFromNative('resolveDeferred', request), isEmpty);
+      expect(resolved, [('m', 'd')]);
+
+      PrismMenuPlatform.instance = FakeMenuBridge();
+      expect(await invokeFromNative('resolveDeferred', request), isNull);
+      expect(resolved, [('m', 'd')]);
     },
     variant: iOS,
   );

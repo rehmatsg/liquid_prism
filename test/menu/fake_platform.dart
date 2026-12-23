@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/menu/menu_platform_interface.dart';
 
+List<Map<String, Object?>> itemsOf(Map<String, Object?> menu) =>
+    (menu['items']! as List<Object?>).cast<Map<String, Object?>>();
+
 final class FakeMenuBridge extends PrismMenuPlatform {
   bool nativeMenu = true;
 
@@ -21,6 +24,8 @@ final class FakeMenuBridge extends PrismMenuPlatform {
     ({String menuId, Map<String, Object?> menu, Map<String, Object?> anchor})
   >
   shows = [];
+
+  List<Map<String, Object?>> get shownItems => itemsOf(shows.last.menu);
 
   @override
   Future<List<Object?>?> Function(String menuId, String deferredId)?

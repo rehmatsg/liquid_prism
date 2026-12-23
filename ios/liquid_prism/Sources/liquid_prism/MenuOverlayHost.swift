@@ -99,19 +99,11 @@ public final class MenuOverlayHost {
   }
 
   private func addObserversIfNeeded() {
-    guard observers.tokens.isEmpty else { return }
-    observers.tokens.append(
-      NotificationCenter.default.addObserver(
-        forName: UIScene.didActivateNotification,
-        object: nil,
-        queue: .main
-      ) { [weak self] _ in
-        MainActor.assumeIsolated {
-          guard let self else { return }
-          if self.hostView == nil { self.ensureInstalled() } else { self.bringToFront() }
-        }
-      }
-    )
+    guard observers.isEmpty else { return }
+    observers.observe([UIScene.didActivateNotification]) { [weak self] in
+      guard let self else { return }
+      if self.hostView == nil { self.ensureInstalled() } else { self.bringToFront() }
+    }
   }
 }
 

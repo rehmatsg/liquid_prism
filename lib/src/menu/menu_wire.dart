@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show EventChannel;
 
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_anchor.dart';
@@ -145,6 +146,17 @@ Map<String, Object?> menuAnchorToWire(PrismMenuAnchor anchor) =>
         'height': rect.height,
       },
     };
+
+/// The events of [channel] that [decode] understands, dropping the rest.
+@internal
+Stream<T> decodedEvents<T extends Object>(
+  EventChannel channel,
+  T? Function(Map<Object?, Object?> event) decode,
+) => channel
+    .receiveBroadcastStream()
+    .map((event) => event is Map<Object?, Object?> ? decode(event) : null)
+    .where((event) => event != null)
+    .cast<T>();
 
 /// Decodes a native menu event, ignoring unknown event types.
 @internal

@@ -21,7 +21,6 @@ CODE = re.compile(r'(`+).+?\1', re.S)
 INLINE = re.compile(r'!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+["\'(][^)]*)?\)')
 REFERENCE = re.compile(r'^ {0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)', re.M)
 HTML = re.compile(r'\b(?:src|href)\s*=\s*["\']([^"\']+)["\']', re.I)
-EXTERNAL = re.compile(r'^(?:[a-z][a-z0-9+.-]*:|//|#)', re.I)
 URL = re.compile(r'^(?:[a-z][a-z0-9+.-]*:|//)', re.I)
 HEADING = re.compile(r'^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$', re.M)
 HTML_ANCHOR = re.compile(r'<[a-z][^>]*?\b(?:id|name)\s*=\s*["\']([^"\']+)["\']',
@@ -73,42 +72,37 @@ def anchors(text):
     return found
 
 
+def relative_links(root, published):
+    """(document, target, resolved path, fragment) of each relative link."""
+    for document in sorted(p for p in published if p.endswith('.md')):
+        for target in targets((root / document).read_text()):
+            if URL.match(target):
+                continue
+            path, _, fragment = target.partition('#')
+            path = unquote(path.split('?', 1)[0])
+            resolved = posixpath.normpath(posixpath.join(
+                posixpath.dirname(document), path)) if path else document
+            yield document, target, resolved, unquote(fragment)
+
+
 def broken_links(root):
     published = published_files(root)
     directories = {str(parent) for path in published
                    for parent in PurePosixPath(path).parents}
-    broken = []
-    for document in sorted(p for p in published if p.endswith('.md')):
-        base = posixpath.dirname(document)
-        for target in targets((root / document).read_text()):
-            if EXTERNAL.match(target):
-                continue
-            path = unquote(target.split('#', 1)[0].split('?', 1)[0])
-            resolved = posixpath.normpath(posixpath.join(base, path))
-            if resolved not in published and resolved not in directories:
-                broken.append((document, target))
-    return broken
+    return [(document, target)
+            for document, target, resolved, _ in relative_links(root, published)
+            if resolved not in published and resolved not in directories]
 
 
 def missing_anchors(root):
     published = published_files(root)
-    cache = {}
-    missing = []
-    for document in sorted(p for p in published if p.endswith('.md')):
-        for target in targets((root / document).read_text()):
-            if URL.match(target) or '#' not in target:
-                continue
-            path, fragment = target.split('#', 1)
-            path = unquote(path.split('?', 1)[0])
-            resolved = posixpath.normpath(posixpath.join(
-                posixpath.dirname(document), path)) if path else document
-            if not resolved.endswith('.md') or resolved not in published:
-                continue
-            if resolved not in cache:
-                cache[resolved] = anchors((root / resolved).read_text())
-            if unquote(fragment) not in cache[resolved]:
-                missing.append((document, target))
-    return missing
+    documents = {path: anchors((root / path).read_text())
+                 for path in published if path.endswith('.md')}
+    return [(document, target)
+            for document, target, resolved, fragment
+            in relative_links(root, published)
+            if '#' in target and resolved in documents
+            and fragment not in documents[resolved]]
 
 
 def main(root=ROOT):

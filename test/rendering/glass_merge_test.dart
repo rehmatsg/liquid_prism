@@ -13,11 +13,10 @@ import 'package:liquid_prism/src/rendering/glass_group.dart'
         mergeMemberStride,
         writeMergeMemberUniforms;
 import 'package:liquid_prism/src/rendering/prism.dart' show PrismShaderCache;
-import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/superellipse.dart'
     show superellipseUniformCount;
 import 'package:liquid_prism/src/rendering/surface_render.dart'
-    show PrismSurfaceRenderWidget, RenderPrismSurface, glassUniformCount;
+    show RenderPrismSurface, glassUniformCount;
 
 import '../support/rendering.dart';
 
@@ -128,45 +127,19 @@ void main() {
     final merge = await ui.FragmentProgram.fromAsset(
       'shaders/glass_merge.frag',
     );
-    final sampler = (await tester.runAsync(() async {
-      final recorder = ui.PictureRecorder();
-      ui.Canvas(recorder).drawColor(const Color(0xFFFFFFFF), BlendMode.src);
-      final picture = recorder.endRecording();
-      final image = await picture.toImage(1, 1);
-      picture.dispose();
-      return image;
-    }))!;
+    final sampler = (await tester.runAsync(
+      PrismShaderCache.createLinearSampler,
+    ))!;
     PrismShaderCache.debugInstall(program, sampler, mergeProgram: merge);
     addTearDown(() {
       PrismShaderCache.debugInstall(null, null);
       sampler.dispose();
     });
 
-    final recipe = PrismRecipe.resolve(
-      PrismGlass.regular,
-      Brightness.light,
-      PrismRole.surface,
-      customOptics: false,
-    );
     Widget glass(Key key) => SizedBox(
       width: 48,
       height: 48,
-      child: PrismSurfaceRenderWidget(
-        key: key,
-        shader: program.fragmentShader(),
-        style: recipe.optics,
-        shape: PrismShape.capsule,
-        recipe: recipe,
-        frost: const [],
-        bleed: 0,
-        sizedLens: false,
-        press: 0,
-        held: PrismStretchTransform.identity,
-        geometry: null,
-        presence: null,
-        group: null,
-        pixelRatio: 3,
-      ),
+      child: glassWidget(program.fragmentShader(), key: key),
     );
     const keys = [ValueKey('a'), ValueKey('b')];
     await tester.pumpWidget(

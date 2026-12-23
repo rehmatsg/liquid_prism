@@ -25,6 +25,23 @@ void main() {
     (widget) => widget is ModalBarrier && widget.semanticsLabel == label,
   );
 
+  late Future<Object?> shown;
+  Future<void> open(WidgetTester t, PrismMenu menu) async {
+    await t.pumpWidget(
+      app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () =>
+                shown = prismMenus.show<Object?>(context: context, menu: menu),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+  }
+
   testWidgets('fallback works when no native plugin channels are installed', (
     t,
   ) async {
@@ -213,73 +230,46 @@ void main() {
   });
 
   testWidgets('fallback renders actions; tapping returns the value', (t) async {
-    Object? selected;
     Object? callbackValue;
-    await t.pumpWidget(
-      app(
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () async {
-              selected = await prismMenus.show<Object?>(
-                context: context,
-                menu: PrismMenu(
-                  children: [
-                    PrismMenuAction<Object?>(
-                      title: 'First',
-                      value: 'first',
-                      onSelected: () => callbackValue = 'cb',
-                    ),
-                    const PrismMenuDivider(),
-                    const PrismMenuAction<Object?>(
-                      title: 'Gone',
-                      destructive: true,
-                      enabled: false,
-                    ),
-                  ],
-                ),
-              );
-            },
-            child: const Text('open'),
+    await open(
+      t,
+      PrismMenu(
+        children: [
+          PrismMenuAction<Object?>(
+            title: 'First',
+            value: 'first',
+            onSelected: () => callbackValue = 'cb',
           ),
-        ),
+          const PrismMenuDivider(),
+          const PrismMenuAction<Object?>(
+            title: 'Gone',
+            destructive: true,
+            enabled: false,
+          ),
+        ],
       ),
     );
-
-    await t.tap(find.text('open'));
-    await t.pumpAndSettle();
     expect(find.text('First'), findsOneWidget);
     expect(find.text('Gone'), findsOneWidget);
 
     await t.tap(find.text('First'));
     await t.pumpAndSettle();
-    expect(selected, 'first');
+    expect(await shown, 'first');
     expect(callbackValue, 'cb');
   });
 
   testWidgets('fallback draws subtitles in the secondary label color', (
     t,
   ) async {
-    await t.pumpWidget(
-      app(
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () => prismMenus.show<Object?>(
-              context: context,
-              menu: const PrismMenu(
-                children: [
-                  PrismMenuAction<Object?>(title: 'Copy', subtitle: 'As text'),
-                  PrismSubmenu(title: 'Share', subtitle: 'Three apps'),
-                ],
-              ),
-            ),
-            child: const Text('open'),
-          ),
-        ),
+    await open(
+      t,
+      const PrismMenu(
+        children: [
+          PrismMenuAction<Object?>(title: 'Copy', subtitle: 'As text'),
+          PrismSubmenu(title: 'Share', subtitle: 'Three apps'),
+        ],
       ),
     );
-
-    await t.tap(find.text('open'));
-    await t.pumpAndSettle();
     final secondary = PrismColors.of(t.element(find.text('Copy')))
         .secondaryLabel;
     for (final subtitle in ['As text', 'Three apps']) {
@@ -291,32 +281,18 @@ void main() {
   testWidgets('fallback renders sections with headers and a divider', (
     t,
   ) async {
-    await t.pumpWidget(
-      app(
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () => prismMenus.show<Object?>(
-              context: context,
-              menu: const PrismMenu(
-                children: [
-                  PrismMenuAction<Object?>(title: 'Top'),
-                  PrismMenuSection(
-                    title: 'Section Title',
-                    children: [
-                      PrismMenuAction<Object?>(title: 'Inside', state: .on),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            child: const Text('open'),
+    await open(
+      t,
+      const PrismMenu(
+        children: [
+          PrismMenuAction<Object?>(title: 'Top'),
+          PrismMenuSection(
+            title: 'Section Title',
+            children: [PrismMenuAction<Object?>(title: 'Inside', state: .on)],
           ),
-        ),
+        ],
       ),
     );
-
-    await t.tap(find.text('open'));
-    await t.pumpAndSettle();
     expect(find.text('Section Title'), findsOneWidget);
     expect(find.text('Inside'), findsOneWidget);
     expect(find.byType(PopupMenuDivider), findsWidgets);
@@ -326,35 +302,23 @@ void main() {
 
   testWidgets('fallback rows report checked state to semantics', (t) async {
     final semantics = t.ensureSemantics();
-    await t.pumpWidget(
-      app(
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () => prismMenus.show<Object?>(
-              context: context,
-              menu: const PrismMenu(
-                children: [
-                  PrismMenuAction<Object?>(title: 'Plain'),
-                  PrismMenuAction<Object?>(title: 'Bold', state: .on),
-                  PrismMenuAction<Object?>(title: 'Some', state: .mixed),
-                  PrismMenuSection(
-                    singleSelection: true,
-                    children: [
-                      PrismMenuAction<Object?>(title: 'Small', state: .on),
-                      PrismMenuAction<Object?>(title: 'Large'),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            child: const Text('open'),
+    await open(
+      t,
+      const PrismMenu(
+        children: [
+          PrismMenuAction<Object?>(title: 'Plain'),
+          PrismMenuAction<Object?>(title: 'Bold', state: .on),
+          PrismMenuAction<Object?>(title: 'Some', state: .mixed),
+          PrismMenuSection(
+            singleSelection: true,
+            children: [
+              PrismMenuAction<Object?>(title: 'Small', state: .on),
+              PrismMenuAction<Object?>(title: 'Large'),
+            ],
           ),
-        ),
+        ],
       ),
     );
-
-    await t.tap(find.text('open'));
-    await t.pumpAndSettle();
     expect(
       t.getSemantics(find.text('Plain')),
       isSemantics(hasCheckedState: false),
@@ -479,34 +443,17 @@ void main() {
   });
 
   testWidgets('fallback submenu opens a second popup', (t) async {
-    Object? selected;
-    await t.pumpWidget(
-      app(
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () async {
-              selected = await prismMenus.show<Object?>(
-                context: context,
-                menu: const PrismMenu(
-                  children: [
-                    PrismSubmenu(
-                      title: 'More',
-                      children: [
-                        PrismMenuAction<Object?>(title: 'Deep', value: 'deep'),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
-            child: const Text('open'),
+    await open(
+      t,
+      const PrismMenu(
+        children: [
+          PrismSubmenu(
+            title: 'More',
+            children: [PrismMenuAction<Object?>(title: 'Deep', value: 'deep')],
           ),
-        ),
+        ],
       ),
     );
-
-    await t.tap(find.text('open'));
-    await t.pumpAndSettle();
     expect(find.text('More'), findsOneWidget);
 
     await t.tap(find.text('More'));
@@ -515,62 +462,33 @@ void main() {
 
     await t.tap(find.text('Deep'));
     await t.pumpAndSettle();
-    expect(selected, 'deep');
+    expect(await shown, 'deep');
   });
 
   testWidgets('fallback resolves deferred elements eagerly', (t) async {
-    await t.pumpWidget(
-      app(
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () => prismMenus.show<Object?>(
-              context: context,
-              menu: PrismMenu(
-                children: [
-                  PrismMenuDeferred(
-                    loader: () async => [
-                      const PrismMenuAction<Object?>(title: 'Loaded'),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            child: const Text('open'),
+    await open(
+      t,
+      PrismMenu(
+        children: [
+          PrismMenuDeferred(
+            loader: () async => [
+              const PrismMenuAction<Object?>(title: 'Loaded'),
+            ],
           ),
-        ),
+        ],
       ),
     );
-
-    await t.tap(find.text('open'));
-    await t.pumpAndSettle();
     expect(find.text('Loaded'), findsOneWidget);
   });
 
   testWidgets('barrier tap dismisses with null', (t) async {
-    Object? selected = 'unset';
-    await t.pumpWidget(
-      app(
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () async {
-              selected = await prismMenus.show<Object?>(
-                context: context,
-                menu: const PrismMenu(
-                  children: [PrismMenuAction<Object?>(title: 'A')],
-                ),
-              );
-            },
-            child: const Text('open'),
-          ),
-        ),
-      ),
+    await open(
+      t,
+      const PrismMenu(children: [PrismMenuAction<Object?>(title: 'A')]),
     );
-
-    await t.tap(find.text('open'));
-    await t.pumpAndSettle();
     await t.tapAt(const Offset(5, 5));
     await t.pumpAndSettle();
-    expect(selected, isNull);
+    expect(await shown, isNull);
   });
 
   testWidgets('removing the region closes its fallback popup', (t) async {
@@ -604,23 +522,6 @@ void main() {
     expect(reported, isFalse);
     expect(t.takeException(), isNull);
   });
-
-  late Future<Object?> shown;
-  Future<void> open(WidgetTester t, PrismMenu menu) async {
-    await t.pumpWidget(
-      app(
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () =>
-                shown = prismMenus.show<Object?>(context: context, menu: menu),
-            child: const Text('open'),
-          ),
-        ),
-      ),
-    );
-    await t.tap(find.text('open'));
-    await t.pumpAndSettle();
-  }
 
   Finder rowOf(String title) => find.ancestor(
     of: find.text(title),

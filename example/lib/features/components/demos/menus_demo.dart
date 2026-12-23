@@ -3,6 +3,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
+import 'package:liquid_prism_example/shared/open_page.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 /// Native menus: from a button, a toolbar item, a long press and code.
@@ -160,7 +161,7 @@ class _MenusDemoState extends State<MenusDemo> {
             child: PrismButton(
               key: const ValueKey('menus-history'),
               label: 'Open Pages',
-              onPressed: () => _HistoryPage.open(context, 1),
+              onPressed: () => openPage(context, const _HistoryPage(depth: 1)),
             ),
           ),
           VariantRow(
@@ -189,11 +190,9 @@ class _MenusDemoState extends State<MenusDemo> {
               child: Container(
                 height: 72,
                 alignment: Alignment.center,
-                decoration: ShapeDecoration(
-                  color: PrismColors.of(context).tertiarySystemFill,
-                  shape: RoundedSuperellipseBorder(
-                    borderRadius: BorderRadius.circular(18),
-                  ),
+                decoration: continuousBox(
+                  PrismColors.of(context).tertiarySystemFill,
+                  18,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -228,9 +227,6 @@ class _HistoryPage extends StatelessWidget {
 
   final int depth;
 
-  static void open(BuildContext context, int depth) => Navigator.of(context)
-      .push<void>(PrismPageRoute(builder: (_) => _HistoryPage(depth: depth)));
-
   @override
   Widget build(BuildContext context) => PrismScaffold(
     backgroundColor: PrismColors.of(context).systemGroupedBackground,
@@ -242,7 +238,7 @@ class _HistoryPage extends StatelessWidget {
         children: [
           PrismButton(
             label: 'Go Deeper',
-            onPressed: () => open(context, depth + 1),
+            onPressed: () => openPage(context, _HistoryPage(depth: depth + 1)),
           ),
           const SizedBox(height: Space.l),
           Text(

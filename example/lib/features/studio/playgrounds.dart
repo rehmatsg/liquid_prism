@@ -6,6 +6,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/features/studio/studio_model.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/format.dart';
 
 /// A live glass experiment on the Studio wallpaper.
 class StudioPlayground extends StatefulWidget {
@@ -70,14 +71,14 @@ class _StudioPlaygroundState extends State<StudioPlayground> {
               SliderRow(
                 label: 'Gap',
                 value: _separation,
-                format: (value) => '${(value * 100).round()}%',
+                format: asPercent,
                 onChanged: (value) => setState(() => _separation = value),
               ),
               SliderRow(
                 label: 'Merge Distance',
                 value: _mergeSpacing,
                 max: 64,
-                format: (value) => '${value.round()} pt',
+                format: asPoints,
                 onChanged: (value) => setState(() => _mergeSpacing = value),
               ),
             ] else

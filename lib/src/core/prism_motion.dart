@@ -697,11 +697,7 @@ abstract final class NativeMotion {
   static const barReducedOut = NativeTimedSpring(.375, .78, delay: .012);
 
   static SpringDescription _responseRatio(double response, double ratio) =>
-      SpringDescription.withDampingRatio(
-        mass: 1,
-        stiffness: math.pow(2 * math.pi / response, 2).toDouble(),
-        ratio: ratio,
-      );
+      NativeTimedSpring(response, ratio).description;
   static const double buttonGlowOpacity = 0.945;
   static final SpringDescription buttonGlowIn =
       SpringDescription.withDurationAndBounce(
@@ -773,22 +769,29 @@ abstract final class PrismSettle {
   }
 }
 
-SpringSimulation _prismSimulation(
-  SpringDescription spring,
-  double start,
-  double end,
-  double velocity,
-  double? precision,
-) => SpringSimulation(
-  spring,
-  start,
-  end,
-  velocity,
-  snapToEnd: true,
-  tolerance: precision == null
-      ? Tolerance.defaultTolerance
-      : PrismSettle.tolerance(spring, precision),
-);
+/// A spring from where [controller] is now, delayed only when it is at rest.
+Simulation _springFrom(
+  AnimationController controller,
+  double target,
+  SpringDescription spring, {
+  required double? velocity,
+  required double? precision,
+  required Duration delay,
+}) {
+  final simulation = SpringSimulation(
+    spring,
+    controller.value,
+    target,
+    velocity ?? controller.velocity,
+    snapToEnd: true,
+    tolerance: precision == null
+        ? Tolerance.defaultTolerance
+        : PrismSettle.tolerance(spring, precision),
+  );
+  return controller.isAnimating || delay == Duration.zero
+      ? simulation
+      : _DelayedSpring(simulation, delay);
+}
 
 @internal
 bool prismReducedMotionOf(BuildContext context) =>
@@ -817,22 +820,17 @@ void springPrism(
     );
   } else {
     controller.animateWith(
-      _delaySpring(
-        _prismSimulation(
-          spring,
-          controller.value,
-          target,
-          velocity ?? controller.velocity,
-          precision,
-        ),
-        controller.isAnimating ? Duration.zero : delay,
+      _springFrom(
+        controller,
+        target,
+        spring,
+        velocity: velocity,
+        precision: precision,
+        delay: delay,
       ),
     );
   }
 }
-
-Simulation _delaySpring(SpringSimulation spring, Duration delay) =>
-    delay == Duration.zero ? spring : _DelayedSpring(spring, delay);
 
 class _DelayedSpring extends Simulation {
   new(this.spring, Duration delay)
@@ -865,21 +863,18 @@ class RetargetablePrismSpring extends AnimationController {
     double? precision,
     Duration delay = Duration.zero,
   }) {
-    final next = _delaySpring(
-      _prismSimulation(
-        spring,
-        value,
-        target,
-        velocity ?? this.velocity,
-        precision,
-      ),
-      isAnimating ? Duration.zero : delay,
+    final next = _springFrom(
+      this,
+      target,
+      spring,
+      velocity: velocity,
+      precision: precision,
+      delay: delay,
     );
-    if (isAnimating && _running != null) {
-      _running!.retarget(next);
+    if (_running case final running? when isAnimating) {
+      running.retarget(next);
     } else {
-      _running = _RetargetedSpring(next);
-      super.animateWith(_running!);
+      super.animateWith(_running = _RetargetedSpring(next));
     }
   }
 

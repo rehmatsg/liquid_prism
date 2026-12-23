@@ -7,8 +7,6 @@ import 'package:liquid_prism/src/core/prism_container_shape.dart'
     show PrismShapeClip;
 import 'package:liquid_prism/src/core/prism_glass.dart' show PrismContour;
 import 'package:liquid_prism/src/rendering/contour.dart';
-import 'package:liquid_prism/src/rendering/recipe.dart';
-import 'package:liquid_prism/src/rendering/surface_render.dart';
 
 import '../support/rendering.dart';
 
@@ -58,26 +56,11 @@ Path _rrect(Rect rect, double tl, double tr, double br, double bl) =>
 
 late ui.FragmentProgram _program;
 
-List<double> _packet(PrismShape shape, Size size) {
-  final recipe = PrismRecipe.resolve(
-    PrismGlass.regular,
-    ui.Brightness.light,
-    PrismRole.surface,
-    customOptics: false,
-  );
-  return (RenderPrismSurface(
-    _program.fragmentShader(),
-    resolveSurfaceOptics(recipe.optics),
-    shape,
-    recipe,
-    const [],
-    0,
-    false,
-    0,
-    3,
-    null,
-  )..layout(BoxConstraints.tight(size))).uniforms(Matrix4.identity());
-}
+List<double> _packet(PrismShape shape, Size size) => glassSurface(
+  _program,
+  shape: shape,
+  size: size,
+).uniforms(Matrix4.identity());
 
 void main() {
   setUpAll(() async {

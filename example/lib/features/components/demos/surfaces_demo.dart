@@ -4,6 +4,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/features/components/demo_page.dart';
 import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
+import 'package:liquid_prism_example/shared/format.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
 enum _Material { regular, clear, tinted, identity }
@@ -37,6 +38,18 @@ class _SurfacesDemoState extends State<SurfacesDemo> {
   @override
   Widget build(BuildContext context) {
     final tint = PrismTheme.tintOf(context);
+    final sample = PrismGlass.regular.tint(tint.withValues(alpha: .2));
+    Widget samples(List<(PrismShape, double)> shapes) => Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        for (final (shape, width) in shapes)
+          SizedBox(
+            width: width,
+            height: 64,
+            child: PrismSurface(glass: sample, shape: shape),
+          ),
+      ],
+    );
     final size = switch (_shape) {
       _Shape.rect || _Shape.uneven => const Size(200, 130),
       _Shape.capsule => const Size(220, 76),
@@ -157,7 +170,7 @@ class _SurfacesDemoState extends State<SurfacesDemo> {
                 label: 'Frost',
                 value: _blur,
                 max: 12,
-                format: (value) => value.toStringAsFixed(1),
+                format: asTenths,
                 onChanged: (value) => setState(() => _blur = value),
               ),
           ],
@@ -167,61 +180,31 @@ class _SurfacesDemoState extends State<SurfacesDemo> {
           children: [
             VariantBlock(
               label: 'Continuous corners, capsule and circle',
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  for (final shape in const [
-                    PrismShape.rect(cornerRadius: 18),
-                    PrismShape.capsule,
-                    PrismShape.circle,
-                  ])
-                    SizedBox(
-                      width: shape == PrismShape.capsule ? 96 : 64,
-                      height: 64,
-                      child: PrismSurface(
-                        glass: PrismGlass.regular.tint(
-                          tint.withValues(alpha: .2),
-                        ),
-                        shape: shape,
-                      ),
-                    ),
-                ],
-              ),
+              child: samples(const [
+                (PrismShape.rect(cornerRadius: 18), 64),
+                (PrismShape.capsule, 96),
+                (PrismShape.circle, 64),
+              ]),
             ),
             VariantBlock(
               label: 'Per-corner radii, ellipse and a custom border',
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  for (final (shape, width) in const [
-                    (
-                      PrismShape.uneven(
-                        topLeading: 24,
-                        topTrailing: 24,
-                        bottomTrailing: 6,
-                      ),
-                      80.0,
-                    ),
-                    (PrismShape.ellipse, 80.0),
-                    (
-                      PrismShape.custom(
-                        StarBorder(points: 5, innerRadiusRatio: .5),
-                      ),
-                      64.0,
-                    ),
-                  ])
-                    SizedBox(
-                      width: width,
-                      height: 64,
-                      child: PrismSurface(
-                        glass: PrismGlass.regular.tint(
-                          tint.withValues(alpha: .2),
-                        ),
-                        shape: shape,
-                      ),
-                    ),
-                ],
-              ),
+              child: samples(const [
+                (
+                  PrismShape.uneven(
+                    topLeading: 24,
+                    topTrailing: 24,
+                    bottomTrailing: 6,
+                  ),
+                  80,
+                ),
+                (PrismShape.ellipse, 80),
+                (
+                  PrismShape.custom(
+                    StarBorder(points: 5, innerRadiusRatio: .5),
+                  ),
+                  64,
+                ),
+              ]),
             ),
             VariantBlock(
               label: 'Concentric corners inside a card',
@@ -240,9 +223,7 @@ class _SurfacesDemoState extends State<SurfacesDemo> {
                           for (var i = 0; i < 2; i++)
                             Expanded(
                               child: PrismSurface(
-                                glass: PrismGlass.regular.tint(
-                                  tint.withValues(alpha: .2),
-                                ),
+                                glass: sample,
                                 shape: const PrismShape.concentric(minimum: 8),
                               ),
                             ),

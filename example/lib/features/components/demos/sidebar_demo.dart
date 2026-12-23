@@ -65,16 +65,14 @@ class _SidebarDemoState extends State<SidebarDemo> {
                 children: [
                   for (var i = 0; i < 16; i++)
                     DecoratedBox(
-                      decoration: ShapeDecoration(
-                        color: HSLColor.fromAHSL(
+                      decoration: continuousBox(
+                        HSLColor.fromAHSL(
                           1,
                           (i * 37 + _tab * 90) % 360,
                           .55,
                           .62,
                         ).toColor(),
-                        shape: RoundedSuperellipseBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
+                        14,
                       ),
                     ),
                 ],

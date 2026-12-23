@@ -187,7 +187,6 @@ final class FallbackMenu {
   ) {
     final color = action.destructive ? theme.colorScheme.error : null;
     final checkable = exclusive || action.state != .off;
-    final icon = _icon(action.icon, color);
     return PopupMenuItem<Object?>(
       value: action,
       enabled: action.enabled,
@@ -195,17 +194,13 @@ final class FallbackMenu {
         checked: checkable ? action.state == .on : null,
         mixed: action.state == .mixed,
         inMutuallyExclusiveGroup: exclusive,
-        child: Row(
-          children: [
-            if (icon != null) ...[icon, const SizedBox(width: _iconGap)],
-            Expanded(
-              child: _label(
-                action.title,
-                action.subtitle,
-                TextStyle(color: color),
-                subtitleStyle,
-              ),
-            ),
+        child: _row(
+          icon: action.icon,
+          title: action.title,
+          subtitle: action.subtitle,
+          color: color,
+          subtitleStyle: subtitleStyle,
+          trailing: [
             if (action.state != .off) ...[
               const SizedBox(width: _iconGap),
               Icon(Icons.check, size: _iconSize, color: color),
@@ -230,23 +225,46 @@ final class FallbackMenu {
     PrismSubmenu submenu,
   ) {
     final color = submenu.destructive ? theme.colorScheme.error : null;
-    final icon = _icon(submenu.icon, color);
     return PopupMenuItem<Object?>(
       value: _SubmenuJump(submenu),
-      child: Row(
-        children: [
-          if (icon != null) ...[icon, const SizedBox(width: _iconGap)],
-          Expanded(
-            child: _label(
-              submenu.title,
-              submenu.subtitle,
-              TextStyle(color: color),
-              subtitleStyle,
-            ),
-          ),
-          Icon(Icons.chevron_right, size: _iconSize, color: color),
-        ],
+      child: _row(
+        icon: submenu.icon,
+        title: submenu.title,
+        subtitle: submenu.subtitle,
+        color: color,
+        subtitleStyle: subtitleStyle,
+        trailing: [Icon(Icons.chevron_right, size: _iconSize, color: color)],
       ),
+    );
+  }
+
+  static Widget _row({
+    required PrismMenuIcon? icon,
+    required String title,
+    required String? subtitle,
+    required Color? color,
+    required TextStyle subtitleStyle,
+    required List<Widget> trailing,
+  }) {
+    final image = _icon(icon, color);
+    final label = Text(title, style: TextStyle(color: color));
+    return Row(
+      children: [
+        if (image != null) ...[image, const SizedBox(width: _iconGap)],
+        Expanded(
+          child: subtitle == null
+              ? label
+              : Column(
+                  crossAxisAlignment: .start,
+                  mainAxisSize: .min,
+                  children: [
+                    label,
+                    Text(subtitle, style: subtitleStyle),
+                  ],
+                ),
+        ),
+        ...trailing,
+      ],
     );
   }
 
@@ -264,24 +282,6 @@ final class FallbackMenu {
       color: color,
     ),
   };
-
-  static Widget _label(
-    String title,
-    String? subtitle,
-    TextStyle? titleStyle,
-    TextStyle subtitleStyle,
-  ) {
-    final text = Text(title, style: titleStyle);
-    if (subtitle == null) return text;
-    return Column(
-      crossAxisAlignment: .start,
-      mainAxisSize: .min,
-      children: [
-        text,
-        Text(subtitle, style: subtitleStyle),
-      ],
-    );
-  }
 }
 
 final class _MaterialLocalizationsHost {
