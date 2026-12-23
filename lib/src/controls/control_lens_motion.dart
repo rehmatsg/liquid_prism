@@ -10,10 +10,10 @@ import 'package:liquid_prism/src/core/prism_motion.dart';
 @internal
 class ControlLensMotion {
   /// Creates velocity-driven lens deformation.
-  new(this.onStretch, {this.settings});
+  new(this.onStretch, {required this.settings});
 
   /// Reads current deformation settings.
-  final PrismControlMotion Function()? settings;
+  final PrismControlMotion Function() settings;
 
   /// Receives deformation targets and velocity impulses.
   final void Function(double target, double impulse) onStretch;
@@ -52,7 +52,7 @@ class ControlLensMotion {
 
   /// Retargets deformation from the latest finger velocity.
   void follow() {
-    final motion = settings?.call() ?? const PrismControlMotion();
+    final motion = settings();
     _emit(
       ((motion.flexStrength ?? NativeMotion.stretchPerSpeed) * _speed / 57.35)
           .clamp(0.0, motion.maxStretch ?? .1),
@@ -65,7 +65,7 @@ class ControlLensMotion {
   }
 
   void _emit(double target) {
-    final response = settings?.call().flex?.description ?? spring;
+    final response = settings().flex?.description ?? spring;
     final impulse =
         (target - _target) * response.stiffness / response.mass * .032;
     _target = target;
