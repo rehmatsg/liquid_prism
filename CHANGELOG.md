@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `PrismSliverAppBar` lays its title out as `PrismScaffold` does in short windows and sheets. On a landscape iPhone a large title stays in the bar's row instead of opening the tall one, on a shut iPhone Duo held sideways the content starts 2 points higher, and in a sheet beside a side rail the title has the regular size.
+- `PrismSliverAppBar` lays its title out as `PrismScaffold` does in short windows and sheets. On a landscape iPhone a large title stays in the bar's row instead of opening the tall one, on a shut iPhone Duo held sideways the content starts 2 points higher, in a sheet beside a side rail the title has the regular size, and in a sheet on an upright open Duo it sits 4 points higher.
 
 ## 2.6.0
 

@@ -20,6 +20,10 @@ const _shutChrome = PrismSystemChromeData(
   occlusions: [PrismReservedRegion(frame: Rect.fromLTWH(594, 384, 84, 82))],
   hasHinge: true,
 );
+const _openUprightChrome = PrismSystemChromeData(
+  occlusions: [PrismReservedRegion(frame: Rect.fromLTWH(585, 0, 84, 82))],
+  hasHinge: true,
+);
 
 PrismToolbarItem _item(String label, {PrismToolbarPlacement? placement}) =>
     PrismToolbarItem(
@@ -244,6 +248,7 @@ void main() {
       ('an upright iPhone', iPhone, null),
       ('a shut iPhone Duo held sideways', _shutSideways, _shutChrome),
       ('an upright shut iPhone Duo', duo, null),
+      ('an upright open iPhone Duo', duoUnfoldedPortrait, _openUprightChrome),
     ]) {
       for (final sheet in [false, true]) {
         testWidgets('on $name${sheet ? ', in a sheet' : ''}', (tester) async {
