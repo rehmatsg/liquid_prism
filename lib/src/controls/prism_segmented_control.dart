@@ -163,10 +163,11 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
       builder: (context, constraints) {
         final width = constraints.constrainWidth(preferredWidth);
         if (width <= 0) return const SizedBox.shrink();
+        final height = constraints.constrainHeight(hitHeight);
         final slot = width / count;
         return SizedBox(
           width: width,
-          height: hitHeight,
+          height: height,
           child: ControlInteraction(
             key: ValueKey(Object.hashAll(keys)),
             value: selected / (count - 1),
@@ -207,14 +208,14 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
               final pillHeight = thumbHeight + 2 * liftInset.height * lift;
               final pill = Rect.fromLTWH(
                 slot * (physical + .5) - pillWidth / 2,
-                hitHeight / 2 - pillHeight / 2,
+                height / 2 - pillHeight / 2,
                 pillWidth,
                 pillHeight,
               );
               final body = <Widget>[
                 Positioned(
                   left: 0,
-                  top: (hitHeight - trackHeight) / 2,
+                  top: (height - trackHeight) / 2,
                   width: width,
                   height: trackHeight,
                   child: glass
