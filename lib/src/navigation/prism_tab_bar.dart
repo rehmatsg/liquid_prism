@@ -13,11 +13,13 @@ import 'package:liquid_prism/src/controls/prism_pressable.dart';
 import 'package:liquid_prism/src/controls/prism_selection.dart';
 import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
+import 'package:liquid_prism/src/core/prism_container_shape.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
+import 'package:liquid_prism/src/navigation/label_width.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_tab_reselection.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
@@ -326,11 +328,15 @@ class _PrismTabBarState extends State<PrismTabBar>
     );
   }
 
-  void _rest() {
+  void _jumpToSelection() {
     _position.value = _physical(widget.selectedIndex);
     _stretch.value = 0;
     _crossStretch.value = 0;
     _deformationTarget = null;
+  }
+
+  void _rest() {
+    _jumpToSelection();
     _lift.value = 0;
     if (!_vertical) {
       _pill.value = 1;
@@ -339,10 +345,7 @@ class _PrismTabBarState extends State<PrismTabBar>
   }
 
   void _appear() {
-    _position.value = _physical(widget.selectedIndex);
-    _stretch.value = 0;
-    _crossStretch.value = 0;
-    _deformationTarget = null;
+    _jumpToSelection();
     if (_spatial) {
       _lift.value = 1;
       _dropLens(delay: NativeMotion.prominentPill);
@@ -449,10 +452,8 @@ class _PrismTabBarState extends State<PrismTabBar>
         ?.call();
   }
 
-  List<int> get _order => [..._slots, ?_circled];
-
   void _keyboardStep(int index, int step) {
-    final order = _order;
+    final order = [..._slots, ?_circled];
     _keyboardSelect(
       order[(order.indexOf(index) + step).clamp(0, order.length - 1)],
     );
@@ -614,15 +615,7 @@ class _PrismTabBarState extends State<PrismTabBar>
     if (reduced) {
       if (!_dragging) _position.value = _physical(widget.selectedIndex);
       final held = _pointer != null && !_cancelled;
-      _lift.value = 0;
-      _lensScale.value = 1;
-      _stretch.value = 0;
-      _crossStretch.value = 0;
-      _pullScaleX.value = 1;
-      _pullScaleY.value = 1;
-      _pullDriftX.value = 0;
-      _pullDriftY.value = 0;
-      _halo.value = 1;
+      _restLens();
       _glow.value = held ? 1 : 0;
       _syncPill();
       _cancelLensDwell();
@@ -675,6 +668,18 @@ class _PrismTabBarState extends State<PrismTabBar>
     _updateWindow();
   }
 
+  void _restLens() {
+    _lift.value = 0;
+    _lensScale.value = 1;
+    _stretch.value = 0;
+    _crossStretch.value = 0;
+    _pullScaleX.value = 1;
+    _pullScaleY.value = 1;
+    _pullDriftX.value = 0;
+    _pullDriftY.value = 0;
+    _halo.value = 1;
+  }
+
   void _reset() {
     _cancelLensDwell();
     _epoch++;
@@ -682,19 +687,11 @@ class _PrismTabBarState extends State<PrismTabBar>
     _dragging = false;
     _pointer = null;
     _position.value = _physical(widget.selectedIndex);
-    _lift.value = 0;
-    _lensScale.value = 1;
+    _restLens();
     _glow.value = 0;
-    _stretch.value = 0;
-    _crossStretch.value = 0;
-    _pullScaleX.value = 1;
-    _pullScaleY.value = 1;
-    _pullDriftX.value = 0;
-    _pullDriftY.value = 0;
     _trackingDeformation = false;
     _deformationTarget = null;
     _stretchTarget = 0;
-    _halo.value = 1;
     _pillTarget = _pillShown ? 1 : 0;
     _pill.value = _pillTarget;
 
@@ -779,14 +776,8 @@ class _PrismTabBarState extends State<PrismTabBar>
     final epoch = _epoch;
     final settleVelocity = velocity ?? _position.velocity;
     _committing = true;
-    if ((_style.haptics ?? true) && index != widget.selectedIndex) {
-      dispatchPrismHaptic(
-        context,
-        const PrismHapticEvent(
-          PrismHapticComponent.tabBar,
-          PrismHapticKind.selectionChange,
-        ),
-      );
+    if (index != widget.selectedIndex) {
+      _haptic(PrismHapticKind.selectionChange);
     }
     widget.onSelected!(index);
     _committing = false;
@@ -804,29 +795,39 @@ class _PrismTabBarState extends State<PrismTabBar>
         widget.onLongPressed == null) {
       return;
     }
+    _cancelGesture();
+    _haptic(PrismHapticKind.longPress);
+    widget.onLongPressed!(index);
+  }
+
+  VoidCallback? _hold(int index) =>
+      widget.onSelected == null || widget.onLongPressed == null
+      ? null
+      : () {
+          _cancelled = false;
+          _longPress(index);
+        };
+
+  void _haptic(PrismHapticKind kind) {
+    if (_style.haptics ?? true) {
+      dispatchPrismHaptic(
+        context,
+        PrismHapticEvent(PrismHapticComponent.tabBar, kind),
+      );
+    }
+  }
+
+  void _cancelGesture() {
     _cancelled = true;
     _dragging = false;
     _feedback(false);
     _settle();
-    if (_style.haptics ?? true) {
-      dispatchPrismHaptic(
-        context,
-        const PrismHapticEvent(
-          PrismHapticComponent.tabBar,
-          PrismHapticKind.longPress,
-        ),
-      );
-    }
-    widget.onLongPressed!(index);
   }
 
   void _pointerDown(PointerDownEvent event) {
     _contacts.add(event.pointer);
     if (_contacts.length > 1) {
-      _cancelled = true;
-      _dragging = false;
-      _feedback(false);
-      _settle();
+      _cancelGesture();
       return;
     }
     if (widget.onSelected == null || (event.buttons & kPrimaryButton) == 0) {
@@ -937,34 +938,20 @@ class _PrismTabBarState extends State<PrismTabBar>
         ? physics.releaseSpringFor(_barSize).description
         : physics.trackingSpringFor(_barSize).description;
     final driftPrecision = PrismSettle.precision(pixelsPerUnit: _pixelRatio);
-    springPrism(
-      _pullScaleX,
-      target.scaleX,
-      spring,
-      immediate: _reduceMotion,
-      precision: _barPrecision,
-    );
-    springPrism(
-      _pullScaleY,
-      target.scaleY,
-      spring,
-      immediate: _reduceMotion,
-      precision: _barPrecision,
-    );
-    springPrism(
-      _pullDriftX,
-      target.offset.dx,
-      spring,
-      immediate: _reduceMotion,
-      precision: driftPrecision,
-    );
-    springPrism(
-      _pullDriftY,
-      target.offset.dy,
-      spring,
-      immediate: _reduceMotion,
-      precision: driftPrecision,
-    );
+    for (final (controller, value, precision) in [
+      (_pullScaleX, target.scaleX, _barPrecision),
+      (_pullScaleY, target.scaleY, _barPrecision),
+      (_pullDriftX, target.offset.dx, driftPrecision),
+      (_pullDriftY, target.offset.dy, driftPrecision),
+    ]) {
+      springPrism(
+        controller,
+        value,
+        spring,
+        immediate: _reduceMotion,
+        precision: precision,
+      );
+    }
   }
 
   void _drag(Offset location) {
@@ -1060,25 +1047,25 @@ class _PrismTabBarState extends State<PrismTabBar>
     );
     final colors = PrismTheme.colorsOf(context);
     final resolver = PrismColorResolver.of(context);
-    final style = _style.resolve(resolver);
+    final resolved = _style.resolve(resolver);
+    final style = resolved.copyWith(
+      shape: resolved.shape?.resolve(Directionality.of(context)),
+    );
     final selectedAccent =
         style.selectedColor ?? prismAccentForeground(context, calibrated: true);
     final vertical = _vertical;
-    final (
+    final layout = TabBarMetrics.of(context, style, [
+      for (final index in _slots) widget.tabs[index],
+    ], vertical: vertical);
+    final TabBarLayout(
       :padding,
-      :labels,
-      :iconSize,
-      :textStyle,
       :height,
       :lensStyle,
       :selectionShape,
       :mainPadding,
       :slot,
-      :textHeight,
-      :inline,
-    ) = TabBarMetrics.of(context, style, [
-      for (final index in _slots) widget.tabs[index],
-    ], vertical: vertical);
+    ) = layout;
+    final look = (layout: layout, style: style, colors: colors);
     final preferredWidth = slot * widget.tabs.length + mainPadding;
     final prominent = _circled;
     final count = _slots.length;
@@ -1092,7 +1079,7 @@ class _PrismTabBarState extends State<PrismTabBar>
         : vertical
         ? TabBarMetrics.railProminentGap
         : TabBarMetrics.prominentGap;
-    final pillOutset = TabBarMetrics.pillOutset(inline: inline);
+    final pillOutset = TabBarMetrics.pillOutset(inline: layout.inline);
     return LayoutBuilder(
       builder: (context, constraints) {
         final available = vertical
@@ -1133,80 +1120,35 @@ class _PrismTabBarState extends State<PrismTabBar>
         _barSize = barSize;
         final content = ValueListenableBuilder<bool>(
           valueListenable: _window,
-          builder: (context, window, _) => Flex(
-            direction: vertical ? Axis.vertical : Axis.horizontal,
-            children: [
-              for (final index in _slots)
-                Expanded(
-                  child: _tab(
-                    index,
-                    height,
-                    iconSize,
-                    textStyle,
-                    labels,
-                    colors,
-                    selectedAccent,
-                    style,
-                    window: window,
-                    vertical: vertical,
-                    inline: inline,
-                  ),
-                ),
-            ],
+          builder: (context, window, _) => _tabRow(
+            (index) => _tab(index, look, selectedAccent, window: window),
           ),
         );
         final heldAccent =
             style.selectedColor ??
             prismAccentForeground(context, calibrated: true, held: true);
-        Widget selectedContent(double lift) => Flex(
-          direction: vertical ? Axis.vertical : Axis.horizontal,
-          children: [
-            for (final index in _slots)
-              Expanded(
-                child: _tab(
-                  index,
-                  height,
-                  iconSize,
-                  textStyle,
-                  labels,
-                  colors,
-                  Color.lerp(selectedAccent, heldAccent, lift)!,
-                  style,
-                  window: true,
-                  vertical: vertical,
-                  inline: inline,
-                  selectedCopy: true,
-                  magnify: 1 + (NativeMotion.heldSelectedScale - 1) * lift,
-                ),
-              ),
-          ],
+        Widget selectedContent(double lift) => _tabRow(
+          (index) => _tabFace(
+            index,
+            look,
+            Color.lerp(selectedAccent, heldAccent, lift)!,
+            selected: true,
+            magnify: 1 + (NativeMotion.heldSelectedScale - 1) * lift,
+          ),
         );
         final badges = _slots.any((index) => widget.tabs[index].badge != null)
             ? ExcludeSemantics(
                 child: IgnorePointer(
                   child: ValueListenableBuilder<bool>(
                     valueListenable: _window,
-                    builder: (context, window, _) => Flex(
-                      direction: vertical ? Axis.vertical : Axis.horizontal,
-                      children: [
-                        for (final index in _slots)
-                          Expanded(
-                            child: _tab(
-                              index,
-                              height,
-                              iconSize,
-                              textStyle,
-                              labels,
-                              colors,
-                              selectedAccent,
-                              style,
-                              window: window,
-                              vertical: vertical,
-                              inline: inline,
-                              badgeLayer: true,
-                            ),
-                          ),
-                      ],
+                    builder: (context, window, _) => _tabRow(
+                      (index) => _tabFace(
+                        index,
+                        look,
+                        selectedAccent,
+                        selected: !window && index == widget.selectedIndex,
+                        badgeLayer: true,
+                      ),
                     ),
                   ),
                 ),
@@ -1215,10 +1157,7 @@ class _PrismTabBarState extends State<PrismTabBar>
         final selects = widget.onSelected != null;
         void cancelDrag() {
           if (_pointer == null && !_dragging) return;
-          _dragging = false;
-          _cancelled = true;
-          _feedback(false);
-          _settle();
+          _cancelGesture();
         }
 
         final surface = Listener(
@@ -1229,7 +1168,7 @@ class _PrismTabBarState extends State<PrismTabBar>
           onPointerCancel: _pointerUp,
           child: ControlGestureDetector(
             enabled: selects,
-            axis: vertical ? Axis.vertical : Axis.horizontal,
+            axis: _axis,
             onLongPress: widget.onLongPressed == null
                 ? null
                 : (details) =>
@@ -1283,13 +1222,9 @@ class _PrismTabBarState extends State<PrismTabBar>
                   width: vertical ? across : along,
                   height: vertical ? along : across,
                 );
-                final lensScale = _lensScale.value;
-                final barScale = lensScale;
-                final foregroundPill = pill;
+                final barScale = _lensScale.value;
                 final window = _window.value
-                    ? selectionShape
-                          .path(foregroundPill.size)
-                          .shift(foregroundPill.topLeft)
+                    ? selectionShape.path(pill.size).shift(pill.topLeft)
                     : null;
                 final centre = barSize.center(Offset.zero);
                 final pillOnBar = pill.shift(padding.topLeft);
@@ -1302,8 +1237,8 @@ class _PrismTabBarState extends State<PrismTabBar>
                         lensOffset.dy * barScale * pullY,
                       ) +
                       pullDrift,
-                  width: pillOnBar.width * lensScale * pullX,
-                  height: pillOnBar.height * lensScale * pullY,
+                  width: pillOnBar.width * barScale * pullX,
+                  height: pillOnBar.height * barScale * pullY,
                 );
                 final barStretch = PrismStretchTransform(
                   scaleX: barScale * pullX,
@@ -1333,14 +1268,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                             _glow.value.clamp(0, 1) * NativeMotion.glowOpacity,
                         scale: barScale,
                         stretch: barStretch,
-                        child: RawPrismSurface(
-                          glass: style.glass,
-                          optics: style.optics,
-                          blur: style.blur,
-                          shape: style.shape,
-                          role: PrismRole.tabBar,
-                          child: SizedBox.fromSize(size: barSize),
-                        ),
+                        child: _housing(style, barSize),
                       ),
                       if (haloLevel > .001)
                         Positioned.fill(
@@ -1382,25 +1310,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                         Positioned.fromRect(
                           key: const ValueKey('tab-selection'),
                           rect: lens,
-                          child: IgnorePointer(
-                            child: Opacity(
-                              opacity: (1 - lift) * shown,
-                              child: PrismSelection(
-                                selected: true,
-                                shape: selectionShape,
-                                color: style.selectionColor,
-                                blur:
-                                    style.selectionBlur ??
-                                    selectionBlur(
-                                      context,
-                                      blur: style.blur,
-                                      optics: style.optics,
-                                      glass: style.glass,
-                                    ),
-                                child: const SizedBox.expand(),
-                              ),
-                            ),
-                          ),
+                          child: _restingPill(look, (1 - lift) * shown),
                         ),
                       Positioned.fill(
                         key: const ValueKey('tab-foreground'),
@@ -1415,7 +1325,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                               selected: window == null
                                   ? null
                                   : selectedContent(lift),
-                              lens: foregroundPill,
+                              lens: pill,
                               lift: lift,
                               shape: selectionShape,
                               refraction: style.refractContent == false
@@ -1440,19 +1350,12 @@ class _PrismTabBarState extends State<PrismTabBar>
                             child: Padding(
                               padding: padding,
                               child: Transform(
-                                transform:
-                                    Matrix4.translationValues(
-                                        centre.dx - padding.left,
-                                        centre.dy - padding.top,
-                                        0,
-                                      )
-                                      ..scaleByDouble(barScale, barScale, 1, 1)
-                                      ..translateByDouble(
-                                        -(centre.dx - padding.left),
-                                        -(centre.dy - padding.top),
-                                        0,
-                                        1,
-                                      ),
+                                origin: centre - padding.topLeft,
+                                transform: Matrix4.diagonal3Values(
+                                  barScale,
+                                  barScale,
+                                  1,
+                                ),
                                 child: badges,
                               ),
                             ),
@@ -1469,7 +1372,7 @@ class _PrismTabBarState extends State<PrismTabBar>
         Widget resting() => prominent == null
             ? housing
             : Flex(
-                direction: vertical ? Axis.vertical : Axis.horizontal,
+                direction: _axis,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   housing,
@@ -1481,11 +1384,8 @@ class _PrismTabBarState extends State<PrismTabBar>
                     _circle(
                       prominent,
                       Size.square(circle),
-                      iconSize,
-                      colors,
+                      look,
                       selectedAccent,
-                      style,
-                      vertical: vertical,
                     ),
                     Size.square(circle),
                   ),
@@ -1498,29 +1398,15 @@ class _PrismTabBarState extends State<PrismTabBar>
                 Align(widthFactor: 1, heightFactor: 1, child: resting()),
           );
         }
-        Widget row({required bool badgeLayer}) => Flex(
-          direction: Axis.horizontal,
-          children: [
-            for (final index in _slots)
-              Expanded(
-                child: _tab(
-                  index,
-                  height,
-                  iconSize,
-                  textStyle,
-                  labels,
-                  colors,
-                  selectedAccent,
-                  style,
-                  window: false,
-                  vertical: false,
-                  inline: inline,
-                  badgeLayer: badgeLayer,
-                  decorative: true,
-                  hideIcon: !badgeLayer && index == _leading,
-                ),
-              ),
-          ],
+        Widget row({required bool badgeLayer}) => _tabRow(
+          (index) => _tabFace(
+            index,
+            look,
+            selectedAccent,
+            selected: index == widget.selectedIndex,
+            badgeLayer: badgeLayer,
+            hideIcon: !badgeLayer && index == _leading,
+          ),
         );
         return Align(
           widthFactor: 1,
@@ -1538,33 +1424,9 @@ class _PrismTabBarState extends State<PrismTabBar>
                     barSize: barSize,
                     gap: gap,
                     circle: circle,
-                    height: height,
                     width: width,
-                    padding: padding,
-                    iconSize: iconSize,
-                    labelShift:
-                        labels == PrismTabLabelBehavior.always ||
-                            (labels == PrismTabLabelBehavior.selected &&
-                                _leading == widget.selectedIndex)
-                        ? inline
-                              ? Offset(
-                                  (_rtl ? -1 : 1) *
-                                      (TabBarMetrics.inlineLabelGap +
-                                          TabBarMetrics.labelWidth(
-                                            context,
-                                            widget.tabs[_leading].label,
-                                            textStyle,
-                                          )) /
-                                      2,
-                                  0,
-                                )
-                              : Offset(0, (textHeight + 2) / 2)
-                        : Offset.zero,
-                    pillOutset: pillOutset,
-                    colors: colors,
+                    look: look,
                     selectedAccent: selectedAccent,
-                    style: style,
-                    selectionShape: selectionShape,
                     row: row(badgeLayer: false),
                     badges: badges == null ? null : row(badgeLayer: true),
                   )
@@ -1575,23 +1437,39 @@ class _PrismTabBarState extends State<PrismTabBar>
     );
   }
 
+  Offset _labelShift(TabBarLayout layout) {
+    final shown = switch (layout.labels) {
+      PrismTabLabelBehavior.always => true,
+      PrismTabLabelBehavior.selected => _leading == widget.selectedIndex,
+      PrismTabLabelBehavior.never => false,
+    };
+    if (!shown) return Offset.zero;
+    if (!layout.inline) return Offset(0, (layout.textHeight + 2) / 2);
+    final style = layout.textStyle;
+    final width = prismLabelWidth(
+      context,
+      widget.tabs[_leading].label,
+      style.copyWith(fontWeight: style.fontWeight ?? FontWeight.w600),
+    );
+    return Offset(
+      (_rtl ? -1 : 1) * (TabBarMetrics.inlineLabelGap + width) / 2,
+      0,
+    );
+  }
+
   Widget _collapsed({
     required Size barSize,
     required double gap,
     required double circle,
-    required double height,
     required double width,
-    required EdgeInsets padding,
-    required double iconSize,
-    required Offset labelShift,
-    required double pillOutset,
-    required PrismColors colors,
+    required _TabLook look,
     required Color selectedAccent,
-    required PrismTabBarStyle style,
-    required PrismShape selectionShape,
     required Widget row,
     required Widget? badges,
   }) {
+    final (:layout, :style, colors: _) = look;
+    final TabBarLayout(:padding, :height) = layout;
+    final pillOutset = TabBarMetrics.pillOutset(inline: layout.inline);
     final prominent = _circled;
     final barHeight = barSize.height;
     final groupWidth = barSize.width + (prominent == null ? 0 : gap + circle);
@@ -1640,13 +1518,8 @@ class _PrismTabBarState extends State<PrismTabBar>
     final selected = leading == widget.selectedIndex;
     final searching = _searchActive;
     final accented = selected || searching;
-    final color = widget.onSelected == null
-        ? colors.disabledLabel
-        : accented
-        ? selectedAccent
-        : style.unselectedColor ?? colors.label;
     final glyph = Offset.lerp(
-      slotCentre(leading) - labelShift,
+      slotCentre(leading) - _labelShift(layout),
       target.center,
       centring,
     )!;
@@ -1665,14 +1538,7 @@ class _PrismTabBarState extends State<PrismTabBar>
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          RawPrismSurface(
-            glass: style.glass,
-            optics: style.optics,
-            blur: style.blur,
-            shape: style.shape,
-            role: PrismRole.tabBar,
-            child: SizedBox.fromSize(size: housing.size),
-          ),
+          _housing(style, housing.size),
           if (pill > 0)
             Positioned.fromRect(
               key: const ValueKey('tab-selection'),
@@ -1684,33 +1550,15 @@ class _PrismTabBarState extends State<PrismTabBar>
                 ),
                 target,
               ).shift(-housing.topLeft),
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: pill,
-                  child: PrismSelection(
-                    selected: true,
-                    shape: selectionShape,
-                    color: style.selectionColor,
-                    blur:
-                        style.selectionBlur ??
-                        selectionBlur(
-                          context,
-                          blur: style.blur,
-                          optics: style.optics,
-                          glass: style.glass,
-                        ),
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-              ),
+              child: _restingPill(look, pill),
             ),
           if (faded > 0)
             Positioned.fill(
               key: const ValueKey('tab-minimizing-content'),
               child: IgnorePointer(
                 child: ExcludeSemantics(
-                  child: ClipPath(
-                    clipper: _ShapeClipper(style.shape ?? PrismShape.capsule),
+                  child: PrismShapeClip(
+                    shape: style.shape ?? PrismShape.capsule,
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: [
@@ -1731,16 +1579,9 @@ class _PrismTabBarState extends State<PrismTabBar>
                               ),
                               child: Opacity(
                                 opacity: faded,
-                                child: Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    Positioned.fill(
-                                      child: Padding(
-                                        padding: padding,
-                                        child: Stack(children: [row, ?badges]),
-                                      ),
-                                    ),
-                                  ],
+                                child: Padding(
+                                  padding: padding,
+                                  child: Stack(children: [row, ?badges]),
                                 ),
                               ),
                             ),
@@ -1762,7 +1603,14 @@ class _PrismTabBarState extends State<PrismTabBar>
               child: ExcludeSemantics(
                 child: Center(
                   child: IconTheme.merge(
-                    data: IconThemeData(size: iconSize, color: color),
+                    data: IconThemeData(
+                      size: layout.iconSize,
+                      color: _tabColor(
+                        look,
+                        selectedAccent,
+                        selected: accented,
+                      ),
+                    ),
                     child: KeyedSubtree(
                       key: const ValueKey('tab-minimized-icon'),
                       child: accented ? tab.selectedIcon ?? tab.icon : tab.icon,
@@ -1820,17 +1668,10 @@ class _PrismTabBarState extends State<PrismTabBar>
               sortKey: const OrdinalSortKey(0, name: _semanticOrder),
               excludeSemantics: true,
               onTap: expandable ? restore : null,
-              child: FocusableActionDetector(
-                focusNode: _focusNodes[leading],
+              child: _focusable(
+                leading,
                 enabled: expandable,
-                actions: {
-                  ActivateIntent: CallbackAction<ActivateIntent>(
-                    onInvoke: (_) {
-                      restore();
-                      return null;
-                    },
-                  ),
-                },
+                onActivate: restore,
                 child: expandable
                     ? Listener(
                         onPointerDown: (_) => _pressMinimized(true),
@@ -1853,11 +1694,8 @@ class _PrismTabBarState extends State<PrismTabBar>
               child: _circle(
                 trailing,
                 trailingRect.size,
-                iconSize,
-                colors,
+                look,
                 selectedAccent,
-                style,
-                vertical: false,
                 collapsed: true,
                 appearing: prominent == null ? progress.clamp(0.0, 1.0) : 1,
                 capsule: prominent == null,
@@ -1883,11 +1721,8 @@ class _PrismTabBarState extends State<PrismTabBar>
   Widget _circle(
     int index,
     Size size,
-    double iconSize,
-    PrismColors colors,
-    Color selectedAccent,
-    PrismTabBarStyle style, {
-    required bool vertical,
+    _TabLook look,
+    Color selectedAccent, {
     bool collapsed = false,
     double appearing = 1,
     bool capsule = false,
@@ -1896,18 +1731,18 @@ class _PrismTabBarState extends State<PrismTabBar>
     final enabled = widget.onSelected != null;
     final selected = widget.selectedIndex == index;
     final icon = selected ? tab.selectedIcon ?? tab.icon : tab.icon;
+    final style = look.style;
+    final iconSize = look.layout.iconSize;
     void activate() {
       _commit(index);
       if (collapsed) _expand();
     }
 
-    final color = !enabled
-        ? colors.disabledLabel
-        : selected
-        ? selectedAccent
-        : style.unselectedColor ?? colors.label;
     final glyph = IconTheme.merge(
-      data: IconThemeData(size: iconSize, color: color),
+      data: IconThemeData(
+        size: iconSize,
+        color: _tabColor(look, selectedAccent, selected: selected),
+      ),
       child: Center(
         child: ValueListenableBuilder<int?>(
           valueListenable: _circleDown,
@@ -1944,13 +1779,7 @@ class _PrismTabBarState extends State<PrismTabBar>
                       badge: tab.badge,
                       color: style.badgeColor,
                       textStyle: style.badgeTextStyle,
-                      child: Visibility(
-                        visible: false,
-                        maintainSize: true,
-                        maintainAnimation: true,
-                        maintainState: true,
-                        child: icon,
-                      ),
+                      child: _unpainted(icon),
                     ),
                   ),
                 ),
@@ -1959,23 +1788,11 @@ class _PrismTabBarState extends State<PrismTabBar>
           ),
       ],
     );
-    void longPress() {
-      _cancelled = false;
-      _longPress(index);
-    }
-
-    final hold = enabled && widget.onLongPressed != null ? longPress : null;
-    final focusable = FocusableActionDetector(
-      focusNode: _focusNodes[index],
+    final hold = _hold(index);
+    final focusable = _focusable(
+      index,
       enabled: enabled,
-      actions: {
-        ActivateIntent: CallbackAction<ActivateIntent>(
-          onInvoke: (_) {
-            activate();
-            return null;
-          },
-        ),
-      },
+      onActivate: activate,
       child: SizedBox.fromSize(
         size: size,
         child: enabled
@@ -2016,12 +1833,7 @@ class _PrismTabBarState extends State<PrismTabBar>
       onLongPress: hold,
       child: collapsed
           ? focusable
-          : _arrows(
-              index,
-              enabled: enabled,
-              vertical: vertical,
-              child: focusable,
-            ),
+          : _arrows(index, enabled: enabled, child: focusable),
     );
   }
 
@@ -2030,128 +1842,105 @@ class _PrismTabBarState extends State<PrismTabBar>
   /// Tabs from which a bar beside a circle takes all the room, as native does.
   static const _fillingTabs = 3;
 
-  Widget _arrows(
+  Axis get _axis => _vertical ? Axis.vertical : Axis.horizontal;
+
+  Widget _tabRow(Widget Function(int index) tab) => Flex(
+    direction: _axis,
+    children: [for (final index in _slots) Expanded(child: tab(index))],
+  );
+
+  Widget _housing(PrismTabBarStyle style, Size size) => RawPrismSurface(
+    glass: style.glass,
+    optics: style.optics,
+    blur: style.blur,
+    shape: style.shape,
+    role: PrismRole.tabBar,
+    child: SizedBox.fromSize(size: size),
+  );
+
+  Widget _restingPill(_TabLook look, double opacity) {
+    final style = look.style;
+    return IgnorePointer(
+      child: Opacity(
+        opacity: opacity,
+        child: PrismSelection(
+          selected: true,
+          shape: look.layout.selectionShape,
+          color: style.selectionColor,
+          blur:
+              style.selectionBlur ??
+              selectionBlur(
+                context,
+                blur: style.blur,
+                optics: style.optics,
+                glass: style.glass,
+              ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+  }
+
+  static Widget _unpainted(Widget child) => Visibility(
+    visible: false,
+    maintainSize: true,
+    maintainAnimation: true,
+    maintainState: true,
+    child: child,
+  );
+
+  Color _tabColor(_TabLook look, Color accent, {required bool selected}) =>
+      widget.onSelected == null
+      ? look.colors.disabledLabel
+      : selected
+      ? accent
+      : look.style.unselectedColor ?? look.colors.label;
+
+  Widget _focusable(
     int index, {
     required bool enabled,
-    required bool vertical,
+    required VoidCallback onActivate,
     required Widget child,
-  }) => CallbackShortcuts(
-    bindings: {
-      SingleActivator(
-        vertical ? LogicalKeyboardKey.arrowDown : LogicalKeyboardKey.arrowRight,
-      ): () {
-        if (enabled) _keyboardStep(index, _mirrored ? -1 : 1);
-      },
-      SingleActivator(
-        vertical ? LogicalKeyboardKey.arrowUp : LogicalKeyboardKey.arrowLeft,
-      ): () {
-        if (enabled) _keyboardStep(index, _mirrored ? 1 : -1);
-      },
+  }) => FocusableActionDetector(
+    focusNode: _focusNodes[index],
+    enabled: enabled,
+    actions: {
+      ActivateIntent: CallbackAction<ActivateIntent>(
+        onInvoke: (_) {
+          onActivate();
+          return null;
+        },
+      ),
     },
     child: child,
   );
 
-  Widget _tab(
-    int index,
-    double height,
-    double iconSize,
-    TextStyle labelStyle,
-    PrismTabLabelBehavior labels,
-    PrismColors colors,
-    Color selectedAccent,
-    PrismTabBarStyle style, {
-    required bool window,
-    required bool vertical,
-    required bool inline,
-    bool badgeLayer = false,
-    bool selectedCopy = false,
-    bool decorative = false,
-    bool hideIcon = false,
-    double magnify = 1,
-  }) {
+  Widget _arrows(int index, {required bool enabled, required Widget child}) =>
+      CallbackShortcuts(
+        bindings: {
+          SingleActivator(
+            _vertical
+                ? LogicalKeyboardKey.arrowDown
+                : LogicalKeyboardKey.arrowRight,
+          ): () {
+            if (enabled) _keyboardStep(index, _mirrored ? -1 : 1);
+          },
+          SingleActivator(
+            _vertical
+                ? LogicalKeyboardKey.arrowUp
+                : LogicalKeyboardKey.arrowLeft,
+          ): () {
+            if (enabled) _keyboardStep(index, _mirrored ? 1 : -1);
+          },
+        },
+        child: child,
+      );
+
+  Widget _tab(int index, _TabLook look, Color accent, {required bool window}) {
     final committed = widget.selectedIndex == index;
-    final selected = selectedCopy || (committed && !window);
     final enabled = widget.onSelected != null;
     final tab = widget.tabs[index];
-    final icon = selected ? tab.selectedIcon ?? tab.icon : tab.icon;
-    final color = !enabled
-        ? colors.disabledLabel
-        : selected
-        ? selectedAccent
-        : style.unselectedColor ?? colors.label;
-
-    Widget hidden(Widget child) => badgeLayer || hideIcon
-        ? Visibility(
-            visible: false,
-            maintainSize: true,
-            maintainAnimation: true,
-            maintainState: true,
-            child: child,
-          )
-        : child;
-    Widget label(Widget text) => inline ? Flexible(child: text) : text;
-    final content = Flex(
-      direction: inline ? Axis.horizontal : Axis.vertical,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconTheme.merge(
-          data: IconThemeData(size: iconSize, color: color),
-          child: PrismBadgedIcon(
-            badge: badgeLayer ? tab.badge : null,
-            color: style.badgeColor,
-            textStyle: style.badgeTextStyle,
-            child: hidden(icon),
-          ),
-        ),
-        if (labels != PrismTabLabelBehavior.never &&
-            (labels != PrismTabLabelBehavior.selected || selected)) ...[
-          SizedBox(
-            width: inline ? TabBarMetrics.inlineLabelGap : null,
-            height: inline ? null : 2,
-          ),
-          if (badgeLayer)
-            label(
-              hidden(
-                Text(
-                  tab.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: labelStyle.copyWith(
-                    fontWeight:
-                        labelStyle.fontWeight ??
-                        (selected ? FontWeight.w600 : FontWeight.w500),
-                  ),
-                ),
-              ),
-            )
-          else
-            label(
-              Text(
-                tab.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: labelStyle.copyWith(
-                  color: labelStyle.color ?? color,
-                  fontWeight:
-                      labelStyle.fontWeight ??
-                      (selected ? FontWeight.w600 : FontWeight.w500),
-                ),
-              ),
-            ),
-        ],
-      ],
-    );
-    if (badgeLayer || selectedCopy || decorative) {
-      return SizedBox(
-        width: vertical ? height : null,
-        height: vertical ? null : height,
-        child: Center(
-          child: magnify == 1
-              ? content
-              : Transform.scale(scale: magnify, child: content),
-        ),
-      );
-    }
+    void activate() => _commit(index);
     return Semantics(
       container: true,
       button: true,
@@ -2163,47 +1952,85 @@ class _PrismTabBarState extends State<PrismTabBar>
           ? null
           : OrdinalSortKey(index.toDouble(), name: _semanticOrder),
       excludeSemantics: true,
-      onTap: enabled ? () => _commit(index) : null,
-      onLongPress: enabled && widget.onLongPressed != null
-          ? () {
-              _cancelled = false;
-              _longPress(index);
-            }
-          : null,
+      onTap: enabled ? activate : null,
+      onLongPress: _hold(index),
       child: _arrows(
         index,
         enabled: enabled,
-        vertical: vertical,
-        child: FocusableActionDetector(
-          focusNode: _focusNodes[index],
+        child: _focusable(
+          index,
           enabled: enabled,
-          actions: {
-            ActivateIntent: CallbackAction<ActivateIntent>(
-              onInvoke: (_) {
-                _commit(index);
-                return null;
-              },
-            ),
-          },
-          child: SizedBox(
-            width: vertical ? height : null,
-            height: vertical ? null : height,
-            child: Center(child: content),
+          onActivate: activate,
+          child: _tabFace(index, look, accent, selected: committed && !window),
+        ),
+      ),
+    );
+  }
+
+  Widget _tabFace(
+    int index,
+    _TabLook look,
+    Color accent, {
+    required bool selected,
+    bool badgeLayer = false,
+    bool hideIcon = false,
+    double magnify = 1,
+  }) {
+    final (:layout, :style, colors: _) = look;
+    final TabBarLayout(:height, :labels, :inline, textStyle: labelStyle) =
+        layout;
+    final tab = widget.tabs[index];
+    final icon = selected ? tab.selectedIcon ?? tab.icon : tab.icon;
+    final color = _tabColor(look, accent, selected: selected);
+    final label = Text(
+      tab.label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: labelStyle.copyWith(
+        color: labelStyle.color ?? color,
+        fontWeight:
+            labelStyle.fontWeight ??
+            (selected ? FontWeight.w600 : FontWeight.w500),
+      ),
+    );
+    final shownLabel = badgeLayer ? _unpainted(label) : label;
+    final content = Flex(
+      direction: inline ? Axis.horizontal : Axis.vertical,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconTheme.merge(
+          data: IconThemeData(size: layout.iconSize, color: color),
+          child: PrismBadgedIcon(
+            badge: badgeLayer ? tab.badge : null,
+            color: style.badgeColor,
+            textStyle: style.badgeTextStyle,
+            child: badgeLayer || hideIcon ? _unpainted(icon) : icon,
           ),
         ),
+        if (labels != PrismTabLabelBehavior.never &&
+            (labels != PrismTabLabelBehavior.selected || selected)) ...[
+          SizedBox(
+            width: inline ? TabBarMetrics.inlineLabelGap : null,
+            height: inline ? null : 2,
+          ),
+          if (inline) Flexible(child: shownLabel) else shownLabel,
+        ],
+      ],
+    );
+    return SizedBox(
+      width: _vertical ? height : null,
+      height: _vertical ? null : height,
+      child: Center(
+        child: magnify == 1
+            ? content
+            : Transform.scale(scale: magnify, child: content),
       ),
     );
   }
 }
 
-class _ShapeClipper extends CustomClipper<Path> {
-  const new(this.shape);
-
-  final PrismShape shape;
-
-  @override
-  Path getClip(Size size) => shape.path(size);
-
-  @override
-  bool shouldReclip(_ShapeClipper oldClipper) => shape != oldClipper.shape;
-}
+typedef _TabLook = ({
+  TabBarLayout layout,
+  PrismTabBarStyle style,
+  PrismColors colors,
+});

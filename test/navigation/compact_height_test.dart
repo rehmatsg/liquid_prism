@@ -20,6 +20,10 @@ const _shutChrome = PrismSystemChromeData(
   occlusions: [PrismReservedRegion(frame: Rect.fromLTWH(594, 384, 84, 82))],
   hasHinge: true,
 );
+const _openUprightChrome = PrismSystemChromeData(
+  occlusions: [PrismReservedRegion(frame: Rect.fromLTWH(535, 0, 134, 82))],
+  hasHinge: true,
+);
 
 PrismToolbarItem _item(String label, {PrismToolbarPlacement? placement}) =>
     PrismToolbarItem(
@@ -205,4 +209,65 @@ void main() {
     expect(tester.getSize(tabBarHousing()).height, 44);
     expect(tester.takeException(), isNull);
   }, variant: iOS);
+
+  group('a sliver bar lays its title out like the scaffold', () {
+    tearDown(PrismTesting.reset);
+
+    Future<(Rect, double)> layout(
+      WidgetTester tester, {
+      required bool sliver,
+      required bool sheet,
+    }) async {
+      const title = Text('Mail');
+      const content = SliverToBoxAdapter(
+        child: SizedBox(key: ValueKey('content'), height: 2000),
+      );
+      await tester.pumpWidget(
+        CupertinoApp(
+          key: UniqueKey(),
+          home: sliver
+              ? CustomScrollView(
+                  slivers: [
+                    PrismSliverAppBar(largeTitle: title, sheet: sheet),
+                    content,
+                  ],
+                )
+              : PrismScaffold(
+                  largeTitle: title,
+                  sheet: sheet,
+                  slivers: const [content],
+                ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return (tester.getRect(find.text('Mail')), rectOf(tester, 'content').top);
+    }
+
+    for (final (name, device, chrome) in [
+      ('a landscape iPhone', _landscape, null),
+      ('an upright iPhone', iPhone, null),
+      ('a shut iPhone Duo held sideways', _shutSideways, _shutChrome),
+      ('an upright shut iPhone Duo', duo, null),
+      ('an upright open iPhone Duo', duoUnfoldedPortrait, _openUprightChrome),
+    ]) {
+      for (final sheet in [false, true]) {
+        testWidgets('on $name${sheet ? ', in a sheet' : ''}', (tester) async {
+          if (chrome != null) PrismTesting.setSystemChrome(chrome);
+          window(tester, device);
+          final (title, content) = await layout(
+            tester,
+            sliver: false,
+            sheet: sheet,
+          );
+          final (sliverTitle, sliverContent) = await layout(
+            tester,
+            sliver: true,
+            sheet: sheet,
+          );
+          expect(sliverTitle, rectMoreOrLessEquals(title, epsilon: .01));
+          expect(sliverContent, moreOrLessEquals(content, epsilon: .01));
+        }, variant: iOS);
+      }
+    }
+  });
 }

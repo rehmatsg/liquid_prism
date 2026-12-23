@@ -48,18 +48,9 @@ class PrismClearOfFold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final viewportWidth = MediaQuery.maybeSizeOf(context)?.width;
-    if (PrismSystemChrome.scopeOf(context) != null) {
-      return _PrismClearOfFoldRenderWidget(
-        folds: PrismSystemChrome.activeFoldsOf(context),
-        margin: margin,
-        viewportWidth: viewportWidth,
-        child: child,
-      );
-    }
-    return ValueListenableBuilder<PrismSystemChromeData?>(
-      valueListenable: PrismSystemChrome.listenable,
-      child: child,
-      builder: (context, _, child) => _PrismClearOfFoldRenderWidget(
+    return SystemChromeScope.watch(
+      context,
+      (context, _) => _PrismClearOfFoldRenderWidget(
         folds: PrismSystemChrome.activeFoldsOf(context),
         margin: margin,
         viewportWidth: viewportWidth,
@@ -156,21 +147,16 @@ class _RenderPrismClearOfFold extends RenderProxyBox {
     final fold = crossing.first;
     final toRight = fold.right + _margin - bounds.left;
     final toLeft = fold.left - _margin - bounds.right;
-    final double move;
+    final nearer = toRight.abs() <= toLeft.abs() ? toRight : toLeft;
     final maxWidth = _viewportWidth;
-    if (maxWidth != null && maxWidth.isFinite && maxWidth > 0) {
-      final rightFits = bounds.right + toRight <= maxWidth;
-      final leftFits = bounds.left + toLeft >= 0;
-      if (rightFits && !leftFits) {
-        move = toRight;
-      } else if (leftFits && !rightFits) {
-        move = toLeft;
-      } else {
-        move = toRight.abs() <= toLeft.abs() ? toRight : toLeft;
-      }
-    } else {
-      move = toRight.abs() <= toLeft.abs() ? toRight : toLeft;
-    }
+    final bounded = maxWidth != null && maxWidth.isFinite && maxWidth > 0;
+    final rightFits = !bounded || bounds.right + toRight <= maxWidth;
+    final leftFits = !bounded || bounds.left + toLeft >= 0;
+    final move = rightFits == leftFits
+        ? nearer
+        : rightFits
+        ? toRight
+        : toLeft;
     final origin = MatrixUtils.transformPoint(toLocal, Offset.zero);
     final shifted = MatrixUtils.transformPoint(toLocal, Offset(move, 0));
     final delta = shifted - origin;

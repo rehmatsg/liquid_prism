@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/core/diagnostics.dart';
 
 /// A removable search token drawn as a chip before the search text.
 ///
@@ -24,7 +25,7 @@ class PrismSearchToken<T extends Object> with Diagnosticable {
     properties
       ..add(DiagnosticsProperty<T>('value', value))
       ..add(StringProperty('label', label))
-      ..add(DiagnosticsProperty<IconData>('icon', icon, defaultValue: null));
+      ..addOptional('icon', icon);
   }
 
   @override

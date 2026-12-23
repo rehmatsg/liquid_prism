@@ -1,7 +1,6 @@
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_driver/flutter_driver.dart';
+import 'support/host.dart';
 
 /// Saves a screenshot of each showcase screen, in light and dark appearance.
 ///
@@ -13,9 +12,8 @@ import 'package:flutter_driver/flutter_driver.dart';
 /// `PRISM_SCREENSHOT_SIDEBAR=true` shows tabs in a sidebar at regular width.
 Future<void> main() async {
   final env = Platform.environment;
-  final device = env['PRISM_SIMULATOR_ID']!;
-  final out = Directory(env['PRISM_SCREENSHOT_OUT']!)
-    ..createSync(recursive: true);
+  final simulator = Simulator.fromEnvironment();
+  final out = outputDirectory('PRISM_SCREENSHOT_OUT');
   final prefix = env['PRISM_SCREENSHOT_PREFIX'] ?? 'showcase';
   final display = switch (env['PRISM_SCREENSHOT_DISPLAY']) {
     null || '' => null,
@@ -34,33 +32,21 @@ Future<void> main() async {
     final value => value.split(','),
   };
   final sidebar = env['PRISM_SCREENSHOT_SIDEBAR'] == 'true';
-  final driver = await FlutterDriver.connect(
-    dartVmServiceUrl: env['DART_VM_SERVICE_URL'],
-  );
+  final driver = await connectDriver();
   try {
     for (final dark in [false, true]) {
       for (final screen in cases) {
-        await driver.requestData(
-          jsonEncode({
-            'op': 'scenario',
-            'screen': screen,
-            'dark': dark,
-            'sidebar': sidebar,
-          }),
-        );
+        await driver.request({
+          'op': 'scenario',
+          'screen': screen,
+          'dark': dark,
+          'sidebar': sidebar,
+        });
         // Let route transitions and glass springs settle.
-        await Future<void>.delayed(const Duration(milliseconds: 1400));
+        await pause(1400);
         final file =
             '${out.path}/$prefix-$screen-${dark ? 'dark' : 'light'}.png';
-        final result = await Process.run('xcrun', [
-          'simctl',
-          'io',
-          device,
-          'screenshot',
-          if (display != null) '--display=$display',
-          file,
-        ]);
-        if (result.exitCode != 0) throw StateError('${result.stderr}');
+        await simulator.screenshot(file, display: display);
         stdout.writeln(file);
       }
     }

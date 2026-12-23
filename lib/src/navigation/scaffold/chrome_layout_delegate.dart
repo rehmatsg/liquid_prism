@@ -51,13 +51,9 @@ class _BottomToolbar extends StatelessWidget {
 }
 
 class _ChromeLayout extends MultiChildLayoutDelegate {
-  new({
+  new(
+    this._scaffold, {
     required this.placement,
-    required this.minimization,
-    required this.onMinimizationExtent,
-    required this.refreshBoundary,
-    required this.shownTop,
-    required this.bottomBarExtent,
     required this.adjustsMinimizationInsets,
     required this.slidesOff,
     required this.tabDock,
@@ -65,8 +61,6 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.viewPadding,
     required this.keyboard,
     required this.searchKeyboard,
-    required this.searchProgress,
-    required this.accessory,
     required this.accessoryKind,
     required this.accessoryTrailing,
     required this.textDirection,
@@ -81,11 +75,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.expandedHeight,
     required this.largeTitleTop,
     required this.collapseExtent,
-    required this.scrollOffset,
     required this.searchGap,
     required this.rowLeaves,
-    required this.searchLift,
-    required this.overscroll,
     required this.titleGutter,
     required this.titleGap,
     required this.actionsTop,
@@ -95,7 +86,6 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.fullEdge,
     required this.compactEdgeHeight,
     required this.compactWhenHidden,
-    required this.revealed,
     required this.edgeFrame,
     required this.edgeInset,
     required this.corner,
@@ -105,41 +95,33 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required this.compactTabBar,
     required this.levelFold,
     required this.suggestionsGap,
-    required this.suggestionsPlace,
-    required this.onSearchField,
     required this.sidebar,
     required this.overlaySidebar,
-    required this.reveal,
   }) : super(
          relayout: Listenable.merge([
-           reveal,
-           scrollOffset,
-           overscroll,
-           minimization,
-           revealed,
-           searchProgress,
-           searchLift,
-           accessory,
+           _scaffold._reveal,
+           _scaffold._layoutOffset,
+           _scaffold._overscroll,
+           _scaffold._minimization.progress,
+           _scaffold._minimization.revealed,
+           _scaffold._searchProgress,
+           _scaffold._searchLift,
+           _scaffold._accessory,
          ]),
        );
+
+  /// Owns the motion this layout follows and takes the extents it measures.
+  final _PrismScaffoldState _scaffold;
 
   final PrismChromePlacement placement;
   final EdgeInsets viewPadding;
   final PrismTabBarPlacement? tabDock;
-  final Animation<double> minimization;
-  final ValueChanged<double> onMinimizationExtent;
-  final ValueNotifier<Rect> refreshBoundary;
-  final _ShownTop shownTop;
-
-  final ValueNotifier<double> bottomBarExtent;
   final bool adjustsMinimizationInsets;
 
   final bool slidesOff;
   final PrismScaffoldStyle style;
   final double keyboard;
   final double searchKeyboard;
-  final ValueListenable<double> searchProgress;
-  final TabBarAccessoryMotion accessory;
   final TabBarAccessoryKind? accessoryKind;
   final bool accessoryTrailing;
   final double actionsTop;
@@ -159,8 +141,6 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
 
   final bool compactWhenHidden;
 
-  final ValueListenable<bool> revealed;
-
   final double accessoryHeight;
 
   final double contentSpacing;
@@ -173,17 +153,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   final double titleGutter;
   final double largeTitleTop;
   final double titleGap;
-  final ValueListenable<double> scrollOffset;
 
   /// Space over a page's search bar that stays when it sticks.
   final double searchGap;
 
   /// Whether the bar's row scrolls off with the page.
   final bool rowLeaves;
-
-  /// How far a page's search has taken the place of its bar.
-  final SearchLift searchLift;
-  final ValueListenable<double> overscroll;
 
   final Rect? corner;
   final List<Rect> occlusions;
@@ -194,16 +169,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   /// The active fold that crosses the window from side to side.
   final Rect? levelFold;
   final double suggestionsGap;
-  final SearchSuggestionsPlace suggestionsPlace;
-  final ValueChanged<Rect?> onSearchField;
   final TextDirection textDirection;
   final bool iOS;
   final bool topBar;
 
   final AxisDirection? sidebar;
   final bool overlaySidebar;
-
-  final Animation<double> reveal;
 
   static EdgeInsets withRail(
     EdgeInsets viewPadding,
@@ -324,6 +295,17 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   static const _railActionsTopPortrait = 170.0;
   static const _railActionsTopLandscape = 120.0;
 
+  bool get _rtl => textDirection == TextDirection.rtl;
+
+  bool get _sideDock =>
+      tabDock == PrismTabBarPlacement.leading ||
+      tabDock == PrismTabBarPlacement.trailing;
+
+  void _place(_Slot slot, Offset origin, Size size) {
+    layoutChild(slot, BoxConstraints.tight(size));
+    positionChild(slot, origin);
+  }
+
   @override
   void performLayout(Size size) {
     final rail = placement.isRail;
@@ -336,11 +318,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       compactRail: rail && compactHeight,
     );
     final naturalTop = top;
-    final rtl = textDirection == TextDirection.rtl;
     final railLeft = viewPadding.left;
     final railRight = size.width - viewPadding.right;
     const sidebarWidth = NativeSidebar.width;
-    final shown = sidebar == null ? 0.0 : reveal.value.clamp(0.0, 1.0);
+    final shown = sidebar == null
+        ? 0.0
+        : _scaffold._reveal.value.clamp(0.0, 1.0);
     final occupied = overlaySidebar ? 0.0 : shown;
     var contentLeft = sidebar == AxisDirection.left
         ? railLeft + (math.max(railLeft, sidebarWidth) - railLeft) * occupied
@@ -356,22 +339,25 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     final pageRight = sidebar == AxisDirection.right
         ? size.width - sidebarWidth * occupied
         : size.width;
+    final scrolled = _scaffold._layoutOffset.value;
+    final minimized = _scaffold._minimization.progress.value;
     final barRow = topBar ? titleRowHeight + contentPadding.bottom : 0.0;
     final lead = expandedHeight > 0 ? barFrameClearance : 0.0;
     final expanded = expandedHeight + lead;
     final collapse = collapseExtent == 0
-        ? (scrollOffset.value > 0 ? 1.0 : 0.0)
-        : (scrollOffset.value / (collapseExtent + lead)).clamp(0.0, 1.0);
+        ? (scrolled > 0 ? 1.0 : 0.0)
+        : (scrolled / (collapseExtent + lead)).clamp(0.0, 1.0);
     final gap = expandedHeight > 0 || !topBar ? 0.0 : searchGap;
     final largeHeight = searchGap > 0
-        ? expanded - math.min(scrollOffset.value, expandedHeight)
+        ? expanded - math.min(scrolled, expandedHeight)
         : expanded * (1 - collapse);
-    final rowScrolled = rowLeaves
-        ? math.min(scrollOffset.value, barRow + gap)
-        : 0.0;
+    final rowScrolled = rowLeaves ? math.min(scrolled, barRow + gap) : 0.0;
     final header = barRow + gap + largeHeight - rowScrolled;
-    final lift = searchLift.value;
-    final lifted = searchLift.travel(header, resting: barRow + gap + expanded);
+    final lift = _scaffold._searchLift.value;
+    final lifted = _scaffold._searchLift.travel(
+      header,
+      resting: barRow + gap + expanded,
+    );
     final headerHeight = header * (1 - lift);
 
     var covered = EdgeInsets.only(
@@ -392,11 +378,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     final dockAlignment = (style.tabBarAlignment ?? Alignment.center).resolve(
       textDirection,
     );
-    final sideDock =
-        tabDock == PrismTabBarPlacement.leading ||
-        tabDock == PrismTabBarPlacement.trailing;
     if (hasChild(_Slot.tabBar) &&
-        (sideDock || tabDock == PrismTabBarPlacement.top)) {
+        (_sideDock || tabDock == PrismTabBarPlacement.top)) {
       final margin = dockMargin ?? const EdgeInsets.all(12);
       final dockTop = searchGap > 0
           ? math.max(naturalTop, top + headerHeight) + accessoryHeight
@@ -421,8 +404,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
           ),
         ),
       );
-      if (sideDock) {
-        final left = (tabDock == PrismTabBarPlacement.leading) != rtl;
+      if (_sideDock) {
+        final left = (tabDock == PrismTabBarPlacement.leading) != _rtl;
         final x = left
             ? contentLeft + margin.left
             : contentRight - margin.right - bar.width;
@@ -450,7 +433,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
                         bar.height +
                         margin.vertical +
                         (slidesOff ? naturalTop : 0)) *
-                    minimization.value,
+                    minimized,
           ),
         );
         refreshHeaderBottom = dockTop + margin.top + bar.height;
@@ -462,12 +445,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     final minimizedExtent =
         barRow + (accessoryHeight == 0 ? contentSpacing : 0) + topDockHeight;
     final travel = minimizedExtent + (slidesOff ? naturalTop : 0);
-    onMinimizationExtent(travel);
+    _scaffold._minimization.setExtent(travel);
     final least = searchGap > 0
         ? naturalTop + accessoryHeight + contentSpacing + topDockHeight
         : naturalTop;
     covered = covered.copyWith(top: math.max(least, covered.top - lifted));
-    final moved = travel * minimization.value;
+    final moved = travel * minimized;
     top -= moved;
 
     final scrollTop = covered.top;
@@ -482,7 +465,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
                 rowScrolled,
           )
         : 0.0;
-    shownTop.value = math.max(
+    _scaffold._shownTop.value = math.max(
       least,
       scrollTop - math.min(moved, minimizedExtent) - collapsed,
     );
@@ -492,11 +475,15 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       );
     }
 
+    final barBottom = top + headerHeight;
+    final accessoryTop = math.max(naturalTop, barBottom);
+    final pulled = largeHeight > 0
+        ? _scaffold._overscroll.value * (1 - lift)
+        : 0.0;
     if (hasChild(_Slot.scrollEdge)) {
-      final barBottom = top + headerHeight;
       final full = math.max<double>(
         0,
-        (accessoryHeight > 0 ? math.max(naturalTop, barBottom) : barBottom) +
+        (accessoryHeight > 0 ? accessoryTop : barBottom) +
             accessoryHeight +
             topDockHeight +
             edgeFrame -
@@ -508,54 +495,36 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
           ? compactEdgeHeight
           : !compactWhenHidden
           ? full
-          : revealed.value
+          : _scaffold._minimization.revealed.value
           ? math.max(
               compactEdgeHeight,
-              compactEdgeHeight +
-                  (full - compactEdgeHeight) * (1 - minimization.value),
+              compactEdgeHeight + (full - compactEdgeHeight) * (1 - minimized),
             )
           : compactEdgeHeight;
-      layoutChild(
+      _place(
         _Slot.scrollEdge,
-        BoxConstraints.tight(
-          Size(pageRight - pageLeft, math.max<double>(0, height)),
-        ),
+        Offset(pageLeft, 0),
+        Size(pageRight - pageLeft, math.max<double>(0, height)),
       );
-      positionChild(_Slot.scrollEdge, Offset(pageLeft, 0));
     }
     if (hasChild(_Slot.accessory)) {
       refreshHeaderBottom = math.max(
         refreshHeaderBottom,
-        math.max(naturalTop, top + headerHeight) + accessoryHeight,
+        accessoryTop + accessoryHeight,
       );
-      layoutChild(
+      _place(
         _Slot.accessory,
-        BoxConstraints.tightFor(
-          width: math.max<double>(0, contentRight - contentLeft),
-          height: accessoryHeight,
-        ),
-      );
-      positionChild(
-        _Slot.accessory,
-        Offset(
-          contentLeft,
-          math.max(naturalTop, top + headerHeight) +
-              (largeHeight > 0 ? overscroll.value * (1 - lift) : 0),
-        ),
+        Offset(contentLeft, accessoryTop + pulled),
+        Size(math.max<double>(0, contentRight - contentLeft), accessoryHeight),
       );
     }
 
     if (hasChild(_Slot.sidebarScrim)) {
-      layoutChild(_Slot.sidebarScrim, BoxConstraints.tight(size));
-      positionChild(_Slot.sidebarScrim, Offset.zero);
+      _place(_Slot.sidebarScrim, Offset.zero, size);
     }
     if (hasChild(_Slot.sidebar)) {
-      layoutChild(
-        _Slot.sidebar,
-        BoxConstraints.tight(Size(sidebarWidth, size.height)),
-      );
       final hidden = sidebarWidth * (1 - shown);
-      positionChild(
+      _place(
         _Slot.sidebar,
         Offset(
           sidebar == AxisDirection.right
@@ -563,6 +532,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
               : -hidden,
           0,
         ),
+        Size(sidebarWidth, size.height),
       );
     }
 
@@ -598,7 +568,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         onRight:
             sidebar == AxisDirection.right ||
             (sidebar == null &&
-                (placement == PrismChromePlacement.leftRail || rtl)),
+                (placement == PrismChromePlacement.leftRail || _rtl)),
         inset: NativeSidebar.toggleInset,
         top: top,
       );
@@ -639,7 +609,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
             barRow +
             lead +
             largeTitleTop -
-            math.min(scrollOffset.value, expandedHeight + lead),
+            math.min(scrolled, expandedHeight + lead),
       );
     }
 
@@ -649,7 +619,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     double? tabBarStart;
     var tabBarShift = 0.0;
     if (hasChild(_Slot.tabBar) &&
-        !sideDock &&
+        !_sideDock &&
         tabDock != PrismTabBarPlacement.top) {
       if (rail && tabDock == null) {
         final bar = layoutChild(
@@ -688,7 +658,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
           size.height - margin.bottom - bar.height,
         );
         tabBarRect = origin & bar;
-        tabBarStart = rtl
+        tabBarStart = _rtl
             ? contentLeft + margin.left + width - tabBarRect.right
             : contentLeft + margin.left - tabBarRect.left;
         covered = covered.copyWith(
@@ -699,6 +669,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
 
     var toastFloor = size.height - math.max(viewPadding.bottom, searchKeyboard);
     if (hasChild(_Slot.tabBarSearch)) {
+      final progress = _scaffold._searchProgress.value;
       final (
         rect: field,
         :gap,
@@ -708,29 +679,28 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       ) = _searchField(
         size,
         tabBarRect,
+        progress: progress,
         row: tabBarRow,
         contentLeft: contentLeft,
         contentRight: contentRight,
-        rtl: rtl,
       );
-      if (apart) tabBarShift = (tabBarStart ?? 0) * searchProgress.value;
+      if (apart) tabBarShift = (tabBarStart ?? 0) * progress;
       layoutChild(_Slot.tabBarSearch, SearchFieldConstraints(field.size, gap));
       positionChild(_Slot.tabBarSearch, field.topLeft);
-      if (searchProgress.value > 0) {
+      if (progress > 0) {
         toastFloor = math.min(toastFloor, field.top);
       }
       final close = math.min(
-        (field.height + gap) *
-            TabBarSearchProgress.contentOf(searchProgress.value),
+        (field.height + gap) * TabBarSearchProgress.contentOf(progress),
         field.width,
       );
       final input = Rect.fromLTRB(
-        field.left + (rtl ? close : 0),
+        field.left + (_rtl ? close : 0),
         field.top,
-        field.right - (rtl ? 0 : close),
+        field.right - (_rtl ? 0 : close),
         field.bottom,
       );
-      onSearchField(searchProgress.value > 0 ? input : null);
+      _scaffold._reportSearchField(progress > 0 ? input : null);
       if (hasChild(_Slot.searchSuggestions)) {
         _layoutSuggestions(
           size,
@@ -752,15 +722,14 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         row: tabBarRow,
         contentLeft: contentLeft,
         contentRight: contentRight,
-        rtl: rtl,
       );
-      final rect = accessory.place(target);
-      layoutChild(_Slot.tabBarAccessory, BoxConstraints.tight(rect.size));
-      positionChild(_Slot.tabBarAccessory, rect.topLeft);
+      final rect = _scaffold._accessory.place(target);
+      _place(_Slot.tabBarAccessory, rect.topLeft, rect.size);
       toastFloor = math.min(toastFloor, rect.top);
       final rail =
           accessoryKind == TabBarAccessoryKind.rail && tabBarRect != null;
-      final clearance = accessory.state == TabBarAccessoryState.inline
+      final clearance =
+          _scaffold._accessory.state == TabBarAccessoryState.inline
           ? 0.0
           : size.height - target.top + (rail ? 0 : _tabBarContentGap);
       covered = covered.copyWith(bottom: math.max(covered.bottom, clearance));
@@ -799,10 +768,10 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     }
 
     if (hasChild(_Slot.bottomFlight)) {
-      layoutChild(_Slot.bottomFlight, BoxConstraints.tight(Size.zero));
-      positionChild(
+      _place(
         _Slot.bottomFlight,
         Offset((contentLeft + contentRight) / 2, size.height - bottomFloor()),
+        Size.zero,
       );
     }
     if (hasChild(_Slot.bottomBar)) {
@@ -824,7 +793,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
           ),
         ),
       );
-      bottomBarExtent.value = bar.height;
+      _scaffold._bottomBarExtent.value = bar.height;
       final barTop = size.height - floor - bar.height;
       final alignment = (style.bottomBarAlignment ?? Alignment.center).resolve(
         textDirection,
@@ -842,23 +811,21 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         bottom: size.height - barTop + (margin?.top ?? 0),
       );
       if (hasChild(_Slot.bottomScrollEdge)) {
-        layoutChild(
+        _place(
           _Slot.bottomScrollEdge,
-          BoxConstraints.tight(
-            Size(pageRight - pageLeft, size.height - barTop),
-          ),
+          Offset(pageLeft, barTop),
+          Size(pageRight - pageLeft, size.height - barTop),
         );
-        positionChild(_Slot.bottomScrollEdge, Offset(pageLeft, barTop));
       }
     } else {
-      bottomBarExtent.value = 0;
+      _scaffold._bottomBarExtent.value = 0;
     }
     covered = covered.copyWith(
       bottom: math.max(covered.bottom, keyboard),
       left: contentLeft,
       right: size.width - contentRight,
     );
-    refreshBoundary.value = Rect.fromLTRB(
+    _scaffold._refreshBoundary.value = Rect.fromLTRB(
       contentLeft,
       math.min(refreshHeaderBottom, covered.top),
       contentRight,
@@ -868,9 +835,9 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       viewPadding.top,
       math.max(
             refreshHeaderBottom,
-            top + headerHeight + accessoryHeight + topDockHeight,
+            barBottom + accessoryHeight + topDockHeight,
           ) +
-          (largeHeight > 0 ? overscroll.value * (1 - lift) : 0),
+          pulled,
     );
     toastFloor = math.min(toastFloor, size.height - covered.bottom);
     layoutChild(
@@ -896,13 +863,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required double? row,
     required double contentLeft,
     required double contentRight,
-    required bool rtl,
   }) {
     const height = TabBarMetrics.accessoryHeight;
     const gap = TabBarMetrics.accessoryBarGap;
     if (bar != null && accessoryKind == TabBarAccessoryKind.rail) {
       final leftRail = placement == PrismChromePlacement.leftRail;
-      final row = accessory.state == TabBarAccessoryState.search
+      final row = _scaffold._accessory.state == TabBarAccessoryState.search
           ? bar.bottom - height - gap - height
           : bar.bottom - height;
       return Rect.fromLTWH(
@@ -928,7 +894,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
         row: row,
       );
       final top = bar.center.dy - TabBarMetrics.minimizedExtent / 2;
-      switch (accessory.state) {
+      switch (_scaffold._accessory.state) {
         case TabBarAccessoryState.expanded:
           return Rect.fromLTWH(
             bar.left,
@@ -949,11 +915,11 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
               TabBarMetrics.collapsedExtent(bar.height) +
               TabBarMetrics.accessoryInlineGap;
           final trail = accessoryTrailing ? lead : inset;
-          final left = bar.left + (rtl ? trail : lead);
+          final left = bar.left + (_rtl ? trail : lead);
           return Rect.fromLTRB(
             left,
             top,
-            math.max(left, bar.right - (rtl ? lead : trail)),
+            math.max(left, bar.right - (_rtl ? lead : trail)),
             top + height,
           );
       }
@@ -983,7 +949,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     required double openWidth,
     required double headerBottom,
   }) {
-    final placement = suggestionsPlace.resolve(
+    final placement = _scaffold._suggestionsPlace.resolve(
       _placeSuggestions(
         size,
         field,
@@ -1029,16 +995,15 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
   _searchField(
     Size size,
     Rect? bar, {
+    required double progress,
     required double? row,
     required double contentLeft,
     required double contentRight,
-    required bool rtl,
   }) {
     final rail = placement.isRail && tabDock == null;
     final extent = rail || bar == null
         ? TabBarMetrics.minimizedExtent
         : TabBarMetrics.collapsedExtent(bar.height);
-    final progress = searchProgress.value;
     final keyboardTop =
         size.height - searchKeyboard - TabBarMetrics.searchKeyboardGap;
     if (bar == null) {
@@ -1066,7 +1031,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
           : placement == PrismChromePlacement.rightRail
           ? AxisDirection.right
           : AxisDirection.left,
-      rtl: rtl,
+      rtl: _rtl,
       occlusions: occlusions,
       fold: fold,
       openMargin: compactTabBar && !rail
@@ -1087,7 +1052,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       loweredTop = size.height - _railEdge - extent;
       lowered = spans.loweredOnRail(loweredTop, loweredTop + extent);
     } else {
-      circle = rtl
+      circle = _rtl
           ? Rect.fromLTWH(bar.left, bar.top, bar.height, bar.height)
           : Rect.fromLTWH(
               bar.right - bar.height,
@@ -1117,7 +1082,7 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
     final openGap = searchKeyboard > 0
         ? SearchFieldSpans.raisedGap
         : SearchFieldSpans.loweredGap;
-    final closeLeft = rtl ? open.left : open.right - extent;
+    final closeLeft = _rtl ? open.left : open.right - extent;
     final closeOnRail =
         rail && closeLeft < bar.right && closeLeft + extent > bar.left;
     final height = lerpDouble(circle.height, extent, progress)!;
@@ -1152,11 +1117,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       fullEdge != old.fullEdge ||
       compactEdgeHeight != old.compactEdgeHeight ||
       compactWhenHidden != old.compactWhenHidden ||
-      revealed != old.revealed ||
-      minimization != old.minimization ||
       adjustsMinimizationInsets != old.adjustsMinimizationInsets ||
       slidesOff != old.slidesOff ||
-      onMinimizationExtent != old.onMinimizationExtent ||
       tabDock != old.tabDock ||
       style != old.style ||
       viewPadding != old.viewPadding ||
@@ -1168,15 +1130,12 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       compactTabBar != old.compactTabBar ||
       levelFold != old.levelFold ||
       suggestionsGap != old.suggestionsGap ||
-      searchProgress != old.searchProgress ||
-      accessory != old.accessory ||
       accessoryKind != old.accessoryKind ||
       accessoryTrailing != old.accessoryTrailing ||
       textDirection != old.textDirection ||
       iOS != old.iOS ||
       topBar != old.topBar ||
       accessoryHeight != old.accessoryHeight ||
-      overscroll != old.overscroll ||
       titleRowHeight != old.titleRowHeight ||
       controlRowHeight != old.controlRowHeight ||
       contentSpacing != old.contentSpacing ||
@@ -1185,10 +1144,8 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       expandedHeight != old.expandedHeight ||
       largeTitleTop != old.largeTitleTop ||
       collapseExtent != old.collapseExtent ||
-      scrollOffset != old.scrollOffset ||
       searchGap != old.searchGap ||
       rowLeaves != old.rowLeaves ||
-      searchLift != old.searchLift ||
       titleGutter != old.titleGutter ||
       titleGap != old.titleGap ||
       actionsTop != old.actionsTop ||
@@ -1198,6 +1155,5 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       edgeInset != old.edgeInset ||
       corner != old.corner ||
       sidebar != old.sidebar ||
-      overlaySidebar != old.overlaySidebar ||
-      reveal != old.reveal;
+      overlaySidebar != old.overlaySidebar;
 }

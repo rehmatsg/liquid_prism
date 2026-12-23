@@ -9,7 +9,7 @@ From the repository root:
 
 ```sh
 export PRISM_SIMULATOR_ID=<throwaway simulator udid>
-research/probes/native_tab_roles_probe/build.sh
+research/probes/build.sh research/probes/native_tab_roles_probe
 # Resting scene, no XCUITest (PROBE_DISPLAY=1 on the Duo):
 research/probes/native_tab_roles_probe/shoot.sh artifacts/native_tab_roles_probe/iphone/rest-prominent-light --prominent --duration 6
 # Gesture scene through XCUITest:

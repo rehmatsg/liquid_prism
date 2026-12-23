@@ -5,15 +5,11 @@ import 'package:flutter_driver/driver_extension.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
 import '../benchmarks/composition_main.dart';
+import 'support/fixture.dart';
 
 Future<void> main() async {
   final key = GlobalKey<CompositionExampleState>();
-  final errors = <String>[];
-  final report = FlutterError.onError;
-  FlutterError.onError = (details) {
-    errors.add(details.exceptionAsString());
-    report?.call(details);
-  };
+  final errors = recordFlutterErrors();
   enableFlutterDriverExtension(
     enableTextEntryEmulation: false,
     handler: (message) async {
@@ -28,9 +24,6 @@ Future<void> main() async {
           dock: request['dock'] == null
               ? null
               : PrismTabBarPlacement.values.byName(request['dock'] as String),
-          size: request['size'] == null
-              ? null
-              : PrismControlSize.values.byName(request['size'] as String),
         );
         state.editorFocus.unfocus();
         await WidgetsBinding.instance.endOfFrame;
@@ -47,67 +40,24 @@ Future<void> main() async {
           if (widget.key is ValueKey<String>) {
             final box = element.findRenderObject();
             if (box is RenderBox && box.hasSize) {
-              final rect = MatrixUtils.transformRect(
-                box.getTransformTo(null),
-                Offset.zero & box.size,
+              geometry[(widget.key as ValueKey<String>).value] = screenFrame(
+                box,
               );
-              geometry[(widget.key as ValueKey<String>).value] = [
-                rect.left,
-                rect.top,
-                rect.width,
-                rect.height,
-              ];
             }
           }
           element.visitChildElements(visit);
         }
 
         visit(WidgetsBinding.instance.rootElement!);
+        final view = WidgetsBinding.instance.platformDispatcher.views.first;
         return jsonEncode({
           'errors': errors,
           'viewSize': [
-            WidgetsBinding
-                    .instance
-                    .platformDispatcher
-                    .views
-                    .first
-                    .physicalSize
-                    .width /
-                WidgetsBinding
-                    .instance
-                    .platformDispatcher
-                    .views
-                    .first
-                    .devicePixelRatio,
-            WidgetsBinding
-                    .instance
-                    .platformDispatcher
-                    .views
-                    .first
-                    .physicalSize
-                    .height /
-                WidgetsBinding
-                    .instance
-                    .platformDispatcher
-                    .views
-                    .first
-                    .devicePixelRatio,
+            view.physicalSize.width / view.devicePixelRatio,
+            view.physicalSize.height / view.devicePixelRatio,
           ],
           'geometry': geometry,
-          'keyboard':
-              WidgetsBinding
-                  .instance
-                  .platformDispatcher
-                  .views
-                  .first
-                  .viewInsets
-                  .bottom /
-              WidgetsBinding
-                  .instance
-                  .platformDispatcher
-                  .views
-                  .first
-                  .devicePixelRatio,
+          'keyboard': view.viewInsets.bottom / view.devicePixelRatio,
           'tab': state.tab,
           'saves': state.saves,
           'favorites': state.favorites,

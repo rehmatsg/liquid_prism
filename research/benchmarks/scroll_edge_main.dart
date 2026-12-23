@@ -1,20 +1,13 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
+import 'fixture_app.dart';
+
 /// A bar with glass controls over scrolling content: the scaffold's scroll
 /// edge effect, a two-group toolbar whose items come and go, and a page-level
 /// group below so a sliver app bar's capsules share the effect's captures.
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Prism.initialize();
-  runApp(
-    const CupertinoApp(
-      debugShowCheckedModeBanner: false,
-      theme: CupertinoThemeData(brightness: Brightness.dark),
-      home: ScrollEdgeDemo(),
-    ),
-  );
-}
+Future<void> main() =>
+    runFixture(const ScrollEdgeDemo(), brightness: Brightness.dark);
 
 class ScrollEdgeDemo extends StatefulWidget {
   const ScrollEdgeDemo({super.key});

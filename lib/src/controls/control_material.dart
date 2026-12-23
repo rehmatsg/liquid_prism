@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import 'package:liquid_prism/src/core/prism_container_shape.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
+import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_platform.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
@@ -40,9 +42,6 @@ abstract final class NativeControl {
   /// Native slider thumb enlargement while held.
   static const thumbHeldScale = 1.55;
 
-  /// Whether a stepped slider draws ticks by default; native draws none.
-  static const sliderShowsTicks = false;
-
   /// Native slider tick dot diameter.
   static const sliderTickDiameter = 3.0;
 
@@ -54,6 +53,10 @@ abstract final class NativeControl {
 
   /// Native minimum time a tapped switch or segment stays lifted.
   static const tapLiftDuration = Duration(milliseconds: 220);
+
+  /// Touch height of a control asking for [height] before its [scale].
+  static double hitHeight(double? height, double scale) =>
+      math.max(hitExtent, (height ?? hitExtent) * scale);
 
   static SpringDescription _spring(int milliseconds, double ratio) =>
       SpringDescription.withDurationAndBounce(
@@ -113,6 +116,22 @@ class ControlStretch extends StatelessWidget {
     child: child,
   );
 }
+
+/// The theme's control motion under a control's own [overrides].
+@internal
+PrismControlMotion controlMotionOf(
+  BuildContext context,
+  PrismControlMotion? overrides,
+) => (PrismTheme.of(context).controlMotion ?? const PrismControlMotion()).merge(
+  overrides,
+);
+
+/// Hands [callback] the value that [valueAt] finds for a normalized position.
+@internal
+ValueChanged<double>? controlCallback<T>(
+  ValueChanged<T>? callback,
+  T Function(double position) valueAt,
+) => callback == null ? null : (position) => callback(valueAt(position));
 
 /// A callback dispatching [event], or null when not [enabled] or when off iOS
 /// without a theme haptics hook.

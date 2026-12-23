@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/core/layout_deferral.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
 import 'package:liquid_prism/src/core/prism_localizations.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
@@ -167,7 +168,7 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
   bool _belowHeader = false;
   Timer? _doneTimer;
   int _generation = 0;
-  bool _displacementScheduled = false;
+  final _layout = LayoutDeferral();
 
   @override
   void initState() {
@@ -242,16 +243,7 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
   );
 
   void _updateDisplacement() {
-    if (SchedulerBinding.instance.schedulerPhase ==
-        SchedulerPhase.persistentCallbacks) {
-      if (_displacementScheduled) return;
-      _displacementScheduled = true;
-      SchedulerBinding.instance.addPostFrameCallback((_) {
-        _displacementScheduled = false;
-        if (mounted) _updateDisplacement();
-      });
-      return;
-    }
+    if (!mounted || _layout.defers(_updateDisplacement)) return;
     widget.contentDisplacement?.value = _belowHeader
         ? math.max<double>(
             0,
@@ -262,6 +254,12 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
   }
 
   bool get _immediate => prismReducedMotionOf(context);
+
+  void _animate(
+    AnimationController controller,
+    double target,
+    SpringDescription spring,
+  ) => springPrism(controller, target, spring, immediate: _immediate);
 
   _DropGeometry _geometryFor(double width) => _DropGeometry(
     _anchor,
@@ -348,8 +346,8 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
   void _setArmed(bool armed, {bool silent = false}) {
     if (armed == _armed) return;
     _armed = armed;
-    springPrism(_detach, armed ? 1 : 0, _pinch, immediate: _immediate);
-    springPrism(_swell, armed ? 1 : 0, _swellSpring, immediate: _immediate);
+    _animate(_detach, armed ? 1 : 0, _pinch);
+    _animate(_swell, armed ? 1 : 0, _swellSpring);
     if (armed) {
       if (!silent) _haptic(PrismHapticKind.refreshArmed);
       _restartClock();
@@ -372,11 +370,11 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
     if (_armed) {
       _armed = false;
       _haptic(PrismHapticKind.refreshReleased);
-      springPrism(_swell, 0, _swellSpring, immediate: _immediate);
+      _animate(_swell, 0, _swellSpring);
       unawaited(_refresh(extension));
     } else if (clamped) {
       _hold.value = extension;
-      springPrism(_hold, 0, _retract, immediate: _immediate);
+      _animate(_hold, 0, _retract);
     }
   }
 
@@ -415,8 +413,8 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
     }
     _chooseAnchor();
     _armed = false;
-    springPrism(_detach, 1, _pinch, immediate: _immediate);
-    springPrism(_swell, 0, _swellSpring, immediate: _immediate);
+    _animate(_detach, 1, _pinch);
+    _animate(_swell, 0, _swellSpring);
     _haptic(PrismHapticKind.refreshArmed);
     final from = _extensionFor(_width);
     unawaited(_refresh(from));
@@ -431,11 +429,10 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
     widget.controller?._setRefreshing(true);
     setState(() => _phase = _Phase.refreshing);
     _hold.value = from;
-    springPrism(
+    _animate(
       _hold,
       _belowHeader ? trigger : _geometryFor(_width).rest,
       _settle,
-      immediate: _immediate,
     );
     _restartClock();
     _run.forward(from: 0);
@@ -477,8 +474,8 @@ class PrismRefreshLayerState extends State<PrismRefreshLayer>
 
   void _return() {
     _doneTimer?.cancel();
-    springPrism(_hold, 0, _retract, immediate: _immediate);
-    springPrism(_detach, 0, _retract, immediate: _immediate);
+    _animate(_hold, 0, _retract);
+    _animate(_detach, 0, _retract);
   }
 
   void _onHoldStatus(AnimationStatus status) {
@@ -692,21 +689,7 @@ class _DropPainter extends CustomPainter {
     if (bounds.isEmpty) return;
     final detached = neck <= -14 && tipY - radius - anchorBottom >= blend;
     if (detached) {
-      canvas.drawCircle(
-        Offset(cx, tipY),
-        radius,
-        Paint()..color = _black.withValues(alpha: opacity),
-      );
-      if (dark) {
-        canvas.drawCircle(
-          Offset(cx, tipY),
-          radius - _outlineWidth / 2,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = _outlineWidth
-            ..color = _white.withValues(alpha: _outlineAlpha * opacity),
-        );
-      }
+      _paintDrop(canvas, Offset(cx, tipY), radius, opacity);
     } else if (uniforms case final uniforms?) {
       uniforms
         ..set(0, pixel * 0.75)
@@ -766,13 +749,7 @@ class _DropPainter extends CustomPainter {
             ),
           )
           ..clipPath(path)
-          ..drawPath(
-            path,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = _outlineWidth * 2
-              ..color = _white.withValues(alpha: _outlineAlpha * opacity),
-          )
+          ..drawPath(path, _outline(_outlineWidth * 2, opacity))
           ..restore();
       }
     }
@@ -780,6 +757,25 @@ class _DropPainter extends CustomPainter {
     if (emergence > 0) {
       _paintIndicator(canvas, Offset(cx, tipY), emergence, swell);
     }
+  }
+
+  static Paint _outline(double width, double opacity) => Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..color = _white.withValues(alpha: _outlineAlpha * opacity);
+
+  void _paintDrop(Canvas canvas, Offset center, double radius, double opacity) {
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()..color = _black.withValues(alpha: opacity),
+    );
+    if (!dark) return;
+    canvas.drawCircle(
+      center,
+      radius - _outlineWidth / 2,
+      _outline(_outlineWidth, opacity),
+    );
   }
 
   void _paintBelowHeader(Canvas canvas, Size size, double extension) {
@@ -799,18 +795,8 @@ class _DropPainter extends CustomPainter {
         Paint()..color = _white.withValues(alpha: progress),
       )
       ..translate(center.dx, center.dy)
-      ..scale(progress)
-      ..drawCircle(Offset.zero, radius, Paint()..color = _black);
-    if (dark) {
-      canvas.drawCircle(
-        Offset.zero,
-        radius - _outlineWidth / 2,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = _outlineWidth
-          ..color = _white.withValues(alpha: _outlineAlpha),
-      );
-    }
+      ..scale(progress);
+    _paintDrop(canvas, Offset.zero, radius, 1);
     _paintIndicator(canvas, Offset.zero, 1, swell);
     canvas.restore();
   }

@@ -3,28 +3,23 @@ import UIKit
 
 /// Launch options. `--motion` (spring and layer log instead of the view sampler), `--prominent`, `--search`, `--searchOnTabView`, `--searchActivation`, `--accessory`, `--dark`, `--min <behavior>`, `--tabs <n>`, `--select <value>`, `--auto <script>`, `--duration <s>`.
 enum Probe {
-    static let args = ProcessInfo.processInfo.arguments
-    static func value(_ key: String) -> String? {
-        guard let i = args.firstIndex(of: key), i + 1 < args.count else { return nil }
-        return args[i + 1]
-    }
-    static let prominent = args.contains("--prominent")
-    static let search = args.contains("--search")
-    static let accessory = args.contains("--accessory")
-    static let searchOnTabView = args.contains("--searchOnTabView")
-    static let searchActivation = args.contains("--searchActivation")
-    static let dark = args.contains("--dark")
-    static let minimize = value("--min")
-    static let tabCount = Int(value("--tabs") ?? "4") ?? 4
-    static let initialSelection = Int(value("--select") ?? "0") ?? 0
-    static let duration = Double(value("--duration") ?? "40") ?? 40
+    static let prominent = flag("--prominent")
+    static let search = flag("--search")
+    static let accessory = flag("--accessory")
+    static let searchOnTabView = flag("--searchOnTabView")
+    static let searchActivation = flag("--searchActivation")
+    static let dark = flag("--dark")
+    static let minimize = arg("--min")
+    static let tabCount = Int(arg("--tabs") ?? "4") ?? 4
+    static let initialSelection = Int(arg("--select") ?? "0") ?? 0
+    static let duration = Double(arg("--duration") ?? "40") ?? 40
     static var placement = "none"
     static var safeArea: [String: Double] = [:]
     static var selection = 0
     static var searchPresented = false
     static var keyboard: [Double] = []
     static var events: [String] = []
-    static let motion = args.contains("--motion")
+    static let motion = flag("--motion")
     static func note(_ event: String) {
         events.append(event)
         MarkTabMotion(event)
@@ -221,7 +216,7 @@ struct SearchResultsPage: View {
 /// Self-driving steps for runs without XCUITest: `select:<value>@<s>`, `search:<on|off>@<s>`, `dump:<label>@<s>`, separated by `;`.
 enum AutoScript {
     @MainActor static func run(select: @escaping (Int) -> Void, search: @escaping (Bool) -> Void) async {
-        let steps = (Probe.value("--auto") ?? "").split(separator: ";").compactMap { step -> (Double, String, String)? in
+        let steps = (arg("--auto") ?? "").split(separator: ";").compactMap { step -> (Double, String, String)? in
             let parts = step.split(separator: "@")
             guard parts.count == 2, let time = Double(parts[1]) else { return nil }
             let action = parts[0].split(separator: ":", maxSplits: 1)
@@ -447,7 +442,7 @@ func jsonSafe(_ value: Any) -> Any {
             "model": UIDevice.current.model,
             "screen": screen.map { Geometry.rect($0.bounds) } ?? [],
             "scale": Double(screen?.scale ?? 0),
-            "args": Probe.args,
+            "args": ProcessInfo.processInfo.arguments,
             "contentSize": Geometry.windows.first?.traitCollection.preferredContentSizeCategory.rawValue ?? "",
             "selection": Probe.selection,
             "placement": Probe.placement,

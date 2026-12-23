@@ -1,9 +1,9 @@
 # Native showcase reference
 
-A standalone SwiftUI app, Prism Native, that mirrors the Flutter showcase in
-`example/lib/showcase` page for page, so the two can run side by side. Wherever
-the Flutter app shows a package widget, this app shows the iOS component it
-stands in for. It recreates no glass, popups or animations: iOS draws them.
+A standalone SwiftUI app, Prism Native, with the pages of a Flutter showcase
+that preceded the app in `example/`. Only some component pages still have a
+Flutter counterpart. Wherever that showcase had a package widget, this app shows
+the iOS component it stands in for. It recreates no glass, popups or animations: iOS draws them.
 
 ## What it covers
 

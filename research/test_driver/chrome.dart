@@ -1,25 +1,19 @@
 import 'dart:convert';
 
-import 'package:flutter/gestures.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:liquid_prism/primitives.dart';
 import 'package:flutter_driver/driver_extension.dart';
+import 'package:liquid_prism/primitives.dart';
 
 import '../benchmarks/chrome_main.dart' as demo;
+import 'support/fixture.dart';
 
 Future<void> main() async {
-  var last = Offset.zero;
-  final clock = Stopwatch()..start();
+  final pointer = DriverPointer();
   enableFlutterDriverExtension(
     enableTextEntryEmulation: false,
     handler: (message) async {
-      final request = jsonDecode(message!);
-      if (request['op'] == 'hide-keyboard') {
-        FocusManager.instance.primaryFocus?.unfocus();
-        return 'ok';
-      }
+      final request = jsonDecode(message!) as Map<String, dynamic>;
       if (request['op'] == 'text') {
-        final field = WidgetsBinding.instance.rootElement!;
         void fill(Element element) {
           if (element.widget is CupertinoTextField) {
             final text = request['text'] as String;
@@ -32,7 +26,7 @@ Future<void> main() async {
           element.visitChildElements(fill);
         }
 
-        fill(field);
+        fill(WidgetsBinding.instance.rootElement!);
         return 'ok';
       }
       if (request['op'] == 'layout') {
@@ -44,20 +38,13 @@ Future<void> main() async {
               : widget is CupertinoTextField
               ? 'editor'
               : null;
-          if (name != null && element.findRenderObject() is RenderBox) {
-            final box = element.findRenderObject() as RenderBox;
-            if (box.hasSize) {
-              final a = box.localToGlobal(Offset.zero),
-                  b = box.localToGlobal(box.size.bottomRight(Offset.zero));
-              result[name] = [a.dx, a.dy, b.dx - a.dx, b.dy - a.dy];
-            }
+          final box = element.findRenderObject();
+          if (name != null && box is RenderBox && box.hasSize) {
+            result[name] = screenFrame(box);
           }
           if (widget is PrismPressable &&
               (widget.label == 'Clear' || widget.label == 'Cancel')) {
-            final box = element.findRenderObject() as RenderBox;
-            final a = box.localToGlobal(Offset.zero),
-                b = box.localToGlobal(box.size.bottomRight(Offset.zero));
-            result[widget.label] = [a.dx, a.dy, b.dx - a.dx, b.dy - a.dy];
+            result[widget.label] = screenFrame(box! as RenderBox);
           }
           element.visitChildElements(visit);
         }
@@ -65,31 +52,7 @@ Future<void> main() async {
         visit(WidgetsBinding.instance.rootElement!);
         return jsonEncode(result);
       }
-      final pos = Offset(
-        (request['x'] as num).toDouble(),
-        (request['y'] as num).toDouble(),
-      );
-      GestureBinding.instance.handlePointerEvent(switch (request['type']) {
-        'down' => PointerDownEvent(
-          position: pos,
-          pointer: 7,
-          buttons: kPrimaryButton,
-          timeStamp: clock.elapsed,
-        ),
-        'move' => PointerMoveEvent(
-          position: pos,
-          delta: pos - last,
-          pointer: 7,
-          buttons: kPrimaryButton,
-          timeStamp: clock.elapsed,
-        ),
-        _ => PointerUpEvent(
-          position: pos,
-          pointer: 7,
-          timeStamp: clock.elapsed,
-        ),
-      });
-      last = pos;
+      pointer.handle(request);
       return 'ok';
     },
   );

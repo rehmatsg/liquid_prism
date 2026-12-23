@@ -240,9 +240,7 @@ class PrismTabBarStyle with Diagnosticable {
           glass: other.glass ?? glass,
           optics: other.optics ?? optics,
           blur: other.blur ?? blur,
-          motion: motion == null && other.motion == null
-              ? null
-              : (motion ?? const PrismMotion()).merge(other.motion),
+          motion: motion?.merge(other.motion) ?? other.motion,
           labelBehavior: other.labelBehavior ?? labelBehavior,
           height: other.height ?? height,
           padding: other.padding ?? padding,
@@ -262,9 +260,7 @@ class PrismTabBarStyle with Diagnosticable {
           sizing: other.sizing ?? sizing,
           minimumTabWidth: other.minimumTabWidth ?? minimumTabWidth,
           labelPadding: other.labelPadding ?? labelPadding,
-          lens: lens == null && other.lens == null
-              ? null
-              : (lens ?? const PrismLensStyle()).merge(other.lens),
+          lens: lens?.merge(other.lens) ?? other.lens,
           refractContent: other.refractContent ?? refractContent,
           contentRefraction: other.contentRefraction ?? contentRefraction,
           contentDepth: other.contentDepth ?? contentDepth,

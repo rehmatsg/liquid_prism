@@ -7,11 +7,7 @@ set -euo pipefail
 UDID=$1; OUT=$(mkdir -p "$2" && cd "$2" && pwd); shift 2
 cd "$(dirname "$0")"
 [ $# -gt 0 ] && VARIANTS=("$@") || VARIANTS=("--light" "" "--light --bottom" "--bottom" "--light --bottombar" "--bottombar")
-xcodegen generate > /dev/null
-xcodebuild build -project ScrollEdgeSpecs.xcodeproj -scheme ScrollEdgeSpecs \
-  -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
-APP=$(find build/Build/Products -name ScrollEdgeSpecs.app -maxdepth 3 | head -1)
-xcrun simctl install "$UDID" "$APP"
+PRISM_SIMULATOR_ID=$UDID ../build.sh .
 mkdir -p "$OUT/extracted"
 for v in "${VARIANTS[@]}"; do
   mode=light; [[ "$v" == *--light* ]] || mode=dark

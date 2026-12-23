@@ -612,7 +612,7 @@ void main() {
 
     for (final rtl in [false, true]) {
       for (final initial in [0.0, .5, 30.0, 99.5, 100.0]) {
-        testWidgets('explicit defaults paint exactly as before, '
+        testWidgets('explicit defaults paint like omitted ones, '
             'RTL=$rtl, value $initial', (tester) async {
           const style = PrismSliderStyle(showTicks: true);
           await pumpSlider(

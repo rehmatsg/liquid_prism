@@ -7,43 +7,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../benchmarks/stress_report.dart';
 import '../benchmarks/stress_scenario.dart';
-
-class _RouteLog extends NavigatorObserver {
-  final events = <String>[];
-
-  String _name(Route<dynamic>? route) => switch (route) {
-    CupertinoSheetRoute() => 'sheet',
-    _ when route?.isFirst ?? false => 'root',
-    _ => 'page',
-  };
-
-  @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    if (previousRoute != null) events.add('push ${_name(route)}');
-  }
-
-  @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      events.add('pop ${_name(route)}');
-
-  @override
-  void didStartUserGesture(Route<dynamic> route, Route<dynamic>? previous) =>
-      events.add('gesture ${_name(route)}');
-}
+import 'support.dart';
 
 void main() {
   testWidgets('runs every phase in order and drives each scene', (
     tester,
   ) async {
-    tester.view
-      ..devicePixelRatio = 3
-      ..physicalSize = const Size(1206, 2622)
-      ..padding = const FakeViewPadding(top: 186, bottom: 102)
-      ..viewPadding = const FakeViewPadding(top: 186, bottom: 102);
-    addTearDown(tester.view.reset);
+    usePhone(tester);
     final driver = StressDriver();
     addTearDown(driver.dispose);
-    final routes = _RouteLog();
+    final routes = RouteLog();
     await tester.pumpWidget(
       StressApp(driver: driver, navigatorObservers: [routes]),
     );

@@ -13,6 +13,7 @@ import 'package:liquid_prism/src/rendering/surface.dart';
 
 import '../support/navigation.dart';
 import '../support/view.dart';
+import 'tab_bar_harness.dart';
 
 List<PrismTab> _tabs({
   int? prominent = 4,
@@ -52,20 +53,6 @@ Finder _circle() => find.byWidgetPredicate(
 );
 
 Finder _pill() => find.byKey(const ValueKey('tab-selection'));
-
-Widget _host(
-  Widget child, {
-  TextDirection direction = TextDirection.ltr,
-  bool reduceMotion = false,
-}) => Directionality(
-  textDirection: direction,
-  child: MediaQuery(
-    data: MediaQueryData(disableAnimations: reduceMotion),
-    child: Center(
-      child: SizedBox(width: 500, height: 500, child: Center(child: child)),
-    ),
-  ),
-);
 
 class _Bar extends StatefulWidget {
   const new({
@@ -133,7 +120,7 @@ void main() {
         TextDirection dir,
       ) async {
         await tester.pumpWidget(
-          _host(
+          tabBarHost(
             _Bar(
               tabs: _tabs(prominent: null),
               axis: axis,
@@ -195,11 +182,13 @@ void main() {
           'group and the housing re-pitches its tabs', (tester) async {
         final style = PrismTabBarStyle(sizing: sizing);
         await tester.pumpWidget(
-          _host(_Bar(tabs: _tabs(role: false), style: style)),
+          tabBarHost(_Bar(tabs: _tabs(role: false), style: style)),
         );
         final plain = tester.getRect(tabBarHousing());
 
-        await tester.pumpWidget(_host(_Bar(key: UniqueKey(), style: style)));
+        await tester.pumpWidget(
+          tabBarHost(_Bar(key: UniqueKey(), style: style)),
+        );
         final housing = tester.getRect(tabBarHousing());
         final circle = tester.getRect(_circle());
 
@@ -232,7 +221,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(const _Bar(), direction: TextDirection.rtl),
+        tabBarHost(const _Bar(), direction: TextDirection.rtl),
       );
       final housing = tester.getRect(tabBarHousing());
       final circle = tester.getRect(_circle());
@@ -251,11 +240,11 @@ void main() {
     testWidgets('vertical: the rail keeps its length and the circle sits '
         '12 pt below it at the rail width', (tester) async {
       await tester.pumpWidget(
-        _host(_Bar(tabs: _tabs(prominent: null), axis: Axis.vertical)),
+        tabBarHost(_Bar(tabs: _tabs(prominent: null), axis: Axis.vertical)),
       );
       final plain = tester.getRect(tabBarHousing());
       await tester.pumpWidget(
-        _host(_Bar(key: UniqueKey(), axis: Axis.vertical)),
+        tabBarHost(_Bar(key: UniqueKey(), axis: Axis.vertical)),
       );
       final rail = tester.getRect(tabBarHousing());
       final circle = tester.getRect(_circle());
@@ -361,7 +350,7 @@ void main() {
   group('selection', () {
     testWidgets('selecting the circle fades the pill in place; selecting a '
         'tab again shows the pill there, lifted', (tester) async {
-      await tester.pumpWidget(_host(const _Bar()));
+      await tester.pumpWidget(tabBarHost(const _Bar()));
       final state = tester.state<_BarState>(find.byType(_Bar));
       final before = tester.getRect(_pill());
 
@@ -403,7 +392,7 @@ void main() {
       var selected = 0;
       late StateSetter update;
       await tester.pumpWidget(
-        _host(
+        tabBarHost(
           StatefulBuilder(
             builder: (context, setState) {
               update = setState;
@@ -436,7 +425,7 @@ void main() {
     testWidgets('Reduce Motion switches without a press scale or a fade', (
       tester,
     ) async {
-      await tester.pumpWidget(_host(const _Bar(), reduceMotion: true));
+      await tester.pumpWidget(tabBarHost(const _Bar(), reduceMotion: true));
       await tester.tap(find.byKey(prominentTabKey));
       await tester.pump();
       expect(_pill(), findsNothing);
@@ -457,7 +446,7 @@ void main() {
     testWidgets('a drag along the housing never selects the circle', (
       tester,
     ) async {
-      await tester.pumpWidget(_host(const _Bar(selected: 0)));
+      await tester.pumpWidget(tabBarHost(const _Bar(selected: 0)));
       final state = tester.state<_BarState>(find.byType(_Bar));
       final start = tester.getCenter(find.bySemanticsLabel('Home'));
       final end =
@@ -484,7 +473,9 @@ void main() {
     testWidgets('a cancelled press on the housing hides the pill again', (
       tester,
     ) async {
-      await tester.pumpWidget(_host(const _Bar(selected: 4, accept: false)));
+      await tester.pumpWidget(
+        tabBarHost(const _Bar(selected: 4, accept: false)),
+      );
       expect(_pill(), findsNothing);
       final library = tester.getCenter(find.bySemanticsLabel('Library'));
       final gesture = await tester.startGesture(library);
@@ -504,7 +495,7 @@ void main() {
       tester,
     ) async {
       final longPresses = <int>[];
-      await tester.pumpWidget(_host(_Bar(onLongPressed: longPresses.add)));
+      await tester.pumpWidget(tabBarHost(_Bar(onLongPressed: longPresses.add)));
       final state = tester.state<_BarState>(find.byType(_Bar));
       await tester.longPress(find.byKey(prominentTabKey));
       await tester.pumpAndSettle();
@@ -549,7 +540,7 @@ void main() {
       final handle = tester.ensureSemantics();
       final longPresses = <int>[];
       await tester.pumpWidget(
-        _host(_Bar(enabled: false, onLongPressed: longPresses.add)),
+        tabBarHost(_Bar(enabled: false, onLongPressed: longPresses.add)),
       );
       await tester.tap(find.byKey(prominentTabKey), warnIfMissed: false);
       await tester.longPress(find.byKey(prominentTabKey), warnIfMissed: false);
@@ -564,7 +555,9 @@ void main() {
     testWidgets('semantics: one labelled button with the selected state, in '
         'index order', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(_host(_Bar(tabs: _withAddAt(1), selected: 0)));
+      await tester.pumpWidget(
+        tabBarHost(_Bar(tabs: _withAddAt(1), selected: 0)),
+      );
       expect(find.bySemanticsLabel('Add'), findsOneWidget);
       var node = tester.getSemantics(find.bySemanticsLabel('Add'));
       expect(node.flagsCollection.isButton, isTrue);
@@ -596,7 +589,7 @@ void main() {
     ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
-        _host(_Bar(tabs: _tabs(badge: const PrismBadge.count(3)))),
+        tabBarHost(_Bar(tabs: _tabs(badge: const PrismBadge.count(3)))),
       );
       expect(
         find.descendant(
@@ -616,7 +609,7 @@ void main() {
   group('contract', () {
     testWidgets('two tabs with one role assert', (tester) async {
       await tester.pumpWidget(
-        _host(
+        tabBarHost(
           PrismTabBar(
             tabs: const [
               PrismTab(
@@ -643,7 +636,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(
+        tabBarHost(
           PrismTabBar(
             tabs: const [
               PrismTab(label: 'Home', icon: SizedBox(width: 25, height: 25)),

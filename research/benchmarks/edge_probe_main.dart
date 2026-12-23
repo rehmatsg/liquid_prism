@@ -5,22 +5,14 @@ import 'dart:io';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
+import 'fixture_app.dart';
+
 /// Flutter twin of `research/probes/native_edge_sampling_probe`: the same
 /// black/white band scenes, fixed in screen coordinates, under the scaffold's
 /// soft scroll edge. Steps through every scene and hands each one to
 /// `research/probes/native_edge_sampling_probe/run_flutter_ios.sh` through
 /// files in the app's Documents/edge_probe folder (`current` <-> `ack`).
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Prism.initialize();
-  runApp(
-    const CupertinoApp(
-      debugShowCheckedModeBanner: false,
-      theme: CupertinoThemeData(brightness: Brightness.light),
-      home: _Probe(),
-    ),
-  );
-}
+Future<void> main() => runFixture(const _Probe(), brightness: Brightness.light);
 
 class _Band {
   const _Band(this.y0, this.y1, {this.fromBottom = false, this.red = false});

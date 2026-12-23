@@ -1,8 +1,6 @@
 import 'dart:ui' as ui;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flutter/gestures.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 
@@ -28,19 +26,24 @@ Future<void> main() async {
   } on MissingPluginException {
     arguments = const [];
   }
-  final at = arguments.indexOf('--check');
-  final name = at >= 0 && at + 1 < arguments.length
-      ? arguments[at + 1]
-      : const String.fromEnvironment('DEVICE_CHECK', defaultValue: 'ancestors');
+  String option(String name, String fallback) {
+    final at = arguments.indexOf(name);
+    return at >= 0 && at + 1 < arguments.length ? arguments[at + 1] : fallback;
+  }
+
+  final name = option(
+    '--check',
+    const String.fromEnvironment('DEVICE_CHECK', defaultValue: 'ancestors'),
+  );
   final check = DeviceCheck.values.asNameMap()[name] ?? DeviceCheck.ancestors;
   final brightness =
       arguments.contains('--light') || const bool.fromEnvironment('LIGHT')
       ? Brightness.light
       : Brightness.dark;
-  final wrapperAt = arguments.indexOf('--wrapper');
-  final wrapper = wrapperAt >= 0 && wrapperAt + 1 < arguments.length
-      ? arguments[wrapperAt + 1]
-      : const String.fromEnvironment('DEVICE_WRAPPER', defaultValue: 'none');
+  final wrapper = option(
+    '--wrapper',
+    const String.fromEnvironment('DEVICE_WRAPPER', defaultValue: 'none'),
+  );
   final driver = StressDriver();
   runApp(
     DeviceCheckApp(
@@ -100,45 +103,6 @@ class DeviceCheckDriver {
 
   final StressDriver stress;
 
-  var _pointer = 9000;
-
-  Duration get _now => SchedulerBinding.instance.currentSystemFrameTimeStamp;
-
-  /// Puts a finger down at [from], moves it through [legs] and leaves it
-  /// down unless [release].
-  Future<void> drag(
-    Offset from,
-    List<(Offset, int)> legs, {
-    bool release = false,
-  }) async {
-    final pointer = _pointer++;
-    void send(PointerEvent event) =>
-        GestureBinding.instance.handlePointerEvent(event);
-    await stress.frame();
-    send(PointerDownEvent(pointer: pointer, position: from, timeStamp: _now));
-    var last = from;
-    var origin = from;
-    for (final (target, ms) in legs) {
-      final legStart = origin;
-      await stress.animate(ms, (t) {
-        final position = Offset.lerp(legStart, target, t)!;
-        send(
-          PointerMoveEvent(
-            pointer: pointer,
-            position: position,
-            delta: position - last,
-            timeStamp: _now,
-          ),
-        );
-        last = position;
-      });
-      origin = target;
-    }
-    if (release) {
-      send(PointerUpEvent(pointer: pointer, position: last, timeStamp: _now));
-    }
-  }
-
   Future<void> pushDetail() async {
     await stress.tap(stress.openDetail);
     await stress.wait(1200);
@@ -147,7 +111,7 @@ class DeviceCheckDriver {
   Future<void> swipeBack(List<(double, int)> legs, {bool release = false}) {
     final size = stress.screen;
     final y = size.height * .5;
-    return drag(Offset(4, y), [
+    return stress.drag(Offset(4, y), [
       for (final (fraction, ms) in legs) (Offset(size.width * fraction, y), ms),
     ], release: release);
   }
@@ -156,7 +120,7 @@ class DeviceCheckDriver {
     final size = stress.screen;
     final x = size.width / 2;
     final y = size.height * .2;
-    return drag(Offset(x, y), [
+    return stress.drag(Offset(x, y), [
       for (final (fraction, ms) in legs)
         (Offset(x, y + size.height * fraction), ms),
     ], release: release);
@@ -221,28 +185,23 @@ class DeviceCheckApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (check) {
-    DeviceCheck.ancestors => CupertinoApp(
-      debugShowCheckedModeBanner: false,
-      theme: CupertinoThemeData(brightness: brightness),
-      builder: (context, child) => PrismTheme(
-        data: PrismThemeData(brightness: brightness),
-        child: child!,
-      ),
-      home: const AncestorsCheckPage(),
+    DeviceCheck.ancestors => _page(const AncestorsCheckPage()),
+    DeviceCheck.ancestorsBacked => _page(
+      const AncestorsCheckPage(backed: true),
     ),
-    DeviceCheck.ancestorsBacked || DeviceCheck.ancestorsPage => CupertinoApp(
-      debugShowCheckedModeBanner: false,
-      theme: CupertinoThemeData(brightness: brightness),
-      builder: (context, child) => PrismTheme(
-        data: PrismThemeData(brightness: brightness),
-        child: child!,
-      ),
-      home: check == DeviceCheck.ancestorsBacked
-          ? const AncestorsCheckPage(backed: true)
-          : AncestorsPageCheck(wrapper: wrapper),
-    ),
+    DeviceCheck.ancestorsPage => _page(AncestorsPageCheck(wrapper: wrapper)),
     _ => StressApp(driver: driver, brightness: brightness),
   };
+
+  Widget _page(Widget home) => CupertinoApp(
+    debugShowCheckedModeBanner: false,
+    theme: CupertinoThemeData(brightness: brightness),
+    builder: (context, child) => PrismTheme(
+      data: PrismThemeData(brightness: brightness),
+      child: child!,
+    ),
+    home: home,
+  );
 }
 
 /// A backdrop whose colour names its position: hue runs across, lightness

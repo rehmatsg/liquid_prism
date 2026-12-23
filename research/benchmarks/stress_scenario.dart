@@ -190,7 +190,12 @@ class StressDriver {
   /// A finger that goes down at [from] and moves through [legs], each a
   /// target reached linearly in its milliseconds, sampled once per frame so
   /// velocity tracking sees real timestamps; a fast last leg flings.
-  Future<void> drag(Offset from, List<(Offset, int)> legs) async {
+  /// Without [release] the finger stays down.
+  Future<void> drag(
+    Offset from,
+    List<(Offset, int)> legs, {
+    bool release = true,
+  }) async {
     final pointer = _pointer++;
     void send(PointerEvent event) =>
         GestureBinding.instance.handlePointerEvent(event);
@@ -214,7 +219,9 @@ class StressDriver {
       });
       origin = target;
     }
-    send(PointerUpEvent(pointer: pointer, position: last, timeStamp: _now));
+    if (release) {
+      send(PointerUpEvent(pointer: pointer, position: last, timeStamp: _now));
+    }
   }
 
   Future<void> tapAt(Offset position, {int hold = 90}) =>

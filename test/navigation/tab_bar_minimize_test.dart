@@ -6,84 +6,18 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism/src/navigation/scaffold/chrome_placement.dart';
+import 'package:liquid_prism/src/navigation/tab_lens_halo.dart';
 
 import '../support/navigation.dart';
 import '../support/view.dart';
+import 'tab_bar_harness.dart';
 
 Rect _rect(WidgetTester tester, Key key) => tester.getRect(find.byKey(key));
 
 Rect _group(WidgetTester tester) => tester.getRect(find.byType(PrismTabBar));
 
-Widget _host(
-  Widget child, {
-  TextDirection direction = TextDirection.ltr,
-  bool reduceMotion = false,
-  Brightness? brightness,
-}) => Directionality(
-  textDirection: direction,
-  child: MediaQuery(
-    data: MediaQueryData(disableAnimations: reduceMotion),
-    child: PrismTheme(
-      brightness: brightness,
-      child: Center(
-        child: SizedBox(width: 500, height: 500, child: Center(child: child)),
-      ),
-    ),
-  ),
-);
-
-class _Bar extends StatefulWidget {
-  const new({
-    required this.tabs,
-    this.selected = 0,
-    this.minimized = false,
-    this.style,
-    this.axis,
-    this.restores = true,
-  });
-
-  final List<PrismTab> tabs;
-  final int selected;
-  final bool minimized;
-  final PrismTabBarStyle? style;
-  final Axis? axis;
-  final bool restores;
-
-  @override
-  State<_Bar> createState() => _BarState();
-}
-
-class _BarState extends State<_Bar> {
-  late int selected = widget.selected;
-  late bool minimized = widget.minimized;
-  final selections = <int>[];
-  int expands = 0;
-
-  void minimize(bool value) => setState(() => minimized = value);
-
-  @override
-  Widget build(BuildContext context) => PrismTabBar(
-    tabs: widget.tabs,
-    selectedIndex: selected,
-    axis: widget.axis,
-    style: widget.style,
-    minimized: minimized,
-    onExpand: () {
-      expands++;
-      if (widget.restores) setState(() => minimized = false);
-    },
-    onSelected: (index) {
-      selections.add(index);
-      setState(() => selected = index);
-    },
-  );
-}
-
-_BarState _state(WidgetTester tester) =>
-    tester.state<_BarState>(find.byType(_Bar));
-
 Future<void> _minimize(WidgetTester tester) async {
-  _state(tester).minimize(true);
+  barState(tester).minimize(true);
   await tester.pumpAndSettle();
 }
 
@@ -133,7 +67,91 @@ Future<void> _release(WidgetTester tester, TestGesture gesture) async {
   await tester.pumpAndSettle();
 }
 
+PaintPattern _clipsCorners({required bool left, required bool right}) =>
+    paints..clipPath(
+      pathMatcher: predicate<Path>((path) {
+        final bounds = path.getBounds();
+        bool cuts(Offset corner, double inset) =>
+            !path.contains(corner + Offset(inset, 2));
+        return cuts(bounds.topLeft, 2) == left &&
+            cuts(bounds.topRight, -2) == right;
+      }, 'cuts the top left corner: $left, the top right one: $right'),
+    );
+
 void main() {
+  group('a shape with uneven corners', () {
+    const style = PrismTabBarStyle(
+      shape: PrismShape.uneven(topLeading: 30, bottomLeading: 30),
+    );
+
+    for (final direction in TextDirection.values) {
+      final ltr = direction == TextDirection.ltr;
+
+      testWidgets('clips the minimizing tabs as the glass, ${direction.name}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          tabBarHost(
+            MinimizableBar(tabs: sizedTabs(), style: style),
+            direction: direction,
+          ),
+        );
+        barState(tester).minimize(true);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 32));
+        expect(
+          find.byKey(const ValueKey('tab-minimizing-content')),
+          _clipsCorners(left: ltr, right: !ltr),
+        );
+      });
+
+      testWidgets('clips a held tab’s halo as the glass, ${direction.name}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          tabBarHost(
+            MinimizableBar(tabs: sizedTabs(), style: style),
+            direction: direction,
+          ),
+        );
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(PrismTabBar)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byWidgetPredicate(
+            (widget) => widget is CustomPaint && widget.painter is LensHalo,
+          ),
+          _clipsCorners(left: ltr, right: !ltr),
+        );
+        await gesture.up();
+        await tester.pumpAndSettle();
+      });
+    }
+  });
+
+  testWidgets('a concentric shape clips the minimizing tabs to the corners '
+      'of its container', (tester) async {
+    await tester.pumpWidget(
+      tabBarHost(
+        PrismContainerShape(
+          shape: const PrismShape.rect(cornerRadius: 30),
+          child: MinimizableBar(
+            tabs: sizedTabs(),
+            style: const PrismTabBarStyle(shape: PrismShape.concentric()),
+          ),
+        ),
+      ),
+    );
+    barState(tester).minimize(true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(
+      find.byKey(const ValueKey('tab-minimizing-content')),
+      _clipsCorners(left: true, right: true),
+    );
+  });
+
   group('geometry', () {
     for (final sizing in PrismTabBarSizing.values) {
       for (final prominent in [false, true]) {
@@ -142,8 +160,8 @@ void main() {
           'the bar keeps its size and the circles sit inside it',
           (tester) async {
             await tester.pumpWidget(
-              _host(
-                _Bar(
+              tabBarHost(
+                MinimizableBar(
                   tabs: sizedTabs(selectedIcons: true, prominent: prominent),
                   style: PrismTabBarStyle(sizing: sizing),
                 ),
@@ -181,8 +199,8 @@ void main() {
 
     testWidgets('RTL mirrors both circles', (tester) async {
       await tester.pumpWidget(
-        _host(
-          _Bar(tabs: sizedTabs(selectedIcons: true, prominent: true)),
+        tabBarHost(
+          MinimizableBar(tabs: sizedTabs(selectedIcons: true, prominent: true)),
           direction: TextDirection.rtl,
         ),
       );
@@ -202,7 +220,9 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(_Bar(tabs: sizedTabs(selectedIcons: true, search: true))),
+        tabBarHost(
+          MinimizableBar(tabs: sizedTabs(selectedIcons: true, search: true)),
+        ),
       );
       final group = _group(tester);
       expect(find.text('Search'), findsOneWidget);
@@ -220,8 +240,8 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(
-          _Bar(
+        tabBarHost(
+          MinimizableBar(
             tabs: sizedTabs(selectedIcons: true, search: true, prominent: true),
           ),
         ),
@@ -236,8 +256,11 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(
-          _Bar(tabs: sizedTabs(selectedIcons: true, search: true), selected: 4),
+        tabBarHost(
+          MinimizableBar(
+            tabs: sizedTabs(selectedIcons: true, search: true),
+            selected: 4,
+          ),
         ),
       );
       await _minimize(tester);
@@ -249,7 +272,9 @@ void main() {
         'leading circle', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
-        _host(_Bar(tabs: sizedTabs(selectedIcons: true, prominent: true))),
+        tabBarHost(
+          MinimizableBar(tabs: sizedTabs(selectedIcons: true, prominent: true)),
+        ),
       );
       await tester.tap(find.bySemanticsLabel('Browse'));
       await tester.pumpAndSettle();
@@ -423,8 +448,8 @@ void main() {
 
     testWidgets('a vertical bar ignores the flag', (tester) async {
       await tester.pumpWidget(
-        _host(
-          _Bar(
+        tabBarHost(
+          MinimizableBar(
             tabs: sizedTabs(selectedIcons: true, prominent: true),
             axis: Axis.vertical,
           ),
@@ -517,7 +542,7 @@ void main() {
         TextDirection direction,
       ) async {
         await tester.pumpWidget(
-          _host(
+          tabBarHost(
             PrismTabBar(
               tabs: sizedTabs(selectedIcons: true),
               selectedIndex: 1,
@@ -766,8 +791,8 @@ void main() {
   group('interaction', () {
     testWidgets('a tap on the minimized tab calls onExpand', (tester) async {
       await tester.pumpWidget(
-        _host(
-          _Bar(
+        tabBarHost(
+          MinimizableBar(
             tabs: sizedTabs(selectedIcons: true),
             minimized: true,
             restores: false,
@@ -777,8 +802,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(minimizedTabKey));
       await tester.pumpAndSettle();
-      expect(_state(tester).expands, 1);
-      expect(_state(tester).selections, isEmpty);
+      expect(barState(tester).expands, 1);
+      expect(barState(tester).selections, isEmpty);
       expect(_isMinimized(), isTrue, reason: 'the flag is controlled');
     });
 
@@ -786,26 +811,30 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(_Bar(tabs: sizedTabs(selectedIcons: true, prominent: true))),
+        tabBarHost(
+          MinimizableBar(tabs: sizedTabs(selectedIcons: true, prominent: true)),
+        ),
       );
       await _minimize(tester);
       await tester.tap(find.byKey(prominentTabKey));
       await tester.pumpAndSettle();
-      expect(_state(tester).selections, [4]);
-      expect(_state(tester).expands, 1);
+      expect(barState(tester).selections, [4]);
+      expect(barState(tester).expands, 1);
       expect(_isMinimized(), isFalse);
     });
 
     testWidgets('the minimized search circle selects the search tab and '
         'restores the bar with it selected', (tester) async {
       await tester.pumpWidget(
-        _host(_Bar(tabs: sizedTabs(selectedIcons: true, search: true))),
+        tabBarHost(
+          MinimizableBar(tabs: sizedTabs(selectedIcons: true, search: true)),
+        ),
       );
       await _minimize(tester);
       await tester.tap(find.byKey(searchTabKey));
       await tester.pumpAndSettle();
-      expect(_state(tester).selections, [4]);
-      expect(_state(tester).expands, 1);
+      expect(barState(tester).selections, [4]);
+      expect(barState(tester).expands, 1);
       expect(find.text('Search'), findsOneWidget);
       expect(
         tester
@@ -821,7 +850,9 @@ void main() {
     ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
-        _host(_Bar(tabs: sizedTabs(selectedIcons: true, prominent: true))),
+        tabBarHost(
+          MinimizableBar(tabs: sizedTabs(selectedIcons: true, prominent: true)),
+        ),
       );
       await _minimize(tester);
       final node = tester.getSemantics(find.byKey(minimizedTabKey));
@@ -833,7 +864,7 @@ void main() {
       expect(semanticsTraversal(tester), ['Home', 'Add']);
       tester.semantics.tap(find.semantics.byLabel('Home'));
       await tester.pumpAndSettle();
-      expect(_state(tester).expands, 1);
+      expect(barState(tester).expands, 1);
       expect(semanticsTraversal(tester), [...tabLabels, 'Add']);
       handle.dispose();
     });
@@ -842,7 +873,9 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(_Bar(tabs: sizedTabs(selectedIcons: true, prominent: true))),
+        tabBarHost(
+          MinimizableBar(tabs: sizedTabs(selectedIcons: true, prominent: true)),
+        ),
       );
       Set<FocusNode> nodes() => {
         for (final widget in tester.widgetList<Focus>(
@@ -873,15 +906,17 @@ void main() {
       expect(focus.hasFocus, isTrue);
       Actions.invoke(focus.context!, const ActivateIntent());
       await tester.pumpAndSettle();
-      expect(_state(tester).expands, 1);
+      expect(barState(tester).expands, 1);
     });
 
     for (final brightness in Brightness.values) {
       testWidgets('${brightness.name}: the minimized icon is the selected copy '
           'in the selected colour', (tester) async {
         await tester.pumpWidget(
-          _host(
-            _Bar(tabs: sizedTabs(selectedIcons: true, prominent: true)),
+          tabBarHost(
+            MinimizableBar(
+              tabs: sizedTabs(selectedIcons: true, prominent: true),
+            ),
             brightness: brightness,
           ),
         );
@@ -926,10 +961,12 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(_Bar(tabs: sizedTabs(selectedIcons: true, prominent: true))),
+        tabBarHost(
+          MinimizableBar(tabs: sizedTabs(selectedIcons: true, prominent: true)),
+        ),
       );
       final group = _group(tester);
-      _state(tester).minimize(true);
+      barState(tester).minimize(true);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 40));
       final housing = _rect(tester, minimizedTabKey);
@@ -959,8 +996,8 @@ void main() {
 
     testWidgets('hit testing uses the interpolated rects', (tester) async {
       await tester.pumpWidget(
-        _host(
-          _Bar(
+        tabBarHost(
+          MinimizableBar(
             tabs: sizedTabs(selectedIcons: true, prominent: true),
             restores: false,
           ),
@@ -968,13 +1005,13 @@ void main() {
       );
       final group = _group(tester);
       final restHousing = tester.getRect(tabBarHousing());
-      _state(tester).minimize(true);
+      barState(tester).minimize(true);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 40));
       final housing = _rect(tester, minimizedTabKey);
       await tester.tapAt(housing.centerRight - const Offset(3, 0));
       await tester.pump();
-      expect(_state(tester).expands, 1);
+      expect(barState(tester).expands, 1);
       final outside = Offset(
         (housing.right + restHousing.right) / 2,
         group.center.dy,
@@ -982,25 +1019,25 @@ void main() {
       expect(restHousing.contains(outside), isTrue);
       await tester.tapAt(outside);
       await tester.pump();
-      expect(_state(tester).expands, 1);
-      expect(_state(tester).selections, isEmpty);
+      expect(barState(tester).expands, 1);
+      expect(barState(tester).selections, isEmpty);
       final circle = _rect(tester, prominentTabKey);
       await tester.tapAt(circle.center);
       await tester.pumpAndSettle();
-      expect(_state(tester).selections, [4]);
+      expect(barState(tester).selections, [4]);
     });
 
     testWidgets('Reduce Motion switches states without the contraction', (
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(
-          _Bar(tabs: sizedTabs(selectedIcons: true, prominent: true)),
+        tabBarHost(
+          MinimizableBar(tabs: sizedTabs(selectedIcons: true, prominent: true)),
           reduceMotion: true,
         ),
       );
       final group = _group(tester);
-      _state(tester).minimize(true);
+      barState(tester).minimize(true);
       await tester.pump();
       expect(
         _rect(tester, minimizedTabKey),
@@ -1011,7 +1048,7 @@ void main() {
         findsNothing,
       );
       expect(tester.hasRunningAnimations, isFalse);
-      _state(tester).minimize(false);
+      barState(tester).minimize(false);
       await tester.pump();
       expect(find.byKey(minimizedTabKey), findsNothing);
       expect(find.text('Library'), findsOneWidget);

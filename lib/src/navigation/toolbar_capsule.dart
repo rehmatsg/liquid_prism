@@ -71,6 +71,35 @@ class ToolbarCapsule extends StatefulWidget {
   State<ToolbarCapsule> createState() => _PrismToolbarGroupState();
 }
 
+/// Owns the springs that bring a toolbar's parts in and out.
+@internal
+mixin ToolbarPresences<T extends StatefulWidget>
+    on State<T>, TickerProviderStateMixin<T> {
+  /// Creates a spring that rebuilds this widget whenever it comes to rest.
+  ///
+  /// When it rests at zero while its part is [leaving], it is disposed once
+  /// [remove] has dropped that part.
+  RetargetablePrismSpring presenceSpring({
+    required ValueGetter<bool> leaving,
+    required ValueGetter<bool> remove,
+    double value = 0,
+  }) {
+    final spring = RetargetablePrismSpring(vsync: this)..value = value;
+    return spring..addStatusListener((status) {
+      if (!mounted || status.isAnimating) return;
+      if (!leaving() || spring.value > 0) {
+        setState(() {});
+        return;
+      }
+      scheduleMicrotask(() {
+        if (!mounted || !leaving() || !remove()) return;
+        spring.dispose();
+        setState(() {});
+      });
+    });
+  }
+}
+
 class _ToolbarEntry {
   new(this.identity, this.item, this.presence, {required this.regrouping}) {
     key = item.key == identity ? identity : ObjectKey(this);
@@ -86,7 +115,7 @@ class _ToolbarEntry {
 }
 
 class _PrismToolbarGroupState extends State<ToolbarCapsule>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, ToolbarPresences {
   final _entries = <_ToolbarEntry>[];
   bool _synced = false;
   bool _hidden = true;
@@ -131,9 +160,12 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
   }
 
   PrismToolbarStyle get _appearance =>
-      (PrismTheme.of(context).toolbar ?? const PrismToolbarStyle()).merge(
-        widget.style,
-      );
+      prismToolbarAppearance(context, widget.style);
+
+  List<_ToolbarEntry> get _present => [
+    for (final entry in _entries)
+      if (!entry.leaving) entry,
+  ];
 
   @override
   void didChangeDependencies() {
@@ -168,26 +200,17 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
   }
 
   _ToolbarEntry _entry(Key key, PrismToolbarItem item, double presence) {
-    final spring = RetargetablePrismSpring(vsync: this)..value = presence;
-    final entry = _ToolbarEntry(
+    late final _ToolbarEntry entry;
+    return entry = _ToolbarEntry(
       key,
       item,
-      spring,
+      presenceSpring(
+        value: presence,
+        leaving: () => entry.leaving,
+        remove: () => _entries.remove(entry),
+      ),
       regrouping: widget.regrouping,
     );
-    spring.addStatusListener((status) {
-      if (!mounted) return;
-      if (entry.leaving && !spring.isAnimating && spring.value <= 0) {
-        scheduleMicrotask(() {
-          if (!mounted || !entry.leaving || !_entries.remove(entry)) return;
-          spring.dispose();
-          setState(() {});
-        });
-      } else if (status.isCompleted || status.isDismissed) {
-        setState(() {});
-      }
-    });
-    return entry;
   }
 
   static bool _morphs(PrismToolbarItem item) =>
@@ -198,18 +221,14 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
     List<Key> keys,
     Map<Key, _ToolbarEntry> byKey,
   ) {
-    final present = [
-      for (final entry in _entries)
-        if (!entry.leaving) entry,
-    ];
+    final present = _present;
     if (present.length != items.length) return const {};
     final pairs = <int, _ToolbarEntry>{};
     for (var i = 0; i < items.length; i++) {
       final entry = present[i];
       final stays = keys.contains(entry.identity);
       final arrives = !byKey.containsKey(keys[i]);
-      if (!stays && !arrives) return const {};
-      if (stays && arrives) return const {};
+      if (stays == arrives) return const {};
       if (stays) {
         if (entry.identity != keys[i]) return const {};
         continue;
@@ -221,8 +240,7 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
       }
       pairs[i] = entry;
     }
-    final outgoing = pairs.values;
-    for (final entry in outgoing) {
+    for (final entry in pairs.values) {
       byKey.remove(entry.identity);
     }
     return pairs;
@@ -303,13 +321,10 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
     final colors = PrismColors.of(context);
     final resolver = PrismColorResolver.of(context);
     final appearance = _appearance.resolve(resolver);
-    final placement = widget.size ?? appearance.size ?? PrismToolbarSize.bottom;
-    final navigation = placement == PrismToolbarSize.navigation;
-    final height =
-        appearance.height ??
-        (navigation ? prismNavigationToolbarHeight : prismBottomToolbarHeight);
-    final inset = appearance.inset ?? (navigation ? 4.0 : 5.0);
-    final gap = appearance.spacing ?? (navigation ? 16.0 : 14.0);
+    final (:height, :inset, :spacing) = prismToolbarCapsuleSizes(
+      appearance,
+      size: widget.size,
+    );
     final enabled = widget.items.any((item) => item.isEnabled);
     final destructive = widget.items.every(
       (item) => item.role == PrismButtonRole.destructive,
@@ -331,24 +346,17 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
         : null;
     final foreground =
         look?.foreground ?? appearance.foregroundColor ?? colors.label;
-    final present = [
-      for (final entry in _entries)
-        if (!entry.leaving) entry,
-    ];
-    final widths = [
-      for (final entry in present)
-        prismToolbarItemExtent(
-          context,
-          entry.item,
-          appearance,
-          lone: present.length == 1,
-          height: height,
-          inset: inset,
-          vertical: vertical,
-        ),
-    ];
-    for (var i = 0; i < present.length; i++) {
-      present[i].width = widths[i];
+    final present = _present;
+    for (final entry in present) {
+      entry.width = prismToolbarItemExtent(
+        context,
+        entry.item,
+        appearance,
+        lone: present.length == 1,
+        height: height,
+        inset: inset,
+        vertical: vertical,
+      );
     }
     final presence = present.isEmpty
         ? const <RetargetablePrismSpring>[]
@@ -372,10 +380,10 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
           final double left;
           final double right;
           if (entry.leaving) {
-            left = right = gap / 2;
+            left = right = spacing / 2;
           } else {
-            left = position == 0 ? inset : gap / 2;
-            right = position == present.length - 1 ? inset : gap / 2;
+            left = position == 0 ? inset : spacing / 2;
+            right = position == present.length - 1 ? inset : spacing / 2;
             position++;
           }
           final extent = entry.width + left + right;
@@ -482,9 +490,8 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
             ],
           );
         }
-        capsule = SizedBox(
-          width: vertical ? height : width,
-          height: vertical ? width : height,
+        capsule = SizedBox.fromSize(
+          size: _axisSize(width, height, vertical: vertical),
           child: capsule,
         );
         final body = enabled
@@ -512,6 +519,9 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
     );
   }
 
+  static Size _axisSize(double main, double cross, {required bool vertical}) =>
+      vertical ? Size(cross, main) : Size(main, cross);
+
   Widget _badge(
     _ToolbarEntry entry,
     double extent,
@@ -526,9 +536,8 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
     double inset,
   ) {
     final badge = entry.item.badge;
-    return SizedBox(
-      width: vertical ? height : extent * progress,
-      height: vertical ? extent * progress : height,
+    return SizedBox.fromSize(
+      size: _axisSize(extent * progress, height, vertical: vertical),
       child: badge == null
           ? null
           : OverflowBox(
@@ -651,10 +660,10 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
       start: left,
       end: right,
     );
+    final size = _axisSize(extent, height, vertical: vertical);
     var cell = item.child != null
-        ? SizedBox(
-            width: vertical ? height : extent,
-            height: vertical ? extent : height,
+        ? SizedBox.fromSize(
+            size: size,
             child: Padding(
               padding: padding,
               child: Center(child: item.child),
@@ -680,9 +689,8 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
                             (item.role == PrismButtonRole.destructive
                                 ? destructiveForeground
                                 : foreground);
-                  return SizedBox(
-                    width: vertical ? height : extent,
-                    height: vertical ? extent : height,
+                  return SizedBox.fromSize(
+                    size: size,
                     child: Padding(
                       padding: padding,
                       child: Stack(

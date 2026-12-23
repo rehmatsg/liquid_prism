@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/lerp.dart';
 
 /// Visual overrides for grouped form sections.
@@ -210,84 +211,18 @@ class PrismFormStyle with Diagnosticable {
       ..add(
         ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
       )
-      ..add(
-        DiagnosticsProperty<EdgeInsetsGeometry>(
-          'margin',
-          margin,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'cornerRadius',
-          cornerRadius,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'rowMinHeight',
-          rowMinHeight,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<EdgeInsetsGeometry>(
-          'rowPadding',
-          rowPadding,
-          defaultValue: null,
-        ),
-      )
+      ..addOptional('margin', margin)
+      ..addOptional('cornerRadius', cornerRadius)
+      ..addOptional('rowMinHeight', rowMinHeight)
+      ..addOptional('rowPadding', rowPadding)
       ..add(ColorProperty('separatorColor', separatorColor, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<double>(
-          'separatorInset',
-          separatorInset,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<bool>(
-          'showSeparators',
-          showSeparators,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<TextStyle>(
-          'headerStyle',
-          headerStyle,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<TextStyle>(
-          'footerStyle',
-          footerStyle,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<TextStyle>(
-          'labelStyle',
-          labelStyle,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<TextStyle>(
-          'errorStyle',
-          errorStyle,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<double>(
-          'sectionSpacing',
-          sectionSpacing,
-          defaultValue: null,
-        ),
-      );
+      ..addOptional('separatorInset', separatorInset)
+      ..addOptional('showSeparators', showSeparators)
+      ..addOptional('headerStyle', headerStyle)
+      ..addOptional('footerStyle', footerStyle)
+      ..addOptional('labelStyle', labelStyle)
+      ..addOptional('errorStyle', errorStyle)
+      ..addOptional('sectionSpacing', sectionSpacing);
   }
 
   @override

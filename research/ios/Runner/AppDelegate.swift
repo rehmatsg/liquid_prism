@@ -218,7 +218,7 @@ enum ParityChannel {
   }
 
   /// Writes every native glass layer's filters (inputs discovered from the
-  /// filter's keyed archive, as probes/native_dispersion_probe's Extractor.m).
+  /// filter's keyed archive, as probes/shared/FilterInputs.m).
   private static func dump(name: String, slot: String = "main") -> String? {
     guard let view = (slot == "main" ? host : probeHosts[slot])?.view, let window else { return nil }
     var layers: [[String: Any]] = []

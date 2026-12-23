@@ -19,7 +19,7 @@ struct TabSectionsScene: View {
                     .customizationID("tab.albums")
                 Tab("Songs", systemImage: "music.note", value: "songs") { TabPage(name: "Songs") }
                     .customizationID("tab.songs")
-                    .customizationBehavior(Args.flag("--lockSongs") ? .disabled : .automatic, for: .sidebar, .tabBar)
+                    .customizationBehavior(flag("--lockSongs") ? .disabled : .automatic, for: .sidebar, .tabBar)
                 Tab("Artists", systemImage: "music.microphone", value: "artists") { TabPage(name: "Artists") }
                     .customizationID("tab.artists")
             }
@@ -45,7 +45,7 @@ struct TabSectionsScene: View {
     }
 
     static func load() -> TabViewCustomization {
-        if Args.flag("--reset") { UserDefaults.standard.removeObject(forKey: "customization") }
+        if flag("--reset") { UserDefaults.standard.removeObject(forKey: "customization") }
         guard let data = UserDefaults.standard.data(forKey: "customization"),
               let value = try? JSONDecoder().decode(TabViewCustomization.self, from: data) else { return TabViewCustomization() }
         return value
