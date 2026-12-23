@@ -67,6 +67,23 @@ class _BottomEdgeState extends State<_BottomEdge> {
             ],
           )
         : null,
+    bottomBar: _bar == 'field'
+        ? const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: PrismSearchField(autofocus: true),
+          )
+        : _bar == 'tallBar'
+        ? const SizedBox(
+            height: 140,
+            child: Center(
+              child: PrismButton(
+                label: 'Accessory',
+                onPressed: _noop,
+                child: Text('Accessory'),
+              ),
+            ),
+          )
+        : null,
     toolbar: [
       if (_bar == 'two')
         const PrismToolbarItem(

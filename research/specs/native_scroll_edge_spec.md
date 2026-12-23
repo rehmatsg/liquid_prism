@@ -140,25 +140,29 @@ screenshots agree with the names.
 - Without a bottom bar there is no bottom effect view at all. With one, the
   view covers the bar plus 40 pt: 126 pt for a toolbar, 133 pt for a tab bar.
 - The Settings app keeps its rows sharp under its bottom search field too.
-- The soft bottom effect is a radius 16 blur at opacity 0.5 under a linear
-  mask with no plateau, and the variable blur of the top edge. Both cover the
-  last 120 pt.
+- The soft bottom effect is a radius 16 blur at opacity 0.5 (0.6 in dark) under
+  a linear mask with no plateau, and the variable blur of the top edge under a
+  smoothstep mask with none either. Both cover the last 120 pt of the window
+  whatever the bar's height: a 174 pt bar has a 214 pt view and the same 120 pt
+  strip.
+- With the keyboard up, the view and its 120 pt strip end 40 pt below the
+  keyboard's top instead, behind its rounded corners.
 
-Fade toward white over black content, against the soft edge Liquid Prism draws
-under a bottom toolbar:
+Prism always draws the soft effect under a bottom toolbar or `bottomBar`, with
+the same strip and the same place above the keyboard. Fade toward white over
+black content:
 
 | y (pt) | native soft | native hard | Prism |
 | --- | --- | --- | --- |
-| 770 | 0.02 | 0 | 0.05 |
-| 794 | 0.13 | 0.53 | 0.20 |
-| 810 | 0.22 | 0.53 | 0.31 |
-| 826 | 0.33 | 0.53 | 0.40 |
-| 850 | 0.42 | 0.53 | 0.44 |
-| 873 | 0.46 | 0.53 | 0.45 |
+| 768 | 0.02 | 0 | 0.01 |
+| 796 | 0.15 | 0.53 | 0.13 |
+| 810 | 0.22 | 0.53 | 0.21 |
+| 824 | 0.31 | 0.53 | 0.29 |
+| 852 | 0.43 | 0.53 | 0.42 |
+| 873 | 0.46 | 0.53 | 0.47 |
 
-Prism's edge starts about 10 pt higher and is up to 0.09 stronger midway (RMS
-0.053). It draws that edge under every bottom toolbar and `bottomBar`, where
-native draws none unless asked, and none under a tab bar, as native does.
+The largest difference is 0.027 under a toolbar, 0.024 under the tall bar and
+0.020 above the keyboard.
 
 ## Hard hairline
 

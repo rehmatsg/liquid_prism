@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Bottom edge fixture (`--bottomEdge <bar>`): one scroll view under a bottom
-/// `two` or `one` item toolbar, a `tabs` tab bar, a `safeAreaBar`, or `none`.
+/// `two` or `one` item toolbar, a `tabs` tab bar, a `safeAreaBar`, a 140 pt
+/// `tallBar`, a `field` edited above the keyboard, or `none`.
 /// `--content` is `rows`, `black` or `stripes` (2 pt), `--at` is `top`, `mid`
 /// or `end`, and `--style` sets `automatic`, `soft` or `hard`; without it the page
 /// sets no style. `--list` uses a `List`. It scrolls itself into place, then
@@ -9,6 +10,8 @@ import SwiftUI
 /// `research/benchmarks/bottom_edge_main.dart` is the Flutter twin.
 struct BottomFixture: View {
     @State private var position = ScrollPosition(edge: .top)
+    @State private var text = ""
+    @FocusState private var editing: Bool
     private var bar: String { arg("--bottomEdge") ?? "two" }
     private var content: String { arg("--content") ?? "rows" }
     private var at: String { arg("--at") ?? "mid" }
@@ -50,8 +53,20 @@ struct BottomFixture: View {
                     if bar == "safeAreaBar" {
                         Button("Accessory") {}.buttonStyle(.glass).padding(.vertical, 8)
                     }
+                    if bar == "field" {
+                        TextField("Message", text: $text)
+                            .focused($editing)
+                            .padding(12)
+                            .glassEffect()
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                    }
+                    if bar == "tallBar" {
+                        Button("Accessory") {}.buttonStyle(.glass).frame(height: 140)
+                    }
                 }
                 .task {
+                    editing = bar == "field"
                     try? await Task.sleep(for: .milliseconds(700))
                     if at == "mid" { position.scrollTo(y: 900) }
                     if at == "end" { position.scrollTo(edge: .bottom) }
