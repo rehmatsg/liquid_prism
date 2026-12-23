@@ -241,7 +241,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/swift-ci
           key: swift-v2-${{ runner.os }}-${{ hashFiles('Package.swift', 'ios/**') }}
@@ -291,7 +291,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ${{ env.FLUTTER_ROOT }}/bin/cache/artifacts/engine/ios*
@@ -306,7 +306,7 @@ jobs:
           key: flutter-ios-engine-v2-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ matrix.target }}
           restore-keys: |
             flutter-ios-engine-v2-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/Library/Developer/Xcode/DerivedData
           key: xcode-dd-${{ runner.os }}-${{ matrix.target }}-${{ hashFiles('ios/**', 'example/ios/**', 'pubspec.yaml', 'example/pubspec.yaml') }}
@@ -354,7 +354,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ${{ env.FLUTTER_ROOT }}/bin/cache/artifacts/engine/android-*
@@ -365,7 +365,7 @@ jobs:
           key: flutter-android-engine-v3-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ matrix.mode }}
           restore-keys: |
             flutter-android-engine-v3-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
