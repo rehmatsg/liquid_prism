@@ -21,7 +21,7 @@ const _shutChrome = PrismSystemChromeData(
   hasHinge: true,
 );
 const _openUprightChrome = PrismSystemChromeData(
-  occlusions: [PrismReservedRegion(frame: Rect.fromLTWH(585, 0, 84, 82))],
+  occlusions: [PrismReservedRegion(frame: Rect.fromLTWH(535, 0, 134, 82))],
   hasHinge: true,
 );
 
