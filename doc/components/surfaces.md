@@ -144,6 +144,14 @@ blended in at half opacity, 50 points of reach below the bar, and a 16-point
 scroll over which it arrives (the reveal is this package's; native shows it as
 soon as content is beneath).
 
+A bottom edge has its own shape, that of SwiftUI's `.soft` style there: the
+blur, fade and haze all build up over the last 120 points of the window,
+reaching up to 44 points above the bar, with no stretch held at full strength.
+Behind a taller bar it stays at the foot of the window, and it rises with the
+keyboard. iOS itself draws no bottom effect until an app
+picks a style; the scaffold always draws the soft one, and
+`hiddenScrollEdges: {PrismEdge.bottom}` takes it away.
+
 `PrismScrollEdgeVariant.hard` is the effect under a bar with a background, as
 SwiftUI's `.hard` style: it stops at the bar's edge with a one-pixel hairline
 (10% black in light, 10% white in dark), blurs 2 points keeping a quarter of

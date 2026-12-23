@@ -221,6 +221,53 @@ void main() {
     },
   );
 
+  testWidgets('the bottom edge stays at the foot of a tall bar and rises '
+      'with the keyboard', (tester) async {
+    const height = 240.0;
+    const keyboard = 300.0;
+    Future<Rect> strip() async {
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: PrismScaffold(
+            title: const Text('Top'),
+            bottomBar: const SizedBox(key: ValueKey('bar'), height: height),
+            slivers: rows(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final blur = find.descendant(
+        of: find.byWidgetPredicate(
+          (widget) =>
+              widget is PrismScrollEdge && widget.edge == PrismEdge.bottom,
+        ),
+        matching: find.byType(PrismEdgeBlur),
+      );
+      final box = tester.getRect(blur);
+      final extent = tester.widget<PrismEdgeBlur>(blur).edges.single.extent;
+      return Rect.fromLTRB(
+        box.left,
+        box.bottom - extent,
+        box.right,
+        box.bottom,
+      );
+    }
+
+    double barTop() => tester.getRect(find.byKey(const ValueKey('bar'))).top;
+
+    phone(tester);
+    final resting = await strip();
+    expect(resting.bottom, iPhone.size.height);
+    expect(resting.top, greaterThan(barTop()));
+
+    phone(tester, keyboard: keyboard);
+    final raised = await strip();
+    final keyboardTop = iPhone.size.height - keyboard;
+    expect(raised.height, resting.height);
+    expect(raised.bottom, greaterThan(keyboardTop));
+    expect(raised.top, inInclusiveRange(barTop(), keyboardTop));
+  });
+
   testWidgets(
     "the bottom edge fades out over a collapsing bar's last 16 points",
     (tester) async {
