@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.6.2
+
 - When the bar changes height while a page is scrolled, the page's content stays where it is on screen, as it does on iOS. This covers a title or subtitle the page shows or hides, an accessory, and a tab bar docked at the top. On an iPhone Duo beside its side rail, a page that showed a title only after its own header scrolled away used to jump about 60 points when that title came or went. At the top of the page the content still moves to stay below the bar, and it still rises with a search bar that moves up into the bar.
 
 ## 2.6.1
