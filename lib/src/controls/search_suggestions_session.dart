@@ -59,10 +59,10 @@ class SearchSuggestionsSession<T extends Object> extends ChangeNotifier {
       return;
     }
     _wanted = request;
-    _begin();
     if (immediately) {
-      unawaited(_first(request));
+      _restart(request);
     } else {
+      _begin();
       _debounce = Timer(_config().debounce, () => unawaited(_first(request)));
     }
   }
@@ -71,8 +71,7 @@ class SearchSuggestionsSession<T extends Object> extends ChangeNotifier {
   void refresh() {
     final request = _wanted;
     if (request == null || _disposed) return;
-    _begin();
-    unawaited(_first(request));
+    _restart(request);
   }
 
   void retry() {
@@ -84,32 +83,36 @@ class SearchSuggestionsSession<T extends Object> extends ChangeNotifier {
       loadMore();
       return;
     }
+    _restart(request);
+  }
+
+  void _restart(PrismSearchSuggestionsRequest request) {
     _begin();
     unawaited(_first(request));
   }
 
   void _begin() {
+    _abandon();
+    _loading = true;
+    notifyListeners();
+  }
+
+  /// Ignores what is on its way and any page or error the items came with.
+  void _abandon() {
     _debounce?.cancel();
     _generation++;
     _next = null;
     _loadingMore = false;
-    _moreError = null;
     _error = null;
-    _loading = true;
-    notifyListeners();
+    _moreError = null;
   }
 
   /// Drops what is on its way and what was asked for, so that the next search
   /// loads again; the items stay.
   void forget() {
     if (_disposed) return;
-    _debounce?.cancel();
-    _generation++;
+    _abandon();
     _wanted = null;
-    _next = null;
-    _loadingMore = false;
-    _error = null;
-    _moreError = null;
     _settle();
   }
 

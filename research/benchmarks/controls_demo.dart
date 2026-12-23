@@ -3,8 +3,7 @@ import 'package:liquid_prism/liquid_prism.dart';
 
 /// Public API examples; the same fixture is used for native control validation.
 class ControlsDemo extends StatefulWidget {
-  const ControlsDemo({super.key, this.standalone = false});
-  final bool standalone;
+  const ControlsDemo({super.key});
   @override
   State<ControlsDemo> createState() => _ControlsDemoState();
 }
@@ -44,12 +43,6 @@ class _ControlsDemoState extends State<ControlsDemo> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 28,
                 children: [
-                  if (!widget.standalone)
-                    PrismButton(
-                      label: 'Back',
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Back'),
-                    ),
                   const Text(
                     'Native controls',
                     style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),

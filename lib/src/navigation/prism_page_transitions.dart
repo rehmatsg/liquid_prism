@@ -9,7 +9,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_prism/src/navigation/prism_page_transition_style.dart';
 import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
-import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:material_ui/material_ui.dart'
     show
         MaterialRouteTransitionMixin,
@@ -35,15 +34,12 @@ final Animatable<Offset> _kMiddleLeftTween = Tween<Offset>(
   end: const Offset(-1.0 / 3.0, 0),
 );
 
-bool _isSquare(BorderRadius radius) =>
-    radius.topLeft.x <= 0 &&
-    radius.topLeft.y <= 0 &&
-    radius.topRight.x <= 0 &&
-    radius.topRight.y <= 0 &&
-    radius.bottomLeft.x <= 0 &&
-    radius.bottomLeft.y <= 0 &&
-    radius.bottomRight.x <= 0 &&
-    radius.bottomRight.y <= 0;
+bool _isSquare(BorderRadius radius) => [
+  radius.topLeft,
+  radius.topRight,
+  radius.bottomLeft,
+  radius.bottomRight,
+].every((corner) => corner.x <= 0 && corner.y <= 0);
 
 AnimationController? _controllerOf(Animation<double>? animation) =>
     switch (animation) {
@@ -150,14 +146,11 @@ class PrismPageCornerClip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeStyle = PrismTheme.maybeOf(context)?.pageTransition;
-    final resolved = (themeStyle ?? const PrismPageTransitionStyle()).merge(
-      style,
-    );
+    final resolved = PrismPageTransitionStyle.resolve(context, style);
     final explicitRadius =
         style?.cornerRadius ??
         PrismPageCornerRadiusScope.maybeOf(context) ??
-        themeStyle?.cornerRadius;
+        resolved.cornerRadius;
     final chromeScope = explicitRadius == null
         ? PrismSystemChrome.scopeOf(context)
         : null;
@@ -165,20 +158,21 @@ class PrismPageCornerClip extends StatelessWidget {
     final textDirection = clipLeadingOnly
         ? (Directionality.maybeOf(context) ?? TextDirection.ltr)
         : TextDirection.ltr;
-    final shadows = resolved.shadows ?? PrismPageTransitionStyle.defaultShadows;
 
     return _PrismPageCornerClipRenderWidget(
-      animation: animation,
-      secondaryAnimation: secondaryAnimation,
-      liveCornerRadius: explicitRadius == null && chromeScope == null
-          ? PrismSystemChrome.displayCornerRadius
-          : null,
-      fixedRadius: explicitRadius ?? chromeScope?.displayCornerRadius,
-      fallbackRadius: resolved.fallbackCornerRadius,
-      leadingOnly: clipLeadingOnly,
-      clipOnSecondary: clipOnSecondary,
-      textDirection: textDirection,
-      shadows: shadows,
+      config: (
+        animation: animation,
+        secondaryAnimation: secondaryAnimation,
+        liveCornerRadius: explicitRadius == null && chromeScope == null
+            ? PrismSystemChrome.displayCornerRadius
+            : null,
+        fixedRadius: explicitRadius ?? chromeScope?.displayCornerRadius,
+        fallbackRadius: resolved.fallbackCornerRadius,
+        leadingOnly: clipLeadingOnly,
+        clipOnSecondary: clipOnSecondary,
+        textDirection: textDirection,
+      ),
+      shadows: resolved.shadows ?? PrismPageTransitionStyle.defaultShadows,
       child: child,
     );
   }
@@ -220,59 +214,23 @@ class PrismPageCornerClip extends StatelessWidget {
 
 class _PrismPageCornerClipRenderWidget extends SingleChildRenderObjectWidget {
   const new({
-    required this.animation,
-    required this.secondaryAnimation,
-    required this.liveCornerRadius,
-    required this.fixedRadius,
-    required this.fallbackRadius,
-    required this.leadingOnly,
-    required this.clipOnSecondary,
-    required this.textDirection,
+    required this.config,
     required this.shadows,
     required super.child,
   });
 
-  final Animation<double> animation;
-  final Animation<double> secondaryAnimation;
-  final ValueListenable<BorderRadius?>? liveCornerRadius;
-  final BorderRadius? fixedRadius;
-  final BorderRadius? fallbackRadius;
-  final bool leadingOnly;
-  final bool clipOnSecondary;
-  final TextDirection textDirection;
+  final _ClipConfig config;
   final List<BoxShadow> shadows;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderPrismPageCornerClip((
-        animation: animation,
-        secondaryAnimation: secondaryAnimation,
-        liveCornerRadius: liveCornerRadius,
-        fixedRadius: fixedRadius,
-        fallbackRadius: fallbackRadius,
-        leadingOnly: leadingOnly,
-        clipOnSecondary: clipOnSecondary,
-        textDirection: textDirection,
-        shadows: shadows,
-      ));
+      _RenderPrismPageCornerClip(config, shadows);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderPrismPageCornerClip renderObject,
-  ) {
-    renderObject.update((
-      animation: animation,
-      secondaryAnimation: secondaryAnimation,
-      liveCornerRadius: liveCornerRadius,
-      fixedRadius: fixedRadius,
-      fallbackRadius: fallbackRadius,
-      leadingOnly: leadingOnly,
-      clipOnSecondary: clipOnSecondary,
-      textDirection: textDirection,
-      shadows: shadows,
-    ));
-  }
+  ) => renderObject.update(config, shadows);
 }
 
 typedef _ClipConfig = ({
@@ -284,79 +242,23 @@ typedef _ClipConfig = ({
   bool leadingOnly,
   bool clipOnSecondary,
   TextDirection textDirection,
-  List<BoxShadow> shadows,
 });
 
 class _RenderPrismPageCornerClip extends RenderProxyBox {
-  new(_ClipConfig config)
-    : _animation = config.animation,
-      _secondaryAnimation = config.secondaryAnimation,
-      _liveCornerRadius = config.liveCornerRadius,
-      _fixedRadius = config.fixedRadius,
-      _fallbackRadius = config.fallbackRadius,
-      _leadingOnly = config.leadingOnly,
-      _clipOnSecondary = config.clipOnSecondary,
-      _textDirection = config.textDirection,
-      _shadows = config.shadows;
+  new(this._config, this._shadows);
 
-  Animation<double> _animation;
-  Animation<double> _secondaryAnimation;
-  ValueListenable<BorderRadius?>? _liveCornerRadius;
-  BorderRadius? _fixedRadius;
-  BorderRadius? _fallbackRadius;
-  bool _leadingOnly;
-  bool _clipOnSecondary;
-  TextDirection _textDirection;
+  _ClipConfig _config;
   List<BoxShadow> _shadows;
 
-  void update(_ClipConfig config) {
-    var dirty = false;
-    if (!identical(_animation, config.animation)) {
-      if (attached) _animation.removeListener(markNeedsPaint);
-      _animation = config.animation;
-      if (attached) _animation.addListener(markNeedsPaint);
-      dirty = true;
-    }
-    if (!identical(_secondaryAnimation, config.secondaryAnimation) ||
-        _clipOnSecondary != config.clipOnSecondary) {
-      if (attached && _clipOnSecondary) {
-        _secondaryAnimation.removeListener(markNeedsPaint);
-      }
-      _secondaryAnimation = config.secondaryAnimation;
-      _clipOnSecondary = config.clipOnSecondary;
-      if (attached && _clipOnSecondary) {
-        _secondaryAnimation.addListener(markNeedsPaint);
-      }
-      dirty = true;
-    }
-    if (!identical(_liveCornerRadius, config.liveCornerRadius)) {
-      if (attached) _liveCornerRadius?.removeListener(markNeedsPaint);
-      _liveCornerRadius = config.liveCornerRadius;
-      if (attached) _liveCornerRadius?.addListener(markNeedsPaint);
-      dirty = true;
-    }
-    if (_fixedRadius != config.fixedRadius) {
-      _fixedRadius = config.fixedRadius;
-      dirty = true;
-    }
-    if (_fallbackRadius != config.fallbackRadius) {
-      _fallbackRadius = config.fallbackRadius;
-      dirty = true;
-    }
-    if (_leadingOnly != config.leadingOnly) {
-      _leadingOnly = config.leadingOnly;
-      dirty = true;
-    }
-    if (_textDirection != config.textDirection) {
-      _textDirection = config.textDirection;
-      dirty = true;
-    }
-    if (!listEquals(_shadows, config.shadows)) {
-      _shadows = config.shadows;
-      _clearShadowPainter();
-      dirty = true;
-    }
-    if (dirty) markNeedsPaint();
+  void update(_ClipConfig config, List<BoxShadow> shadows) {
+    final sameShadows = listEquals(_shadows, shadows);
+    if (_config == config && sameShadows) return;
+    if (!sameShadows) _clearShadowPainter();
+    _shadows = shadows;
+    if (attached) _unlisten();
+    _config = config;
+    if (attached) _listen();
+    markNeedsPaint();
   }
 
   BoxPainter? _shadowPainter;
@@ -368,19 +270,31 @@ class _RenderPrismPageCornerClip extends RenderProxyBox {
     _shadowPainterRadius = null;
   }
 
+  void _listen() {
+    _config.animation.addListener(markNeedsPaint);
+    if (_config.clipOnSecondary) {
+      _config.secondaryAnimation.addListener(markNeedsPaint);
+    }
+    _config.liveCornerRadius?.addListener(markNeedsPaint);
+  }
+
+  void _unlisten() {
+    _config.animation.removeListener(markNeedsPaint);
+    if (_config.clipOnSecondary) {
+      _config.secondaryAnimation.removeListener(markNeedsPaint);
+    }
+    _config.liveCornerRadius?.removeListener(markNeedsPaint);
+  }
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _animation.addListener(markNeedsPaint);
-    if (_clipOnSecondary) _secondaryAnimation.addListener(markNeedsPaint);
-    _liveCornerRadius?.addListener(markNeedsPaint);
+    _listen();
   }
 
   @override
   void detach() {
-    _animation.removeListener(markNeedsPaint);
-    if (_clipOnSecondary) _secondaryAnimation.removeListener(markNeedsPaint);
-    _liveCornerRadius?.removeListener(markNeedsPaint);
+    _unlisten();
     _clearShadowPainter();
     super.detach();
   }
@@ -393,15 +307,17 @@ class _RenderPrismPageCornerClip extends RenderProxyBox {
 
   BorderRadius? get activeCornerRadius {
     final displaced =
-        _animation.value < 1.0 ||
-        (_clipOnSecondary && _secondaryAnimation.value > 0);
+        _config.animation.value < 1.0 ||
+        (_config.clipOnSecondary && _config.secondaryAnimation.value > 0);
     if (!displaced) return null;
     final raw =
-        (_liveCornerRadius != null ? _liveCornerRadius!.value : _fixedRadius) ??
-        _fallbackRadius;
+        _config.liveCornerRadius?.value ??
+        _config.fixedRadius ??
+        _config.fallbackRadius;
     if (raw == null || _isSquare(raw)) return null;
-    final radius = _leadingOnly
-        ? switch (_textDirection) {
+    final radius = !_config.leadingOnly
+        ? raw
+        : switch (_config.textDirection) {
             TextDirection.rtl => raw.copyWith(
               topLeft: Radius.zero,
               bottomLeft: Radius.zero,
@@ -410,8 +326,7 @@ class _RenderPrismPageCornerClip extends RenderProxyBox {
               topRight: Radius.zero,
               bottomRight: Radius.zero,
             ),
-          }
-        : raw;
+          };
     return _isSquare(radius) ? null : radius;
   }
 
@@ -420,15 +335,9 @@ class _RenderPrismPageCornerClip extends RenderProxyBox {
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
     final radius = activeCornerRadius;
-    if (radius != null) {
-      final rsuperellipse = RSuperellipse.fromRectAndCorners(
-        Offset.zero & size,
-        topLeft: radius.topLeft,
-        topRight: radius.topRight,
-        bottomLeft: radius.bottomLeft,
-        bottomRight: radius.bottomRight,
-      );
-      if (!rsuperellipse.contains(position)) return false;
+    if (radius != null &&
+        !radius.toRSuperellipse(Offset.zero & size).contains(position)) {
+      return false;
     }
     return super.hitTest(result, position: position);
   }
@@ -462,21 +371,14 @@ class _RenderPrismPageCornerClip extends RenderProxyBox {
       _shadowPainter!.paint(
         context.canvas,
         offset,
-        ImageConfiguration(size: size, textDirection: _textDirection),
+        ImageConfiguration(size: size, textDirection: _config.textDirection),
       );
     }
-    final rsuperellipse = RSuperellipse.fromRectAndCorners(
-      bounds,
-      topLeft: radius.topLeft,
-      topRight: radius.topRight,
-      bottomLeft: radius.bottomLeft,
-      bottomRight: radius.bottomRight,
-    );
     layer = context.pushClipRSuperellipse(
       needsCompositing,
       offset,
       bounds,
-      rsuperellipse,
+      radius.toRSuperellipse(bounds),
       super.paint,
       oldLayer: layer as ClipRSuperellipseLayer?,
     );
@@ -560,12 +462,8 @@ class PrismCupertinoPageTransitionsBuilder extends PageTransitionsBuilder
       primaryRouteAnimation: animation,
       secondaryRouteAnimation: secondaryAnimation,
       linearTransition: linearTransition,
-      child: _PrismBackGestureDetector<T>(
-        enabledCallback: () =>
-            route.popGestureEnabled &&
-            route.navigator != null &&
-            _controllerOf(route.animation) != null,
-        onStartPopGesture: () => _startPopGesture<T>(route),
+      child: _PrismBackGestureDetector(
+        route: route,
         backGestureWidth:
             resolved.backGestureWidth ??
             PrismPageTransitionStyle.defaultBackGestureWidth,
@@ -730,15 +628,18 @@ abstract final class PrismPageTransitions {
     builders: <TargetPlatform, PageTransitionsBuilder>{
       TargetPlatform.iOS: PrismCupertinoPageTransitionsBuilder(style: style),
       TargetPlatform.macOS: PrismCupertinoPageTransitionsBuilder(style: style),
-      TargetPlatform.android: PrismPageTransitionsBuilder(
-        const PredictiveBackPageTransitionsBuilder(),
-        leadingOnly: false,
-        style: style,
-      ),
+      TargetPlatform.android: _predictiveBack(style),
       ...?builders,
     },
   );
 }
+
+PageTransitionsBuilder _predictiveBack(PrismPageTransitionStyle? style) =>
+    PrismPageTransitionsBuilder(
+      const PredictiveBackPageTransitionsBuilder(),
+      leadingOnly: false,
+      style: style,
+    );
 
 /// A mixin that applies Liquid Prism's display-corner page transitions to any
 /// [PageRoute].
@@ -835,22 +736,17 @@ mixin PrismRouteTransitionMixin<T> on PageRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    if (adaptive && Theme.of(context).platform == TargetPlatform.android) {
-      return PrismPageTransitionsBuilder(
-        const PredictiveBackPageTransitionsBuilder(),
-        leadingOnly: false,
-        style: style,
-      ).buildTransitions<T>(
-        this,
-        context,
-        animation,
-        secondaryAnimation,
-        child,
-      );
-    }
-    return PrismCupertinoPageTransitionsBuilder(
-      style: style,
-    ).buildTransitions<T>(this, context, animation, secondaryAnimation, child);
+    final builder =
+        adaptive && Theme.of(context).platform == TargetPlatform.android
+        ? _predictiveBack(style)
+        : PrismCupertinoPageTransitionsBuilder(style: style);
+    return builder.buildTransitions<T>(
+      this,
+      context,
+      animation,
+      secondaryAnimation,
+      child,
+    );
   }
 }
 
@@ -1130,58 +1026,39 @@ class _PrismCupertinoSlideTransitionState
   }
 }
 
-_PrismBackGestureController<T> _startPopGesture<T>(PageRoute<T> route) {
-  assert(route.popGestureEnabled, 'pop gesture must be enabled to start');
-  return _PrismBackGestureController<T>(
-    navigator: route.navigator!,
-    getIsCurrent: () => route.isCurrent,
-    getIsActive: () => route.isActive,
-    controller: _controllerOf(route.animation)!,
-  );
-}
-
-class _PrismBackGestureDetector<T> extends StatefulWidget {
+class _PrismBackGestureDetector extends StatefulWidget {
   const new({
-    required this.enabledCallback,
-    required this.onStartPopGesture,
+    required this.route,
     required this.backGestureWidth,
     required this.child,
   });
 
-  final Widget child;
-  final ValueGetter<bool> enabledCallback;
-  final ValueGetter<_PrismBackGestureController<T>> onStartPopGesture;
+  final PageRoute<dynamic> route;
   final double backGestureWidth;
+  final Widget child;
+
+  bool get canPop =>
+      route.popGestureEnabled &&
+      route.navigator != null &&
+      _controllerOf(route.animation) != null;
 
   @override
-  State<_PrismBackGestureDetector<T>> createState() =>
-      _PrismBackGestureDetectorState<T>();
+  State<_PrismBackGestureDetector> createState() =>
+      _PrismBackGestureDetectorState();
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(
-        ObjectFlagProperty<ValueGetter<bool>>.has(
-          'enabledCallback',
-          enabledCallback,
-        ),
-      )
-      ..add(
-        ObjectFlagProperty<ValueGetter<_PrismBackGestureController<T>>>.has(
-          'onStartPopGesture',
-          onStartPopGesture,
-        ),
-      )
+      ..add(DiagnosticsProperty<PageRoute<dynamic>>('route', route))
       ..add(DoubleProperty('backGestureWidth', backGestureWidth));
   }
 }
 
-class _PrismBackGestureDetectorState<T>
-    extends State<_PrismBackGestureDetector<T>> {
-  _PrismBackGestureController<T>? _backGestureController;
-  _PrismBackGestureController<T>? _settlingController;
-  late HorizontalDragGestureRecognizer _recognizer;
+class _PrismBackGestureDetectorState extends State<_PrismBackGestureDetector> {
+  _PrismBackGesture? _dragging;
+  _PrismBackGesture? _settling;
+  late final HorizontalDragGestureRecognizer _recognizer;
 
   @override
   void initState() {
@@ -1196,80 +1073,57 @@ class _PrismBackGestureDetectorState<T>
   @override
   void dispose() {
     _recognizer.dispose();
-    final pending = _backGestureController ?? _settlingController;
-    _backGestureController = null;
-    _settlingController = null;
-    if (pending != null && !pending.stopped) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        pending.stopIfNeeded();
-      });
+    final pending = _dragging ?? _settling;
+    if (pending != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => pending.stop());
     }
     super.dispose();
   }
 
   void _handleDragStart(DragStartDetails details) {
     assert(mounted, 'drag start after dispose');
-    if (_backGestureController != null || !widget.enabledCallback()) return;
-    _settlingController?.stopIfNeeded();
-    _settlingController = null;
-    _backGestureController = widget.onStartPopGesture();
+    if (_dragging != null || !widget.canPop) return;
+    _settling?.stop();
+    _settling = null;
+    _dragging = _PrismBackGesture(widget.route);
   }
 
   void _handleDragUpdate(DragUpdateDetails details) {
     assert(mounted, 'drag update after dispose');
-    final controller = _backGestureController;
-    if (controller == null) return;
-    final width = context.size?.width ?? 0;
-    if (width <= 0) return;
-    controller.dragUpdate(_convertToLogical(details.primaryDelta! / width));
+    _dragging?.update(_pageFraction(details.primaryDelta!));
   }
 
   void _handleDragEnd(DragEndDetails details) {
     assert(mounted, 'drag end after dispose');
-    final controller = _backGestureController;
-    _backGestureController = null;
-    if (controller == null) return;
-    final width = context.size?.width ?? 0;
-    _settlingController = controller;
-    controller.dragEnd(
-      width <= 0
-          ? 0
-          : _convertToLogical(details.velocity.pixelsPerSecond.dx / width),
-      onStopped: () {
-        if (identical(_settlingController, controller)) {
-          _settlingController = null;
-        }
-      },
-    );
+    _settle(_pageFraction(details.velocity.pixelsPerSecond.dx));
   }
 
   void _handleDragCancel() {
     assert(mounted, 'drag cancel after dispose');
-    final controller = _backGestureController;
-    _backGestureController = null;
-    if (controller == null) return;
-    _settlingController = controller;
-    controller.dragEnd(
-      0,
-      onStopped: () {
-        if (identical(_settlingController, controller)) {
-          _settlingController = null;
-        }
-      },
-    );
+    _settle(0);
+  }
+
+  void _settle(double velocity) {
+    final gesture = _dragging;
+    if (gesture == null) return;
+    _dragging = null;
+    _settling = gesture..end(velocity);
   }
 
   void _handlePointerDown(PointerDownEvent event) {
-    if (widget.enabledCallback()) {
+    if (widget.canPop) {
       _recognizer.addPointer(event);
     }
   }
 
-  double _convertToLogical(double value) =>
-      switch (Directionality.of(context)) {
-        TextDirection.rtl => -value,
-        TextDirection.ltr => value,
-      };
+  double _pageFraction(double dx) {
+    final width = context.size?.width ?? 0;
+    if (width <= 0) return 0;
+    return switch (Directionality.of(context)) {
+      TextDirection.rtl => -dx / width,
+      TextDirection.ltr => dx / width,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1297,89 +1151,60 @@ class _PrismBackGestureDetectorState<T>
   }
 }
 
-class _PrismBackGestureController<T> {
-  new({
-    required this.navigator,
-    required this.controller,
-    required this.getIsActive,
-    required this.getIsCurrent,
-  }) {
-    navigator.didStartUserGesture();
+class _PrismBackGesture {
+  new(this._route)
+    : assert(_route.popGestureEnabled, 'pop gesture must be enabled to start'),
+      _navigator = _route.navigator!,
+      _controller = _controllerOf(_route.animation)! {
+    _navigator.didStartUserGesture();
   }
 
-  final AnimationController controller;
-  final NavigatorState navigator;
-  final ValueGetter<bool> getIsActive;
-  final ValueGetter<bool> getIsCurrent;
-
+  final PageRoute<dynamic> _route;
+  final NavigatorState _navigator;
+  final AnimationController _controller;
   bool _stopped = false;
-  AnimationStatusListener? _statusListener;
-  VoidCallback? _onStopped;
 
-  bool get stopped => _stopped;
+  void update(double delta) => _controller.value -= delta;
 
-  void stopIfNeeded() {
-    if (_stopped) return;
-    _stopped = true;
-    final listener = _statusListener;
-    if (listener != null) {
-      _statusListener = null;
-      controller.removeStatusListener(listener);
-    }
-    if (navigator.mounted) {
-      navigator.didStopUserGesture();
-    }
-    final onStopped = _onStopped;
-    _onStopped = null;
-    onStopped?.call();
-  }
+  void end(double velocity) {
+    const curve = Curves.fastEaseInToSlowEaseOut;
+    final isCurrent = _route.isCurrent;
+    final stays = !isCurrent
+        ? _route.isActive
+        : velocity.abs() >= _kMinFlingVelocity
+        ? velocity <= 0
+        : _controller.value > 0.5;
 
-  void dragUpdate(double delta) {
-    controller.value -= delta;
-  }
-
-  void dragEnd(double velocity, {VoidCallback? onStopped}) {
-    _onStopped = onStopped;
-    const animationCurve = Curves.fastEaseInToSlowEaseOut;
-    final isCurrent = getIsCurrent();
-    final bool animateForward;
-
-    if (!isCurrent) {
-      animateForward = getIsActive();
-    } else if (velocity.abs() >= _kMinFlingVelocity) {
-      animateForward = velocity <= 0;
-    } else {
-      animateForward = controller.value > 0.5;
-    }
-
-    if (animateForward) {
-      controller.animateTo(
+    if (stays) {
+      _controller.animateTo(
         1,
         duration: _kDroppedSwipePageAnimationDuration,
-        curve: animationCurve,
+        curve: curve,
       );
     } else {
-      if (isCurrent) {
-        navigator.pop();
-      }
-      if (!controller.isDismissed) {
-        controller.animateBack(
+      if (isCurrent) _navigator.pop();
+      if (!_controller.isDismissed) {
+        _controller.animateBack(
           0,
           duration: _kDroppedSwipePageAnimationDuration,
-          curve: animationCurve,
+          curve: curve,
         );
       }
     }
 
-    if (controller.isAnimating) {
-      void handleStatus(AnimationStatus status) {
-        stopIfNeeded();
-      }
-
-      _statusListener = handleStatus;
-      controller.addStatusListener(handleStatus);
+    if (_controller.isAnimating) {
+      _controller.addStatusListener(_onStatus);
     } else {
-      stopIfNeeded();
+      stop();
     }
+  }
+
+  void _onStatus(AnimationStatus status) => stop();
+
+  void stop() {
+    if (_stopped) return;
+    _stopped = true;
+    _controller.removeStatusListener(_onStatus);
+    if (_navigator.mounted) _navigator.didStopUserGesture();
   }
 }

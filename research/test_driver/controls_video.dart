@@ -1,75 +1,43 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_driver/flutter_driver.dart';
+import 'support/host.dart';
 
 /// Record the reproducible tap/hold/drag fixture on a running simulator app.
 Future<void> main() async {
-  final simulator = Platform.environment['PRISM_SIMULATOR_ID']!;
-  final out = Directory(Platform.environment['PRISM_CONTROLS_OUT']!)
-    ..createSync(recursive: true);
-  final driver = await FlutterDriver.connect(
-    dartVmServiceUrl: Platform.environment['DART_VM_SERVICE_URL'],
-  );
-  final layout = jsonDecode(
-    await driver.requestData(jsonEncode({'op': 'layout'})),
-  ) as Map<String, dynamic>;
+  final simulator = Simulator.fromEnvironment();
+  final out = outputDirectory('PRISM_CONTROLS_OUT');
+  final driver = await connectDriver();
+  final layout = await driver.requestMap({'op': 'layout'});
   File('${out.path}/layout.json').writeAsStringSync(jsonEncode(layout));
-  final recording = await Process.start(
-    'xcrun',
-    [
-      'simctl',
-      'io',
-      simulator,
-      'recordVideo',
-      '--codec=h264',
-      '${out.path}/raw.mp4',
-    ],
-    environment: {
-      'DEVELOPER_DIR': '/Applications/Xcode.app/Contents/Developer',
-    },
-  );
-  recording.stderr.transform(utf8.decoder).listen(stdout.write);
-  recording.stdout.transform(utf8.decoder).listen(stdout.write);
-  Future<void> wait(int ms) => Future<void>.delayed(Duration(milliseconds: ms));
-  Future<void> event(String type, double x, double y) async {
-    await driver.requestData(jsonEncode({'type': type, 'x': x, 'y': y}));
-  }
-
-  Future<void> screenshot(String name) async {
-    final result = await Process.run(
-      'xcrun',
-      ['simctl', 'io', simulator, 'screenshot', '${out.path}/$name.png'],
-      environment: {
-        'DEVELOPER_DIR': '/Applications/Xcode.app/Contents/Developer',
-      },
-    );
-    if (result.exitCode != 0) throw StateError('${result.stderr}');
-  }
+  final recording = await simulator.record('${out.path}/raw.mp4');
+  Future<Map<String, dynamic>> state() async =>
+      (await driver.requestMap({'op': 'layout'}))['state']
+          as Map<String, dynamic>;
 
   Future<void> glide(double from, double to, double y, int ms) async {
     final clock = Stopwatch()..start();
     while (clock.elapsedMilliseconds < ms) {
       final t = (clock.elapsedMilliseconds / ms).clamp(0.0, 1.0);
-      await event('move', from + (to - from) * t, y);
-      await wait(16);
+      await driver.pointer('move', from + (to - from) * t, y);
+      await pause(16);
     }
-    await event('move', to, y);
+    await driver.pointer('move', to, y);
   }
 
   try {
     await driver.runUnsynchronized(() async {
-      await wait(1000);
+      await pause(1000);
       for (final name in ['switch', 'slider', 'segments']) {
         final rect = (layout[name] as List).cast<num>();
         final left = rect[0].toDouble(), y = (rect[1] + rect[3] / 2).toDouble();
         final width = rect[2].toDouble();
         final double start, end, reverse;
         if (name == 'switch') {
-          await event('down', left + 20.5, y);
-          await wait(100);
-          await event('up', left + 20.5, y);
-          await wait(1300);
+          await driver.pointer('down', left + 20.5, y);
+          await pause(100);
+          await driver.pointer('up', left + 20.5, y);
+          await pause(1300);
           start = left + 42.5;
           end = left + 20.5;
           reverse = start;
@@ -81,17 +49,15 @@ Future<void> main() async {
           start = left + width / 2;
           end = left + width * 5 / 6;
           reverse = left + width / 6;
-          await event('down', start, y);
-          await wait(100);
-          await event('up', start, y);
-          await wait(1300);
+          await driver.pointer('down', start, y);
+          await pause(100);
+          await driver.pointer('up', start, y);
+          await pause(1300);
         }
-        await event('down', start, y);
-        await wait(1100);
-        await screenshot('$name-held');
-        final heldState = jsonDecode(
-          await driver.requestData(jsonEncode({'op': 'layout'})),
-        )['state'];
+        await driver.pointer('down', start, y);
+        await pause(1100);
+        await simulator.screenshot('${out.path}/$name-held.png');
+        final heldState = await state();
         if (name == 'switch' && heldState['switch'] != true) {
           throw StateError('Switch tap failed');
         }
@@ -99,26 +65,21 @@ Future<void> main() async {
           throw StateError('Segment tap failed');
         }
         await glide(start, end, y, 2000);
-        await wait(700);
+        await pause(700);
         await glide(end, reverse, y, 2500);
-        await wait(700);
+        await pause(700);
         if (name == 'slider') {
-          final state = jsonDecode(
-            await driver.requestData(jsonEncode({'op': 'layout'})),
-          )['state'];
-          if ((state['slider'] as num) > .02) {
+          if (((await state())['slider'] as num) > .02) {
             throw StateError('Slider did not track the full reverse drag');
           }
         }
-        await event('up', reverse, y);
-        await wait(1500);
+        await driver.pointer('up', reverse, y);
+        await pause(1500);
       }
-      await screenshot('rest');
+      await simulator.screenshot('${out.path}/rest.png');
     });
   } finally {
-    recording.kill(ProcessSignal.sigint);
-    final code = await recording.exitCode;
-    if (code != 0) throw StateError('Recording failed: $code');
+    await recording.stop();
     await driver.close();
   }
 }

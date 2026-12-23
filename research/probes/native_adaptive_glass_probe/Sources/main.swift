@@ -1,12 +1,5 @@
 import UIKit
 
-func arg(_ name: String) -> String? {
-    let a = ProcessInfo.processInfo.arguments
-    guard let i = a.firstIndex(of: name), i + 1 < a.count else { return nil }
-    return a[i + 1]
-}
-func flag(_ name: String) -> Bool { ProcessInfo.processInfo.arguments.contains(name) }
-
 final class Backdrop: UIView {
     var base = UIColor.black { didSet { setNeedsDisplay() } }
     var over = UIColor.white { didSet { setNeedsDisplay() } }

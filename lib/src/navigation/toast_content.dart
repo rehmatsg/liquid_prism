@@ -147,13 +147,13 @@ class _ToastContent extends StatelessWidget {
         label: toast.message,
         onDismiss: toast.dismissible ? onDismiss : null,
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: style.minHeight ?? 48),
+          constraints: BoxConstraints(minHeight: style._minHeight),
           child: Padding(
             padding:
                 style.padding ??
                 const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
             child: IconTheme.merge(
-              data: IconThemeData(color: accent, size: style.iconSize ?? 24),
+              data: IconThemeData(color: accent, size: style._iconSize),
               child: DefaultTextStyle(
                 style: text.merge(style.textStyle),
                 child: Builder(builder: (context) => builder(context, handle)),
@@ -163,7 +163,7 @@ class _ToastContent extends StatelessWidget {
         ),
       );
     }
-    final large = MediaQuery.textScalerOf(context).scale(16) > 21;
+    final large = _largeText(context);
     final lines = style.maxLines ?? (large || toast.title != null ? 3 : 1);
     final messageStyle =
         (toast.title == null
@@ -225,7 +225,7 @@ class _ToastContent extends StatelessWidget {
           ),
       child: LayoutBuilder(
         builder: (context, bounds) {
-          final iconSize = style.iconSize ?? 24;
+          final iconSize = style._iconSize;
           final vertical =
               (large || bounds.maxWidth < 156) && bounds.maxHeight >= 100;
           final body = Row(
@@ -292,7 +292,7 @@ class _ToastContent extends StatelessWidget {
             constraints: BoxConstraints(
               minHeight: math.max(
                 0,
-                (style.minHeight ?? 48) - (style.padding?.vertical ?? 4),
+                style._minHeight - (style.padding?.vertical ?? 4),
               ),
             ),
             child: Center(widthFactor: 1, heightFactor: 1, child: row),

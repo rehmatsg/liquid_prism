@@ -152,17 +152,14 @@ final class NavigationBarRow {
   /// Lays out a trailing control, which leaves [reserve] free at the start of
   /// the row; without one it takes any width it asks for.
   Rect? trailing(Object id, {double? reserve}) {
-    final room = _rtl
-        ? _controlsRight -
-              edge -
-              (_trailing
-                  ? _leadingEnd + groupGap
-                  : _controlsLeft + _trailingEdge)
+    final near = _rtl
+        ? (_trailing ? _leadingEnd + groupGap : _controlsLeft + _trailingEdge)
         : (_trailing
-                  ? _trailingStart - groupGap
-                  : _controlsRight - _trailingEdge) -
-              _controlsLeft -
-              edge;
+              ? _trailingStart - groupGap
+              : _controlsRight - _trailingEdge);
+    final room = _rtl
+        ? _controlsRight - edge - near
+        : near - _controlsLeft - edge;
     final child = _layout.layoutChild(
       id,
       reserve == null
@@ -171,12 +168,7 @@ final class NavigationBarRow {
               Size(math.max<double>(0, room - reserve), size.height),
             ),
     );
-    final x = _rtl
-        ? (_trailing ? _leadingEnd + groupGap : _controlsLeft + _trailingEdge)
-        : (_trailing
-                  ? _trailingStart - groupGap
-                  : _controlsRight - _trailingEdge) -
-              child.width;
+    final x = _rtl ? near : near - child.width;
     final frame = Offset(x, _centred(child)) & child;
     _layout.positionChild(id, frame.topLeft);
     if (child.isEmpty) return null;

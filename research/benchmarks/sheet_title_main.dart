@@ -1,17 +1,14 @@
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:liquid_prism/liquid_prism.dart';
 import 'package:liquid_prism_example/features/components/pages/scaffold_lab/scaffold_lab_page.dart';
 import 'package:liquid_prism_example/features/components/pages/sheet_route.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Prism.initialize();
-  runApp(
-    const CupertinoApp(debugShowCheckedModeBanner: false, home: _SheetHost()),
-  );
-}
+import 'fixture_app.dart';
+
+/// The scaffold lab page in a sheet over itself, for
+/// `specs/native_sheet_spec.md`.
+Future<void> main() => runFixture(const _SheetHost());
 
 class _SheetHost extends StatefulWidget {
   const new();

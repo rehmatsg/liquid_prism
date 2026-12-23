@@ -1,4 +1,5 @@
-#import "Extractor.h"
+#import "SpecExtractor.h"
+#import "FilterInputs.h"
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
@@ -10,13 +11,13 @@ static id DeepSpecs(id o, int depth);
 static NSDictionary *RootSpecs(void);
 static void InstallTimingHooks(void);
 
-static id Safe(id o, NSString *key) { @try { return [o valueForKey:key]; } @catch(NSException *e) { return nil; } }
 static id Encode(id o) {
  if(!o) return [NSNull null];
  if([o isKindOfClass:NSNumber.class]) { double x=[o doubleValue]; return isfinite(x)?o:(isnan(x)?@"NaN":(x>0?@"+Infinity":@"-Infinity")); }
  if([o isKindOfClass:NSString.class])return o;
  if([o isKindOfClass:NSValue.class]) {
   const char *t=[o objCType]; NSUInteger size=0; NSGetSizeAndAlignment(t,&size,NULL);
+  if(size==32 && strstr(t,"UIRectCornerRadii")){double v[4];[o getValue:v size:32];return @{@"objCType":@(t),@"radii":@[@(v[0]),@(v[1]),@(v[2]),@(v[3])]};}
   if(size==80){float m[20];[o getValue:m size:80];NSMutableArray *a=[NSMutableArray new];for(int i=0;i<20;i++)[a addObject:Encode(@(m[i]))];return @{ @"objCType":@(t),@"float32":a };}
   return @{ @"objCType":@(t),@"value":[o description] };
  }
@@ -27,17 +28,9 @@ static id Encode(id o) {
  if([o isKindOfClass:NSArray.class]){NSMutableArray*a=[NSMutableArray new];for(id v in o)[a addObject:Encode(v)];return a;}
  return [o description];
 }
-static void Keys(id o,NSMutableSet *keys){
- if([o isKindOfClass:NSString.class] && [o hasPrefix:@"input"])[keys addObject:o];
- else if([o isKindOfClass:NSArray.class])for(id v in o)Keys(v,keys);
- else if([o isKindOfClass:NSDictionary.class])for(id k in o){Keys(k,keys);Keys(o[k],keys);}
-}
 static NSDictionary *Filter(id f){
- NSMutableSet *keys=[NSMutableSet new];
- for(Class c=[f class];c;c=class_getSuperclass(c)){unsigned int n=0;objc_property_t*p=class_copyPropertyList(c,&n);for(unsigned int i=0;i<n;i++){NSString*k=@(property_getName(p[i]));if([k hasPrefix:@"input"])[keys addObject:k];}free(p);}
- @try{NSData*d=[NSKeyedArchiver archivedDataWithRootObject:f requiringSecureCoding:NO error:nil];id plist=[NSPropertyListSerialization propertyListWithData:d options:0 format:nil error:nil];Keys(plist,keys);} @catch(NSException*e){}
  NSMutableDictionary *d=[@{@"class":NSStringFromClass([f class]),@"name":Encode(Safe(f,@"name")),@"description":[f description]} mutableCopy];
- NSMutableDictionary *inputs=[NSMutableDictionary new];for(NSString*k in [[keys allObjects] sortedArrayUsingSelector:@selector(compare:)]){id v=Safe(f,k);if(v)inputs[k]=Encode(v);}d[@"inputs"]=inputs;return d;
+ NSMutableDictionary *inputs=[NSMutableDictionary new];for(NSString*k in FilterInputKeys(f)){id v=Safe(f,k);if(v)inputs[k]=Encode(v);}d[@"inputs"]=inputs;return d;
 }
 static void Layer(CALayer*l,NSString*path,NSMutableArray*a){
  NSMutableDictionary*d=[@{@"path":path,@"class":NSStringFromClass(l.class),@"name":l.name?:@"",@"frame":NSStringFromCGRect(l.frame),@"bounds":NSStringFromCGRect(l.bounds),@"opacity":@(l.opacity),@"hidden":@(l.hidden),@"backgroundColor":Encode((__bridge id)l.backgroundColor),@"delegateClass":l.delegate?NSStringFromClass([l.delegate class]):@""} mutableCopy];
@@ -48,16 +41,19 @@ static void Layer(CALayer*l,NSString*path,NSMutableArray*a){
  d[@"position"]=NSStringFromCGPoint(l.position);
  d[@"contentsScale"]=@(l.contentsScale);
  d[@"masksToBounds"]=@(l.masksToBounds);
- d[@"shadowColor"]=Encode((__bridge id)l.shadowColor);d[@"shadowOpacity"]=@(l.shadowOpacity);d[@"shadowRadius"]=@(l.shadowRadius);d[@"shadowOffset"]=NSStringFromCGSize(l.shadowOffset);d[@"cornerRadius"]=@(l.cornerRadius);
- if([l.delegate isKindOfClass:UIView.class]){UIView*v=(id)l.delegate;d[@"accessibilityIdentifier"]=v.accessibilityIdentifier?:@"";d[@"windowFrame"]=NSStringFromCGRect([v convertRect:v.bounds toView:v.window]);d[@"viewAlpha"]=@(v.alpha);d[@"traitUserInterfaceStyle"]=@(v.traitCollection.userInterfaceStyle);d[@"traitAccessibilityContrast"]=@(v.traitCollection.accessibilityContrast);d[@"tintAdjustmentMode"]=@(v.tintAdjustmentMode);d[@"tintColor"]=Encode([v.tintColor resolvedColorWithTraitCollection:v.traitCollection]);if([v isKindOfClass:UILabel.class])d[@"text"]=[(UILabel*)v text]?:@"";}
+ d[@"shadowColor"]=Encode((__bridge id)l.shadowColor);d[@"shadowOpacity"]=@(l.shadowOpacity);d[@"shadowRadius"]=@(l.shadowRadius);d[@"shadowOffset"]=NSStringFromCGSize(l.shadowOffset);d[@"cornerRadius"]=@(l.cornerRadius);d[@"cornerCurve"]=l.cornerCurve;
+ if([l.delegate isKindOfClass:UIView.class]){UIView*v=(id)l.delegate;d[@"accessibilityIdentifier"]=v.accessibilityIdentifier?:@"";d[@"windowFrame"]=NSStringFromCGRect([v convertRect:v.bounds toView:v.window]);d[@"viewAlpha"]=@(v.alpha);d[@"traitUserInterfaceStyle"]=@(v.traitCollection.userInterfaceStyle);d[@"traitAccessibilityContrast"]=@(v.traitCollection.accessibilityContrast);d[@"tintAdjustmentMode"]=@(v.tintAdjustmentMode);for(NSString*k in @[@"_continuousCornerRadius",@"cornerRadius",@"_cornerRadius"]){if([v respondsToSelector:NSSelectorFromString(k)])d[k]=Encode(Safe(v,k));}d[@"tintColor"]=Encode([v.tintColor resolvedColorWithTraitCollection:v.traitCollection]);if([v isKindOfClass:UILabel.class])d[@"text"]=[(UILabel*)v text]?:@"";}
  NSMutableArray*f=[NSMutableArray new];for(id x in l.filters)[f addObject:Filter(x)];if(f.count)d[@"filters"]=f;if(l.compositingFilter)d[@"compositingFilter"]=Filter(l.compositingFilter);
  id effect=Safe(l,@"effect");if(effect){NSMutableDictionary*e=[NSMutableDictionary new];for(Class c=[effect class];c && c!=NSObject.class;c=class_getSuperclass(c)){unsigned n=0;objc_property_t*p=class_copyPropertyList(c,&n);for(unsigned i=0;i<n;i++){NSString*k=@(property_getName(p[i]));if(![@[@"description",@"debugDescription",@"superclass",@"hash"] containsObject:k]){id v=Safe(effect,k);if(v)e[k]=Encode(v);}}free(p);}d[@"effect"]=e;}
+ if([l.delegate isKindOfClass:UILabel.class]) { UILabel *v=(id)l.delegate;d[@"font"]=@{@"name":v.font.fontName,@"size":@(v.font.pointSize)};d[@"textColor"]=Encode([v.textColor resolvedColorWithTraitCollection:v.traitCollection]); }
+ if([l.delegate isKindOfClass:UITextField.class]) { UITextField *v=(id)l.delegate;d[@"text"]=v.text?:@"";d[@"placeholder"]=v.placeholder?:@"";d[@"font"]=@{@"name":v.font.fontName?:@"",@"size":@(v.font.pointSize)};d[@"textColor"]=Encode([v.textColor resolvedColorWithTraitCollection:v.traitCollection]);d[@"textRect"]=NSStringFromCGRect([v textRectForBounds:v.bounds]);d[@"editingRect"]=NSStringFromCGRect([v editingRectForBounds:v.bounds]); }
+ if([l.delegate isKindOfClass:UIImageView.class]) { UIImageView *v=(id)l.delegate;d[@"imageSize"]=NSStringFromCGSize(v.image.size);d[@"symbolConfiguration"]=v.image.symbolConfiguration.description?:@""; }
  [a addObject:d];int i=0;for(CALayer*s in l.sublayers)Layer(s,[path stringByAppendingFormat:@"/%d",i++],a);if(l.mask)Layer(l.mask,[path stringByAppendingString:@"/mask"],a);
 }
 void ExtractGlass(NSString*name,NSDictionary*configuration){
  SnapshotNativeSpecs(name);
  NSMutableArray*a=[NSMutableArray new];int i=0;for(UIScene*s in UIApplication.sharedApplication.connectedScenes)if([s isKindOfClass:UIWindowScene.class])for(UIWindow*w in [(UIWindowScene*)s windows])Layer(w.layer,[NSString stringWithFormat:@"window%d",i++],a);
- NSMutableDictionary*colors=[NSMutableDictionary new];for(NSString*n in @[@"systemBlueColor",@"systemGreenColor",@"systemOrangeColor",@"systemPinkColor",@"systemRedColor",@"systemYellowColor",@"systemPurpleColor",@"systemTealColor",@"systemCyanColor",@"systemIndigoColor",@"systemMintColor",@"systemBrownColor",@"labelColor",@"secondaryLabelColor",@"tertiaryLabelColor",@"quaternaryLabelColor",@"systemFillColor",@"secondarySystemFillColor",@"tertiarySystemFillColor",@"quaternarySystemFillColor"]){UIColor*c=Safe(UIColor.class,n);if(c){colors[n]=@{@"light":Encode([c resolvedColorWithTraitCollection:[UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleLight]]),@"dark":Encode([c resolvedColorWithTraitCollection:[UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleDark]])};}}
+ NSMutableDictionary*colors=[NSMutableDictionary new];for(NSString*n in @[@"systemBackgroundColor",@"secondarySystemBackgroundColor",@"tertiarySystemBackgroundColor",@"systemGroupedBackgroundColor",@"systemBlueColor",@"systemGreenColor",@"systemOrangeColor",@"systemPinkColor",@"systemRedColor",@"systemYellowColor",@"systemPurpleColor",@"systemTealColor",@"systemCyanColor",@"systemIndigoColor",@"systemMintColor",@"systemBrownColor",@"labelColor",@"secondaryLabelColor",@"tertiaryLabelColor",@"quaternaryLabelColor",@"systemFillColor",@"secondarySystemFillColor",@"tertiarySystemFillColor",@"quaternarySystemFillColor"]){UIColor*c=Safe(UIColor.class,n);if(c){colors[n]=@{@"light":Encode([c resolvedColorWithTraitCollection:[UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleLight]]),@"dark":Encode([c resolvedColorWithTraitCollection:[UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleDark]])};}}
  NSDictionary*d=@{@"configuration":configuration,@"os":NSProcessInfo.processInfo.operatingSystemVersionString,@"timestamp":@([[NSDate date]timeIntervalSince1970]),@"layers":a,@"semanticColors":colors,@"reduceTransparency":@(UIAccessibilityIsReduceTransparencyEnabled()),@"darkerSystemColors":@(UIAccessibilityDarkerSystemColorsEnabled())};
  NSURL*dir=[[NSFileManager defaultManager]URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;dir=[dir URLByAppendingPathComponent:@"extracted"];[[NSFileManager defaultManager]createDirectoryAtURL:dir withIntermediateDirectories:YES attributes:nil error:nil];NSData*json=nil;@try{json=[NSJSONSerialization dataWithJSONObject:Sanitize(d) options:NSJSONWritingPrettyPrinted|NSJSONWritingSortedKeys error:nil];}@catch(NSException*e){json=nil;}if(json)[json writeToURL:[dir URLByAppendingPathComponent:[name stringByAppendingString:@".json"]] atomically:YES];
 }
@@ -243,9 +239,9 @@ static void ViewSpecs(UIView *v, NSString *path, NSMutableArray *out) {
   UIImage *im=Safe(v,@"image");if([im isKindOfClass:UIImage.class])d[@"symbolImage"]=@{@"size":NSStringFromCGSize([im size]),@"symbolConfiguration":Encode([im symbolConfiguration]),@"scale":@([im scale]),@"baseline":@([im baselineOffsetFromBottom])};
  }
  NSString *cls=NSStringFromClass(v.class);
- if([cls containsString:@"LensView"]||[cls containsString:@"PlatterView"]||[cls containsString:@"Switch"]||[cls containsString:@"Slider"]||[cls containsString:@"Segment"]||[cls isEqualToString:@"UITabBar"]){
+ if([cls containsString:@"Shadow"]||[cls containsString:@"GlassGroup"]||[cls containsString:@"LensView"]||[cls containsString:@"PlatterView"]||[cls containsString:@"Switch"]||[cls containsString:@"Slider"]||[cls containsString:@"Segment"]||[cls isEqualToString:@"UITabBar"]){
   NSMutableDictionary *specs=[NSMutableDictionary new];
-  for(NSString *k in @[@"spec",@"flexInteraction",@"_visualProvider",@"morphTargetSpringBehavior",@"lifted",@"liftedContentMode",@"warpsContentBelow",@"_visualElement",@"visualElement",@"on",@"value",@"minimumValue",@"maximumValue",@"selectedSegmentIndex",@"onTintColor",@"thumbTintColor",@"minimumTrackTintColor",@"maximumTrackTintColor",@"_thumbView",@"_styleProvider"]){
+  for(NSString *k in @[@"spec",@"flexInteraction",@"_visualProvider",@"morphTargetSpringBehavior",@"lifted",@"liftedContentMode",@"warpsContentBelow",@"_visualElement",@"visualElement",@"on",@"value",@"minimumValue",@"maximumValue",@"selectedSegmentIndex",@"onTintColor",@"thumbTintColor",@"minimumTrackTintColor",@"maximumTrackTintColor",@"_thumbView",@"_styleProvider",@"shadowProperties",@"_shadowProperties",@"preferredCornerRadii",@"environmentCornerRadii",@"maskCornerRadius",@"masksTopCornersOnly",@"_grabberSize",@"_grabberSpacing"]){
    if([v respondsToSelector:NSSelectorFromString(k)]){id value=Safe(v,k);if(value)specs[k]=DeepSpecs(value,0);}
   }
    NSMutableArray *interactions=[NSMutableArray new];for(id interaction in v.interactions)if([NSStringFromClass([interaction class]) containsString:@"FlexInteraction"])[interactions addObject:DeepSpecs(interaction,0)];if(interactions.count)specs[@"attachedInteractions"]=interactions;
@@ -260,7 +256,7 @@ static void SnapshotNativeSpecs(NSString *name) {
  unsigned n=0;Class *classes=objc_copyClassList(&n);NSMutableDictionary *catalog=[NSMutableDictionary new];
  for(unsigned i=0;i<n;i++){
   NSString *name=NSStringFromClass(classes[i]);
-  if(!([name containsString:@"Switch"]||[name containsString:@"Slider"]||[name containsString:@"Segment"]||[name containsString:@"Animatable"]||[name containsString:@"Image"]||[name containsString:@"TabButton"]||[name containsString:@"Flex"]||[name containsString:@"Platter"]||[name containsString:@"Solarium"]||[name containsString:@"Spec"]||[name containsString:@"Spring"]||[name containsString:@"Fluid"]||[name containsString:@"TabBar"]||[name containsString:@"SDF"]||[name containsString:@"Lens"]))continue;
+  if(!([name containsString:@"Shadow"]||[name containsString:@"Sheet"]||[name containsString:@"Shape"]||[name containsString:@"Switch"]||[name containsString:@"Slider"]||[name containsString:@"Segment"]||[name containsString:@"Animatable"]||[name containsString:@"Image"]||[name containsString:@"TabButton"]||[name containsString:@"Flex"]||[name containsString:@"Platter"]||[name containsString:@"Solarium"]||[name containsString:@"Spec"]||[name containsString:@"Spring"]||[name containsString:@"Fluid"]||[name containsString:@"TabBar"]||[name containsString:@"SDF"]||[name containsString:@"Lens"]))continue;
   if(!([name hasPrefix:@"_UI"]||[name hasPrefix:@"UI"]||[name hasPrefix:@"UIKit"]||[name hasPrefix:@"CA"]))continue;
   unsigned count=0;Method *methods=class_copyMethodList(classes[i],&count);NSMutableArray *ms=[NSMutableArray new];for(unsigned j=0;j<count;j++)[ms addObject:@{@"name":NSStringFromSelector(method_getName(methods[j])),@"type":@(method_getTypeEncoding(methods[j])?:"")}];free(methods);
   objc_property_t *ps=class_copyPropertyList(classes[i],&count);NSMutableArray *props=[NSMutableArray new];for(unsigned j=0;j<count;j++)[props addObject:@{@"name":@(property_getName(ps[j])),@"type":@(property_getAttributes(ps[j])?:"")}];free(ps);

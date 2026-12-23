@@ -18,7 +18,7 @@ final Finder _glass = find.byWidgetPredicate(
 );
 
 void main() {
-  test('new styles have value equality and merge field by field', () {
+  test('input styles have value equality and merge field by field', () {
     expect(
       const PrismTextFieldStyle(height: 52, plain: false),
       const PrismTextFieldStyle(height: 52, plain: false),

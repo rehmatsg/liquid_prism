@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
@@ -159,44 +160,18 @@ class PrismTextFieldStyle with Diagnosticable {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(DiagnosticsProperty<bool>('plain', plain, defaultValue: null))
-      ..add(DiagnosticsProperty<double>('height', height, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<EdgeInsetsGeometry>(
-          'padding',
-          padding,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<TextStyle>(
-          'textStyle',
-          textStyle,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<TextStyle>(
-          'placeholderStyle',
-          placeholderStyle,
-          defaultValue: null,
-        ),
-      )
+      ..addOptional('plain', plain)
+      ..addOptional('height', height)
+      ..addOptional('padding', padding)
+      ..addOptional('textStyle', textStyle)
+      ..addOptional('placeholderStyle', placeholderStyle)
       ..add(ColorProperty('cursorColor', cursorColor, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<bool>(
-          'showClearButton',
-          showClearButton,
-          defaultValue: null,
-        ),
-      )
+      ..addOptional('showClearButton', showClearButton)
       ..add(ColorProperty('clearColor', clearColor, defaultValue: null))
-      ..add(DiagnosticsProperty<PrismShape>('shape', shape, defaultValue: null))
-      ..add(DiagnosticsProperty<PrismGlass>('glass', glass, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<PrismOptics>('optics', optics, defaultValue: null),
-      )
-      ..add(DiagnosticsProperty<double>('blur', blur, defaultValue: null));
+      ..addOptional('shape', shape)
+      ..addOptional('glass', glass)
+      ..addOptional('optics', optics)
+      ..addOptional('blur', blur);
   }
 
   @override

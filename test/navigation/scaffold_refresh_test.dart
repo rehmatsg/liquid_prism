@@ -10,6 +10,38 @@ import 'package:liquid_prism/src/navigation/prism_system_chrome.dart';
 import '../support/navigation.dart';
 import '../support/view.dart';
 
+Widget _feed({
+  Future<dynamic> Function()? onRefresh,
+  PrismRefreshController? controller,
+  PrismHaptics? haptics,
+}) => CupertinoApp(
+  home: PrismTheme(
+    data: PrismThemeData(haptics: haptics),
+    child: PrismScaffold(
+      title: const Text('Feed'),
+      refreshController: controller,
+      onRefresh: onRefresh,
+      slivers: rows(),
+    ),
+  ),
+);
+
+/// Records the native vibrations the page asks for.
+List<String> _vibrations(WidgetTester tester) {
+  final vibrations = <String>[];
+  final messenger = tester.binding.defaultBinaryMessenger
+    ..setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') {
+        vibrations.add(call.arguments as String);
+      }
+      return null;
+    });
+  addTearDown(
+    () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+  );
+  return vibrations;
+}
+
 void main() {
   for (final mode in [
     'compact',
@@ -122,15 +154,7 @@ void main() {
   testWidgets('only a pull past the trigger refreshes', (tester) async {
     phone(tester);
     var refreshed = 0;
-    await tester.pumpWidget(
-      CupertinoApp(
-        home: PrismScaffold(
-          title: const Text('Feed'),
-          onRefresh: () async => refreshed++,
-          slivers: rows(),
-        ),
-      ),
-    );
+    await tester.pumpWidget(_feed(onRefresh: () async => refreshed++));
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 60));
     await tester.pumpAndSettle();
     expect(refreshed, 0);
@@ -165,15 +189,11 @@ void main() {
     var refreshed = 0;
     final pending = Completer<void>();
     await tester.pumpWidget(
-      CupertinoApp(
-        home: PrismScaffold(
-          title: const Text('Feed'),
-          onRefresh: () {
-            refreshed++;
-            return pending.future;
-          },
-          slivers: rows(),
-        ),
+      _feed(
+        onRefresh: () {
+          refreshed++;
+          return pending.future;
+        },
       ),
     );
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
@@ -199,31 +219,8 @@ void main() {
     tester,
   ) async {
     phone(tester);
-    final haptics = <String>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'HapticFeedback.vibrate') {
-          haptics.add(call.arguments as String);
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
-    await tester.pumpWidget(
-      CupertinoApp(
-        home: PrismScaffold(
-          title: const Text('Feed'),
-          onRefresh: () async {},
-          slivers: rows(),
-        ),
-      ),
-    );
+    final haptics = _vibrations(tester);
+    await tester.pumpWidget(_feed(onRefresh: () async {}));
 
     await tester.timedDrag(
       find.byType(CustomScrollView),
@@ -295,15 +292,7 @@ void main() {
   testWidgets('a pull over the completed mark refreshes again', (tester) async {
     phone(tester);
     var refreshed = 0;
-    await tester.pumpWidget(
-      CupertinoApp(
-        home: PrismScaffold(
-          title: const Text('Feed'),
-          onRefresh: () async => refreshed++,
-          slivers: rows(),
-        ),
-      ),
-    );
+    await tester.pumpWidget(_feed(onRefresh: () async => refreshed++));
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
     await tester.pump();
 
@@ -329,16 +318,12 @@ void main() {
     final states = <bool>[];
     controller.addListener(() => states.add(controller.isRefreshing));
     await tester.pumpWidget(
-      CupertinoApp(
-        home: PrismScaffold(
-          title: const Text('Feed'),
-          refreshController: controller,
-          onRefresh: () {
-            refreshed++;
-            return pending.future;
-          },
-          slivers: rows(),
-        ),
+      _feed(
+        controller: controller,
+        onRefresh: () {
+          refreshed++;
+          return pending.future;
+        },
       ),
     );
     var finished = 0;
@@ -556,14 +541,7 @@ void main() {
     final pending = Completer<void>();
     final controller = PrismRefreshController();
     await tester.pumpWidget(
-      CupertinoApp(
-        home: PrismScaffold(
-          title: const Text('Feed'),
-          refreshController: controller,
-          onRefresh: () => pending.future,
-          slivers: rows(),
-        ),
-      ),
+      _feed(controller: controller, onRefresh: () => pending.future),
     );
     unawaited(controller.refresh());
     await tester.pump(const Duration(milliseconds: 400));
@@ -579,15 +557,7 @@ void main() {
     final controller = PrismRefreshController();
     addTearDown(controller.dispose);
     await controller.refresh();
-    await tester.pumpWidget(
-      CupertinoApp(
-        home: PrismScaffold(
-          title: const Text('Feed'),
-          refreshController: controller,
-          slivers: rows(),
-        ),
-      ),
-    );
+    await tester.pumpWidget(_feed(controller: controller));
     await controller.refresh();
     await tester.pumpAndSettle();
     expect(controller.isRefreshing, isFalse);
@@ -597,39 +567,16 @@ void main() {
     'the haptics hook replaces native feedback; false skips the success',
     (tester) async {
       phone(tester);
-      final native = <String>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          if (call.method == 'HapticFeedback.vibrate') {
-            native.add(call.arguments as String);
-          }
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
+      final native = _vibrations(tester);
       final events = <PrismHapticEvent>[];
       var succeed = true;
       final controller = PrismRefreshController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
-        CupertinoApp(
-          home: PrismTheme(
-            data: PrismThemeData(
-              haptics: PrismHaptics((context, event) => events.add(event)),
-            ),
-            child: PrismScaffold(
-              title: const Text('Feed'),
-              refreshController: controller,
-              onRefresh: () async => succeed,
-              slivers: rows(),
-            ),
-          ),
+        _feed(
+          controller: controller,
+          onRefresh: () async => succeed,
+          haptics: PrismHaptics((context, event) => events.add(event)),
         ),
       );
       await tester.timedDrag(
@@ -666,31 +613,8 @@ void main() {
     tester,
   ) async {
     phone(tester);
-    final native = <String>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'HapticFeedback.vibrate') {
-          native.add(call.arguments as String);
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
-    await tester.pumpWidget(
-      CupertinoApp(
-        home: PrismScaffold(
-          title: const Text('Feed'),
-          onRefresh: () async => false,
-          slivers: rows(),
-        ),
-      ),
-    );
+    final native = _vibrations(tester);
+    await tester.pumpWidget(_feed(onRefresh: () async => false));
     await tester.timedDrag(
       find.byType(CustomScrollView),
       const Offset(0, 500),
@@ -710,21 +634,13 @@ void main() {
     final controller = PrismRefreshController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      CupertinoApp(
-        home: PrismTheme(
-          data: PrismThemeData(
-            haptics: PrismHaptics((context, event) => events.add(event)),
-          ),
-          child: PrismScaffold(
-            title: const Text('Feed'),
-            refreshController: controller,
-            onRefresh: () async {
-              await null;
-              return false;
-            },
-            slivers: rows(),
-          ),
-        ),
+      _feed(
+        controller: controller,
+        onRefresh: () async {
+          await null;
+          return false;
+        },
+        haptics: PrismHaptics((context, event) => events.add(event)),
       ),
     );
     unawaited(controller.refresh());

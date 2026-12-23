@@ -4,6 +4,8 @@
 
 - `PrismTwoPane` keeps both panes on their sides of the fold when it is shorter than a vertical fold is wide, or narrower than a horizontal one is tall. Both panes used to vanish.
 
+- With Reduce Motion on, a `PrismSearchBar` takes its place in the bar at once when tapped, and returns at once when cancelled. It used to slide there on a spring.
+
 ## 2.6.0
 
 - Add search suggestions to the tab bar's search field: `PrismTabBarSearch(suggestions: PrismSearchSuggestions(...))` floats a scrolling list on frosted Liquid Glass above or below the field, wherever there is more room, while the field is edited. Pass `items` you filter yourself, or use `PrismSearchSuggestions.load` to load them as the user types, with a pause between keystrokes, placeholders, further pages, errors with a retry, and late answers dropped. Rows have a title, subtitle, leading widget and trailing button; `rowBuilder` replaces a row and `PrismSearchSuggestions.custom` the whole content. Style it with `PrismSearchSuggestionsStyle` or `PrismThemeData.searchSuggestions`.

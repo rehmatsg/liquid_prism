@@ -3,15 +3,11 @@
 # state and each held state when the app writes its marker, then copies dumps.
 #   research/probes/native_dispersion_probe/run.sh <simulator-udid> <OUT> [testControlsVDark ...]
 set -euo pipefail
-UDID=$1; OUT=$(mkdir -p "$2" && cd "$2" && pwd); shift 2
+export PRISM_SIMULATOR_ID=$1; UDID=$1; OUT=$(mkdir -p "$2" && cd "$2" && pwd); shift 2
 cd "$(dirname "$0")"
 TESTS=${@:-testControlsVDark testControlsVLight testControlsHDark testControlsHLight testTabsVDark testTabsVLight testTabsHDark testToolbarVDark testToolbarVLight}
 BID=dev.prism.dispersionspec
-xcodegen generate > /dev/null
-xcodebuild build-for-testing -project DispersionSpecs.xcodeproj -scheme DispersionSpecs \
-  -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
-APP=$(find build/Build/Products -name DispersionSpecs.app -maxdepth 3 | head -1)
-xcrun simctl install "$UDID" "$APP"
+../build.sh .
 for t in $TESTS; do
   DATA=$(xcrun simctl get_app_container "$UDID" $BID data)
   rm -rf "$DATA/Documents/extracted"
@@ -25,9 +21,7 @@ for t in $TESTS; do
       [ $ok = 1 ] || break
       xcrun simctl io "$UDID" screenshot "$OUT/$t-$state.png" >/dev/null 2>&1 || true
     done ) &
-  xcodebuild test-without-building -project DispersionSpecs.xcodeproj -scheme DispersionSpecs \
-    -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
-    -parallel-testing-enabled NO "-only-testing:DispersionSpecsTests/DispersionSpecsTests/$t" -quiet || true
+  ../ui_test.sh . "DispersionSpecsTests/DispersionSpecsTests/$t" || true
   sleep 1; kill %1 2>/dev/null || true; wait || true
   DATA=$(xcrun simctl get_app_container "$UDID" $BID data)
   mkdir -p "$OUT/extracted"

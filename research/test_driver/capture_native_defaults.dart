@@ -1,32 +1,22 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_driver/flutter_driver.dart';
+import 'support/host.dart';
 
 Future<void> main(List<String> args) async {
-  final env = Platform.environment;
-  final driver = await FlutterDriver.connect(
-    dartVmServiceUrl: env['DART_VM_SERVICE_URL'],
-  );
-  final output = Directory(env['PRISM_DEFAULTS_OUT']!)
-    ..createSync(recursive: true);
+  final driver = await connectDriver();
+  final output = outputDirectory('PRISM_DEFAULTS_OUT');
   final scenarios = jsonDecode(File(args[0]).readAsStringSync()) as List;
-  final device = env['PRISM_SIMULATOR_ID']!;
+  final simulator = Simulator.fromEnvironment();
   Future<void> capture(String id) async {
-    final result = await Process.run('xcrun', [
-      'simctl',
-      'io',
-      device,
-      'screenshot',
-      '${output.path}/$id-flutter.png',
-    ]);
-    if (result.exitCode != 0) throw StateError('${result.stderr}');
+    await simulator.screenshot('${output.path}/$id-flutter.png');
     stdout.writeln(id);
   }
 
   try {
     await driver.runUnsynchronized(() async {
       if (args.contains('--states')) {
+        final tabsOnly = args.contains('--tabs-only');
         final groups = <String, Map<String, dynamic>>{};
         for (final entry in scenarios.cast<Map>()) {
           final state = entry['state'] as String;
@@ -35,10 +25,8 @@ Future<void> main(List<String> args) async {
               Map<String, dynamic>.from(entry);
         }
         for (final entry in groups.entries) {
-          await driver.requestData(
-            jsonEncode({'op': 'scenario', ...entry.value}),
-          );
-          await Future<void>.delayed(const Duration(milliseconds: 500));
+          await driver.request({'op': 'scenario', ...entry.value});
+          await pause(500);
           const targets = {
             'button': [105.0, 350.0],
             'prominent': [297.0, 350.0],
@@ -49,49 +37,22 @@ Future<void> main(List<String> args) async {
             'tab': [115.0, 822.0],
           };
           for (final target in targets.entries) {
-            Future<void> pointer(String type) async {
-              await driver.requestData(
-                jsonEncode({
-                  'op': 'pointer',
-                  'type': type,
-                  'x': target.value[0],
-                  'y': target.value[1],
-                }),
-              );
-            }
+            Future<void> pointer(String type) =>
+                driver.pointer(type, target.value[0], target.value[1]);
 
+            final captured = !tabsOnly || target.key == 'tab';
             await pointer('down');
-            await Future<void>.delayed(
-              Duration(
-                milliseconds:
-                    args.contains('--tabs-only') && target.key != 'tab'
-                    ? 250
-                    : 900,
-              ),
-            );
-            if (!args.contains('--tabs-only') || target.key == 'tab') {
-              await capture('${entry.key}-${target.key}-held');
-            }
+            await pause(captured ? 900 : 250);
+            if (captured) await capture('${entry.key}-${target.key}-held');
             await pointer('up');
-            await Future<void>.delayed(
-              Duration(
-                milliseconds:
-                    args.contains('--tabs-only') && target.key != 'tab'
-                    ? 400
-                    : 750,
-              ),
-            );
-            if (!args.contains('--tabs-only') || target.key == 'tab') {
-              await capture('${entry.key}-${target.key}-released');
-            }
+            await pause(captured ? 750 : 400);
+            if (captured) await capture('${entry.key}-${target.key}-released');
           }
         }
       } else {
         for (final scenario in scenarios) {
-          await driver.requestData(
-            jsonEncode({'op': 'scenario', ...scenario as Map}),
-          );
-          await Future<void>.delayed(const Duration(milliseconds: 700));
+          await driver.request({'op': 'scenario', ...scenario as Map});
+          await pause(700);
           await capture(scenario['id'] as String);
         }
       }

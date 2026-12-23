@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/control_material.dart';
 import 'package:liquid_prism/src/controls/prism_button_style.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
+import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_haptics.dart';
@@ -296,38 +297,16 @@ class PrismButton extends StatefulWidget {
       )
       ..add(EnumProperty('role', role))
       ..add(FlagProperty('selected', value: selected, ifTrue: 'selected'))
-      ..add(
-        ObjectFlagProperty<FutureOr<void> Function()>.has(
-          'onPressed',
-          onPressed,
-        ),
-      )
-      ..add(ObjectFlagProperty<VoidCallback>.has('onLongPress', onLongPress))
-      ..add(ObjectFlagProperty<ValueChanged<bool>>.has('onChanged', onChanged))
-      ..add(DiagnosticsProperty<PrismMenu>('menu', menu, defaultValue: null))
-      ..add(
-        ObjectFlagProperty<ValueChanged<Object?>>.has('onSelected', onSelected),
-      )
-      ..add(
-        DiagnosticsProperty<FocusNode>(
-          'focusNode',
-          focusNode,
-          defaultValue: null,
-        ),
-      )
-      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
-      ..add(
-        ObjectFlagProperty<ValueChanged<bool>>.has(
-          'onFocusChange',
-          onFocusChange,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<MouseCursor>(
-          'mouseCursor',
-          mouseCursor,
-          defaultValue: null,
-        ),
+      ..addCallback('onPressed', onPressed)
+      ..addCallback('onLongPress', onLongPress)
+      ..addCallback('onChanged', onChanged)
+      ..addOptional('menu', menu)
+      ..addCallback('onSelected', onSelected)
+      ..addFocusProperties(
+        focusNode: focusNode,
+        autofocus: autofocus,
+        onFocusChange: onFocusChange,
+        mouseCursor: mouseCursor,
       );
   }
 }
