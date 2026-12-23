@@ -5,7 +5,7 @@ import SwiftUI
 /// black/white stripes so a screenshot column measures the blur profile, then
 /// solid colour bands so the fade profile reads from a flat tone.
 @main struct ScrollEdgeSpecsApp: App {
-    var body: some Scene { WindowGroup { if flag("--hairline") { HairlineFixture() } else { Fixture() } } }
+    var body: some Scene { WindowGroup { if flag("--bottomEdge") { BottomFixture() } else if flag("--hairline") { HairlineFixture() } else { Fixture() } } }
 }
 
 
