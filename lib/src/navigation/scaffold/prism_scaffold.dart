@@ -771,7 +771,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
       _searchLift,
       _searcher == null ? 0 : 1,
       SearchLift.spring,
-      immediate: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
+      immediate: prismReducedMotionOf(context),
     );
   }
 
