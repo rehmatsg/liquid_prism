@@ -8,14 +8,9 @@ import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 
-late ui.FragmentProgram _program;
+import '../support/rendering.dart';
 
-final _recipe = PrismRecipe.resolve(
-  PrismGlass.regular,
-  ui.Brightness.light,
-  PrismRole.surface,
-  customOptics: false,
-);
+late ui.FragmentProgram _program;
 
 Widget _glass(
   Key key, {
@@ -23,21 +18,11 @@ Widget _glass(
   PrismShape shape = PrismShape.capsule,
   List<FrostPass> frost = const [],
   double width = 60,
-}) => PrismSurfaceRenderWidget(
+}) => glassWidget(
+  _program.fragmentShader(),
   key: key,
-  shader: _program.fragmentShader(),
-  style: _recipe.optics,
   shape: shape,
-  recipe: _recipe,
   frost: frost,
-  bleed: 0,
-  sizedLens: false,
-  press: 0,
-  held: PrismStretchTransform.identity,
-  geometry: null,
-  presence: null,
-  group: null,
-  pixelRatio: 3,
   union: union,
   child: SizedBox(width: width, height: 48),
 );
@@ -62,18 +47,12 @@ Widget _row(List<Widget> children, {Axis direction = Axis.horizontal}) =>
       ),
     );
 
-RenderPrismSurface _surface(Size size) => RenderPrismSurface(
-  _program.fragmentShader(),
-  resolveSurfaceOptics(_recipe.optics),
-  PrismShape.capsule,
-  _recipe,
-  const [FrostPass(16, depthFade: true)],
-  0,
-  true,
-  0,
-  3,
-  null,
-)..layout(BoxConstraints.tight(size));
+RenderPrismSurface _surface(Size size) => glassSurface(
+  _program,
+  size: size,
+  frost: const [FrostPass(16, depthFade: true)],
+  sizedLens: true,
+);
 
 List<PrismMergePiece> _unions(WidgetTester tester, List<Key> keys) {
   final surfaces = [
@@ -148,18 +127,8 @@ void main() {
   });
 
   test('a union packet is the packet of one surface of the union size', () {
-    RenderPrismSurface surface(Size size) => RenderPrismSurface(
-      _program.fragmentShader(),
-      resolveSurfaceOptics(_recipe.optics),
-      PrismShape.capsule,
-      _recipe,
-      const [],
-      0,
-      true,
-      0,
-      3,
-      null,
-    )..layout(BoxConstraints.tight(size));
+    RenderPrismSurface surface(Size size) =>
+        glassSurface(_program, size: size, sizedLens: true);
     final transform = Matrix4.translationValues(10, 20, 0);
     expect(
       surface(const Size(60, 48)).uniforms(transform, const Size(260, 48)),

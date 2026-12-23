@@ -253,21 +253,15 @@ class PrismPresence extends StatefulWidget {
 }
 
 class _PrismPresenceState extends State<PrismPresence> {
-  Animation<double>? _parent;
-  Animation<double>? _combined;
+  _PresenceProduct? _product;
 
   Animation<double> _resolve(Animation<double>? parent) {
-    if (_combined == null ||
-        parent != _parent ||
-        (_combined is _PresenceProduct
-            ? (_combined! as _PresenceProduct).next != widget.progress
-            : _combined != widget.progress)) {
-      _parent = parent;
-      _combined = parent == null
-          ? widget.progress
-          : _PresenceProduct(parent, widget.progress);
-    }
-    return _combined!;
+    final own = widget.progress;
+    if (parent == null) return own;
+    final product = _product;
+    return product != null && product.first == parent && product.next == own
+        ? product
+        : _product = _PresenceProduct(parent, own);
   }
 
   @override
@@ -632,14 +626,7 @@ class _PrismVisibilityState extends State<PrismVisibility>
   @override
   PrismStretchTransform stretchFor(RenderBox surface) {
     final own = _stretchFor(surface);
-    final outer = _outer?.stretchFor(surface);
-    return outer == null || outer.isIdentity
-        ? own
-        : PrismStretchTransform(
-            scaleX: outer.scaleX * own.scaleX,
-            scaleY: outer.scaleY * own.scaleY,
-            offset: outer.offset + own.offset,
-          );
+    return _outer?.stretchFor(surface).combinedWith(own) ?? own;
   }
 
   @override

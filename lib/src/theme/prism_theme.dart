@@ -352,19 +352,13 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
       materialBrightness: t < 0.5
           ? materialBrightness
           : other.materialBrightness,
-      tint: prismLerpWhenSet(tint, other.tint, t, Color.lerp),
-      foregroundColor: prismLerpWhenSet(
+      tint: prismLerpColor(tint, other.tint, t),
+      foregroundColor: prismLerpColor(
         foregroundColor,
         other.foregroundColor,
         t,
-        Color.lerp,
       ),
-      textStyle: prismLerpWhenSet(
-        textStyle,
-        other.textStyle,
-        t,
-        TextStyle.lerp,
-      ),
+      textStyle: prismLerpTextStyle(textStyle, other.textStyle, t),
       glass: PrismGlass.lerp(glass, other.glass, t),
       optics: PrismOptics.lerp(optics, other.optics, t),
       blur: prismLerpDouble(blur, other.blur, t, min: 0, max: prismMaxBlur),

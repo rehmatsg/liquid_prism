@@ -1,10 +1,79 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
+import 'package:liquid_prism/src/rendering/glass_group.dart';
+import 'package:liquid_prism/src/rendering/prism_transition.dart';
+import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
+
+/// Regular glass in light appearance, as a plain surface resolves it.
+final PrismRecipe plainRecipe = PrismRecipe.resolve(
+  PrismGlass.regular,
+  Brightness.light,
+  PrismRole.surface,
+  customOptics: false,
+);
+
+/// A detached optical surface laid out at [size].
+RenderPrismSurface glassSurface(
+  ui.FragmentProgram program, {
+  PrismRecipe? recipe,
+  PrismOptics? style,
+  PrismShape shape = PrismShape.capsule,
+  Size size = const Size(60, 48),
+  List<FrostPass> frost = const [],
+  double bleed = 0,
+  bool sizedLens = false,
+  double press = 0,
+  double pixelRatio = 3,
+}) => RenderPrismSurface(
+  program.fragmentShader(),
+  style ?? (recipe ?? plainRecipe).optics,
+  shape,
+  recipe ?? plainRecipe,
+  frost,
+  bleed,
+  sizedLens,
+  press,
+  pixelRatio,
+  null,
+)..layout(BoxConstraints.tight(size));
+
+/// The optical surface widget, at rest unless told otherwise.
+PrismSurfaceRenderWidget glassWidget(
+  ui.FragmentShader shader, {
+  Key? key,
+  PrismRecipe? recipe,
+  PrismShape shape = PrismShape.capsule,
+  List<FrostPass> frost = const [],
+  PrismPresenceGeometry? geometry,
+  Listenable? presence,
+  PrismGroupData? group,
+  double pixelRatio = 3,
+  Object? union,
+  Widget? child,
+}) => PrismSurfaceRenderWidget(
+  key: key,
+  shader: shader,
+  style: (recipe ?? plainRecipe).optics,
+  shape: shape,
+  recipe: recipe ?? plainRecipe,
+  frost: frost,
+  bleed: 0,
+  sizedLens: false,
+  press: 0,
+  held: PrismStretchTransform.identity,
+  geometry: geometry,
+  presence: presence,
+  group: group,
+  pixelRatio: pixelRatio,
+  union: union,
+  child: child,
+);
 
 Widget glassHarness({
   required Widget child,

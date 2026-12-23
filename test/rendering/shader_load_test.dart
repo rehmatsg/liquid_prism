@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_prism/liquid_prism.dart';
@@ -10,14 +8,9 @@ void main() {
   testWidgets('a failed shader load is reported once and glass draws frosted', (
     tester,
   ) async {
-    final sampler = (await tester.runAsync(() async {
-      final recorder = ui.PictureRecorder();
-      ui.Canvas(recorder).drawColor(const Color(0xFFFFFFFF), BlendMode.src);
-      final picture = recorder.endRecording();
-      final image = await picture.toImage(1, 1);
-      picture.dispose();
-      return image;
-    }))!;
+    final sampler = (await tester.runAsync(
+      PrismShaderCache.createLinearSampler,
+    ))!;
     PrismShaderCache.debugInstall(null, sampler);
     PrismShaderCache.debugShaderSupported = true;
     addTearDown(() {
