@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_button.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
+import 'package:liquid_prism/src/controls/prism_tip_anchor.dart';
 import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_container_shape.dart';
@@ -399,20 +400,23 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
             );
           }
           cells.add(
-            _action(
-              entry,
-              left,
-              right,
-              progress,
-              height,
-              inset,
-              colors,
-              foreground,
-              look?.foreground ?? colors.red,
-              appearance,
-              vertical,
-              contentBlur,
-              itemAnchor,
+            _tipped(
+              entry.item,
+              _action(
+                entry,
+                left,
+                right,
+                progress,
+                height,
+                inset,
+                colors,
+                foreground,
+                look?.foreground ?? colors.red,
+                appearance,
+                vertical,
+                contentBlur,
+                itemAnchor,
+              ),
             ),
           );
         }
@@ -593,6 +597,23 @@ class _PrismToolbarGroupState extends State<ToolbarCapsule>
           presence: widget.glyphPresence,
           child: icon,
         );
+
+  Widget _tipped(PrismToolbarItem item, Widget cell) => switch (item.tip) {
+    null => cell,
+    final tip => Stack(
+      children: [
+        cell,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: PrismTipAnchor.presentation(
+              presentation: tip,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ],
+    ),
+  };
 
   Widget _menuOwner(
     PrismToolbarItem item,

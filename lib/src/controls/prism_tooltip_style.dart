@@ -21,6 +21,7 @@ class PrismTooltipStyle with Diagnosticable {
     this.maxWidth,
     this.offset,
     this.preferBelow,
+    this.showsArrow,
     this.textStyle,
     this.waitDuration,
     this.showDuration,
@@ -58,6 +59,12 @@ class PrismTooltipStyle with Diagnosticable {
   /// Whether the bubble prefers the space below its target.
   final bool? preferBelow;
 
+  /// Whether the bubble points at its target with an arrow; default false.
+  ///
+  /// [shape] does not apply to a bubble with an arrow, and [offset] is then
+  /// the distance from the arrow's point, 2 by default.
+  final bool? showsArrow;
+
   /// Message style merged over 15-point primary text.
   final TextStyle? textStyle;
 
@@ -78,6 +85,7 @@ class PrismTooltipStyle with Diagnosticable {
     double? maxWidth,
     double? offset,
     bool? preferBelow,
+    bool? showsArrow,
     TextStyle? textStyle,
     Duration? waitDuration,
     Duration? showDuration,
@@ -91,6 +99,7 @@ class PrismTooltipStyle with Diagnosticable {
     maxWidth: maxWidth ?? this.maxWidth,
     offset: offset ?? this.offset,
     preferBelow: preferBelow ?? this.preferBelow,
+    showsArrow: showsArrow ?? this.showsArrow,
     textStyle: textStyle ?? this.textStyle,
     waitDuration: waitDuration ?? this.waitDuration,
     showDuration: showDuration ?? this.showDuration,
@@ -109,6 +118,7 @@ class PrismTooltipStyle with Diagnosticable {
           maxWidth: other.maxWidth ?? maxWidth,
           offset: other.offset ?? offset,
           preferBelow: other.preferBelow ?? preferBelow,
+          showsArrow: other.showsArrow ?? showsArrow,
           textStyle: textStyle?.merge(other.textStyle) ?? other.textStyle,
           waitDuration: other.waitDuration ?? waitDuration,
           showDuration: other.showDuration ?? showDuration,
@@ -138,6 +148,7 @@ class PrismTooltipStyle with Diagnosticable {
       ),
       offset: prismLerpDouble(a?.offset, b?.offset, t),
       preferBelow: t < 0.5 ? a?.preferBelow : b?.preferBelow,
+      showsArrow: t < 0.5 ? a?.showsArrow : b?.showsArrow,
       textStyle: prismLerpWhenSet(
         a?.textStyle,
         b?.textStyle,
@@ -179,6 +190,9 @@ class PrismTooltipStyle with Diagnosticable {
         ),
       )
       ..add(
+        DiagnosticsProperty<bool>('showsArrow', showsArrow, defaultValue: null),
+      )
+      ..add(
         DiagnosticsProperty<TextStyle>(
           'textStyle',
           textStyle,
@@ -214,6 +228,7 @@ class PrismTooltipStyle with Diagnosticable {
           other.maxWidth == maxWidth &&
           other.offset == offset &&
           other.preferBelow == preferBelow &&
+          other.showsArrow == showsArrow &&
           other.textStyle == textStyle &&
           other.waitDuration == waitDuration &&
           other.showDuration == showDuration;
@@ -229,6 +244,7 @@ class PrismTooltipStyle with Diagnosticable {
     maxWidth,
     offset,
     preferBelow,
+    showsArrow,
     textStyle,
     waitDuration,
     showDuration,

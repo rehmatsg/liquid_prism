@@ -1,6 +1,6 @@
 # Controls & menus
 
-Buttons, switches, sliders, segmented controls, color wells, tooltips, and native menus. See the [component guide index](../components.md) for imports and theme/style precedence.
+Buttons, switches, sliders, segmented controls, color wells, tooltips, tips, and native menus. See the [component guide index](../components.md) for imports and theme/style precedence.
 
 ## Buttons
 
@@ -358,6 +358,88 @@ so it follows a target that moves, including one moved by an animated
 transform or a route transition. Keep a `CompositedTransformFollower` out of
 the path between the tooltip and its overlay: it positions only when the scene
 is composed, so the bubble cannot track it, and debug builds report it.
+
+`PrismTooltipStyle.showsArrow` gives the bubble an arrow that points at its
+target, on one tooltip or on all of them through the theme.
+
+## Tips
+
+A tip points out a feature the person may not have found. `PrismTipAnchor`
+shows one on glass beside a control. It grows out of its arrow, takes the side
+with room, and keeps clear of the screen edges, the keyboard and an active fold.
+
+```dart
+PrismTipAnchor(
+  tip: const PrismTip(
+    title: 'Save as a favorite',
+    message: 'Favorites are always at the top of the list.',
+    image: Icon(CupertinoIcons.star),
+  ),
+  visible: showsTip,
+  onDismissed: (reason) => setState(() => showsTip = false),
+  child: favoriteButton,
+)
+```
+
+You own `visible`. `onDismissed` says why the person is done with the tip: its
+close button, one of its `actions`, a touch elsewhere, a touch on the control
+itself, or an escape from assistive technology or a keyboard. The touch also
+reaches whatever is under it. A tip on a page that is being pushed waits until
+the page has arrived. Use `PrismTip.custom` for your own content.
+
+Toolbar items and tabs take the same tip as a `PrismTipPresentation`:
+
+```dart
+PrismToolbarItem(
+  label: 'Filter',
+  icon: const Icon(CupertinoIcons.line_horizontal_3_decrease),
+  onPressed: filter,
+  tip: PrismTipPresentation(
+    tip: const PrismTip(title: 'Filter your list'),
+    visible: showsTip,
+    onDismissed: (reason) => setState(() => showsTip = false),
+  ),
+)
+```
+
+An item that is folded into the More button does not show its tip.
+
+`PrismTipCard` puts the tip in the page instead, with an optional `arrow`
+toward its neighbour. The page closes the space when it is dismissed.
+
+### Tours
+
+`PrismTipSequence` shows several tips one at a time. Give each anchor, or
+`PrismTipPresentation.sequence`, the same sequence and its own step, then call
+`start`. A dismissed tip closes before the next one opens. A step whose control
+is not on screen waits for it; `next` skips it and `end` stops the tour.
+
+```dart
+final tour = PrismTipSequence(['filter', 'compose'], onEnd: rememberTour);
+
+PrismTipAnchor.sequence(
+  sequence: tour,
+  step: 'filter',
+  tip: const PrismTip(title: 'Filter your list'),
+  child: filterButton,
+)
+```
+
+### When to show a tip
+
+The package does not decide who sees a tip or remember that they did. Keep that
+with the rest of your app's settings, for example:
+
+```dart
+bool get showsTip =>
+    !settings.favoriteTipSeen && visits >= 3 && !hasFavorites;
+
+void tipDismissed(PrismTipDismissal reason) {
+  setState(() => settings.favoriteTipSeen = true);
+}
+```
+
+Mark the tip as seen when the person uses the feature on their own, too.
 
 ## Native menus
 

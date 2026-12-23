@@ -1,5 +1,5 @@
 Buttons, switches, sliders, segmented controls, text fields, forms, search
-fields, color wells and tooltips.
+fields, color wells, tooltips and tips.
 
 Each control takes its behaviour in its constructor and its look from a
 matching style class, such as `PrismButtonStyle` for `PrismButton`. A

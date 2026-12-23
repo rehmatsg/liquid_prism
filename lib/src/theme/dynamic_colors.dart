@@ -13,6 +13,7 @@ import 'package:liquid_prism/src/controls/prism_segmented_style.dart';
 import 'package:liquid_prism/src/controls/prism_slider_style.dart';
 import 'package:liquid_prism/src/controls/prism_switch_style.dart';
 import 'package:liquid_prism/src/controls/prism_text_field_style.dart';
+import 'package:liquid_prism/src/controls/prism_tip_style.dart';
 import 'package:liquid_prism/src/controls/prism_tooltip_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_optics.dart';
@@ -189,6 +190,16 @@ extension PrismToastStyleColors on PrismToastStyle {
     accentColor: colors.maybe(accentColor),
     titleStyle: colors.text(titleStyle),
     textStyle: colors.text(textStyle),
+  );
+}
+
+@internal
+extension PrismTipStyleColors on PrismTipStyle {
+  PrismTipStyle resolve(PrismColorResolver colors) => copyWith(
+    cardColor: colors.maybe(cardColor),
+    imageColor: colors.maybe(imageColor),
+    titleStyle: colors.text(titleStyle),
+    messageStyle: colors.text(messageStyle),
   );
 }
 

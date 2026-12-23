@@ -5,6 +5,8 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/prism_button_style.dart';
+import 'package:liquid_prism/src/controls/prism_tip_anchor.dart'
+    show PrismTipPresentation;
 import 'package:liquid_prism/src/core/prism_badge.dart';
 import 'package:liquid_prism/src/menu/menu.dart';
 import 'package:liquid_prism/src/menu/menu_elements.dart';
@@ -148,6 +150,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     this.sharedBackground = true,
     this.foregroundColor,
     this.badge,
+    this.tip,
     this.extent,
     this.axisBehavior = PrismToolbarAxisBehavior.automatic,
     this.overflow = PrismToolbarOverflow.automatic,
@@ -177,6 +180,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     this.sharedBackground = true,
     this.foregroundColor,
     this.badge,
+    this.tip,
     this.extent,
     this.axisBehavior = PrismToolbarAxisBehavior.automatic,
     this.overflow = PrismToolbarOverflow.automatic,
@@ -206,6 +210,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
        sharedBackground = true,
        foregroundColor = null,
        badge = null,
+       tip = null,
        overflow = PrismToolbarOverflow.never,
        assert(extent == null || extent >= 0, 'extent must be >= 0.');
 
@@ -250,6 +255,9 @@ final class PrismToolbarItem extends PrismToolbarContent {
 
   /// Optional status or count badge.
   final PrismBadge? badge;
+
+  /// Tip pointing at the item while it is in the bar, not in the overflow menu.
+  final PrismTipPresentation? tip;
 
   /// Native menu presented when this item is activated.
   final PrismMenu? menu;
@@ -346,6 +354,13 @@ final class PrismToolbarItem extends PrismToolbarContent {
         ColorProperty('foregroundColor', foregroundColor, defaultValue: null),
       )
       ..add(DiagnosticsProperty<PrismBadge>('badge', badge, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<PrismTipPresentation>(
+          'tip',
+          tip,
+          defaultValue: null,
+        ),
+      )
       ..add(DiagnosticsProperty<PrismMenu>('menu', menu, defaultValue: null))
       ..add(
         ObjectFlagProperty<ValueChanged<Object?>>.has('onSelected', onSelected),
@@ -386,6 +401,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
           other.sharedBackground == sharedBackground &&
           other.foregroundColor == foregroundColor &&
           other.badge == badge &&
+          other.tip == tip &&
           other.menu == menu &&
           other.onSelected == onSelected &&
           other._menuEnabled == _menuEnabled &&
@@ -407,6 +423,7 @@ final class PrismToolbarItem extends PrismToolbarContent {
     sharedBackground,
     foregroundColor,
     badge,
+    tip,
     menu,
     onSelected,
     _menuEnabled,

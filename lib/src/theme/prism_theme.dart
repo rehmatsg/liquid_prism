@@ -12,6 +12,7 @@ import 'package:liquid_prism/src/controls/prism_segmented_style.dart';
 import 'package:liquid_prism/src/controls/prism_slider_style.dart';
 import 'package:liquid_prism/src/controls/prism_switch_style.dart';
 import 'package:liquid_prism/src/controls/prism_text_field_style.dart';
+import 'package:liquid_prism/src/controls/prism_tip_style.dart';
 import 'package:liquid_prism/src/controls/prism_tooltip_style.dart';
 import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
@@ -81,6 +82,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     this.form,
     this.toast,
     this.tooltip,
+    this.tip,
     this.colorWell,
     this.controlMotion,
     this.transition,
@@ -192,6 +194,9 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
   /// Default tooltip appearance.
   final PrismTooltipStyle? tooltip;
 
+  /// Default tip appearance.
+  final PrismTipStyle? tip;
+
   /// Default color well geometry.
   final PrismColorWellStyle? colorWell;
 
@@ -241,6 +246,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     PrismFormStyle? form,
     PrismToastStyle? toast,
     PrismTooltipStyle? tooltip,
+    PrismTipStyle? tip,
     PrismColorWellStyle? colorWell,
     PrismControlMotion? controlMotion,
     PrismTransitionStyle? transition,
@@ -278,6 +284,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     form: form ?? this.form,
     toast: toast ?? this.toast,
     tooltip: tooltip ?? this.tooltip,
+    tip: tip ?? this.tip,
     colorWell: colorWell ?? this.colorWell,
     controlMotion: controlMotion ?? this.controlMotion,
     transition: transition ?? this.transition,
@@ -326,6 +333,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
           form: form?.merge(other.form) ?? other.form,
           toast: toast?.merge(other.toast) ?? other.toast,
           tooltip: tooltip?.merge(other.tooltip) ?? other.tooltip,
+          tip: tip?.merge(other.tip) ?? other.tip,
           colorWell: colorWell?.merge(other.colorWell) ?? other.colorWell,
           controlMotion:
               controlMotion?.merge(other.controlMotion) ?? other.controlMotion,
@@ -404,6 +412,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
       form: PrismFormStyle.lerp(form, other.form, t),
       toast: PrismToastStyle.lerp(toast, other.toast, t),
       tooltip: PrismTooltipStyle.lerp(tooltip, other.tooltip, t),
+      tip: PrismTipStyle.lerp(tip, other.tip, t),
       colorWell: PrismColorWellStyle.lerp(colorWell, other.colorWell, t),
       controlMotion: PrismControlMotion.lerp(
         controlMotion,
@@ -583,6 +592,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
           defaultValue: null,
         ),
       )
+      ..add(DiagnosticsProperty<PrismTipStyle>('tip', tip, defaultValue: null))
       ..add(
         DiagnosticsProperty<PrismColorWellStyle>(
           'colorWell',
@@ -655,6 +665,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
           other.form == form &&
           other.toast == toast &&
           other.tooltip == tooltip &&
+          other.tip == tip &&
           other.colorWell == colorWell &&
           other.controlMotion == controlMotion &&
           other.transition == transition &&
@@ -694,6 +705,7 @@ class PrismThemeData extends ThemeExtension<PrismThemeData>
     form,
     toast,
     tooltip,
+    tip,
     colorWell,
     controlMotion,
     transition,

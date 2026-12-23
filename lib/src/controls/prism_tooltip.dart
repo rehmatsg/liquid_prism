@@ -3,9 +3,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+
+import 'package:liquid_prism/src/controls/callout.dart';
 import 'package:liquid_prism/src/controls/prism_tooltip_style.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
+import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
@@ -95,6 +99,9 @@ class PrismTooltipState extends State<PrismTooltip> {
   int? _pointer;
   Offset _down = Offset.zero;
   bool _visible = false;
+
+  /// Whether the bubble is mounted at no size and grows from the next frame.
+  bool _entering = false;
   bool _hovering = false;
 
   PrismTooltipStyle get _appearance =>
@@ -107,8 +114,20 @@ class PrismTooltipState extends State<PrismTooltip> {
     if (!mounted) return;
     _wait?.cancel();
     _dismiss?.cancel();
+    final grows = !_portal.isShowing && (_appearance.showsArrow ?? false);
     if (!_portal.isShowing) _portal.show();
-    if (!_visible) setState(() => _visible = true);
+    if (grows) {
+      _entering = true;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_entering) return;
+        setState(() {
+          _entering = false;
+          _visible = true;
+        });
+      });
+    } else if (!_visible && !_entering) {
+      setState(() => _visible = true);
+    }
     if (temporary) {
       _dismiss = Timer(
         _appearance.showDuration ?? const Duration(milliseconds: 1500),
@@ -121,6 +140,10 @@ class PrismTooltipState extends State<PrismTooltip> {
   void hide() {
     _wait?.cancel();
     _dismiss?.cancel();
+    if (_entering) {
+      _entering = false;
+      if (_portal.isShowing) _portal.hide();
+    }
     if (mounted && _visible) setState(() => _visible = false);
   }
 
@@ -178,6 +201,12 @@ class PrismTooltipState extends State<PrismTooltip> {
     super.dispose();
   }
 
+  void _ended() {
+    if (!_visible && _portal.isShowing) _portal.hide();
+  }
+
+  static const _arrow = Size(16, 8);
+
   Widget _bubble(BuildContext overlayContext, OverlayChildLayoutInfo info) {
     final appearance = _appearance.resolve(PrismColorResolver.of(context));
     final colors = PrismTheme.colorsOf(context);
@@ -192,6 +221,9 @@ class PrismTooltipState extends State<PrismTooltip> {
       Offset.zero & info.childSize,
     );
     final margin = appearance.margin ?? 12;
+    final padding =
+        appearance.padding ??
+        const EdgeInsets.symmetric(horizontal: 12, vertical: 8);
     final gap = appearance.offset ?? 8;
     final view = MediaQueryData.fromView(View.of(overlayContext));
     final screen = view.padding.deflateRect(Offset.zero & view.size);
@@ -214,6 +246,49 @@ class PrismTooltipState extends State<PrismTooltip> {
       textAlign: TextAlign.center,
       child: widget.richMessage ?? Text(widget.message ?? ''),
     );
+    if (appearance.showsArrow ?? false) {
+      final geometry = CalloutGeometry(
+        target: rect,
+        bounds: bounds.deflate(margin),
+        arrow: _arrow,
+        radius: 14,
+        gap: appearance.offset ?? 2,
+        preferred: placeBelow ? CalloutSide.below : CalloutSide.above,
+      );
+      return Positioned.fill(
+        child: IgnorePointer(
+          child: CustomSingleChildLayout(
+            delegate: CalloutLayout(
+              geometry: geometry,
+              maxWidth: appearance.maxWidth ?? 280,
+            ),
+            child: PrismVisibility(
+              visible: _visible,
+              style: const PrismTransitionStyle(materializeScale: 1),
+              onEnd: _ended,
+              child: Builder(
+                builder: (context) => CalloutGrowth(
+                  geometry: geometry,
+                  progress: prismReducedMotionOf(context)
+                      ? kAlwaysCompleteAnimation
+                      : PrismPresence.maybeData(context)!.progress,
+                  child: PrismSurface(
+                    glass: appearance.glass ?? PrismGlass.regular,
+                    optics: appearance.optics,
+                    blur: appearance.blur,
+                    shape: PrismShape.custom(CalloutBorder(geometry)),
+                    child: Padding(
+                      padding: EdgeInsets.all(geometry.inset),
+                      child: Padding(padding: padding, child: content),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Positioned.fill(
       child: IgnorePointer(
         child: CustomSingleChildLayout(
@@ -226,9 +301,7 @@ class PrismTooltipState extends State<PrismTooltip> {
           ),
           child: PrismVisibility(
             visible: _visible,
-            onEnd: () {
-              if (!_visible && _portal.isShowing) _portal.hide();
-            },
+            onEnd: _ended,
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: appearance.maxWidth ?? 280),
               child: PrismSurface(
@@ -237,12 +310,7 @@ class PrismTooltipState extends State<PrismTooltip> {
                 blur: appearance.blur,
                 shape:
                     appearance.shape ?? const PrismShape.rect(cornerRadius: 14),
-                child: Padding(
-                  padding:
-                      appearance.padding ??
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: content,
-                ),
+                child: Padding(padding: padding, child: content),
               ),
             ),
           ),
