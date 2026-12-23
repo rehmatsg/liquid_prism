@@ -1,8 +1,5 @@
 part of 'prism_toast.dart';
 
-const _enter = PrismSpring(response: Duration(milliseconds: 360), bounce: .22);
-const _exit = PrismSpring(response: Duration(milliseconds: 260), bounce: 0);
-
 class _ToastView extends StatefulWidget {
   const new({
     required this.toast,
@@ -137,10 +134,8 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
       _settled();
       return;
     }
-    final spring = widget.closing
-        ? widget.style.exitSpring ?? _exit
-        : widget.style.enterSpring ?? _enter;
-    springPrism(_presence, target, spring.description);
+    final spring = widget.closing ? widget.style._exit : widget.style._enter;
+    springPrism(_presence, target, spring);
   }
 
   void _settled() {
@@ -241,7 +236,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
         springPrism(
           _drag,
           _drag.value + widget.direction * 64,
-          (widget.style.exitSpring ?? _exit).description,
+          widget.style._exit,
           velocity: velocity,
           immediate: _reduceMotion,
         );
@@ -253,7 +248,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     springPrism(
       _drag,
       0,
-      (widget.style.enterSpring ?? _enter).description,
+      widget.style._enter,
       velocity: velocity,
       immediate: _reduceMotion || (_drag.value == 0 && velocity == 0),
     );

@@ -1,9 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show internal;
-import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_prism/src/core/layout_deferral.dart';
 import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
@@ -52,7 +51,7 @@ class NavigationBarMinimization {
   double _extent = 1;
   double _threshold = _defaultThreshold;
   double _hidden = 0;
-  bool _scheduled = false;
+  final _layout = LayoutDeferral();
   bool _disposed = false;
   bool _revealed = false;
 
@@ -120,9 +119,7 @@ class NavigationBarMinimization {
   }
 
   void reset(ScrollMetrics? metrics) {
-    _pixels = metrics == null || metrics.axis != Axis.vertical
-        ? 0
-        : metrics.beyondTopInRange;
+    _pixels = _scrolled(metrics);
     _hidden = 0;
     _revealed = false;
     _publish();
@@ -137,33 +134,26 @@ class NavigationBarMinimization {
     required double hidden,
     required bool revealed,
   }) {
-    _pixels = metrics == null || metrics.axis != Axis.vertical
-        ? 0
-        : metrics.beyondTopInRange;
+    _pixels = _scrolled(metrics);
     _hidden = hidden.clamp(0.0, 1.0) * _extent;
     _revealed = revealed;
-    progress.value = _hidden / _extent;
+    progress.value = hiddenFraction;
     this.revealed.value = _revealed;
   }
+
+  double _scrolled(ScrollMetrics? metrics) =>
+      metrics == null || metrics.axis != Axis.vertical
+      ? 0
+      : metrics.beyondTopInRange;
 
   double _pastThreshold(double pixels) =>
       math.max(0, pixels - _collapseExtent - _threshold);
 
   void _publish() {
-    final value = _hidden / _extent;
+    if (_disposed) return;
+    final value = hiddenFraction;
     if (progress.value == value && revealed.value == _revealed) return;
-
-    if (SchedulerBinding.instance.schedulerPhase ==
-        SchedulerPhase.persistentCallbacks) {
-      if (!_scheduled) {
-        _scheduled = true;
-        SchedulerBinding.instance.addPostFrameCallback((_) {
-          _scheduled = false;
-          if (!_disposed) _publish();
-        });
-      }
-      return;
-    }
+    if (_layout.defers(_publish)) return;
     progress.value = value;
     revealed.value = _revealed;
   }
@@ -194,62 +184,20 @@ class NavigationBarPresence extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: progress,
-    builder: (context, child) {
-      final hidden = progress.value >= 1;
-      return ExcludeFocus(
-        excluding: hidden,
-        child: IgnorePointer(
-          ignoring: hidden,
-          child: ExcludeSemantics(
-            excluding: hidden,
-            child: _BarVisibility(
-              hidden: hidden,
-              child: fades
-                  ? PrismPresence(
-                      progress: ReverseAnimation(progress),
-                      materialize: materialize,
-                      contentBlur: 0,
-                      child: child!,
-                    )
-                  : child!,
-            ),
-          ),
-        ),
-      );
-    },
+    builder: (context, child) => Visibility(
+      visible: progress.value < 1,
+      maintainState: true,
+      maintainAnimation: true,
+      maintainSize: true,
+      child: fades
+          ? PrismPresence(
+              progress: ReverseAnimation(progress),
+              materialize: materialize,
+              contentBlur: 0,
+              child: child!,
+            )
+          : child!,
+    ),
     child: child,
   );
-}
-
-class _BarVisibility extends SingleChildRenderObjectWidget {
-  const new({required this.hidden, required super.child});
-  final bool hidden;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderBarVisibility(hidden);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderBarVisibility renderObject,
-  ) {
-    renderObject.hidden = hidden;
-  }
-}
-
-class _RenderBarVisibility extends RenderProxyBox {
-  new(this._hidden);
-  bool _hidden;
-  bool get hidden => _hidden;
-  set hidden(bool value) {
-    if (_hidden == value) return;
-    _hidden = value;
-    markNeedsPaint();
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    if (!_hidden) super.paint(context, offset);
-  }
 }

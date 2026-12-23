@@ -8,6 +8,7 @@ import 'package:liquid_prism/src/navigation/navigation_bar_minimization.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_row.dart';
 import 'package:liquid_prism/src/navigation/navigation_bar_titles.dart';
 import 'package:liquid_prism/src/navigation/navigation_title_motion.dart';
+import 'package:liquid_prism/src/navigation/physical_scroll_metrics.dart';
 import 'package:liquid_prism/src/navigation/prism_navigation_bar_style.dart';
 import 'package:liquid_prism/src/navigation/prism_scroll_edge.dart';
 import 'package:liquid_prism/src/navigation/prism_scroll_edge_style.dart';
@@ -142,13 +143,13 @@ class _SliverBar extends StatefulWidget {
   State<_SliverBar> createState() => _SliverBarState();
 }
 
-class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
+class _SliverBarState extends State<_SliverBar>
+    with TickerProviderStateMixin, ScrollPositionTracking {
   final GlobalKey<State<StatefulWidget>> _sharedTitleKey = GlobalKey();
   late final _largeFade = RetargetablePrismSpring(vsync: this);
   late final _inlineFade = RetargetablePrismSpring(vsync: this);
   bool _collapsed = false;
 
-  ScrollPosition? _position;
   final _scrolled = ValueNotifier<double>(0);
 
   SliverBarDelegate get _d => widget.delegate;
@@ -183,17 +184,6 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final position = Scrollable.maybeOf(context)?.position;
-    if (position != _position) {
-      _position?.removeListener(_track);
-      _position = position?..addListener(_track);
-      _track();
-    }
-  }
-
-  @override
   void didUpdateWidget(_SliverBar old) {
     super.didUpdateWidget(old);
     final edge = _d.bar.scrollEdge;
@@ -219,9 +209,9 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
     );
   }
 
-  void _track() {
-    final position = _position;
-    if (position == null || !position.hasPixels) return;
+  @override
+  void onScroll(ScrollPosition position) {
+    if (!position.hasPixels) return;
     final scrolled = position.hasContentDimensions
         ? position.extentBefore
         : position.pixels;
@@ -230,7 +220,6 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    _position?.removeListener(_track);
     _scrolled.dispose();
     _edgeStrength.dispose();
     _edgePresence.dispose();
@@ -348,6 +337,14 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
         _d.navigation.largeTitleAlignment ?? PrismTitleAlignment.leading;
     final sharedTitle =
         _d.expandedTitle != null && identical(_d.expandedTitle, _d.inlineTitle);
+    Widget minimizing(Slot slot, Widget child) => LayoutId(
+      id: slot,
+      child: NavigationBarPresence(
+        progress: _d.minimization,
+        fades: !hidesOnScrollDown,
+        child: child,
+      ),
+    );
     Widget titleContent(Widget title) =>
         sharedTitle ? KeyedSubtree(key: _sharedTitleKey, child: title) : title;
     return PrismGroup(
@@ -390,142 +387,123 @@ class _SliverBarState extends State<_SliverBar> with TickerProviderStateMixin {
             style: edgeStyle,
           ),
         ),
-        children:
-            [
-              if ((bar.scrollEdge || !_edgePresence.isDismissed) &&
-                  (_d.inlineTitle != null || _d.expandedTitle != null))
-                LayoutId(
-                  id: Slot.edge,
-                  child: IgnorePointer(
-                    child: ScrollEdgeProgressBuilder(
-                      listenable: Listenable.merge([
-                        _scrolled,
-                        _edgeStrength,
-                        _d.minimization,
-                      ]),
-                      progress: () =>
-                          _edgeStrength.value *
-                          edgePresence() *
-                          PrismScrollEdge.progressFor(
-                            _scrolled.value,
-                            revealExtent:
-                                edgeStyle.revealExtent ??
-                                PrismScrollEdgeStyle.defaultRevealExtent,
-                          ),
-                      builder: (context, progress) => PrismScrollEdge(
-                        progress: progress,
-                        color: bar.backgroundColor,
-                        style: navigationScrollEdgeStyle(
-                          edgeStyle,
-                          edgePresence(),
-                        ),
+        children: [
+          if ((bar.scrollEdge || !_edgePresence.isDismissed) &&
+              (_d.inlineTitle != null || _d.expandedTitle != null))
+            LayoutId(
+              id: Slot.edge,
+              child: IgnorePointer(
+                child: ScrollEdgeProgressBuilder(
+                  listenable: Listenable.merge([
+                    _scrolled,
+                    _edgeStrength,
+                    _d.minimization,
+                  ]),
+                  progress: () =>
+                      _edgeStrength.value *
+                      edgePresence() *
+                      PrismScrollEdge.progressFor(
+                        _scrolled.value,
+                        revealExtent:
+                            edgeStyle.revealExtent ??
+                            PrismScrollEdgeStyle.defaultRevealExtent,
                       ),
-                    ),
+                  builder: (context, progress) => PrismScrollEdge(
+                    progress: progress,
+                    color: bar.backgroundColor,
+                    style: navigationScrollEdgeStyle(edgeStyle, edgePresence()),
                   ),
                 ),
-              if (_d.expandedTitle case final large?
-                  when !sharedTitle || !_collapsed)
-                LayoutId(
-                  id: Slot.largeTitle,
-                  child: Align(
-                    alignment: prismTitleBoxAlignment(largeTitleAlignment),
-                    child: _header(
-                      prismTitled(
-                        titleContent(large),
-                        bar.subtitle,
-                        _d.largeSubtitleStyle,
-                        large: true,
-                        alignment: largeTitleAlignment,
-                        subtitleOffset:
-                            MediaQuery.textScalerOf(context).scale(
-                              _d.largeTitleStyle.fontSize ??
-                                  NavigationBarRow.largeTitleFontSize,
-                            ) *
-                            NavigationBarRow.largeTitleLineHeight /
-                            NavigationBarRow.largeTitleFontSize,
-                      ),
-                      _d.largeTitleStyle,
-                      large: true,
-                    ),
+              ),
+            ),
+          if (_d.expandedTitle case final large?
+              when !sharedTitle || !_collapsed)
+            minimizing(
+              Slot.largeTitle,
+              Align(
+                alignment: prismTitleBoxAlignment(largeTitleAlignment),
+                child: _header(
+                  prismTitled(
+                    titleContent(large),
+                    bar.subtitle,
+                    _d.largeSubtitleStyle,
+                    large: true,
+                    alignment: largeTitleAlignment,
+                    subtitleOffset:
+                        MediaQuery.textScalerOf(context).scale(
+                          _d.largeTitleStyle.fontSize ??
+                              NavigationBarRow.largeTitleFontSize,
+                        ) *
+                        NavigationBarRow.largeTitleLineHeight /
+                        NavigationBarRow.largeTitleFontSize,
                   ),
+                  _d.largeTitleStyle,
+                  large: true,
                 ),
-              if (_d.accessory case final accessory?)
-                LayoutId(id: Slot.accessory, child: accessory),
-              if (_d.inlineTitle case final title?
-                  when !(_d.expandedTitle != null && scrollsAway) &&
-                      (!sharedTitle || _collapsed))
-                LayoutId(
-                  id: Slot.title,
-                  child:
-                      _d.largeInRow &&
-                          !hidesOnScrollDown &&
-                          _d.navigation.minimizationBehavior !=
-                              PrismMinimizationBehavior.onScrollUp
-                      ? ValueListenableBuilder<double>(
-                          valueListenable: _scrolled,
-                          builder: (context, offset, _) =>
-                              prismNavigationPinnedTitle(
-                                title: title,
-                                compact: _d.compactTitle ?? title,
-                                subtitle: bar.subtitle,
-                                largeStyle: _d.largeTitleStyle,
-                                compactStyle: _d.titleStyle,
-                                largeSubtitleStyle: _d.largeSubtitleStyle,
-                                compactSubtitleStyle: _d.subtitleStyle,
-                                alignment: titleAlignment,
-                                collapsed:
-                                    offset > 0 &&
-                                    offset >=
-                                        (_d.navigation.revealExtent ??
-                                            NavigationBarRow
-                                                .pinnedTitleRevealExtent),
-                                controlHeight: titleControlHeight,
-                                decorate: (child, style) =>
-                                    _header(child, style, large: false),
-                                menu: _d.titleMenu != null,
-                              ),
-                        )
-                      : _header(
-                          prismTitled(
-                            prismNavigationMenuTitle(
-                              titleContent(title),
-                              menu: _d.titleMenu != null,
-                            ),
-                            bar.subtitle,
-                            _d.largeInRow
-                                ? _d.largeSubtitleStyle
-                                : _d.subtitleStyle,
-                            large: false,
+              ),
+            ),
+          if (_d.accessory case final accessory?)
+            LayoutId(id: Slot.accessory, child: accessory),
+          if (_d.inlineTitle case final title?
+              when !(_d.expandedTitle != null && scrollsAway) &&
+                  (!sharedTitle || _collapsed))
+            minimizing(
+              Slot.title,
+              _d.largeInRow &&
+                      !hidesOnScrollDown &&
+                      _d.navigation.minimizationBehavior !=
+                          PrismMinimizationBehavior.onScrollUp
+                  ? ValueListenableBuilder<double>(
+                      valueListenable: _scrolled,
+                      builder: (context, offset, _) =>
+                          prismNavigationPinnedTitle(
+                            title: title,
+                            compact: _d.compactTitle ?? title,
+                            subtitle: bar.subtitle,
+                            largeStyle: _d.largeTitleStyle,
+                            compactStyle: _d.titleStyle,
+                            largeSubtitleStyle: _d.largeSubtitleStyle,
+                            compactSubtitleStyle: _d.subtitleStyle,
+                            alignment: titleAlignment,
+                            collapsed:
+                                offset > 0 &&
+                                offset >=
+                                    (_d.navigation.revealExtent ??
+                                        NavigationBarRow
+                                            .pinnedTitleRevealExtent),
                             controlHeight: titleControlHeight,
-                            alignment: prismTitleTextAlignment(titleAlignment),
+                            decorate: (child, style) =>
+                                _header(child, style, large: false),
+                            menu: _d.titleMenu != null,
                           ),
-                          _d.largeInRow ? _d.largeTitleStyle : _d.titleStyle,
-                          large: false,
+                    )
+                  : _header(
+                      prismTitled(
+                        prismNavigationMenuTitle(
+                          titleContent(title),
+                          menu: _d.titleMenu != null,
                         ),
-                ),
-              if (_d.leading case final leading?)
-                LayoutId(id: Slot.leading, child: leading),
-              if (content.isNotEmpty)
-                LayoutId(
-                  id: Slot.actions,
-                  child: PrismToolbar(content: content, style: toolbarStyle),
-                ),
-              if (bar.trailing case final trailing?)
-                LayoutId(id: Slot.trailing, child: trailing),
-            ].map((child) {
-              final pinned =
-                  child.id == Slot.accessory || child.id == Slot.edge;
-              return pinned
-                  ? child
-                  : LayoutId(
-                      id: child.id,
-                      child: NavigationBarPresence(
-                        progress: _d.minimization,
-                        fades: !hidesOnScrollDown,
-                        child: child.child,
+                        bar.subtitle,
+                        _d.largeInRow
+                            ? _d.largeSubtitleStyle
+                            : _d.subtitleStyle,
+                        large: false,
+                        controlHeight: titleControlHeight,
+                        alignment: prismTitleTextAlignment(titleAlignment),
                       ),
-                    );
-            }).toList(),
+                      _d.largeInRow ? _d.largeTitleStyle : _d.titleStyle,
+                      large: false,
+                    ),
+            ),
+          if (_d.leading case final leading?) minimizing(Slot.leading, leading),
+          if (content.isNotEmpty)
+            minimizing(
+              Slot.actions,
+              PrismToolbar(content: content, style: toolbarStyle),
+            ),
+          if (bar.trailing case final trailing?)
+            minimizing(Slot.trailing, trailing),
+        ],
       ),
     );
   }
