@@ -1346,7 +1346,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
   }
 
   ScrollPosition? _notifiedPosition;
-  ScrollPosition? _heldPosition;
+  Object? _heldDriver;
   double? _heldTop;
 
   void _notePosition(Notification notification, BuildContext? origin) {
@@ -1355,22 +1355,27 @@ class _PrismScaffoldState extends State<PrismScaffold>
     }
   }
 
-  ScrollPosition? _drivingPosition() {
+  _PrismScrollSourceState? _drivingSource() {
     for (final source in _sources) {
-      if (source._active) return source._drivingPosition;
+      if (source._active) return source._drivingSource;
     }
-    return switch (_page.scrollController?.positions) {
-      final positions? when positions.length == 1 => positions.single,
-      _ => _notifiedPosition,
-    };
+    return null;
   }
 
   void _holdContent(double top) {
-    final position = _drivingPosition();
-    final previous = identical(position, _heldPosition) ? _heldTop : null;
-    _heldPosition = position;
+    final source = _drivingSource();
+    final driver = source ?? this;
+    final previous = identical(driver, _heldDriver) ? _heldTop : null;
+    _heldDriver = driver;
     _heldTop = top;
-    if (position == null || previous == null || previous == top) return;
+    if (previous == null || previous == top) return;
+    final position = source != null
+        ? source._position
+        : switch (_page.scrollController?.positions) {
+            final positions? when positions.length == 1 => positions.single,
+            _ => _notifiedPosition,
+          };
+    if (position == null) return;
     if (position.axis != Axis.vertical ||
         !position.hasPixels ||
         !position.hasContentDimensions) {
@@ -2529,6 +2534,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                   consumeKeyboard: widget.resizeToAvoidBottomInset,
                   ownsScrollView: _page.slivers != null,
                   shownTop: _shownTop,
+                  hold: _holdContent,
                   features: features,
                   child: NotificationListener<ScrollMetricsNotification>(
                     onNotification: (n) {

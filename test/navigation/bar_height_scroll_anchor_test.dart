@@ -146,6 +146,49 @@ void main() {
     await gesture.up();
   });
 
+  testWidgets('switching to a tab with a taller bar leaves the scrolled tab '
+      'where it was', (tester) async {
+    window(tester, duo);
+    final home = ScrollController();
+    final profile = ScrollController();
+    final selected = ValueNotifier(0);
+    addTearDown(home.dispose);
+    addTearDown(profile.dispose);
+    addTearDown(selected.dispose);
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: ValueListenableBuilder(
+          valueListenable: selected,
+          builder: (context, index, _) => PrismScaffold(
+            tabBar: PrismTabBar(
+              tabs: const [
+                PrismTab(label: 'Home', icon: Icon(CupertinoIcons.home)),
+                PrismTab(label: 'Profile', icon: Icon(CupertinoIcons.person)),
+              ],
+              selectedIndex: index,
+              onSelected: (index) => selected.value = index,
+            ),
+            tabs: [
+              _scaffold('body', home, titled: false),
+              _scaffold('body', profile, titled: true),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    home.jumpTo(300);
+    await tester.pumpAndSettle();
+
+    selected.value = 1;
+    await tester.pumpAndSettle();
+    expect(home.offset, 300);
+
+    selected.value = 0;
+    await tester.pumpAndSettle();
+    expect(home.offset, 300);
+  });
+
   testWidgets('a rail title arriving at the top moves content below it', (
     tester,
   ) async {

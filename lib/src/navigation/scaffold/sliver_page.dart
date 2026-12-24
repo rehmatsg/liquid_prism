@@ -1,19 +1,62 @@
 part of 'prism_scaffold.dart';
 
 class _BodyConstraints extends BoxConstraints {
-  new(super.size, this.covered, this.scrollTop) : super.tight();
+  new(super.size, this.covered, this.scrollTop, this.restingTop)
+    : super.tight();
   final EdgeInsets covered;
   final double scrollTop;
+  final double restingTop;
 
   @override
   bool operator ==(Object other) =>
       other is _BodyConstraints &&
       covered == other.covered &&
       scrollTop == other.scrollTop &&
+      restingTop == other.restingTop &&
       super == other;
 
   @override
-  int get hashCode => Object.hash(super.hashCode, covered, scrollTop);
+  int get hashCode =>
+      Object.hash(super.hashCode, covered, scrollTop, restingTop);
+}
+
+class _HoldContent extends SingleChildRenderObjectWidget {
+  const new({required this.top, required this.hold, super.child});
+  final double top;
+  final ValueChanged<double> hold;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderHoldContent(top, hold);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderHoldContent renderObject,
+  ) {
+    renderObject
+      ..top = top
+      ..hold = hold;
+  }
+}
+
+class _RenderHoldContent extends RenderProxyBox {
+  new(this._top, this.hold);
+  double _top;
+  ValueChanged<double> hold;
+
+  double get top => _top;
+  set top(double value) {
+    if (value == _top) return;
+    _top = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    hold(_top);
+    super.performLayout();
+  }
 }
 
 final class _ShownTop {
@@ -38,11 +81,13 @@ class _InsetBody extends StatelessWidget {
     required this.consumeKeyboard,
     required this.ownsScrollView,
     required this.shownTop,
+    required this.hold,
   });
   final bool consumeKeyboard;
   final bool ownsScrollView;
   final List<DisplayFeature> features;
   final _ShownTop shownTop;
+  final ValueChanged<double> hold;
   final Widget child;
 
   @override
@@ -76,7 +121,14 @@ class _InsetBody extends StatelessWidget {
           insets: padding,
           child: _ShownTopScope(
             top: shownTop,
-            child: _ScaffoldScrollInset(extent: scrollTop, child: child),
+            child: _ScaffoldScrollInset(
+              extent: scrollTop,
+              child: _HoldContent(
+                top: body.restingTop,
+                hold: hold,
+                child: child,
+              ),
+            ),
           ),
         ),
       );
