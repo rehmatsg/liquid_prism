@@ -861,8 +861,10 @@ class _ChromeLayout extends MultiChildLayoutDelegate {
       ),
     );
     positionChild(_Slot.toasts, Offset.zero);
-    _scaffold._holdContent(restingTop);
-    layoutChild(_Slot.body, _BodyConstraints(size, covered, scrollTop));
+    layoutChild(
+      _Slot.body,
+      _BodyConstraints(size, covered, scrollTop, restingTop),
+    );
     positionChild(_Slot.body, Offset.zero);
   }
 

@@ -96,11 +96,11 @@ class _PrismScrollSourceState extends State<PrismScrollSource> {
     return _metrics;
   }
 
-  ScrollPosition? get _drivingPosition {
+  _PrismScrollSourceState get _drivingSource {
     for (final child in _children) {
-      if (child.widget.active) return child._drivingPosition;
+      if (child.widget.active) return child._drivingSource;
     }
-    return _position;
+    return this;
   }
 
   @override
