@@ -1345,6 +1345,42 @@ class _PrismScaffoldState extends State<PrismScaffold>
         : null;
   }
 
+  ScrollPosition? _notifiedPosition;
+  ScrollPosition? _heldPosition;
+  double? _heldTop;
+
+  void _notePosition(Notification notification, BuildContext? origin) {
+    if (_sourceClaims[notification] == null) {
+      _notifiedPosition = _scrollPositionOf(origin);
+    }
+  }
+
+  ScrollPosition? _drivingPosition() {
+    for (final source in _sources) {
+      if (source._active) return source._drivingPosition;
+    }
+    return switch (_page.scrollController?.positions) {
+      final positions? when positions.length == 1 => positions.single,
+      _ => _notifiedPosition,
+    };
+  }
+
+  void _holdContent(double top) {
+    final position = _drivingPosition();
+    final previous = identical(position, _heldPosition) ? _heldTop : null;
+    _heldPosition = position;
+    _heldTop = top;
+    if (position == null || previous == null || previous == top) return;
+    if (position.axis != Axis.vertical ||
+        !position.hasPixels ||
+        !position.hasContentDimensions) {
+      return;
+    }
+    final edge = position.minScrollExtent;
+    if (position.pixels <= edge) return;
+    position.correctBy(math.max(top - previous, edge - position.pixels));
+  }
+
   void _resyncScroll() {
     final metrics = _drivingMetrics();
     _minimization.reset(metrics);
@@ -2497,6 +2533,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                   child: NotificationListener<ScrollMetricsNotification>(
                     onNotification: (n) {
                       if (!_drives(n, n.depth)) return false;
+                      _notePosition(n, n.context);
                       _tabBarMinimization.restoreAtEdge(n.metrics);
                       return _onScroll(n.metrics, dimensionsChanged: true);
                     },
@@ -2508,6 +2545,7 @@ class _PrismScaffoldState extends State<PrismScaffold>
                           _searchFocus.unfocus();
                         }
                         if (!_drives(n, n.depth)) return false;
+                        _notePosition(n, n.context);
                         _tabBarMinimization.handle(n);
                         (_tabs[_shownTab]?.refresh ?? _refreshKey).currentState
                             ?.handleScroll(n);

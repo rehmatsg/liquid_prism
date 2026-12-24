@@ -713,6 +713,15 @@ pinned clearance adjusts. A caller-owned `body` receives stable top padding
 for the same reason. Horizontal bars keep fixed clearance by default. Use
 `enabled` or `disabled` to choose the pinned clearance behavior explicitly.
 
+Other changes to the bar's height do move the leading scroll extent: a title
+or subtitle the page shows or hides (on the rail, a title is all that keeps an
+otherwise empty top row), an accessory, or a tab bar docked at the top. While
+the scroll view that drives the bar is scrolled past its top, the scaffold
+shifts its offset by the same amount in the same frame, so the content stays
+where it is on screen and under the finger, as content insets do in UIKit. At
+the top the content moves with the bar and stays below it. A search bar that
+moves up into the bar still carries the content with it.
+
 A bar that hides on scroll down moves off-screen at full presence. The
 scaffold's top edge shrinks to the status-bar edge where present and grows back
 with the bar on reveal. On the outer Duo display the bar-owned edge disappears
