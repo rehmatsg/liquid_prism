@@ -478,7 +478,8 @@ reflection reach and splay, with `copyWith` and clear/frosted/smoked presets. Co
 settings replace the default material recipe.
 
 `PrismSelection` provides just the selected fill/blur treatment for custom
-controls. `PrismPressable` provides the lower-level semantic interaction
+controls; a button with that look is `PrismButtonVariant.inset`.
+`PrismPressable` provides the lower-level semantic interaction
 wrapper; its feedback-only constructor does not create an accessibility action.
 
 ## Shared feedback and navigation chrome

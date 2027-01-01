@@ -6,11 +6,20 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_container_shape.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/rendering/surface_content.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/native_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
 /// Selected-pill backdrop grading material without an independent glass rim.
+///
+/// Place it over glass, such as in the child of a `PrismSurface`, where it
+/// enters and leaves with the surface. For a button with this look use
+/// `PrismButtonVariant.inset`.
+///
+/// The pill reads what is painted behind it, so a `ColorFiltered`,
+/// `ImageFiltered` or `ShaderMask` around it hides it, as does an `Opacity`
+/// below 1 around more than the pill itself.
 ///
 /// {@category Primitives}
 class PrismSelection extends StatelessWidget {
@@ -40,6 +49,10 @@ class PrismSelection extends StatelessWidget {
   final Color? color;
 
   /// Independent backdrop blur sigma in logical pixels.
+  ///
+  /// It does not follow the glass beneath. `PrismTabBar` and
+  /// `PrismButtonVariant.inset` choose theirs, and blur nothing over glass that
+  /// is strongly frosted already, as the most tinted Liquid Glass setting is.
   final double blur;
 
   @override
@@ -75,7 +88,13 @@ class PrismSelection extends StatelessWidget {
             child: child,
           );
         }
-        return PrismShapeClip(shape: shape, child: content);
+        return PrismShapeClip(
+          shape: shape,
+          child: PrismSelectionBackdrop(
+            hoisted: PrismSurfaceContent.frostOf(context) != null,
+            child: content,
+          ),
+        );
       },
     );
   }

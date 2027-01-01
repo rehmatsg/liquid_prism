@@ -9,6 +9,7 @@ import 'package:liquid_prism/src/core/lerp.dart';
 import 'package:liquid_prism/src/core/prism_motion.dart';
 import 'package:liquid_prism/src/core/prism_stretch.dart';
 import 'package:liquid_prism/src/rendering/glass_group.dart';
+import 'package:liquid_prism/src/rendering/surface_content.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
@@ -807,16 +808,19 @@ class PrismContentPresence extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = presence.clamp(0.0, 1.0);
     final sigma = (1 - p) * blur;
-    return Opacity(
-      opacity: p,
-      child: ImageFiltered(
-        enabled: sigma > .05,
-        imageFilter: ui.ImageFilter.blur(
-          sigmaX: sigma,
-          sigmaY: sigma,
-          tileMode: ui.TileMode.decal,
+    return PrismSelectionHoist(
+      fading: p > 0 && p < 1,
+      child: Opacity(
+        opacity: p,
+        child: ImageFiltered(
+          enabled: sigma > .05,
+          imageFilter: ui.ImageFilter.blur(
+            sigmaX: sigma,
+            sigmaY: sigma,
+            tileMode: ui.TileMode.decal,
+          ),
+          child: child,
         ),
-        child: child,
       ),
     );
   }

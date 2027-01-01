@@ -84,6 +84,37 @@ PrismButton(
 )
 ```
 
+For a button inside a glass surface, such as an action in a floating capsule,
+use `PrismButtonVariant.inset`. Its face is the tab bar's selected pill instead
+of more glass, with label-colored content: `foregroundColor` and `tintColor`
+recolor the content and leave the pill alone, and the destructive role draws it
+in red. It stretches while held like a glass button; with Reduce Motion its
+content dims instead. The pill's blur follows the frost of the surface around
+it, including the Liquid Glass setting; `PrismButtonStyle.blur` overrides it.
+Sizes, shapes, loading, disabled, menus and icon-only buttons work as they do
+for glass, and the button enters and leaves with its surface.
+
+```dart
+PrismSurface(
+  shape: PrismShape.capsule,
+  child: Padding(
+    padding: const EdgeInsets.fromLTRB(20, 6, 6, 6),
+    child: Row(
+      children: [
+        const Expanded(child: Text('Now playing')),
+        PrismButton.icon(
+          label: 'Pause',
+          icon: const Icon(CupertinoIcons.pause_fill),
+          variant: PrismButtonVariant.inset,
+          size: PrismControlSize.regular,
+          onPressed: pause,
+        ),
+      ],
+    ),
+  ),
+)
+```
+
 `PrismButton.toggle` is an on/off button, like SwiftUI's `.toggleStyle(.button)`
 with `.buttonStyle(.glass)`: regular glass while `selected` is false and
 prominent while it is true. A tap proposes `!selected` to `onChanged`, and

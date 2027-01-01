@@ -7,13 +7,6 @@ import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 
-const double _nativeSelectionBlur = 2 * FrostPass.engineSigmaScale;
-
-const double _coveringFrost = 3;
-
-double _selectionBlurOver(double barFrost) =>
-    barFrost >= _coveringFrost ? 0 : _nativeSelectionBlur;
-
 @internal
 double selectionBlur(
   BuildContext context, {
@@ -23,7 +16,7 @@ double selectionBlur(
 }) {
   final theme = PrismTheme.of(context);
   final explicit = blur ?? (optics != null ? optics.frost : theme.blur);
-  if (explicit != null) return _selectionBlurOver(explicit);
+  if (explicit != null) return FrostPass.selectionSigmaOver(explicit);
   final recipe =
       PrismRecipe.resolve(
         glass ?? theme.glass ?? PrismGlass.regular,
@@ -37,7 +30,7 @@ double selectionBlur(
           PrismSystemChrome.deviceGlassTintAmount.value,
         ),
       );
-  return _selectionBlurOver(
+  return FrostPass.selectionSigmaOver(
     FrostPass.effectiveSigma(
       FrostPass.resolve(
         kind: recipe.kind,

@@ -154,6 +154,12 @@ final class FrostPass {
 
   static const double engineSigmaScale = 1.16;
 
+  static const double _nativeSelectionSigma = 2 * engineSigmaScale;
+  static const double _coveringSigma = 3;
+
+  static double selectionSigmaOver(double frost) =>
+      frost >= _coveringSigma ? 0 : _nativeSelectionSigma;
+
   static const double regularBaseSigma = 10 * engineSigmaScale;
   static const double regularFillSigma = 16 * engineSigmaScale;
 

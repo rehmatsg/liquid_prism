@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/controls/control_material.dart';
 import 'package:liquid_prism/src/controls/prism_button_style.dart';
 import 'package:liquid_prism/src/controls/prism_pressable.dart';
+import 'package:liquid_prism/src/controls/prism_selection.dart';
 import 'package:liquid_prism/src/core/diagnostics.dart';
 import 'package:liquid_prism/src/core/prism_colors.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
@@ -17,6 +18,8 @@ import 'package:liquid_prism/src/menu/menu_region.dart';
 import 'package:liquid_prism/src/navigation/prism_toolbar_content.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
+import 'package:liquid_prism/src/rendering/surface_content.dart';
+import 'package:liquid_prism/src/rendering/surface_render.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
 import 'package:liquid_prism/src/theme/typography.dart';
@@ -539,6 +542,10 @@ class _PrismButtonState extends State<PrismButton> {
                       (destructive ? null : themedForeground) ??
                           tint ??
                           PrismTheme.tintOf(context),
+                    PrismButtonVariant.inset =>
+                      (destructive ? null : themedForeground) ??
+                          tint ??
+                          colors.label,
                     _ =>
                       destructive
                           ? colors.red
@@ -586,21 +593,21 @@ class _PrismButtonState extends State<PrismButton> {
     );
     final shape =
         appearance.shape ?? (widget._iconOnly ? PrismShape.circle : null);
-    return glass == null
-        ? _FlatButtonFace(
-            fill: fill,
-            shape: shape ?? theme.shape ?? PrismShape.capsule,
-            child: face,
-          )
-        : RawPrismSurface(
-            glass: glass.interactive(false),
-            shape: shape,
-            optics: appearance.optics,
-            blur: appearance.blur,
-            role: PrismRole.button,
-            disabledProminent: prominent?.disabledProminent ?? false,
-            child: face,
-          );
+    if (glass != null) {
+      return RawPrismSurface(
+        glass: glass.interactive(false),
+        shape: shape,
+        optics: appearance.optics,
+        blur: appearance.blur,
+        role: PrismRole.button,
+        disabledProminent: prominent?.disabledProminent ?? false,
+        child: face,
+      );
+    }
+    final outline = shape ?? theme.shape ?? PrismShape.capsule;
+    return variant == PrismButtonVariant.inset
+        ? _InsetButtonFace(shape: outline, blur: appearance.blur, child: face)
+        : _FlatButtonFace(fill: fill, shape: outline, child: face);
   }
 
   Widget _content(PrismButtonStyle appearance) {
@@ -653,6 +660,11 @@ class _PrismButtonState extends State<PrismButton> {
 abstract final class NativeButton {
   static const pressedOpacity = .5;
 
+  static double heldOpacity(BuildContext context) =>
+      1 -
+      (1 - pressedOpacity) *
+          (PrismPressFeedback.of(context) / NativeMotion.buttonGlowOpacity);
+
   static Color borderedFill(PrismColors colors, Color? tint) => tint == null
       ? colors.tertiarySystemFill
       : tint.withValues(alpha: tint.a * colors.tertiarySystemFill.a);
@@ -667,16 +679,44 @@ class _FlatButtonFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final held =
-        PrismPressFeedback.of(context) / NativeMotion.buttonGlowOpacity;
     final fill = this.fill;
     return Opacity(
-      opacity: 1 - (1 - NativeButton.pressedOpacity) * held,
+      opacity: NativeButton.heldOpacity(context),
       child: fill == null
           ? child
           : CustomPaint(painter: _ShapeFill(shape, fill), child: child),
     );
   }
+}
+
+class _InsetButtonFace extends StatelessWidget {
+  const new({required this.shape, required this.blur, required this.child});
+
+  final PrismShape shape;
+  final double? blur;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => PrismStretchBox(
+    held: PrismPressFeedback.stretchOf(context),
+    geometry: null,
+    presence: null,
+    child: PrismSelection(
+      selected: true,
+      shape: shape,
+      blur:
+          blur ??
+          FrostPass.selectionSigmaOver(
+            PrismSurfaceContent.frostOf(context) ?? 0,
+          ),
+      child: Opacity(
+        opacity: prismReducedMotionOf(context)
+            ? NativeButton.heldOpacity(context)
+            : 1,
+        child: child,
+      ),
+    ),
+  );
 }
 
 class _ShapeFill extends CustomPainter {

@@ -25,6 +25,11 @@ enum PrismButtonVariant {
 
   /// Label-colored content without a background, like SwiftUI's `.plain`.
   plain,
+
+  /// The tab bar's selected pill, for a button inside a glass surface.
+  ///
+  /// The pill's blur follows the frost of the surrounding `PrismSurface`.
+  inset,
 }
 
 /// What an action does, which sets its default look and glyph.
@@ -147,13 +152,14 @@ class PrismButtonStyle with Diagnosticable {
   /// Content alignment within the button.
   final AlignmentGeometry? alignment;
 
-  /// Surface glass recipe.
+  /// Surface glass recipe; flat and inset buttons have none.
   final PrismGlass? glass;
 
   /// Complete optical override replacing the calculated recipe.
   final PrismOptics? optics;
 
-  /// Backdrop frost sigma override in logical pixels.
+  /// Backdrop blur sigma override in logical pixels: a glass button's frost,
+  /// or the blur of an inset button's pill.
   final double? blur;
 
   /// Press and release spring motion.
@@ -180,7 +186,8 @@ class PrismButtonStyle with Diagnosticable {
   /// Foreground color override for text and icons.
   final Color? foregroundColor;
 
-  /// Glass tint, or the content and fill tint of bordered and borderless.
+  /// Glass tint, or the content and fill tint of bordered and borderless and
+  /// the content tint of inset.
   final Color? tintColor;
 
   /// Custom widget shown while loading.

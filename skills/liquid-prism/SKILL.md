@@ -65,6 +65,7 @@ package root; from `0.x`, start with `doc/migration-1.0.md`.
   for its bars; do not add `SafeArea` or bar-height padding on top.
 - Glass is for the controls layer. Inside content (cards, forms, lists) use the
   `bordered`, `borderless` or `plain` button variants and `PrismFormSection`.
+  Buttons inside a glass surface use the `inset` variant.
 
 ## 3. Load the reference for the task
 
