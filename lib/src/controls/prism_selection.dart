@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_prism/src/core/prism_container_shape.dart';
 import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/rendering/surface_content.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/native_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
@@ -75,7 +76,13 @@ class PrismSelection extends StatelessWidget {
             child: child,
           );
         }
-        return PrismShapeClip(shape: shape, child: content);
+        return PrismShapeClip(
+          shape: shape,
+          child: PrismSelectionBackdrop(
+            hoisted: PrismSurfaceContent.frostOf(context) != null,
+            child: content,
+          ),
+        );
       },
     );
   }

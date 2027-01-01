@@ -14,6 +14,7 @@ import 'package:liquid_prism/src/rendering/prism.dart';
 import 'package:liquid_prism/src/rendering/prism_display.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
+import 'package:liquid_prism/src/rendering/surface_content.dart';
 import 'package:liquid_prism/src/rendering/surface_render.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
@@ -353,6 +354,7 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
       tint: recipe.tintAmount,
       followsTint: followsTint,
     );
+    final settledFrost = FrostPass.effectiveSigma(frost);
 
     final bleed =
         followsTint && recipe.kind == 1 && recipe.dark && frost.isNotEmpty
@@ -383,7 +385,10 @@ class _RawPrismSurfaceState extends State<RawPrismSurface> {
         blur: presenceScope?.contentBlur ?? 0,
         child: PrismPresenceGeometryScope(
           geometry: null,
-          child: PrismUnionScope(id: null, child: inner),
+          child: PrismUnionScope(
+            id: null,
+            child: PrismSurfaceContent(frost: settledFrost, child: inner),
+          ),
         ),
       ),
     );

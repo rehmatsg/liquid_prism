@@ -457,6 +457,18 @@ content transform. The content fade
 is the surface's presence times `contentScale`, which keeps an inner
 `PrismPresence` in the product.
 
+That fade and its blur open a pass of their own, where a `BackdropFilter` has
+no glass to read. `PrismContentPresence` therefore draws the backdrops of the
+`PrismSelection` pills in its content beneath the fade, at its opacity and
+inside the pills' own clips and transforms, while their labels fade and blur
+with the rest (`PrismSelectionHoistLayer` in
+`lib/src/rendering/surface_content.dart`). Only a pill that sits on a surface's
+glass is drawn this way: `PrismSurfaceContent` marks that content, and the tab
+bar and the glass segmented control clear it, because their pills rest on a
+housing beside them. A `ColorFiltered`, `ShaderMask` or saveLayer clip inside
+the content still cuts a pill off. `test/rendering/selection_presence_test.dart`
+covers it.
+
 A visibility composes its geometry with an enclosing visibility's (scales
 multiply, drifts add), and one using `PrismTransition.identity` passes the
 enclosing geometry through unchanged.

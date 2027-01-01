@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A `PrismSelection` inside a `PrismSurface` fades in and out with the glass under `PrismVisibility` and `PrismPresence`. Its pill used to stay missing until the transition had finished, and then pop in.
+
 ## 2.6.3
 
 - Switching tabs leaves the tab you leave where you scrolled it, when the two tabs' bars have different heights. Since 2.6.2 it moved by the difference, so a paged feed came back between two pages.

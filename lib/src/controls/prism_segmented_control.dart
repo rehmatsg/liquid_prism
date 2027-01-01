@@ -12,6 +12,7 @@ import 'package:liquid_prism/src/core/prism_glass.dart';
 import 'package:liquid_prism/src/core/prism_lens_style.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
+import 'package:liquid_prism/src/rendering/surface_content.dart';
 import 'package:liquid_prism/src/rendering/tab_content_lens.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/prism_theme.dart';
@@ -238,11 +239,14 @@ class PrismSegmentedControl<T extends Object> extends StatelessWidget {
                     child: IgnorePointer(
                       child: Opacity(
                         opacity: 1 - lift.clamp(0.0, 1.0),
-                        child: PrismSelection(
-                          selected: true,
-                          shape: selectionShape,
-                          color: appearance.thumbColor,
-                          child: const SizedBox.expand(),
+                        child: PrismSurfaceContent(
+                          frost: null,
+                          child: PrismSelection(
+                            selected: true,
+                            shape: selectionShape,
+                            color: appearance.thumbColor,
+                            child: const SizedBox.expand(),
+                          ),
                         ),
                       ),
                     ),

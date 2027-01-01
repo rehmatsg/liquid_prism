@@ -29,6 +29,7 @@ import 'package:liquid_prism/src/navigation/tab_selection_blur.dart';
 import 'package:liquid_prism/src/rendering/prism_transition.dart';
 import 'package:liquid_prism/src/rendering/recipe.dart';
 import 'package:liquid_prism/src/rendering/surface.dart';
+import 'package:liquid_prism/src/rendering/surface_content.dart';
 import 'package:liquid_prism/src/rendering/tab_content_lens.dart';
 import 'package:liquid_prism/src/theme/dynamic_colors.dart';
 import 'package:liquid_prism/src/theme/foreground.dart';
@@ -1863,19 +1864,22 @@ class _PrismTabBarState extends State<PrismTabBar>
     return IgnorePointer(
       child: Opacity(
         opacity: opacity,
-        child: PrismSelection(
-          selected: true,
-          shape: look.layout.selectionShape,
-          color: style.selectionColor,
-          blur:
-              style.selectionBlur ??
-              selectionBlur(
-                context,
-                blur: style.blur,
-                optics: style.optics,
-                glass: style.glass,
-              ),
-          child: const SizedBox.expand(),
+        child: PrismSurfaceContent(
+          frost: null,
+          child: PrismSelection(
+            selected: true,
+            shape: look.layout.selectionShape,
+            color: style.selectionColor,
+            blur:
+                style.selectionBlur ??
+                selectionBlur(
+                  context,
+                  blur: style.blur,
+                  optics: style.optics,
+                  glass: style.glass,
+                ),
+            child: const SizedBox.expand(),
+          ),
         ),
       ),
     );
