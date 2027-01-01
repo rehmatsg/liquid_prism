@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.7.0
+
 - Add `PrismButtonVariant.inset`, a button for use inside a glass surface such as a floating capsule. Its face is the tab bar's selected pill instead of more glass, blurred to suit the frost of the surface around it, including the Liquid Glass setting. Content is label-colored; `foregroundColor` and `tintColor` recolor it and leave the pill alone. It works with labels, icons and menus. An exhaustive `switch` over `PrismButtonVariant` needs the new case.
 
 - A `PrismSelection` inside a `PrismSurface` fades in and out with the glass under `PrismVisibility` and `PrismPresence`. Its pill used to stay missing until the transition had finished, and then pop in.
