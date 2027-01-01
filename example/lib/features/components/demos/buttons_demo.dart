@@ -6,7 +6,8 @@ import 'package:liquid_prism_example/shared/design.dart';
 import 'package:liquid_prism_example/shared/form_rows.dart';
 import 'package:liquid_prism_example/shared/wallpaper_view.dart';
 
-/// Buttons: glass and flat variants, sizes, icons, loading and disabled states.
+/// Buttons: glass, flat and inset variants, sizes, icons, loading and disabled
+/// states.
 class ButtonsDemo extends StatefulWidget {
   /// Creates the page.
   const new({super.key});
@@ -127,6 +128,31 @@ class _ButtonsDemoState extends State<ButtonsDemo> {
               variant: PrismButtonVariant.plain,
               size: PrismControlSize.small,
               onPressed: () {},
+            ),
+          ),
+          VariantRow(
+            label: 'Inset',
+            child: PrismSurface(
+              shape: PrismShape.capsule,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PrismButton.icon(
+                    label: 'Pause',
+                    icon: const Icon(CupertinoIcons.pause_fill),
+                    variant: PrismButtonVariant.inset,
+                    size: PrismControlSize.regular,
+                    onPressed: () {},
+                  ),
+                  PrismButton.icon(
+                    label: 'Next',
+                    icon: const Icon(CupertinoIcons.forward_fill),
+                    variant: PrismButtonVariant.inset,
+                    size: PrismControlSize.regular,
+                    onPressed: () {},
+                  ),
+                ],
+              ),
             ),
           ),
           VariantRow(

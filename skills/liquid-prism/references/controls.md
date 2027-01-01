@@ -49,7 +49,9 @@ PrismButton(
   `label` as its name.
 - `variant`: `regular` glass (default), `prominent` tinted glass for the main
   action, and the non-glass `bordered`, `borderless` and `plain` for buttons
-  inside content such as cards, forms and list rows. Do not wrap Cupertino or
+  inside content such as cards, forms and list rows. `inset` is the tab bar's
+  selected pill, for buttons inside a `PrismSurface`; do not stack glass buttons
+  on glass or build the pill by hand. Do not wrap Cupertino or
   Material buttons to get those looks.
 - `role` says what the action does and sets its look: `confirm` is prominent
   (and gets its own tinted capsule in a toolbar), `destructive` uses the
@@ -66,7 +68,7 @@ PrismButton(
   `PrismButton.menu(primaryAction:)` (see the menus reference).
 - Regular glass labels use the label colour. Set
   `PrismButtonStyle(foregroundColor:)` for accent text, and `tintColor` to
-  tint prominent glass or recolour the flat variants.
+  tint prominent glass or recolour the flat and inset variants.
 
 ```dart
 PrismButton(
@@ -341,4 +343,5 @@ Build a custom tappable glass element from `PrismPressable` (from
 `primitives.dart`): it supplies activation, focus, keyboard and one labelled
 semantics node. `PrismPressable` scales its child on press;
 `PrismPressable.glass` instead hands the stretch and glow to the glass inside
-it. `PrismSelection` draws the selected-pill backdrop treatment alone.
+it. `PrismSelection` draws the selected-pill backdrop treatment alone; for a
+button that looks like it, use `PrismButtonVariant.inset`.

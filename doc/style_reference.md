@@ -39,14 +39,14 @@ with lens height like shadow metrics and are ignored when `optics` is supplied.
 
 | Fields | Default / meaning |
 | --- | --- |
-| `variant` | `PrismButtonVariant.regular`; prominent is the tinted preset; `bordered`, `borderless` and `plain` draw no glass |
-| `glass`, `optics`, `blur`, `motion`, `shape` | Component overrides of surface/theme settings; `glass`, `optics` and `blur` do not apply to the flat variants, `shape` outlines the bordered fill |
+| `variant` | `PrismButtonVariant.regular`; prominent is the tinted preset; `bordered`, `borderless` and `plain` draw no glass; `inset` is the tab bar's selected pill, for buttons inside a glass surface |
+| `glass`, `optics`, `blur`, `motion`, `shape` | Component overrides of surface/theme settings; `glass` and `optics` apply to the glass variants only; `blur` also overrides the inset pill's blur, which otherwise follows the surface around it; `shape` outlines the bordered fill and the inset pill |
 | `padding` | Standard/menu: horizontal 20, vertical 15, matching the native large button's 50.3-point height with a 17-point label; icon: 12 all sides |
 | `minimumSize` | Standard/menu: no added minimum; icon: 48×48 |
 | `textStyle` | 17-point regular in the app font, merged over `PrismThemeData.textStyle` |
 | `iconSize` | Ambient icon size |
-| `foregroundColor` | Label color; destructive red; prominent white; bordered and borderless use the tint |
-| `tintColor` | Material tint override; prominent uses the theme accent by default; colors the content and fill of bordered and borderless |
+| `foregroundColor` | Label color; destructive red; prominent white; bordered and borderless use the tint; inset uses the label color |
+| `tintColor` | Material tint override; prominent uses the theme accent by default; colors the content and fill of bordered and borderless, and the content of inset |
 | `loadingIndicator` | Built-in activity indicator; optional replacement widget |
 
 An icon button defaults to `PrismShape.circle`. Explicitly colored child content
@@ -54,7 +54,8 @@ keeps its own colors. Disabled controls use the semantic disabled label.
 A bordered button fills a capsule with the tertiary system fill, or with its
 tint at that fill's opacity when a `tintColor` or the destructive role is set;
 disabled, it returns to the neutral fill. The flat variants dim to half opacity
-while held instead of stretching.
+while held instead of stretching. An inset button stretches like a glass one,
+and dims its content instead when Reduce Motion is on.
 
 ## Switches: `PrismSwitchStyle`
 
