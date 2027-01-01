@@ -70,6 +70,18 @@ export 'src/controls/prism_switch.dart' show PrismSwitch;
 export 'src/controls/prism_switch_style.dart' show PrismSwitchStyle;
 export 'src/controls/prism_text_field.dart' show PrismTextField;
 export 'src/controls/prism_text_field_style.dart' show PrismTextFieldStyle;
+export 'src/controls/prism_tip.dart'
+    show
+        PrismTip,
+        PrismTipAction,
+        PrismTipBuilder,
+        PrismTipDismissal,
+        PrismTipSide;
+export 'src/controls/prism_tip_anchor.dart'
+    show PrismTipAnchor, PrismTipPresentation;
+export 'src/controls/prism_tip_card.dart' show PrismTipCard;
+export 'src/controls/prism_tip_sequence.dart' show PrismTipSequence;
+export 'src/controls/prism_tip_style.dart' show PrismTipStyle;
 export 'src/controls/prism_tooltip.dart' show PrismTooltip, PrismTooltipState;
 export 'src/controls/prism_tooltip_style.dart' show PrismTooltipStyle;
 export 'src/core/prism_badge.dart' show PrismBadge;

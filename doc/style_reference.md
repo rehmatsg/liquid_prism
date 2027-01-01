@@ -281,7 +281,27 @@ The [toast guide](components/toasts.md) covers timeouts and actions.
 | `shape`, `glass`, `optics`, `blur` | 14-point corners on regular glass |
 
 Apply through `PrismTooltip.style` or theme `tooltip`. iOS has no touch
-tooltip, so these defaults are chosen, not captured.
+tooltip, so these defaults are chosen, not captured. `showsArrow` points the
+bubble at its target; `shape` does not apply then, and `offset` is the distance
+from the arrow's point, 2 by default.
+
+## Tips: `PrismTipStyle`
+
+| Fields | Default / meaning |
+| --- | --- |
+| `glass`, `optics`, `blur` | Regular glass, for tips beside a control |
+| `cardColor` | Grouped background, for tips in the page |
+| `cornerRadius` | 34, less at a corner the arrow is close to |
+| `arrowSize` | 26 wide, 13 tall; `Size.zero` hides the arrow |
+| `gap`, `margin` | 0 from the target / 10 from screen edges |
+| `maxWidth`, `padding` | 382 / 22 horizontal and 18 vertical |
+| `imageSize`, `spacing`, `imageColor` | 38 / 12 before the text / the tint |
+| `titleStyle`, `messageStyle` | 17-point semibold label / 15-point secondary label |
+| `actionStyle` | `PrismButtonStyle` merged over full-width buttons |
+| `openSpring`, `closeSpring` | 330 ms with 0.2 bounce / 330 ms without |
+
+Apply through the `style` of a tip's anchor, card or presentation, or theme
+`tip`. Geometry and springs are measured from native tips on iOS 27.
 
 ## Transitions: `PrismTransitionStyle`
 

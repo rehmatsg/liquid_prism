@@ -25,6 +25,7 @@ import 'package:liquid_prism_example/features/components/demos/switches_demo.dar
 import 'package:liquid_prism_example/features/components/demos/tab_bar_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/text_fields_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/theming_demo.dart';
+import 'package:liquid_prism_example/features/components/demos/tips_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/titles_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/toasts_demo.dart';
 import 'package:liquid_prism_example/features/components/demos/toolbars_demo.dart';
@@ -436,6 +437,21 @@ final catalogue = <ComponentEntry>[
       'PrismToastHost',
     ],
     builder: (context) => const ToastsDemo(),
+  ),
+  ComponentEntry(
+    id: 'tips',
+    title: 'Tips',
+    summary: 'Point out a feature, beside its control or in the page.',
+    icon: CupertinoIcons.lightbulb_fill,
+    group: ComponentGroup.feedback,
+    symbols: [
+      'PrismTip',
+      'PrismTipAnchor',
+      'PrismTipCard',
+      'PrismTipSequence',
+      'PrismTipStyle',
+    ],
+    builder: (context) => const TipsDemo(),
   ),
   ComponentEntry(
     id: 'tooltips',

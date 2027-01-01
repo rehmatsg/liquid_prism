@@ -22,6 +22,7 @@ NOT_DIAGNOSTICABLE = {
     'PrismSearchController': 'a TextEditingController, which has its own toString',
     'PrismRefreshController': 'a mutable ChangeNotifier',
     'PrismTabReselection': 'a mutable ChangeNotifier',
+    'PrismTipSequence': 'a mutable ChangeNotifier',
     'PrismPageTransitions': 'static page transition theme helpers, no instances',
     'PrismPageRoute': 'a PageRoute, which describes itself via debugLabel',
     'PrismPage': 'a Page, which inherits RouteSettings.toString',

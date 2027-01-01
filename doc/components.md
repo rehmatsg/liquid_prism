@@ -28,6 +28,7 @@ motion and haptic overrides in immutable `Prism*Style` objects, and use
 | `form` | `PrismFormStyle` | `PrismFormSection`, `PrismSliverFormSection`, `PrismFormRow` | `style:` |
 | `toast` | `PrismToastStyle` | `PrismToast` | `style:` |
 | `tooltip` | `PrismTooltipStyle` | `PrismTooltip` | `style:` |
+| `tip` | `PrismTipStyle` | `PrismTipAnchor`, `PrismTipCard`, `PrismTipPresentation` | `style:` |
 | `colorWell` | `PrismColorWellStyle` | `PrismColorWell` | `style:` |
 | `navigationBar` | `PrismNavigationBarStyle` | Titles, layout and minimization of `PrismScaffold` and `PrismSliverAppBar` | `navigationBarStyle:` |
 | `navigationBar.titleCapsule` | `PrismTitleStyle` | `PrismTitle` | `style:` |
@@ -81,7 +82,7 @@ destructive role, and the destructive role wins over a tint set in the theme.
 | --- | --- |
 | [Toasts](components/toasts.md) | Messages, progress and inline actions |
 | [Surfaces & scroll edge effects](components/surfaces.md) | Surfaces, Scroll edge effects |
-| [Controls & menus](components/controls.md) | Buttons, Switches, Sliders, Segmented controls, Color wells, Tooltips, Native menus |
+| [Controls & menus](components/controls.md) | Buttons, Switches, Sliders, Segmented controls, Color wells, Tooltips, Tips, Native menus |
 | [Navigation, tab bars & scrolling pages](components/navigation.md) | Tab bars, Scrolling pages, Sliver app bar |
 | [Forms, text fields & search](components/forms_and_search.md) | Search, Text fields, Forms |
 | [Adaptive chrome, toolbars & transitions](components/chrome_and_transitions.md) | Adaptive layout, Toolbar composition, Platform and fold state, Chrome layout overrides |

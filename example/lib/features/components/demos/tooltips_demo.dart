@@ -18,6 +18,7 @@ class TooltipsDemo extends StatefulWidget {
 class _TooltipsDemoState extends State<TooltipsDemo> {
   final _manual = GlobalKey<PrismTooltipState>();
   bool _below = false;
+  bool _arrow = true;
 
   static const List<(IconData, String, String)> _actions = [
     (CupertinoIcons.arrow_clockwise, 'Refresh', 'Check for anything new'),
@@ -41,7 +42,10 @@ class _TooltipsDemoState extends State<TooltipsDemo> {
               PrismTooltip(
                 key: ValueKey('tooltip-$label'),
                 message: message,
-                style: PrismTooltipStyle(preferBelow: _below),
+                style: PrismTooltipStyle(
+                  preferBelow: _below,
+                  showsArrow: _arrow,
+                ),
                 child: PrismButton.icon(
                   label: label,
                   icon: Icon(icon),
@@ -96,6 +100,11 @@ class _TooltipsDemoState extends State<TooltipsDemo> {
             label: 'Prefer Below',
             value: _below,
             onChanged: (value) => setState(() => _below = value),
+          ),
+          SwitchRow(
+            label: 'Arrow',
+            value: _arrow,
+            onChanged: (value) => setState(() => _arrow = value),
           ),
         ],
       ),
